@@ -22866,7 +22866,7 @@ private fun SettingsOverlay(
                         // shipped defaults. User data (excluded artists, downloads, profile,
                         // backup location, library) is intentionally not touched. Pages that
                         // hold no resettable settings (jam, system, app) get no button.
-                        val toastContext = LocalContext.current
+                        val toastContext = batteryContext
                         val designReset: () -> Unit = {
                             onInterfaceSettings(
                                 interfaceSettings.copy(
