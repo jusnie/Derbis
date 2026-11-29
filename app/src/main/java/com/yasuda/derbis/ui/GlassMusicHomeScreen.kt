@@ -195,7 +195,7 @@ internal fun GlassMusicHomeScreen(
             item(key = "glass-header", contentType = "glass-header") {
                 GlassHomeHeader(
                     greetingLines = greetingLines,
-                    subtitle = "Pick up where you left off.",
+                    subtitle = strings.continueListening,
                     onSearch = viewModel::openSearch,
                     onSettings = viewModel::openSettings
                 )
@@ -240,7 +240,7 @@ internal fun GlassMusicHomeScreen(
                     }
                     if (homeAlbums.isNotEmpty()) {
                         item(key = "glass-made-title", contentType = "glass-section-title") {
-                            GlassSectionHeader("Made for you")
+                            GlassSectionHeader(strings.albumsForYou)
                         }
                         item(key = "glass-made-rail", contentType = "glass-made-rail") {
                             GlassAlbumRail(
@@ -265,7 +265,7 @@ internal fun GlassMusicHomeScreen(
                     // source, and shipping the mock's invented one was explicitly ruled out.
                     if (recentRows.isNotEmpty()) {
                         item(key = "glass-recent-title", contentType = "glass-section-title") {
-                            GlassSectionHeader("Recently played")
+                            GlassSectionHeader(strings.listeningHistory)
                         }
                         item(key = "glass-recent-list", contentType = "glass-recent-list") {
                             GlassRecentList(
@@ -688,6 +688,24 @@ private fun GlassRecentList(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                }
+                // Provider's explicit flag only — the mock's fake flag is not reproduced.
+                if (track.explicit) {
+                    Box(
+                        modifier = Modifier
+                            .size(16.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(GlassInk.copy(alpha = 0.18f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        androidx.compose.material3.Text(
+                            text = "E",
+                            color = GlassInk,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
                 }
                 androidx.compose.material3.Text(
                     text = formatGlassTrackTime(track.durationMs),

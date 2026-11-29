@@ -642,6 +642,23 @@ internal fun DerbisLibraryScreen(
         }
     }
 
+    // Followed-artist lookup shared by the list and grid affordances: match on catalog browseId,
+    // or on name when the follow was stored without one (same fallback sameArtist() uses).
+    val followedArtistKeys = remember(state.followedArtists) {
+        state.followedArtists.flatMap { artist ->
+            listOfNotNull(
+                artist.browseId.trim().takeIf { it.isNotEmpty() }?.let { "browse:$it" },
+                artist.name.trim().lowercase().takeIf { it.isNotEmpty() }?.let { "name:$it" }
+            )
+        }.toSet()
+    }
+    val isLibraryArtistFollowed: (LibraryArtist) -> Boolean = remember(followedArtistKeys) {
+        { artist ->
+            val browseKey = artist.browseId.trim().takeIf { it.isNotEmpty() }?.let { "browse:$it" }
+            val nameKey = "name:" + artist.name.trim().lowercase()
+            (browseKey != null && browseKey in followedArtistKeys) || nameKey in followedArtistKeys
+        }
+    }
     val visibleOffline = remember(catalog.offlineItems, query, sort, direction) {
         filterLibraryOfflineItems(catalog.offlineItems, query, sort, direction)
     }
@@ -1108,7 +1125,9 @@ internal fun DerbisLibraryScreen(
                                     if (selectionActive) selectedKeys = selectedKeys.toggle(key)
                                     else viewModel.openArtistReference(artist.name, artist.browseId, artist.artworkUrl)
                                 },
-                                onSelect = { artist -> selectedKeys = selectedKeys.toggle("artist:${artist.key}") }
+                                onSelect = { artist -> selectedKeys = selectedKeys.toggle("artist:${artist.key}") },
+                                isFollowed = isLibraryArtistFollowed,
+                                onFollow = { artist -> viewModel.toggleFollowArtistFor(artist.browseId, artist.name, artist.artworkUrl) }
                             )
                         }
                     } else {
@@ -1123,7 +1142,9 @@ internal fun DerbisLibraryScreen(
                                     else viewModel.openArtistReference(artist.name, artist.browseId, artist.artworkUrl)
                                 },
                                 onLongClick = { selectedKeys = selectedKeys.toggle(key) },
-                                onPlay = { artist.tracks.firstOrNull()?.let { viewModel.playFrom(artist.tracks, it) } }
+                                onPlay = { artist.tracks.firstOrNull()?.let { viewModel.playFrom(artist.tracks, it) } },
+                                isFollowed = isLibraryArtistFollowed(artist),
+                                onFollow = { viewModel.toggleFollowArtistFor(artist.browseId, artist.name, artist.artworkUrl) }
                             )
                         }
                     }

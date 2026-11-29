@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -60,6 +61,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.yasuda.derbis.domain.Playlist
@@ -415,13 +417,40 @@ internal fun LibraryAlbumRow(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
+/** Follow/Following pill for artist rows (Library) — same labels as the artist profile. */
+@Composable
+private fun FollowPill(
+    isFollowed: Boolean,
+    onClick: () -> Unit
+) {
+    val strings = LocalDerbisStrings.current
+    val shape = RoundedCornerShape(999.dp)
+    Surface(
+        shape = shape,
+        color = if (isFollowed) DerbisCyan.copy(alpha = 0.16f) else Color.Transparent,
+        border = BorderStroke(1.dp, if (isFollowed) DerbisCyan.copy(alpha = 0.6f) else DerbisMuted.copy(alpha = 0.45f)),
+        modifier = Modifier.clickable(onClick = onClick, role = androidx.compose.ui.semantics.Role.Button)
+    ) {
+        Text(
+            text = if (isFollowed) strings.followingArtist else strings.followArtist,
+            color = if (isFollowed) DerbisCyan else DerbisText,
+            fontSize = 12.sp,
+            fontWeight = if (isFollowed) FontWeight.SemiBold else FontWeight.Medium,
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+        )
+    }
+}
+
 internal fun LibraryArtistRow(
     artist: LibraryArtist,
     selected: Boolean,
     selectionActive: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
-    onPlay: () -> Unit
+    onPlay: () -> Unit,
+    isFollowed: Boolean = false,
+    onFollow: (() -> Unit)? = null
 ) {
     val strings = LocalDerbisStrings.current
     Surface(
@@ -456,9 +485,15 @@ internal fun LibraryArtistRow(
                     contentDescription = null,
                     tint = if (selected) DerbisCyan else DerbisMuted.copy(alpha = 0.35f)
                 )
-            } else if (artist.tracks.isNotEmpty()) {
-                IconButton(onClick = onPlay) {
-                    Icon(Icons.Rounded.PlayArrow, contentDescription = strings.play, tint = DerbisCyan)
+            } else {
+                if (onFollow != null) {
+                    FollowPill(isFollowed = isFollowed, onClick = onFollow)
+                    Spacer(Modifier.width(6.dp))
+                }
+                if (artist.tracks.isNotEmpty()) {
+                    IconButton(onClick = onPlay) {
+                        Icon(Icons.Rounded.PlayArrow, contentDescription = strings.play, tint = DerbisCyan)
+                    }
                 }
             }
         }
@@ -625,7 +660,9 @@ internal fun LibraryArtistGridRow(
     selectedKeys: Set<String>,
     selectionActive: Boolean,
     onOpen: (LibraryArtist) -> Unit,
-    onSelect: (LibraryArtist) -> Unit
+    onSelect: (LibraryArtist) -> Unit,
+    isFollowed: (LibraryArtist) -> Boolean = { false },
+    onFollow: ((LibraryArtist) -> Unit)? = null
 ) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         artists.forEach { artist ->
@@ -635,6 +672,8 @@ internal fun LibraryArtistGridRow(
                 selectionActive = selectionActive,
                 onClick = { onOpen(artist) },
                 onLongClick = { onSelect(artist) },
+                isFollowed = isFollowed(artist),
+                onFollow = onFollow?.let { follow -> { follow(artist) } },
                 modifier = Modifier.weight(1f)
             )
         }
@@ -650,6 +689,8 @@ private fun LibraryArtistGridCard(
     selectionActive: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
+    isFollowed: Boolean = false,
+    onFollow: (() -> Unit)? = null,
     modifier: Modifier
 ) {
     val strings = LocalDerbisStrings.current
@@ -677,6 +718,10 @@ private fun LibraryArtistGridCard(
             overflow = TextOverflow.Ellipsis
         )
         Text(strings.formatTrackCount(artist.tracks.size), color = DerbisMuted, style = DerbisType.caption)
+        if (!selectionActive && onFollow != null) {
+            Spacer(Modifier.height(6.dp))
+            FollowPill(isFollowed = isFollowed, onClick = onFollow)
+        }
     }
 }
 

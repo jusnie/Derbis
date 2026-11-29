@@ -2223,20 +2223,32 @@ class DerbisViewModel(application: Application) : AndroidViewModel(application) 
         if (browseId.isBlank()) return
         val name = profile.name.trim()
         if (name.isBlank()) return
+        toggleFollowArtistFor(browseId, name, profile.thumbnailUrl)
+    }
+
+    /**
+     * Follow/unfollow an artist from any surface (e.g. the Library artist list). The library
+     * derives artists from favorites/playlists that may have no catalog id, so a blank browseId
+     * follows by name only — sameArtist() handles both.
+     */
+    fun toggleFollowArtistFor(browseId: String, name: String, thumbnailUrl: String) {
+        val id = browseId.trim()
+        val who = name.trim()
+        if (who.isBlank()) return
         val current = _state.value.followedArtists
-        val exists = current.any { sameArtist(it, browseId, name) }
+        val exists = current.any { sameArtist(it, id, who) }
         val updated = if (exists) {
-            current.filterNot { sameArtist(it, browseId, name) }
+            current.filterNot { sameArtist(it, id, who) }
         } else {
-            listOf(FollowedArtist(browseId, name, profile.thumbnailUrl, System.currentTimeMillis())) +
-                current.filterNot { it.browseId.isBlank() && it.name.equals(name, ignoreCase = true) }
+            listOf(FollowedArtist(id, who, thumbnailUrl, System.currentTimeMillis())) +
+                current.filterNot { it.browseId.isBlank() && it.name.equals(who, ignoreCase = true) }
         }
         followedArtistsGeneration++
         val mutationGeneration = followedArtistsGeneration
         applyFollowedArtists(updated)
         followedArtistsJob?.cancel()
         followedArtistsJob = viewModelScope.launch(Dispatchers.IO) {
-            persistFollowedArtistMutation(updated, current, exists, browseId, name, mutationGeneration)
+            persistFollowedArtistMutation(updated, current, exists, id, who, mutationGeneration)
         }
     }
 
