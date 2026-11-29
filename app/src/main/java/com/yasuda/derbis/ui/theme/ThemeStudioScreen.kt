@@ -150,7 +150,7 @@ internal fun DerbisThemeStudioOverlay(
     val lg = com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass
     val lgShadow = LocalNavArtworkSeed.current
     val lgBackdrop = if (lg) {
-        com.yasuda.derbis.ui.theme.liquidGlassSettingsBackdrop(
+        Modifier.liquidGlassSettingsBackdrop(
             lgShadow?.primary ?: com.yasuda.derbis.ui.theme.LiquidGlassAccentFallback,
             lgShadow?.secondary ?: com.yasuda.derbis.ui.theme.LiquidGlassAccentFallback2,
             expanded = true

@@ -127,6 +127,7 @@ import com.yasuda.derbis.ui.theme.DerbisTypeRhythm
 import com.yasuda.derbis.ui.theme.DerbisViolet
 import com.yasuda.derbis.ui.theme.derbisFontFamilyFor
 import kotlinx.coroutines.delay
+import com.yasuda.derbis.ui.theme.liquidGlassSettingsBackdrop
 
 @Composable
 internal fun LyricsStudioOverlay(
@@ -147,7 +148,7 @@ internal fun LyricsStudioOverlay(
     val lg = com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass
     val lgSeed = com.yasuda.derbis.ui.LocalNavArtworkSeed.current
     val lgBackdrop = if (lg) {
-        com.yasuda.derbis.ui.theme.liquidGlassSettingsBackdrop(
+        Modifier.liquidGlassSettingsBackdrop(
             lgSeed?.primary ?: com.yasuda.derbis.ui.theme.LiquidGlassAccentFallback,
             lgSeed?.secondary ?: com.yasuda.derbis.ui.theme.LiquidGlassAccentFallback2,
             expanded = true

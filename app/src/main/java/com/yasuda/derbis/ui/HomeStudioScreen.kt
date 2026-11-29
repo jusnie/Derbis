@@ -227,7 +227,7 @@ internal fun HomeStudioOverlay(
     val lg = com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass
     val lgSeed = LocalNavArtworkSeed.current
     val lgBackdrop = if (lg) {
-        com.yasuda.derbis.ui.theme.liquidGlassSettingsBackdrop(
+        Modifier.liquidGlassSettingsBackdrop(
             lgSeed?.primary ?: com.yasuda.derbis.ui.theme.LiquidGlassAccentFallback,
             lgSeed?.secondary ?: com.yasuda.derbis.ui.theme.LiquidGlassAccentFallback2,
             expanded = true

@@ -116,6 +116,7 @@ import com.yasuda.derbis.ui.theme.PixelMascotSprite
 import com.yasuda.derbis.ui.theme.PixelPalette
 import com.yasuda.derbis.ui.theme.pixelMiniSettings
 import kotlin.math.roundToInt
+import com.yasuda.derbis.ui.theme.liquidGlassSettingsBackdrop
 
 private val StudioCardShape = RoundedCornerShape(24.dp)
 private val StudioStageShape = RoundedCornerShape(32.dp)
@@ -216,7 +217,7 @@ internal fun MiniPlayerStudioOverlay(
     val lg = com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass
     val lgSeed = LocalNavArtworkSeed.current
     val lgBackdrop = if (lg) {
-        com.yasuda.derbis.ui.theme.liquidGlassSettingsBackdrop(
+        Modifier.liquidGlassSettingsBackdrop(
             lgSeed?.primary ?: com.yasuda.derbis.ui.theme.LiquidGlassAccentFallback,
             lgSeed?.secondary ?: com.yasuda.derbis.ui.theme.LiquidGlassAccentFallback2,
             expanded = true

@@ -101,6 +101,7 @@ import com.yasuda.derbis.ui.theme.DerbisInk
 import com.yasuda.derbis.ui.theme.DerbisMuted
 import com.yasuda.derbis.ui.theme.DerbisText
 import com.yasuda.derbis.ui.theme.LocalDerbisHaptics
+import com.yasuda.derbis.ui.theme.liquidGlassSettingsBackdrop
 
 private val NavStudioCardShape = RoundedCornerShape(24.dp)
 private val NavStudioStageShape = RoundedCornerShape(32.dp)
@@ -194,7 +195,7 @@ internal fun NavigationStudioOverlay(
     val lg = com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass
     val lgSeed = LocalNavArtworkSeed.current
     val lgBackdrop = if (lg) {
-        com.yasuda.derbis.ui.theme.liquidGlassSettingsBackdrop(
+        Modifier.liquidGlassSettingsBackdrop(
             lgSeed?.primary ?: com.yasuda.derbis.ui.theme.LiquidGlassAccentFallback,
             lgSeed?.secondary ?: com.yasuda.derbis.ui.theme.LiquidGlassAccentFallback2,
             expanded = true
