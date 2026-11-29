@@ -603,7 +603,9 @@ private fun AmbientClock(color: Color, compact: Boolean, centered: Boolean = tru
     }
     val time = remember(minuteToken, context) { ambientClockLabel(context) }
     val battery = remember(minuteToken, context) { ambientBatteryInfo(context) }
-    val size = if (compact) 34f else 64f
+    // .aod .ck: Anton 96px over a near-black standby canvas (LG skin only).
+    val liquidGlass = com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass
+    val size = if (compact) 34f else if (liquidGlass) 96f else 64f
     Column(
         horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start,
         modifier = if (centered) Modifier.fillMaxWidth() else Modifier
@@ -612,9 +614,10 @@ private fun AmbientClock(color: Color, compact: Boolean, centered: Boolean = tru
             text = time,
             color = color,
             fontSize = size.sp,
-            lineHeight = DerbisTypeRhythm.lineHeight(size),
-            fontWeight = FontWeight.Light,
-            letterSpacing = 1.sp,
+            lineHeight = if (liquidGlass) size.sp else DerbisTypeRhythm.lineHeight(size),
+            fontWeight = if (liquidGlass) FontWeight.Normal else FontWeight.Light,
+            fontFamily = if (liquidGlass) com.yasuda.derbis.ui.theme.LiquidGlassAnton else null,
+            letterSpacing = if (liquidGlass) 2.sp else 1.sp,
             textAlign = if (centered) TextAlign.Center else TextAlign.Start
         )
         if (battery.percentage != null) {

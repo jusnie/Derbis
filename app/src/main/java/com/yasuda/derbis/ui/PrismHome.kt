@@ -51,12 +51,11 @@ internal fun PrismPageHeader(title: String, subtitle: String = "", actions: @Com
             Text(
                 title,
                 color = DerbisText,
-                // Taurus parity: iOS screen titles are 22-26 bold (Library/Settings = 26,
-                // home wordmark = 22). Glass keeps that scale instead of the Prism 32pt
-                // announcement.
+                // Liquid Glass (music-home.html `.sk-t h1` / `.sth h2`): Inter 34/700,
+                // letter-spacing -.02em, leading 1.05. Other skins keep Taurus parity.
                 style = when {
                     DerbisIsSpotify -> MaterialTheme.typography.headlineMedium
-                    DerbisIsLiquidGlass -> MaterialTheme.typography.headlineLarge.copy(fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.sp)
+                    DerbisIsLiquidGlass -> MaterialTheme.typography.headlineLarge.copy(fontSize = 34.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.68).sp)
                     else -> MaterialTheme.typography.headlineLarge.copy(fontSize = 32.sp, lineHeight = 38.sp)
                 },
                 maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).semantics { heading() }
