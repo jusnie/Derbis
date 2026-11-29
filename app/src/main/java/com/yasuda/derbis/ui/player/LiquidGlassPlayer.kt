@@ -48,7 +48,6 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.PathFillType
-import androidx.compose.ui.graphics.RoundRect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.PathParser
@@ -464,6 +463,12 @@ private fun LgPlayPauseGlyph(playing: Boolean, modifier: Modifier = Modifier) {
 
 /** The double-chevron skip glyphs of the reference (two rounded-triangle paths). */
 private fun svgPath(d: String): Path = PathParser().parsePathString(d).toPath()
+
+/** Emit SVG path data for a rounded rect (the SRC uses <rect rx=…> for the chrome glyphs). */
+private fun roundedRectPath(x: Float, y: Float, w: Float, h: Float, r: Float): String =
+    "M${x + r} $y H${x + w - r} A$r $r 0 0 1 ${x + w} ${y + r} V${y + h - r} " +
+        "A$r $r 0 0 1 ${x + w - r} ${y + h} H${x + r} A$r $r 0 0 1 $x ${y + h - r} " +
+        "V${y + r} A$r $r 0 0 1 ${x + r} $y Z"
 
 @Composable
 private fun rememberSvgPath(d: String): Path = remember(d) { svgPath(d) }
@@ -1522,6 +1527,7 @@ private fun LgTranslateIcon(tint: Color, size: Dp, modifier: Modifier = Modifier
 /** .lSing — the 45°-rotated mic with the three four-point sparkle stars. */
 @Composable
 private fun LgSingIcon(tint: Color, size: Dp, modifier: Modifier = Modifier) {
+    val micBody = rememberSvgPath(roundedRectPath(-3.7f, -8.2f, 7.4f, 9.4f, 3.7f))
     val stand = rememberSvgPath("M-3.7 -3.6h7.4")
     val stem = rememberSvgPath("M-2 1.4 -1.4 8.6a1.4 1.4 0 0 0 2.8 0L2 1.4")
     val sparkle1 = rememberSvgPath("M6 2.8Q6 6.2 9.4 6.2Q6 6.2 6 9.6Q6 6.2 2.6 6.2Q6 6.2 6 2.8Z")
@@ -1535,10 +1541,7 @@ private fun LgSingIcon(tint: Color, size: Dp, modifier: Modifier = Modifier) {
                 translate(16f, 12.5f)
                 rotate(45f)
             }) {
-                val body = Path().apply {
-                    addRoundRect(RoundRect(left = -3.7f, top = -8.2f, right = 3.7f, bottom = 1.2f, radiusX = 3.7f, radiusY = 3.7f))
-                }
-                drawPath(body, tint, style = Stroke(width = 1.7f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                drawPath(micBody, tint, style = Stroke(width = 1.7f, cap = StrokeCap.Round, join = StrokeJoin.Round))
                 drawPath(stand, tint, style = Stroke(width = 1.4f, cap = StrokeCap.Round))
                 drawPath(stem, tint, style = Stroke(width = 1.7f, cap = StrokeCap.Round, join = StrokeJoin.Round))
             }
@@ -1568,12 +1571,10 @@ private fun LgSlidersIcon(tint: Color, size: Dp, modifier: Modifier = Modifier) 
 @Composable
 private fun LgMonitorPlayIcon(tint: Color, size: Dp, modifier: Modifier = Modifier) {
     val tri = rememberSvgPath("M10 9v6l5-3Z")
+    val rect = rememberSvgPath(roundedRectPath(3f, 4f, 18f, 16f, 3f))
     androidx.compose.foundation.Canvas(modifier = modifier.size(size)) {
         val s = this.size.minDimension / 24f
         withTransform({ scale(s, s, Offset.Zero) }) {
-            val rect = Path().apply {
-                addRoundRect(RoundRect(left = 3f, top = 4f, right = 21f, bottom = 20f, radiusX = 3f, radiusY = 3f))
-            }
             drawPath(rect, tint, style = Stroke(width = 1.8f, join = StrokeJoin.Round))
             drawPath(tri, tint)
         }
@@ -1635,16 +1636,12 @@ private fun LgLyricsIcon(tint: Color, size: Dp, modifier: Modifier = Modifier) {
 @Composable
 private fun LgHeadphonesIcon(tint: Color, size: Dp, modifier: Modifier = Modifier) {
     val band = rememberSvgPath("M4 16v-3a8 8 0 0 1 16 0v3")
+    val left = rememberSvgPath(roundedRectPath(3.5f, 14f, 4.5f, 7f, 2f))
+    val right = rememberSvgPath(roundedRectPath(16f, 14f, 4.5f, 7f, 2f))
     androidx.compose.foundation.Canvas(modifier = modifier.size(size)) {
         val s = this.size.minDimension / 24f
         withTransform({ scale(s, s, Offset.Zero) }) {
             drawPath(band, tint, style = Stroke(width = 1.9f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-            val left = Path().apply {
-                addRoundRect(RoundRect(left = 3.5f, top = 14f, right = 8f, bottom = 21f, radiusX = 2f, radiusY = 2f))
-            }
-            val right = Path().apply {
-                addRoundRect(RoundRect(left = 16f, top = 14f, right = 20.5f, bottom = 21f, radiusX = 2f, radiusY = 2f))
-            }
             drawPath(left, tint, style = Stroke(width = 1.9f, join = StrokeJoin.Round))
             drawPath(right, tint, style = Stroke(width = 1.9f, join = StrokeJoin.Round))
         }
@@ -1655,12 +1652,10 @@ private fun LgHeadphonesIcon(tint: Color, size: Dp, modifier: Modifier = Modifie
 @Composable
 private fun LgQueueIcon(tint: Color, size: Dp, modifier: Modifier = Modifier) {
     val lines = rememberSvgPath("M4.5 14.5h15M4.5 19.5h15")
+    val rect = rememberSvgPath(roundedRectPath(4f, 3.5f, 16f, 6f, 2f))
     androidx.compose.foundation.Canvas(modifier = modifier.size(size)) {
         val s = this.size.minDimension / 24f
         withTransform({ scale(s, s, Offset.Zero) }) {
-            val rect = Path().apply {
-                addRoundRect(RoundRect(left = 4f, top = 3.5f, right = 20f, bottom = 9.5f, radiusX = 2f, radiusY = 2f))
-            }
             drawPath(rect, tint, style = Stroke(width = 1.8f, join = StrokeJoin.Round))
             drawPath(lines, tint, style = Stroke(width = 1.8f, cap = StrokeCap.Round))
         }
