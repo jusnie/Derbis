@@ -110,6 +110,27 @@ internal val LibraryPillShape = RoundedCornerShape(999.dp)
 internal fun LibraryHero(title: String, subtitle: String, onBack: (() -> Unit)? = null) {
     val colors = MaterialTheme.colorScheme
     val strings = LocalDerbisStrings.current
+    // Liquid Glass (.vt): Anton 44/1 display, 6px top margin, 16px bottom.
+    if (DerbisIsLiquidGlass) {
+        Column {
+            if (onBack != null) DerbisBackButton(onClick = onBack, contentDescription = strings.back)
+            Text(
+                title,
+                color = colors.onSurface,
+                fontFamily = com.yasuda.derbis.ui.theme.LiquidGlassAnton,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Normal,
+                fontSize = 44.sp,
+                lineHeight = 44.sp,
+                letterSpacing = 0.44.sp,
+                softWrap = true,
+                modifier = Modifier.padding(top = 6.dp, bottom = 16.dp).semantics { heading() }
+            )
+            if (subtitle.isNotBlank()) {
+                Text(subtitle, color = colors.onSurfaceVariant, style = DerbisType.metadata, softWrap = true)
+            }
+        }
+        return
+    }
     if (DerbisIsPrism) {
         Column {
             if (onBack != null) DerbisBackButton(onClick = onBack, contentDescription = strings.back)

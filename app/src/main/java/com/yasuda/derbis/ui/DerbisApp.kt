@@ -16555,6 +16555,19 @@ private fun SearchScreen(viewModel: SearchViewModel, state: DerbisUiState, onTra
             .padding(horizontal = 18.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        // Liquid Glass (.vt): Anton 44/1 display title above the field.
+        if (DerbisIsLiquidGlass) {
+            Text(
+                strings.search,
+                color = DerbisText,
+                fontFamily = LiquidGlassAnton,
+                fontWeight = FontWeight.Normal,
+                fontSize = 44.sp,
+                lineHeight = 44.sp,
+                letterSpacing = 0.44.sp,
+                modifier = Modifier.padding(top = 6.dp, bottom = 10.dp).semantics { heading() }
+            )
+        }
         SearchHeader(
             query = state.query,
             placeholder = if (filter == SearchFilter.Lyrics) "${strings.lyrics}..." else activePlaceholder,
@@ -17370,14 +17383,18 @@ private fun SearchHeader(
         animationSpec = if (animationsEnabled) DerbisMotion.standard() else snap(),
         label = "search-field-icon"
     )
-    val fieldCorner = derbisExpressiveToggleCorner(
-        checked = fieldFocused,
-        unchecked = searchFieldCorner(28.dp),
-        checkedCorner = searchFieldCorner(20.dp),
-        label = "search-field-corner"
-    )
-
     val liquidGlassField = DerbisIsLiquidGlass
+    // Liquid Glass (.sbox): r16 field, no expressive corner morph.
+    val fieldCorner = if (liquidGlassField) {
+        16.dp
+    } else {
+        derbisExpressiveToggleCorner(
+            checked = fieldFocused,
+            unchecked = searchFieldCorner(28.dp),
+            checkedCorner = searchFieldCorner(20.dp),
+            label = "search-field-corner"
+        )
+    }
     val fieldShape = RoundedCornerShape(fieldCorner)
     val fieldGlassModifier = if (liquidGlassField) {
         Modifier.derbisGlass(
@@ -17414,7 +17431,7 @@ private fun SearchHeader(
             shape = fieldShape,
             modifier = Modifier
                 .weight(1f)
-                .heightIn(min = 60.dp)
+                .heightIn(min = if (liquidGlassField) 48.dp else 60.dp)
                 .then(fieldGlassModifier)
         ) {
             Row(
@@ -17446,9 +17463,9 @@ private fun SearchHeader(
                     singleLine = true,
                     textStyle = TextStyle(
                         color = if (DerbisIsTorque) Color(0xFF111111) else if (DerbisIsSpotify) SpotifyDesign.searchFieldText else DerbisText,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 16.sp,
-                        letterSpacing = (-0.1).sp
+                        fontWeight = if (liquidGlassField) FontWeight.Normal else FontWeight.SemiBold,
+                        fontSize = if (liquidGlassField) 15.sp else 16.sp,
+                        letterSpacing = if (liquidGlassField) 0.sp else (-0.1).sp
                     ),
                     cursorBrush = SolidColor(if (DerbisIsTorque) DerbisActivePalette.blue else if (DerbisIsSpotify) SpotifyDesign.greenPress else DerbisCyan),
                     decorationBox = { innerTextField ->
@@ -17488,16 +17505,35 @@ private fun SearchHeader(
                         enter = if (animationsEnabled) fadeIn() + scaleIn(initialScale = 0.7f) else fadeIn(snap()),
                         exit = if (animationsEnabled) fadeOut() + scaleOut(targetScale = 0.7f) else fadeOut(snap())
                     ) {
-                        IconButton(
-                            onClick = onClear,
-                            modifier = Modifier.size(38.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Close,
-                                contentDescription = strings.clear,
-                                tint = DerbisMuted,
-                                modifier = Modifier.size(18.dp)
-                            )
+                        if (liquidGlassField) {
+                            // Liquid Glass (.qx): 30px circle, white@.14.
+                            Box(
+                                modifier = Modifier
+                                    .size(30.dp)
+                                    .clip(RoundedCornerShape(50))
+                                    .background(Color.White.copy(alpha = 0.14f))
+                                    .clickable(onClick = onClear),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Close,
+                                    contentDescription = strings.clear,
+                                    tint = DerbisMuted,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
+                        } else {
+                            IconButton(
+                                onClick = onClear,
+                                modifier = Modifier.size(38.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Close,
+                                    contentDescription = strings.clear,
+                                    tint = DerbisMuted,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
                         }
                     }
                 }
