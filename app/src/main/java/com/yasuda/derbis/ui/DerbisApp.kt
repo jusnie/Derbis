@@ -7472,6 +7472,37 @@ private fun QueueOverlay(
             latestRemove(QueueRemovalTarget(track = track, spaceId = state.activeQueueSpaceId, removable = true))
             dismissState.reset()
         }
+        // Shared with the Liquid Glass row: the 42dp vertical-drag reorder gesture on the overflow
+        // button. Both skins build the same detector; each skin owns when it is attached.
+        val buildReorderModifier: (Int) -> Modifier = { targetIndex ->
+            Modifier.pointerInput(entry.key) {
+                var dragIndex = targetIndex
+                detectVerticalDragGestures(
+                    onDragStart = { dragDistance = 0f; dragIndex = targetIndex },
+                    onDragCancel = { dragDistance = 0f },
+                    onDragEnd = { dragDistance = 0f },
+                    onVerticalDrag = { change, amountY ->
+                        change.consume()
+                        dragDistance += amountY
+                        val threshold = 42.dp.toPx()
+                        when {
+                            dragDistance > threshold && dragIndex < upcomingEntries.lastIndex -> {
+                                latestMove(dragIndex, dragIndex + 1)
+                                dragIndex += 1
+                                dragDistance = 0f
+                                haptics.perform(DerbisHapticAction.Reorder)
+                            }
+                            dragDistance < -threshold && dragIndex > 0 -> {
+                                latestMove(dragIndex, dragIndex - 1)
+                                dragIndex -= 1
+                                dragDistance = 0f
+                                haptics.perform(DerbisHapticAction.Reorder)
+                            }
+                        }
+                    }
+                )
+            }
+        }
         SwipeToDismissBox(
             state = dismissState,
             enableDismissFromStartToEnd = false,
@@ -7482,6 +7513,104 @@ private fun QueueOverlay(
             backgroundContent = { Box(Modifier.fillMaxSize()) },
             modifier = rowModifier.fillMaxWidth()
         ) {
+            if (DerbisIsLiquidGlass) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        // Flat Liquid Glass row: no card chrome; selection uses the on-accent film.
+                        .then(if (rowSelected) Modifier.background(LiquidGlassOnAccentFill) else Modifier)
+                        .derbisPressable(
+                            onClick = {
+                                if (selectionActive) selectedQueueKeys = if (rowSelected) selectedQueueKeys - entry.key else selectedQueueKeys + entry.key
+                                else onPlay(track)
+                            },
+                            pressedScale = DerbisPressScale.Row,
+                            role = if (selectionActive) Role.Checkbox else Role.Button,
+                            onClickLabel = if (selectionActive) strings.selectTrack else strings.play,
+                            onLongClickLabel = strings.selectTrack,
+                            onLongClick = { selectedQueueKeys = selectedQueueKeys + entry.key }
+                        )
+                        .padding(vertical = 7.dp, horizontal = 4.dp)
+                        .semantics {
+                            if (selectionActive) selected = rowSelected
+                            if (!selectionActive) {
+                                customActions = listOf(
+                                    CustomAccessibilityAction(strings.remove) {
+                                        onRemove(QueueRemovalTarget(track = track, spaceId = state.activeQueueSpaceId, removable = true))
+                                        true
+                                    }
+                                )
+                            }
+                        },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    CoverImage(
+                        track,
+                        Modifier
+                            .size(58.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .alpha(if (wasPlayed) 0.42f else 1f)
+                    )
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(
+                            track.title,
+                            color = if (wasPlayed) LiquidGlassDim.copy(alpha = 0.72f) else LiquidGlassInk,
+                            fontFamily = LiquidGlassInter,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            if (track.explicit) {
+                                LgExplicitBadge(size = 14.dp)
+                            }
+                            Text(
+                                track.artist,
+                                color = LiquidGlassDim.copy(alpha = if (wasPlayed) 0.60f else 0.92f),
+                                fontFamily = LiquidGlassInter,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                    if (isCurrent) {
+                        DerbisPlayingIndicator(
+                            playing = state.isPlaying,
+                            color = LiquidGlassOnAccent,
+                            size = 18.dp,
+                            contentDescription = strings.playing
+                        )
+                    }
+                    if (selectionActive) {
+                        Icon(
+                            if (rowSelected) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+                            contentDescription = null,
+                            tint = if (rowSelected) LiquidGlassOnAccent else LiquidGlassDim,
+                            modifier = Modifier.size(25.dp)
+                        )
+                    } else {
+                        IconButton(
+                            onClick = {
+                                onTrackActions(
+                                    QueueRemovalTarget(track = track, spaceId = state.activeQueueSpaceId, removable = !isCurrent)
+                                )
+                            },
+                            modifier = buildReorderModifier(index).size(42.dp)
+                        ) {
+                            Icon(
+                                Icons.Rounded.MoreVert,
+                                contentDescription = strings.options,
+                                tint = LiquidGlassInk,
+                                modifier = Modifier.size(25.dp)
+                            )
+                        }
+                    }
+                }
+            } else {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -7566,33 +7695,7 @@ private fun QueueOverlay(
                         modifier = Modifier.size(25.dp)
                     )
                 } else {
-                    val reorderModifier = Modifier.pointerInput(entry.key) {
-                        var dragIndex = index
-                        detectVerticalDragGestures(
-                            onDragStart = { dragDistance = 0f; dragIndex = index },
-                            onDragCancel = { dragDistance = 0f },
-                            onDragEnd = { dragDistance = 0f },
-                            onVerticalDrag = { change, amountY ->
-                                change.consume()
-                                dragDistance += amountY
-                                val threshold = 42.dp.toPx()
-                                when {
-                                    dragDistance > threshold && dragIndex < upcomingEntries.lastIndex -> {
-                                        latestMove(dragIndex, dragIndex + 1)
-                                        dragIndex += 1
-                                        dragDistance = 0f
-                                        haptics.perform(DerbisHapticAction.Reorder)
-                                    }
-                                    dragDistance < -threshold && dragIndex > 0 -> {
-                                        latestMove(dragIndex, dragIndex - 1)
-                                        dragIndex -= 1
-                                        dragDistance = 0f
-                                        haptics.perform(DerbisHapticAction.Reorder)
-                                    }
-                                }
-                            }
-                        )
-                    }
+                    val reorderModifier = buildReorderModifier(index)
                     // Keep queue actions, including remove, behind the one ⋮ overflow button
                     // (and swipe) so every queue row remains visually focused on the track.
                     IconButton(
@@ -7611,6 +7714,7 @@ private fun QueueOverlay(
                         )
                     }
                 }
+            }
             }
         }
     }
@@ -7633,6 +7737,39 @@ private fun QueueOverlay(
 
     val currentTrack = state.currentTrack ?: currentQueueEntry?.track
     val queueFocusTrack = upcomingEntries.firstOrNull()?.track ?: currentTrack
+    if (DerbisIsLiquidGlass) {
+        LiquidGlassQueueOverlay(
+            state = state,
+            currentTrack = currentTrack,
+            currentQueueEntry = currentQueueEntry,
+            queueFocusTrack = queueFocusTrack,
+            upcomingEntries = upcomingEntries,
+            queueListState = queueListState,
+            queueTrackRow = queueTrackRow,
+            selectionActive = selectionActive,
+            allSelected = allSelected,
+            selectedCount = selectedTracks.size,
+            canRemove = removableIndices.isNotEmpty(),
+            onSelectAll = { selectedQueueKeys = upcomingEntries.map { it.key }.toSet() },
+            onClearSelection = { selectedQueueKeys = emptySet() },
+            onAddToPlaylist = { addToPlaylistTracks = selectedTracks },
+            onDownloadSelected = { onDownloadSelected(selectedTracks); selectedQueueKeys = emptySet() },
+            onRemoveSelected = { onRemoveSelected(removableIndices); selectedQueueKeys = emptySet() },
+            onPrevious = onPrevious,
+            onTogglePlay = onTogglePlay,
+            onNext = onNext,
+            onSeek = onSeek,
+            onToggleShuffle = onToggleShuffle,
+            onToggleRepeat = onToggleRepeat,
+            onToggleFavorite = onToggleFavorite,
+            onToggleRadio = onToggleRadio,
+            onOpenJam = onOpenJam,
+            onUndo = onUndo,
+            onPrepareQueuePlaylist = onPrepareQueuePlaylist,
+            onTrackActions = onTrackActions,
+            onClose = onClose
+        )
+    } else {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -7775,6 +7912,7 @@ private fun QueueOverlay(
                 onRemove = { onRemoveSelected(removableIndices); selectedQueueKeys = emptySet() }
             )
         }
+    }
     }
 
     if (addToPlaylistTracks.isNotEmpty()) {
@@ -8063,6 +8201,566 @@ private fun QueueReferencePlaybackRail(
     }
 }
 
+/**
+ * Liquid Glass queue overlay — the `.vt` skin for the queue. Visual-only port: all state,
+ * selection, swipe-to-dismiss, drag-reorder, endless/radio loading, back handling and the
+ * add-to-playlist/download/save dialogs are shared with the classic overlay above. Only the
+ * chrome differs: drift backdrop instead of the artwork wash, Anton/Inter type, glass pills and
+ * rails built from the shared Liquid Glass reference tokens. The classic overlay is untouched.
+ */
+@Composable
+private fun LiquidGlassQueueOverlay(
+    state: DerbisUiState,
+    currentTrack: Track?,
+    currentQueueEntry: QueueEntry?,
+    queueFocusTrack: Track?,
+    upcomingEntries: List<QueueEntry>,
+    queueListState: LazyListState,
+    queueTrackRow: @Composable (Int, QueueEntry, Modifier) -> Unit,
+    selectionActive: Boolean,
+    allSelected: Boolean,
+    selectedCount: Int,
+    canRemove: Boolean,
+    onSelectAll: () -> Unit,
+    onClearSelection: () -> Unit,
+    onAddToPlaylist: () -> Unit,
+    onDownloadSelected: () -> Unit,
+    onRemoveSelected: () -> Unit,
+    onPrevious: () -> Unit,
+    onTogglePlay: () -> Unit,
+    onNext: () -> Unit,
+    onSeek: (Float) -> Unit,
+    onToggleShuffle: () -> Unit,
+    onToggleRepeat: () -> Unit,
+    onToggleFavorite: (Track) -> Unit,
+    onToggleRadio: () -> Unit,
+    onOpenJam: () -> Unit,
+    onUndo: () -> Unit,
+    onPrepareQueuePlaylist: (String) -> Unit,
+    onTrackActions: (QueueRemovalTarget) -> Unit,
+    onClose: () -> Unit
+) {
+    val strings = LocalDerbisStrings.current
+    val accentTrack = currentTrack ?: queueFocusTrack
+    val (accentA, accentB) = remember(accentTrack?.accentStart, accentTrack?.accentEnd) { trackAccent(accentTrack) }
+    val queueItemFade: FiniteAnimationSpec<Float>? = if (state.animationsEnabled) tween(DerbisMotion.Durations.Short, easing = DerbisMotion.Easings.Standard) else null
+    val queueItemPlacement: FiniteAnimationSpec<IntOffset>? = if (state.animationsEnabled) DerbisMotion.reorder.spec(visibilityThreshold = IntOffset.VisibilityThreshold) else null
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .windowInsetsPadding(DerbisHorizontalSafeInsets)
+    ) {
+        LiquidGlassDriftBackdrop(accentA, accentB, modifier = Modifier.fillMaxSize())
+        // Soft floor under the drifting field so rows keep contrast at the bottom edge.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0f to Color.Black.copy(alpha = 0.10f),
+                        0.55f to Color.Black.copy(alpha = 0.05f),
+                        1f to Color.Black.copy(alpha = 0.38f)
+                    )
+                )
+        )
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .derbisSafeTopPadding()
+        ) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp, bottom = 4.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    Modifier
+                        .width(42.dp)
+                        .height(6.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.32f))
+                        .border(0.5.dp, LiquidGlassRimBorder, CircleShape)
+                )
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+            ) {
+                currentTrack?.let { playingTrack ->
+                    LiquidGlassQueueCurrentTrack(
+                        track = playingTrack,
+                        isFavorite = playingTrack.id in state.favoriteIds,
+                        onToggleFavorite = { onToggleFavorite(playingTrack) },
+                        onMore = {
+                            onTrackActions(
+                                QueueRemovalTarget(
+                                    track = playingTrack,
+                                    spaceId = state.activeQueueSpaceId,
+                                    removable = currentQueueEntry?.queueIndex != state.queueCurrentIndex
+                                )
+                            )
+                        }
+                    )
+                }
+                LiquidGlassQueueModeControls(
+                    shuffleEnabled = state.shuffleEnabled,
+                    repeatMode = state.repeatMode,
+                    onSaveQueue = { onPrepareQueuePlaylist(state.activeQueueSpaceId) },
+                    onShuffle = onToggleShuffle,
+                    onRepeat = onToggleRepeat
+                )
+                queueFocusTrack?.let { focus ->
+                    LiquidGlassQueueHeading(
+                        label = strings.nowPlaying,
+                        title = focus.title,
+                        endlessLabel = strings.continuousRadio,
+                        endlessEnabled = state.radioEnabled,
+                        undoAvailable = state.queueUndoAvailable,
+                        onToggleEndless = onToggleRadio,
+                        onOpenJam = onOpenJam,
+                        onUndo = onUndo
+                    )
+                }
+            }
+
+            // This is the only scrolling region, same contract as the classic overlay.
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                LazyColumn(
+                    state = queueListState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(0.dp)
+                ) {
+                    if (upcomingEntries.isEmpty()) {
+                        item(contentType = "queue-empty") {
+                            Text(
+                                strings.queueEmpty,
+                                color = LiquidGlassDim,
+                                fontFamily = LiquidGlassInter,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(vertical = 24.dp)
+                            )
+                        }
+                    } else {
+                        itemsIndexed(
+                            upcomingEntries,
+                            key = { _, entry -> "queue-reference-${entry.key}" },
+                            contentType = { _, _ -> "queue-reference-track" }
+                        ) { index, entry ->
+                            queueTrackRow(
+                                index,
+                                entry,
+                                Modifier.animateItem(queueItemFade, queueItemPlacement, queueItemFade)
+                            )
+                        }
+                    }
+                }
+            }
+
+            LiquidGlassQueuePlaybackRail(
+                state = state,
+                onPrevious = onPrevious,
+                onTogglePlay = onTogglePlay,
+                onNext = onNext,
+                onSeek = onSeek,
+                onSaveQueue = { onPrepareQueuePlaylist(state.activeQueueSpaceId) },
+                onClose = onClose,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        AnimatedVisibility(
+            visible = selectionActive,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(start = 12.dp, end = 12.dp, bottom = 18.dp)
+        ) {
+            QueueSelectionBar(
+                count = selectedCount,
+                allSelected = allSelected,
+                canRemove = canRemove,
+                onSelectAll = onSelectAll,
+                onClear = onClearSelection,
+                onAddToPlaylist = onAddToPlaylist,
+                onDownload = onDownloadSelected,
+                onRemove = onRemoveSelected
+            )
+        }
+    }
+}
+
+/** The 44–58dp circular glass chrome button (the reference's `.glass-btn`). */
+@Composable
+private fun LiquidGlassQueueCircleButton(
+    onClick: () -> Unit,
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+    size: Dp = 44.dp,
+    onClickLabel: String = contentDescription,
+    content: @Composable () -> Unit
+) {
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(CircleShape)
+            .liquidGlassSurface(CircleShape, shadowDp = 8.dp, shadowAlpha = 0.28f)
+            .derbisPressable(
+                onClick = onClick,
+                pressedScale = DerbisPressScale.Control,
+                role = Role.Button,
+                onClickLabel = onClickLabel
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        content()
+    }
+}
+
+@Composable
+private fun LiquidGlassQueueCurrentTrack(
+    track: Track,
+    isFavorite: Boolean,
+    onToggleFavorite: () -> Unit,
+    onMore: () -> Unit
+) {
+    val strings = LocalDerbisStrings.current
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        CoverImage(track, Modifier.size(58.dp).clip(RoundedCornerShape(12.dp)))
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                track.title,
+                color = LiquidGlassInk,
+                fontFamily = LiquidGlassInter,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.ExtraBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                track.artist,
+                color = LiquidGlassDim,
+                fontFamily = LiquidGlassInter,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        LiquidGlassQueueCircleButton(
+            onClick = onToggleFavorite,
+            contentDescription = strings.favorite,
+            size = 44.dp
+        ) {
+            Icon(
+                if (isFavorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                contentDescription = null,
+                tint = if (isFavorite) LiquidGlassOnAccent else LiquidGlassInk,
+                modifier = Modifier.size(24.dp)
+            )
+        }
+        LiquidGlassQueueCircleButton(
+            onClick = onMore,
+            contentDescription = strings.more,
+            size = 44.dp
+        ) {
+            Icon(
+                Icons.Rounded.MoreVert,
+                contentDescription = null,
+                tint = LiquidGlassInk,
+                modifier = Modifier.size(24.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun LiquidGlassQueueModeControls(
+    shuffleEnabled: Boolean,
+    repeatMode: PlaybackRepeatMode,
+    onSaveQueue: () -> Unit,
+    onShuffle: () -> Unit,
+    onRepeat: () -> Unit
+) {
+    val strings = LocalDerbisStrings.current
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        LiquidGlassQueueModePill(Icons.AutoMirrored.Rounded.PlaylistAdd, strings.saveQueue, active = false, onClick = onSaveQueue, modifier = Modifier.weight(1f))
+        LiquidGlassQueueModePill(Icons.Rounded.Shuffle, strings.shuffle, active = shuffleEnabled, onClick = onShuffle, modifier = Modifier.weight(1f))
+        LiquidGlassQueueModePill(
+            if (repeatMode == PlaybackRepeatMode.One) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
+            strings.repeat,
+            active = repeatMode != PlaybackRepeatMode.Off,
+            onClick = onRepeat,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+/** Icon-only mode pill; the active state is the design system's on-state (#3bb8ff film + glyph). */
+@Composable
+private fun LiquidGlassQueueModePill(
+    icon: ImageVector,
+    label: String,
+    active: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val shape = RoundedCornerShape(20.dp)
+    Box(
+        modifier = modifier
+            .height(40.dp)
+            .clip(shape)
+            .then(if (active) Modifier.background(LiquidGlassOnAccentFill) else Modifier.background(LiquidGlassBrush))
+            .border(1.dp, if (active) LiquidGlassOnAccent.copy(alpha = 0.55f) else LiquidGlassRimBorder, shape)
+            .derbisPressable(
+                onClick = onClick,
+                pressedScale = DerbisPressScale.Control,
+                role = Role.Button,
+                onClickLabel = label
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            icon,
+            contentDescription = label,
+            tint = if (active) LiquidGlassOnAccent else LiquidGlassInk,
+            modifier = Modifier.size(20.dp)
+        )
+    }
+}
+
+@Composable
+private fun LiquidGlassQueueHeading(
+    label: String,
+    title: String,
+    endlessLabel: String,
+    endlessEnabled: Boolean,
+    undoAvailable: Boolean,
+    onToggleEndless: () -> Unit,
+    onOpenJam: (() -> Unit)? = null,
+    onUndo: () -> Unit
+) {
+    val strings = LocalDerbisStrings.current
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(
+                label,
+                color = LiquidGlassDim,
+                fontFamily = LiquidGlassInter,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1
+            )
+            Text(
+                title,
+                color = LiquidGlassInk,
+                fontFamily = LiquidGlassAnton,
+                fontSize = 26.sp,
+                lineHeight = 28.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        if (onOpenJam != null) {
+            val chipShape = RoundedCornerShape(12.dp)
+            Surface(
+                shape = chipShape,
+                color = Color.Transparent,
+                onClick = onOpenJam,
+                modifier = Modifier.padding(end = 10.dp).liquidGlassSurface(chipShape, shadowDp = 6.dp, shadowAlpha = 0.25f)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Icon(
+                        com.yasuda.derbis.ui.components.ModernListenTogetherVector,
+                        contentDescription = strings.jamListenTogether,
+                        tint = LiquidGlassInk,
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Text(
+                        strings.jamListenTogether,
+                        color = LiquidGlassInk,
+                        fontFamily = LiquidGlassInter,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+        if (undoAvailable) {
+            IconButton(onClick = onUndo) {
+                Icon(
+                    Icons.AutoMirrored.Rounded.Undo,
+                    contentDescription = null,
+                    tint = LiquidGlassInk
+                )
+            }
+        }
+        // Same wiring as the settings toggle rows: Material Surface supplies the Switch
+        // semantics; SkinSwitch paints the reference pill.
+        Surface(
+            checked = endlessEnabled,
+            onCheckedChange = { onToggleEndless() },
+            shape = RoundedCornerShape(50.dp),
+            color = Color.Transparent
+        ) {
+            Row(
+                modifier = Modifier.padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    endlessLabel,
+                    color = LiquidGlassDim,
+                    fontFamily = LiquidGlassInter,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1
+                )
+                SkinSwitch(endlessEnabled)
+            }
+        }
+    }
+}
+
+@Composable
+private fun LiquidGlassQueuePlaybackRail(
+    state: DerbisUiState,
+    onPrevious: () -> Unit,
+    onTogglePlay: () -> Unit,
+    onNext: () -> Unit,
+    onSeek: (Float) -> Unit,
+    onSaveQueue: () -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val strings = LocalDerbisStrings.current
+    // Bottom cluster gradient: dissolves into the backdrop instead of a hard black wash.
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(
+                Brush.verticalGradient(
+                    0f to Color.Transparent,
+                    0.24f to LiquidGlassPanelDeep.copy(alpha = 0.55f),
+                    1f to LiquidGlassPanelDeep.copy(alpha = 0.92f)
+                )
+            )
+            .navigationBarsPadding()
+            .padding(start = 26.dp, end = 26.dp, top = 8.dp, bottom = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        LgSeekbar(
+            positionMs = state.positionMs,
+            durationMs = state.durationMs,
+            onSeek = onSeek,
+            modifier = Modifier.padding(top = 6.dp)
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth().height(72.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceAround
+        ) {
+            LiquidGlassQueueCircleButton(
+                onClick = onPrevious,
+                contentDescription = strings.previous,
+                size = 54.dp
+            ) {
+                Icon(
+                    Icons.Rounded.SkipPrevious,
+                    contentDescription = null,
+                    tint = LiquidGlassInk,
+                    modifier = Modifier.size(34.dp)
+                )
+            }
+            LiquidGlassQueueCircleButton(
+                onClick = onTogglePlay,
+                contentDescription = if (state.isPlaying) strings.pause else strings.play,
+                size = 72.dp
+            ) {
+                Icon(
+                    if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    contentDescription = null,
+                    tint = LiquidGlassInk,
+                    modifier = Modifier.size(46.dp)
+                )
+            }
+            LiquidGlassQueueCircleButton(
+                onClick = onNext,
+                contentDescription = strings.next,
+                size = 54.dp
+            ) {
+                Icon(
+                    Icons.Rounded.SkipNext,
+                    contentDescription = null,
+                    tint = LiquidGlassInk,
+                    modifier = Modifier.size(34.dp)
+                )
+            }
+        }
+        PlayerOutputVolume(
+            contentColor = LiquidGlassInk,
+            mutedColor = LiquidGlassDim,
+            activeColor = LiquidGlassInk,
+            trackColor = LiquidGlassLine,
+            condensed = true
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceAround,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            CastRouteButton(modifier = Modifier.size(46.dp))
+            LiquidGlassQueueCircleButton(
+                onClick = onSaveQueue,
+                contentDescription = strings.saveQueue,
+                size = 46.dp
+            ) {
+                Icon(
+                    Icons.AutoMirrored.Rounded.PlaylistAdd,
+                    contentDescription = null,
+                    tint = LiquidGlassInk,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            LiquidGlassQueueCircleButton(
+                onClick = onClose,
+                contentDescription = strings.close,
+                size = 46.dp
+            ) {
+                Icon(
+                    Icons.Rounded.Close,
+                    contentDescription = null,
+                    tint = LiquidGlassInk,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun QueueSelectionBar(
     count: Int,
@@ -8076,6 +8774,74 @@ private fun QueueSelectionBar(
     modifier: Modifier = Modifier
 ) {
     val strings = LocalDerbisStrings.current
+    if (DerbisIsLiquidGlass) {
+        Surface(
+            color = LiquidGlassCard,
+            shape = RoundedCornerShape(24.dp),
+            border = BorderStroke(1.dp, LiquidGlassCardBorder),
+            shadowElevation = 14.dp,
+            modifier = modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onClear) {
+                        Icon(Icons.Rounded.Close, contentDescription = strings.clear, tint = LiquidGlassDim)
+                    }
+                    Text(
+                        strings.formatTrackCount(count),
+                        color = LiquidGlassInk,
+                        fontFamily = LiquidGlassInter,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = onSelectAll, enabled = !allSelected) {
+                        Text(
+                            strings.selectAll,
+                            color = if (allSelected) LiquidGlassDim.copy(alpha = 0.35f) else LiquidGlassOnAccent,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    LibrarySelectionAction(
+                        icon = Icons.AutoMirrored.Rounded.PlaylistAdd,
+                        label = strings.addToPlaylist,
+                        enabled = true,
+                        onClick = onAddToPlaylist,
+                        tint = LiquidGlassInk,
+                        modifier = Modifier.weight(1f)
+                    )
+                    LibrarySelectionAction(
+                        icon = Icons.Rounded.Download,
+                        label = strings.offline,
+                        enabled = true,
+                        onClick = onDownload,
+                        tint = LiquidGlassInk,
+                        modifier = Modifier.weight(1f)
+                    )
+                    LibrarySelectionAction(
+                        icon = Icons.Rounded.Delete,
+                        label = strings.removeFromQueue,
+                        enabled = canRemove,
+                        onClick = onRemove,
+                        // DerbisPink is the app's one destructive hue; the LG reference ships no separate token.
+                        tint = DerbisPink,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+    } else {
     Surface(
         color = DerbisPanel.copy(alpha = 0.98f),
         shape = RoundedCornerShape(24.dp),
@@ -8139,6 +8905,7 @@ private fun QueueSelectionBar(
                 )
             }
         }
+    }
     }
 }
 

@@ -1735,6 +1735,7 @@ class DerbisStrings private constructor(
     val queueSpaceDeleteLast: String get() = value("queueSpaceDeleteLast")
     val queueSpaceAddTo: String get() = value("queueSpaceAddTo")
     val queueSpaceEmpty: String get() = value("queueSpaceEmpty")
+    val saveQueue: String get() = value("saveQueue")
     val localOnDevice: String get() = value("localOnDevice")
     val localOnDeviceSubtitle: String get() = value("localOnDeviceSubtitle")
     val localFolders: String get() = value("localFolders")

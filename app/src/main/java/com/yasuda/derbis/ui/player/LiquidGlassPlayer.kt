@@ -153,7 +153,7 @@ private fun mixColor(a: Color, b: Color, t: Float): Color {
     )
 }
 
-private fun trackAccent(track: Track?): Pair<Color, Color> {
+internal fun trackAccent(track: Track?): Pair<Color, Color> {
     val fallbackA = Color(0xFF8B5CF6)
     val fallbackB = Color(0xFF312E81)
     fun pick(v: Int?, fallback: Color): Color =
@@ -166,7 +166,7 @@ private fun trackAccent(track: Track?): Pair<Color, Color> {
  * accent colours (setPalette), drawn once and drifted with a slow GPU transform.
  */
 @Composable
-private fun LiquidGlassDriftBackdrop(
+internal fun LiquidGlassDriftBackdrop(
     accentA: Color,
     accentB: Color,
     modifier: Modifier = Modifier
@@ -354,7 +354,7 @@ private fun LgGlassCircleButton(
 /** The 15dp explicit badge (.eb): the reference's evenodd rounded-square with the E cut out,
  *  filled with rgba(255,255,255,.58) exactly as the SRC mask + background compose. */
 @Composable
-private fun LgExplicitBadge(modifier: Modifier = Modifier, size: Dp = 15.dp) {
+internal fun LgExplicitBadge(modifier: Modifier = Modifier, size: Dp = 15.dp) {
     val path = remember(Unit) {
         svgPath(
             "M3.5 0h9A3.5 3.5 0 0 1 16 3.5v9a3.5 3.5 0 0 1-3.5 3.5h-9A3.5 3.5 0 0 1 0 12.5v-9A3.5 3.5 0 0 1 3.5 0Z" +
@@ -374,7 +374,7 @@ private fun LgExplicitBadge(modifier: Modifier = Modifier, size: Dp = 15.dp) {
  * fraction resolved on release, tabular elapsed / -remaining underneath.
  */
 @Composable
-private fun LgSeekbar(
+internal fun LgSeekbar(
     positionMs: Long,
     durationMs: Long,
     onSeek: (Float) -> Unit,
