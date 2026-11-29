@@ -66,7 +66,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.graphicsLayer
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.boundsInRoot
+import kotlinx.coroutines.launch
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -1327,7 +1329,7 @@ internal fun LiquidGlassPlayerScene(
                 ) {
                     androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
                         val path = LgPrevPath()
-                        withTransform({ scale(size.width / 58f, size.height / 36f, 0f, 0f) }) {
+                        withTransform({ scale(size.width / 58f, size.height / 36f, Offset.Zero) }) {
                             drawPath(path, color = Color.White)
                         }
                     }
@@ -1374,7 +1376,7 @@ internal fun LiquidGlassPlayerScene(
                 ) {
                     androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
                         val path = LgNextPath()
-                        withTransform({ scale(size.width / 58f, size.height / 36f, 0f, 0f) }) {
+                        withTransform({ scale(size.width / 58f, size.height / 36f, Offset.Zero) }) {
                             drawPath(path, color = Color.White)
                         }
                     }
