@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yasuda.derbis.ui.theme.DerbisActivePalette
 import com.yasuda.derbis.ui.theme.DerbisText
+import com.yasuda.derbis.ui.theme.DerbisMotion
 
 /**
  * How far the adaptive dock has to be compacted before the Liquid Glass skin fuses the bottom
@@ -136,7 +137,7 @@ private fun FusedDockOrb(
                     tint = defaultGlassSurfaceTint(DerbisActivePalette.isLight),
                     fallback = Modifier.derbisLightweightGlass(CircleShape, fusedOrbFallback())
                 )
-                .clickable(role = Role.Button, onClick = onClick)
+                .derbisPressable(onClick = onClick, pressedScale = 0.9f, role = Role.Button, pressSpec = DerbisMotion.mockPress400)
                 .semantics { contentDescription = label },
             contentAlignment = Alignment.Center
         ) {

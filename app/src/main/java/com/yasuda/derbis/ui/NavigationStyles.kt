@@ -1230,6 +1230,14 @@ private fun RowScope.StyledTabButton(
     val pressed by interactionSource.collectIsPressedAsState()
     val compact = tuning.labels == NavLabelMode.Compact
     val styledAppear = rememberTabIconAppear()()
+    // music-home.html `.tabs button:active{transform:translateY(1px)}` — Liquid Glass dock nudges 1px, no scale.
+    val liquidGlass = DerbisIsLiquidGlass
+    val nudge by animateFloatAsState(
+        targetValue = if (pressed && motion.animated && liquidGlass) 1f else 0f,
+        animationSpec = if (liquidGlass) tween(300, easing = DerbisMotion.Easings.MockPress) else motion.scale,
+        label = "dock-tab-nudge"
+    )
+    val nudgePx = with(androidx.compose.ui.platform.LocalDensity.current) { 1.dp.toPx() }
     Box(
         modifier = Modifier
             .weight(1f)
@@ -1238,6 +1246,7 @@ private fun RowScope.StyledTabButton(
                 scaleX = styledAppear.first
                 scaleY = styledAppear.first
                 alpha = styledAppear.second
+                translationY = nudge * nudgePx
             }
             .semantics(mergeDescendants = true) {
                 role = Role.Tab
@@ -1247,7 +1256,7 @@ private fun RowScope.StyledTabButton(
             .derbisPressable(
                 onClick = onClick,
                 interactionSource = interactionSource,
-                pressedScale = if (motion.animated) 0.96f else 1f
+                pressedScale = if (motion.animated && !liquidGlass) 0.96f else 1f
             ),
         contentAlignment = Alignment.TopCenter
     ) {
@@ -1279,6 +1288,8 @@ private fun RowScope.StyledTabButton(
 }
 
 private fun navTabScale(pressed: Boolean, selected: Boolean, motion: NavMotionSpec): Float = when {
+    // music-home.html `.tabs button:active` — the Liquid Glass dock only nudges down 1px on press.
+    pressed && motion.animated && DerbisIsLiquidGlass -> 1f
     pressed && motion.animated -> 0.88f
     selected -> motion.pop
     else -> 1f

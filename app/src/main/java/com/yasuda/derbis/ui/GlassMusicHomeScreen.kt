@@ -29,7 +29,8 @@ import com.yasuda.derbis.ui.theme.LiquidGlassGooTrail
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
+import com.yasuda.derbis.ui.components.derbisPressable
+import com.yasuda.derbis.ui.theme.DerbisMotion
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -73,6 +74,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -313,12 +316,13 @@ private fun GlassHomeHeader(
                 com.yasuda.derbis.ui.components.DerbisVectorLogo(size = 40.dp, tint = GlassInk)
             }
             Spacer(Modifier.weight(1f))
+            // music-home.html `#gear` is `.round`: press = scale(.95) over .4s cubic-bezier(.25,1.6,.45,1)
             Box(
                 modifier = Modifier
                     .size(46.dp)
                     .liquidGlassSurface(CircleShape, 6.dp, 0.22f)
                     .semantics { contentDescription = "Settings" }
-                    .clickable(onClick = onSettings),
+                    .derbisPressable(onClick = onSettings, pressedScale = 0.95f, pressSpec = DerbisMotion.mockPress400, role = androidx.compose.ui.semantics.Role.Button),
                 contentAlignment = Alignment.Center
             ) {
                 com.yasuda.derbis.ui.liquidglass.LgSettingsHubGlyph("system", GlassInk, 24.dp)
@@ -490,7 +494,7 @@ private fun GlassQuickPickGrid(
                             .weight(1f)
                             .height(56.dp)
                             .liquidGlassSurface(RoundedCornerShape(16.dp), 6.dp, 0.22f)
-                            .combinedClickable(onClick = { onPlay(track) }, onLongClick = { onTrackActions(track) })
+                            .derbisPressable(onClick = { onPlay(track) }, onLongClick = { onTrackActions(track) }, pressedScale = 0.95f, role = androidx.compose.ui.semantics.Role.Button, pressSpec = DerbisMotion.mockPress300)
                             .padding(6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -538,7 +542,7 @@ private fun GlassAlbumRail(
                 modifier = Modifier
                     .width(152.dp)
                     .liquidGlassSurface(RoundedCornerShape(20.dp), 6.dp, 0.22f)
-                    .clickable { onOpen(album) }
+                    .derbisPressable(onClick = { onOpen(album) }, pressedScale = 0.95f, role = androidx.compose.ui.semantics.Role.Button, pressSpec = DerbisMotion.mockPress300)
                     .padding(start = 8.dp, top = 8.dp, end = 8.dp, bottom = 12.dp)
             ) {
                 GlassArtwork(
@@ -587,7 +591,7 @@ private fun GlassReleaseRail(
                 modifier = Modifier
                     .width(152.dp)
                     .liquidGlassSurface(RoundedCornerShape(20.dp), 6.dp, 0.22f)
-                    .combinedClickable(onClick = { onPlay(track) }, onLongClick = { onTrackActions(track) })
+                    .derbisPressable(onClick = { onPlay(track) }, onLongClick = { onTrackActions(track) }, pressedScale = 0.95f, role = androidx.compose.ui.semantics.Role.Button, pressSpec = DerbisMotion.mockPress300)
                     .padding(start = 8.dp, top = 8.dp, end = 8.dp, bottom = 12.dp)
             ) {
                 Box {
@@ -657,7 +661,7 @@ private fun GlassRecentList(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .combinedClickable(onClick = { onPlay(track) }, onLongClick = { onTrackActions(track) })
+                    .derbisPressable(onClick = { onPlay(track) }, onLongClick = { onTrackActions(track) }, pressedScale = 0.95f, role = androidx.compose.ui.semantics.Role.Button, pressSpec = DerbisMotion.mockPress300)
                     .padding(7.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -709,28 +713,51 @@ private fun GlassArtistCircleRow(
         horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         artists.forEach { artist ->
-            Column(
-                modifier = Modifier.width(76.dp).clickable { onOpen(artist) },
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                GlassArtwork(
-                    url = artist.thumbnailUrl,
-                    contentDescription = artist.name,
-                    modifier = Modifier
-                        .size(76.dp)
-                        .border(2.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(999.dp)),
-                    corner = 999.dp
-                )
-                Spacer(Modifier.height(7.dp))
-                androidx.compose.material3.Text(
-                    text = artist.name,
-                    color = GlassInk,
-                    fontSize = 12.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+            GlassArtistCircleButton(artist = artist, onOpen = onOpen)
         }
+    }
+}
+
+/** music-home.html `.ar:active canvas` — the press scales the 76px circle, never the label. */
+@Composable
+private fun GlassArtistCircleButton(
+    artist: ArtistHit,
+    onOpen: (ArtistHit) -> Unit
+) {
+    val artistInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val artistPressed by artistInteraction.collectIsPressedAsState()
+    val artistScale by animateFloatAsState(
+        targetValue = if (artistPressed) 0.94f else 1f,
+        animationSpec = DerbisMotion.mockPress300,
+        label = "artist-press"
+    )
+    Column(
+        modifier = Modifier
+            .width(76.dp)
+            .clickable(
+                interactionSource = artistInteraction,
+                indication = null,
+                role = androidx.compose.ui.semantics.Role.Button
+            ) { onOpen(artist) },
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        GlassArtwork(
+            url = artist.thumbnailUrl,
+            contentDescription = artist.name,
+            modifier = Modifier
+                .size(76.dp)
+                .graphicsLayer { scaleX = artistScale; scaleY = artistScale }
+                .border(2.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(999.dp)),
+            corner = 999.dp
+        )
+        Spacer(Modifier.height(7.dp))
+        androidx.compose.material3.Text(
+            text = artist.name,
+            color = GlassInk,
+            fontSize = 12.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 

@@ -128,6 +128,11 @@ private val LgExplicitBg = Color.White.copy(alpha = 0.58f)
 /** The SRC accent role (reference default #fa2d48); kept as the skin accent in player scope. */
 private val LgAccent: Color get() = AppleMusicDesign.accent
 
+/** Mock press feedback for the bare transport buttons (.ctrl:active / .like:active scale). */
+@Composable
+private fun lgInteraction(): androidx.compose.foundation.interaction.MutableInteractionSource =
+    remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+
 private fun mixColor(a: Color, b: Color, t: Float): Color {
     val ar = (a.red * 255f).toInt(); val ag = (a.green * 255f).toInt(); val ab = (a.blue * 255f).toInt()
     val br = (b.red * 255f).toInt(); val bg = (b.green * 255f).toInt(); val bb = (b.blue * 255f).toInt()
@@ -289,13 +294,15 @@ private fun LgGlassCircleButton(
     size: Dp = 58.dp,
     selected: Boolean = false,
     onClickWithCenter: ((Offset) -> Unit)? = null,
+    /** Mock mapping: 58dp chrome = .glass-btn (.92); the 44dp footer dock buttons are the reference's bare .ctrl icons (.88). */
+    pressScale: Float = 0.92f,
     content: @Composable () -> Unit
 ) {
     val interaction = androidx.compose.foundation.interaction.MutableInteractionSource()
     val pressed by interaction.collectIsPressedAsState()
     val pressScale by animateFloatAsState(
-        targetValue = if (pressed) 0.90f else 1f,
-        animationSpec = tween(140),
+        targetValue = if (pressed) pressScale else 1f,
+        animationSpec = tween(150),
         label = "lg-chrome-press"
     )
     var center by remember { mutableStateOf(Offset.Zero) }
@@ -1183,7 +1190,12 @@ internal fun LiquidGlassPlayerScene(
                     selected = isFavorite,
                     modifier = Modifier.onGloballyPositioned { centers["lAdd"] = it.boundsInRoot().center }
                 ) {
-                    androidx.compose.foundation.Canvas(modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = if (isFavorite) 135f else 0f }) {
+                    val lAddRotation by animateFloatAsState(
+                        targetValue = if (isFavorite) 135f else 0f,
+                        animationSpec = tween(400, easing = com.yasuda.derbis.ui.theme.DerbisMotion.Easings.MockMplay),
+                        label = "lg-ladd-rotate"
+                    )
+                    androidx.compose.foundation.Canvas(modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = lAddRotation }) {
                         val s = size.width / 24f
                         val path = Path()
                         path.moveTo(12f * s, 4.5f * s); path.lineTo(12f * s, 19.5f * s)
@@ -1320,8 +1332,12 @@ internal fun LiquidGlassPlayerScene(
                             }
                         }
                         // red like (.like) — SRC default red, white check when saved
+                        val likeInteraction = lgInteraction()
+                        val likePressed by likeInteraction.collectIsPressedAsState()
+                        val likePressScale by animateFloatAsState(if (likePressed) 0.88f else 1f, tween(150), label = "lg-like-press")
                         Box(
                             modifier = Modifier
+                                .graphicsLayer { scaleX = likePressScale; scaleY = likePressScale }
                                 .size(40.dp)
                                 .clip(CircleShape)
                                 .then(
@@ -1334,7 +1350,7 @@ internal fun LiquidGlassPlayerScene(
                                             .border(1.dp, LgGlassBorder, CircleShape)
                                     }
                                 )
-                                .clickable(role = Role.Button) {
+                                .clickable(interactionSource = likeInteraction, indication = null, role = Role.Button) {
                                     viewModel.toggleFavorite(track)
                                     if (!isFavorite) {
                                         val pt = centerOf("like", midStage)
@@ -1384,10 +1400,14 @@ internal fun LiquidGlassPlayerScene(
                     LgShuffleIcon(Color.White, 24.dp)
                 }
                 // prev
+                val prevInteraction = lgInteraction()
+                val prevPressed by prevInteraction.collectIsPressedAsState()
+                val prevPressScale by animateFloatAsState(if (prevPressed) 0.88f else 1f, tween(150), label = "lg-prev-press")
                 Box(
                     modifier = Modifier
+                        .graphicsLayer { scaleX = prevPressScale; scaleY = prevPressScale }
                         .size(58.dp, 36.dp)
-                        .clickable(role = Role.Button) {
+                        .clickable(interactionSource = prevInteraction, indication = null, role = Role.Button) {
                             viewModel.previous()
                             val pt = centerOf("prev", midStage)
                             fx.streaks(pt.x - 10f, pt.y, direction = -1)
@@ -1403,10 +1423,14 @@ internal fun LiquidGlassPlayerScene(
                     }
                 }
                 // play / pause with true shape morph
+                val playInteraction = lgInteraction()
+                val playPressed by playInteraction.collectIsPressedAsState()
+                val playPressScale by animateFloatAsState(if (playPressed) 0.88f else 1f, tween(150), label = "lg-play-press")
                 Box(
                     modifier = Modifier
+                        .graphicsLayer { scaleX = playPressScale; scaleY = playPressScale }
                         .size(64.dp)
-                        .clickable(role = Role.Button) {
+                        .clickable(interactionSource = playInteraction, indication = null, role = Role.Button) {
                             viewModel.togglePlay()
                             scope.launch {
                                 playPulse.snapTo(0.78f)
@@ -1431,10 +1455,14 @@ internal fun LiquidGlassPlayerScene(
                     )
                 }
                 // next
+                val nextInteraction = lgInteraction()
+                val nextPressed by nextInteraction.collectIsPressedAsState()
+                val nextPressScale by animateFloatAsState(if (nextPressed) 0.88f else 1f, tween(150), label = "lg-next-press")
                 Box(
                     modifier = Modifier
+                        .graphicsLayer { scaleX = nextPressScale; scaleY = nextPressScale }
                         .size(58.dp, 36.dp)
-                        .clickable(role = Role.Button) {
+                        .clickable(interactionSource = nextInteraction, indication = null, role = Role.Button) {
                             viewModel.next()
                             val pt = centerOf("next", midStage)
                             fx.streaks(pt.x + 10f, pt.y, direction = 1)
@@ -1474,6 +1502,7 @@ internal fun LiquidGlassPlayerScene(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 LgGlassCircleButton(
+                    pressScale = 0.88f,
                     onClick = {
                         if (!lyricsAvailable) return@LgGlassCircleButton
                         lyrOn = !lyrOn
@@ -1492,6 +1521,7 @@ internal fun LiquidGlassPlayerScene(
                     LgLyricsIcon(if (lyrOn) Color(0xFF111111) else Color.White, 24.dp)
                 }
                 LgGlassCircleButton(
+                    pressScale = 0.88f,
                     onClick = {
                         viewModel.openMixLab()
                         val pt = centerOf("output", midStage)
@@ -1504,6 +1534,7 @@ internal fun LiquidGlassPlayerScene(
                     LgHeadphonesIcon(Color.White, 24.dp)
                 }
                 LgGlassCircleButton(
+                    pressScale = 0.88f,
                     onClick = { viewModel.openQueue() },
                     contentDescription = strings.queue,
                     size = 44.dp
@@ -1545,8 +1576,12 @@ private fun LgSmallControl(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
+    val interaction = lgInteraction()
+    val pressed by interaction.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(if (pressed) 0.88f else 1f, tween(150), label = "lg-small-press")
     Box(
         modifier = modifier
+            .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
             .size(52.dp)
             .clip(CircleShape)
             .then(
@@ -1559,7 +1594,7 @@ private fun LgSmallControl(
                         .border(1.dp, LgGlassBorder, CircleShape)
                 }
             )
-            .clickable(role = Role.Button) { onClick() }
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button) { onClick() }
             .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center
     ) {

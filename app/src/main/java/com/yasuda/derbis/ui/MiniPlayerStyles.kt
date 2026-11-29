@@ -12,6 +12,8 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.snap
@@ -52,6 +54,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -72,6 +75,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import kotlinx.coroutines.launch
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -1229,6 +1233,8 @@ private fun MiniStyledControls(
     onToggle: () -> Unit
 ) {
     val strings = LocalDerbisStrings.current
+    // music-home.html `#mini .round.tap svg` (mtap) / `#pp.tap svg` (mplay) — Liquid Glass mini only.
+    val liquidGlass = style == MiniPlayerStyle.LiquidGlass
     val skipSize = 38.dp * (tuning.controlScale / 100f)
     val skipBackground = when (tuning.buttons) {
         MiniButtonStyle.Plain, MiniButtonStyle.Outlined -> Color.Transparent
@@ -1243,7 +1249,10 @@ private fun MiniStyledControls(
                     tint = palette.content,
                     background = skipBackground,
                     size = skipSize,
-                    onClick = playbackActions.previous
+                    onClick = playbackActions.previous,
+                    liquidGlass = liquidGlass,
+                    tapBounce = -1f,
+                    animated = animated
                 )
             }
         }
@@ -1256,6 +1265,7 @@ private fun MiniStyledControls(
             liveRadio = liveRadio,
             progress = progress,
             animated = animated,
+            liquidGlass = liquidGlass,
             onToggle = onToggle
         )
         Row(modifier = Modifier.dockFoldWidth(compaction), verticalAlignment = Alignment.CenterVertically) {
@@ -1266,7 +1276,10 @@ private fun MiniStyledControls(
                     tint = palette.content,
                     background = skipBackground,
                     size = skipSize,
-                    onClick = playbackActions.next
+                    onClick = playbackActions.next,
+                    liquidGlass = liquidGlass,
+                    tapBounce = 1f,
+                    animated = animated
                 )
             }
             if (tuning.showClose) {
@@ -1295,13 +1308,33 @@ private fun MiniStyledIconButton(
     tint: Color,
     background: Color,
     size: Dp,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    liquidGlass: Boolean = false,
+    tapBounce: Float = 0f,
+    animated: Boolean = true
 ) {
     val pixel = DerbisIsPixel
+    // music-home.html `#mini .round.tap svg` — mtap .45s: scale(.7) translateX(∓3px) at 30%, identity after.
+    val tap = remember { Animatable(1f) }
+    val tapScope = rememberCoroutineScope()
+    val bouncePx = with(LocalDensity.current) { 3.dp.toPx() } * tapBounce
+    val handleClick: () -> Unit = {
+        if (animated && liquidGlass && tapBounce != 0f) {
+            tapScope.launch {
+                tap.snapTo(0f)
+                tap.animateTo(1f, tween(450, easing = DerbisMotion.Easings.MockMtap))
+            }
+        }
+        onClick()
+    }
     Box(
         modifier = Modifier
             .sizeIn(minWidth = DerbisPlayerDesign.MinimumTouchTarget, minHeight = DerbisPlayerDesign.MinimumTouchTarget)
-            .derbisPressable(onClick = onClick, pressedScale = DerbisPressScale.Control),
+            .derbisPressable(
+                onClick = handleClick,
+                pressedScale = if (liquidGlass) 0.95f else DerbisPressScale.Control,
+                pressSpec = if (liquidGlass) DerbisMotion.mockPress400 else null
+            ),
         contentAlignment = Alignment.Center
     ) {
         Box(
@@ -1314,7 +1347,15 @@ private fun MiniStyledIconButton(
                 imageVector = if (pixel) PixelIcons.resolve(icon) else icon,
                 contentDescription = contentDescription,
                 tint = tint,
-                modifier = Modifier.size(size * 0.58f)
+                modifier = Modifier.size(size * 0.58f).graphicsLayer {
+                    if (liquidGlass && tapBounce != 0f) {
+                        val p = tap.value
+                        val seg = if (p <= 0.3f) p / 0.3f else (1f - p) / 0.7f
+                        scaleX = 1f - 0.3f * seg
+                        scaleY = 1f - 0.3f * seg
+                        translationX = bouncePx * seg
+                    }
+                }
             )
         }
     }
@@ -1331,8 +1372,21 @@ private fun MiniStyledPlayButton(
     liveRadio: Boolean,
     progress: () -> Float,
     animated: Boolean,
+    liquidGlass: Boolean = false,
     onToggle: () -> Unit
 ) {
+    // music-home.html `#pp.tap svg` — mplay .5s: scale(.5) rotate(-90deg) opacity(.3) → identity.
+    val tap = remember { Animatable(1f) }
+    val tapScope = rememberCoroutineScope()
+    val handleToggle: () -> Unit = {
+        if (animated && liquidGlass) {
+            tapScope.launch {
+                tap.snapTo(0f)
+                tap.animateTo(1f, tween(500, easing = DerbisMotion.Easings.MockMplay))
+            }
+        }
+        onToggle()
+    }
     val strings = LocalDerbisStrings.current
     val baseCore = if (style == MiniPlayerStyle.UltraCompact) 34.dp else 40.dp
     val core = baseCore * (tuning.controlScale / 100f)
@@ -1350,7 +1404,11 @@ private fun MiniStyledPlayButton(
             .sizeIn(minWidth = DerbisPlayerDesign.MinimumTouchTarget, minHeight = DerbisPlayerDesign.MinimumTouchTarget)
             .size(outer)
             .semantics(mergeDescendants = true) {}
-            .derbisPressable(onClick = onToggle, pressedScale = DerbisPressScale.Control),
+            .derbisPressable(
+                onClick = handleToggle,
+                pressedScale = if (liquidGlass) 0.95f else DerbisPressScale.Control,
+                pressSpec = if (liquidGlass) DerbisMotion.mockPress400 else null
+            ),
         contentAlignment = Alignment.Center
     ) {
         if (ring) {
@@ -1373,7 +1431,8 @@ private fun MiniStyledPlayButton(
             outline = outlineColor,
             loading = isResolving && !ring,
             isPlaying = isPlaying,
-            description = if (isPlaying) strings.pause else strings.play
+            description = if (isPlaying) strings.pause else strings.play,
+            tap = if (liquidGlass) tap else null
         )
     }
 }
@@ -1388,7 +1447,8 @@ private fun MiniPlayCore(
     outline: Color,
     loading: Boolean,
     isPlaying: Boolean,
-    description: String
+    description: String,
+    tap: Animatable<Float, AnimationVector1D>? = null
 ) {
     val border = if (buttons == MiniButtonStyle.Outlined) Modifier.border(BorderStroke(1.5.dp, outline), shape) else Modifier
     Box(
@@ -1402,12 +1462,26 @@ private fun MiniPlayCore(
         if (loading) {
             DerbisLoadingIndicator(modifier = Modifier.size(size * 0.7f), color = glyph)
         } else {
-            DerbisPlayPauseGlyph(
-                playing = isPlaying,
-                color = glyph,
-                contentDescription = description,
-                modifier = Modifier.size(if (buttons == MiniButtonStyle.Plain) size * 0.68f else size * 0.5f)
-            )
+            Box(
+                modifier = if (tap != null) {
+                    Modifier.graphicsLayer {
+                        val p = tap.value
+                        scaleX = 0.5f + 0.5f * p
+                        scaleY = 0.5f + 0.5f * p
+                        rotationZ = -90f * (1f - p)
+                        alpha = 0.3f + 0.7f * p
+                    }
+                } else {
+                    Modifier
+                }
+            ) {
+                DerbisPlayPauseGlyph(
+                    playing = isPlaying,
+                    color = glyph,
+                    contentDescription = description,
+                    modifier = Modifier.size(if (buttons == MiniButtonStyle.Plain) size * 0.68f else size * 0.5f)
+                )
+            }
         }
     }
 }
