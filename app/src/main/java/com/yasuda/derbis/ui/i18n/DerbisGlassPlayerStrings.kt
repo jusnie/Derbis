@@ -10,28 +10,25 @@ internal val glassPlayerKeys = setOf(
     "glassPlayingFromAlbum",
     "glassPlaybackSpeed",
     "glassAnimatedArtwork",
-    "glassUpdateTrackInfo",
-    "glassUpdateTrackInfoUnavailable",
     "glassTranslateLyrics",
-    "glassSingAlong"
+    "glassSingAlong",
+    "glassSingAlongNote"
 )
 
 private fun glassPlayer(
     playingFromAlbum: String,
     playbackSpeed: String,
     animatedArtwork: String,
-    updateTrackInfo: String,
-    updateTrackInfoUnavailable: String,
     translateLyrics: String,
-    singAlong: String
+    singAlong: String,
+    singAlongNote: String
 ): Map<String, String> = mapOf(
     "glassPlayingFromAlbum" to playingFromAlbum,
     "glassPlaybackSpeed" to playbackSpeed,
     "glassAnimatedArtwork" to animatedArtwork,
-    "glassUpdateTrackInfo" to updateTrackInfo,
-    "glassUpdateTrackInfoUnavailable" to updateTrackInfoUnavailable,
     "glassTranslateLyrics" to translateLyrics,
-    "glassSingAlong" to singAlong
+    "glassSingAlong" to singAlong,
+    "glassSingAlongNote" to singAlongNote
 )
 
 private val glassPlayerBundles = mapOf(
@@ -39,19 +36,17 @@ private val glassPlayerBundles = mapOf(
         "PLAYING FROM ALBUM",
         "Playback speed",
         "Animated artwork",
-        "Update track info",
-        "Update track info is not available in this build",
         "Translate lyrics",
-        "Sing along"
+        "Sing along",
+        "Vocal suppression works on stereo mixes with a centered vocal. Mono tracks and reverb-heavy vocals may not drop."
     ),
     "id" to glassPlayer(
         "MEMUTAR DARI ALBUM",
         "Kecepatan pemutaran",
         "Artwork animasi",
-        "Perbarui info lagu",
-        "Perbarui info lagu tidak tersedia di build ini",
         "Terjemahkan lirik",
-        "Ikut bernyanyi"
+        "Ikut bernyanyi",
+        "Penekanan vokal bekerja pada mix stereo dengan vokal di tengah. Lagu mono dan vokal ber-reverb tebal mungkin tidak berkurang."
     )
 )
 

@@ -68,10 +68,9 @@ class DerbisStrings private constructor(
     val glassPlayingFromAlbum: String get() = value("glassPlayingFromAlbum")
     val glassPlaybackSpeed: String get() = value("glassPlaybackSpeed")
     val glassAnimatedArtwork: String get() = value("glassAnimatedArtwork")
-    val glassUpdateTrackInfo: String get() = value("glassUpdateTrackInfo")
-    val glassUpdateTrackInfoUnavailable: String get() = value("glassUpdateTrackInfoUnavailable")
     val glassTranslateLyrics: String get() = value("glassTranslateLyrics")
     val glassSingAlong: String get() = value("glassSingAlong")
+    val glassSingAlongNote: String get() = value("glassSingAlongNote")
 
     val smartOffline: DerbisSmartOfflineCopy
         get() = DerbisSmartOfflineCopy(

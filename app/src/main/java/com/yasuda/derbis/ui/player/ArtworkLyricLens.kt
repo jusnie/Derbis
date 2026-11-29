@@ -468,7 +468,8 @@ private fun RefractionDropletLens(
 private fun rememberLyricWindow(lines: List<LyricLine>, positionMs: Long): List<LyricLine> {
     return remember(lines, positionMs / 900L) {
         if (lines.isEmpty()) {
-            listOf(LyricLine(startMs = 0L, endMs = Long.MAX_VALUE, text = "Instrumental"))
+            // No synthetic line here: an absent lyric is an absent lyric, not an "Instrumental" claim.
+            emptyList()
         } else {
             val activeIndex = lines.indexOfLast { it.startMs <= positionMs }.let { if (it >= 0) it else 0 }
             val half = 2

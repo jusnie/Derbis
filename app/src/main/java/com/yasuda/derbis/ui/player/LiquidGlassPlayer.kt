@@ -11,6 +11,9 @@ package com.yasuda.derbis.ui.player
 //    dot-under active affordance and the equaliser-style press FX (ring, burst, streaks,
 //    notes, waves) on a Canvas particle layer
 //  - footer dock (lyrics quotes / red headphones audio output / up-next list)
+//  - animated artwork: real canvas via MotionArtworkLayer (same fetch path as the Apple
+//    Music deck); static cover stays when no verified canvas matches, or when animations,
+//    Lite Mode or motion artwork are off
 //  - lyrics rail: blurred inactive lines, word-timed highlight on the active line, tap to
 //    seek, translate and sing toggles, hideable rail. Translate flips the real
 //    lyricsTranslationEnabled preference; translation rows render once the fetch lands.
@@ -23,7 +26,8 @@ package com.yasuda.derbis.ui.player
 //  - per-lyric-line explicit E badge (LyricLine carries no explicit flag)
 //  - pitch and reverb have no player surface in the app; the menu row is labelled
 //    "Playback speed" and cycles cycleSpeed only
-//  - "Update track info" has no metadata-refresh entry point; it shows a toast
+//  - "Update track info" was removed: there is no metadata-refresh entry point in the app,
+//    and a dead row is not honest UI
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -101,6 +105,8 @@ import com.yasuda.derbis.domain.LyricsTranslationState
 import com.yasuda.derbis.domain.RepeatMode
 import com.yasuda.derbis.domain.Track
 import com.yasuda.derbis.ui.KaraokeWordTimedText
+import com.yasuda.derbis.ui.MotionArtworkLayer
+import com.yasuda.derbis.ui.MotionArtworkPresentation
 import com.yasuda.derbis.ui.components.formatSeekbarMillis
 import com.yasuda.derbis.ui.lyrics.wordHighlightTimings
 import com.yasuda.derbis.ui.preferredPlayerArtworkUrl
@@ -875,8 +881,7 @@ private fun LgEllipsisMenu(
     onPlaybackSpeed: () -> Unit,
     playbackSpeedLabel: String,
     motionArtworkEnabled: Boolean,
-    onToggleMotionArtwork: () -> Unit,
-    onUpdateTrackInfo: () -> Unit
+    onToggleMotionArtwork: () -> Unit
 ) {
     val strings = com.yasuda.derbis.ui.i18n.LocalDerbisStrings.current
     if (!expanded) return
@@ -926,11 +931,6 @@ private fun LgEllipsisMenu(
                         LgCheckIcon(Color.White, 18.dp, strokeWidth = 2.2f)
                     }
                 }
-            )
-            LgMenuItem(
-                icon = { LgRefreshIcon(Color.White, 24.dp) },
-                label = strings.glassUpdateTrackInfo,
-                onClick = onUpdateTrackInfo
             )
         }
     }
@@ -1023,6 +1023,8 @@ internal fun LiquidGlassPlayerScene(
     val playPulse = remember { Animatable(1f) }
     val scope = rememberCoroutineScope()
     val isFavorite = track.id in state.favoriteIds
+    val motionEnabled = state.animationsEnabled && !state.interfaceSettings.liteMode &&
+        !state.isVideoMode && state.interfaceSettings.motionArtworkEnabled
 
     fun centerOf(key: String, fallback: Offset): Offset = centers[key] ?: fallback
 
@@ -1092,16 +1094,25 @@ internal fun LiquidGlassPlayerScene(
                         )
                         .clip(RoundedCornerShape(28.dp))
                 ) {
-                    SeamlessArtworkImage(
-                        url = preferredPlayerArtworkUrl(track),
-                        modifier = Modifier.fillMaxSize(),
-                        contentDescription = track.title,
-                        fallback = {
-                            com.yasuda.derbis.ui.InstantArtworkPlaceholder(
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        }
-                    )
+                    MotionArtworkLayer(
+                        artwork = state.motionArtwork,
+                        enabled = motionEnabled,
+                        cornerRadius = 28.dp,
+                        presentation = MotionArtworkPresentation.Card,
+                        quality = state.interfaceSettings.canvasQuality,
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        SeamlessArtworkImage(
+                            url = preferredPlayerArtworkUrl(track),
+                            modifier = Modifier.fillMaxSize(),
+                            contentDescription = track.title,
+                            fallback = {
+                                com.yasuda.derbis.ui.InstantArtworkPlaceholder(
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+                        )
+                    }
                     Box(
                         Modifier
                             .matchParentSize()
@@ -1291,6 +1302,7 @@ internal fun LiquidGlassPlayerScene(
                 onClick = {
                     viewModel.setKaraokeMode(!singOn)
                     if (!singOn) {
+                        Toast.makeText(context, strings.glassSingAlongNote, Toast.LENGTH_LONG).show()
                         val pt = centers["lSing"]
                         if (pt != null) fx.burst(pt.x, pt.y, count = 10, distance = 40f, colors = listOf(Color.White, Color(0xFFFFD166), LgAccent), size = 5f, durationMs = 700)
                     }
@@ -1611,10 +1623,6 @@ internal fun LiquidGlassPlayerScene(
                 menuOpen = false
                 viewModel.setMotionArtworkEnabled(!state.motionArtworkEnabled)
             },
-            onUpdateTrackInfo = {
-                menuOpen = false
-                Toast.makeText(context, strings.glassUpdateTrackInfoUnavailable, Toast.LENGTH_SHORT).show()
-            }
         )
 
         // ---- press FX (#mg) ----
@@ -1756,17 +1764,6 @@ private fun LgMonitorPlayIcon(tint: Color, size: Dp, modifier: Modifier = Modifi
     }
 }
 
-/** Menu "Update track info" — the circular arrow glyph. */
-@Composable
-private fun LgRefreshIcon(tint: Color, size: Dp, modifier: Modifier = Modifier) {
-    val path = rememberSvgPath("M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4")
-    androidx.compose.foundation.Canvas(modifier = modifier.size(size)) {
-        val s = this.size.minDimension / 24f
-        withTransform({ scale(s, s, Offset.Zero) }) {
-            drawPath(path, tint, style = Stroke(width = 1.8f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-        }
-    }
-}
 
 /** The shuffle glyph (two path groups, stroke 2). */
 @Composable
