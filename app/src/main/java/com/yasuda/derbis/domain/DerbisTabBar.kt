@@ -113,7 +113,8 @@ data class DerbisDockItem(
     fun normalized(): DerbisDockItem = copy(
         id = id.ifBlank { DerbisDockActions.customId() },
         action = action.trim(),
-        label = label?.trim()?.take(40)?.ifBlank { null },
+        // Names cap at 14 characters (behavior contract); longer stored labels trim on next read.
+        label = label?.trim()?.take(14)?.ifBlank { null },
         icon = icon?.takeIf { it in DerbisDockIcons.Picker }
     )
 

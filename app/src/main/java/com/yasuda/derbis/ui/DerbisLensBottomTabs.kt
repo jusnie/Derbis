@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -106,11 +107,15 @@ internal fun DerbisLiquidGlassTabs(
     val onSelectHolder = rememberUpdatedState(onSelect)
 
     val dockModifier = modifier.fillMaxWidth()
+    // Behavior contract: width = clamp(120, slots*104 + 10, 440). A widthIn (not a required
+    // width) so narrow screens keep the clamp without overflowing.
+    val clampedDockWidth = (entries.size * 104 + 10).coerceIn(120, 440).dp
 
-    Column(dockModifier) {
+    Column(dockModifier, horizontalAlignment = Alignment.CenterHorizontally) {
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
+                .widthIn(max = clampedDockWidth)
                 .then(if (applySystemInset) Modifier.navigationBarsPadding() else Modifier)
                 .padding(horizontal = dockGutter, vertical = 6.dp)
                 .height(dockHeight)
@@ -129,6 +134,10 @@ internal fun DerbisLiquidGlassTabs(
                 .pointerInput(entries) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                        // Behavior contract: releasing the magnifier outside the bar cancels and
+                        // restores the tab that was selected before the gesture.
+                        val downEntry = entries.getOrNull(selectedHolder.value)
+                        var lastPosition = down.position
                         val slotWidthPx = size.width.toFloat() / entries.size.toFloat()
                         val startX = down.position.x
                         val holdThresholdPx = 5.dp.toPx()
@@ -155,6 +164,7 @@ internal fun DerbisLiquidGlassTabs(
                                     outcome = Activation.Cancelled
                                     break
                                 }
+                                lastPosition = pointer.position
                                 scrubTo(pointer.position.x)
                                 if (kotlin.math.abs(pointer.position.x - startX) > holdThresholdPx) {
                                     outcome = Activation.Activate
@@ -176,9 +186,15 @@ internal fun DerbisLiquidGlassTabs(
                             while (true) {
                                 val event = awaitPointerEvent(PointerEventPass.Initial)
                                 val pointer = event.changes.firstOrNull { it.id == down.id } ?: break
+                                lastPosition = pointer.position
                                 scrubTo(pointer.position.x)
                                 if (pointer.changedToUp() || !pointer.pressed) break
                             }
+                        }
+                        val releasedOutside = lastPosition.y < 0f || lastPosition.y > size.height.toFloat()
+                        if (lensActivated && releasedOutside && downEntry != null) {
+                            haptics.perform(DerbisHapticAction.SeekSnap)
+                            onSelectHolder.value(downEntry, true)
                         }
                         isHoldingLens = false
                     }

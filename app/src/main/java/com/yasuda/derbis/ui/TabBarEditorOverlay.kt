@@ -1143,7 +1143,7 @@ private fun TabEditSheet(
                 Text(copy[TabBarText.Name], style = MaterialTheme.typography.labelMedium, color = DerbisMuted)
                 OutlinedTextField(
                     value = name,
-                    onValueChange = { name = it.take(40) },
+                    onValueChange = { name = it.take(14) },
                     placeholder = { Text(defaultLabel) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
