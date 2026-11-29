@@ -21383,6 +21383,7 @@ private fun SettingsOverlay(
     var languageExpanded by remember { mutableStateOf(false) }
     var activeCategory by rememberSaveable { mutableStateOf<String?>(null) }
     var settingsQuery by rememberSaveable { mutableStateOf("") }
+    var lgToastMessage by remember { mutableStateOf<String?>(null) }
     val batteryContext = LocalContext.current
     val batteryLifecycleOwner = LocalLifecycleOwner.current
     var batteryCheckToken by remember { mutableStateOf(0) }
@@ -22975,7 +22976,7 @@ private fun SettingsOverlay(
                                         .border(1.5.dp, Color.White.copy(alpha = 0.28f), RoundedCornerShape(22.dp))
                                         .clickable {
                                             pageReset()
-                                            Toast.makeText(toastContext, com.yasuda.derbis.ui.i18n.settingsResetDone(strings.code), Toast.LENGTH_SHORT).show()
+                                            lgToastMessage = com.yasuda.derbis.ui.i18n.settingsResetDone(strings.code)
                                         },
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -23021,6 +23022,14 @@ private fun SettingsOverlay(
                     title = meta?.title.orEmpty(),
                     visible = settingsListState.firstVisibleItemIndex > 0 || settingsListState.firstVisibleItemScrollOffset > 64,
                     onBack = { activeCategory = null }
+                )
+            }
+            // .toast — pinned above the dock while settings is open.
+            if (DerbisIsLiquidGlass) {
+                com.yasuda.derbis.ui.theme.LiquidGlassToast(
+                    message = lgToastMessage,
+                    bottomPadding = 96.dp,
+                    onDismiss = { lgToastMessage = null }
                 )
             }
             // Outside the list on purpose: a dialog hosted by a lazy item would close itself the
