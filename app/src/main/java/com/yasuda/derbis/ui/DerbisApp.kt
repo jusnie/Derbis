@@ -808,6 +808,7 @@ import com.yasuda.derbis.ui.theme.LocalDerbisHaptics
 import com.yasuda.derbis.ui.theme.rememberDerbisHaptics
 import com.yasuda.derbis.ui.theme.LocalDerbisVisualCapabilities
 import com.yasuda.derbis.ui.theme.rememberDerbisVisualCapabilities
+import com.yasuda.derbis.ui.theme.rememberSystemAnimationsEnabled
 import com.yasuda.derbis.ui.i18n.DerbisSpotifySkinStrings
 import com.yasuda.derbis.ui.i18n.DerbisStrings
 import androidx.compose.ui.platform.LocalLocale
@@ -2084,9 +2085,14 @@ fun DerbisApp(
     } else {
         ExitTransition.None
     }
+    // Rule 9 — system reduce motion: respect "Animator duration scale: off" in addition to the
+    // in-app Animations toggle. UiState already folds the static read; this keeps the root
+    // (composition locals + capabilities) live if the developer option changes while the app runs.
+    val systemAnimationsEnabled = rememberSystemAnimationsEnabled()
+    val effectiveAnimationsEnabled = state.animationsEnabled && systemAnimationsEnabled
     val visualCapabilities = rememberDerbisVisualCapabilities(
         selected = state.interfaceSettings.visualPerformance,
-        animationsEnabled = state.animationsEnabled
+        animationsEnabled = effectiveAnimationsEnabled
     )
     val accentTrack = state.currentTrack ?: state.tracks.firstOrNull()
     when (state.interfaceSettings.skin) {
@@ -2285,7 +2291,7 @@ fun DerbisApp(
     // device on each row of a scrolling list.
     val glassLensTier = com.yasuda.derbis.ui.rememberDerbisGlassTier(
         heavyBlur = visualCapabilities.heavyBlur,
-        reduceMotion = !state.animationsEnabled
+        reduceMotion = !effectiveAnimationsEnabled
     )
     // Liquid Glass records the page into a backdrop layer that every glass surface samples.
     // Only the Liquid Glass skin pays for it; other skins draw their own opaque materials.
@@ -2320,7 +2326,7 @@ fun DerbisApp(
     )
     CompositionLocalProvider(
         LocalDerbisAppBackdrop provides appBackdrop,
-        LocalAnimationsEnabled provides state.animationsEnabled,
+        LocalAnimationsEnabled provides effectiveAnimationsEnabled,
         LocalDerbisVisualCapabilities provides visualCapabilities,
         com.yasuda.derbis.ui.LocalDerbisGlassTier provides glassLensTier,
         LocalDerbisStrings provides currentStrings,

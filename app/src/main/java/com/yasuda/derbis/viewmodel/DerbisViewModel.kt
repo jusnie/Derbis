@@ -1050,6 +1050,13 @@ class DerbisViewModel(application: Application) : AndroidViewModel(application) 
     private val player = DerbisPlayer(application.applicationContext)
     private val playbackWarmup = PlaybackWarmup(application.applicationContext)
     private val adaptivePlaybackPolicy = AdaptivePlaybackPolicy(application.applicationContext)
+    // Rule 9 — system reduce motion. Reads Settings.Global's animator duration scale; when the
+    // user turns system animations off, in-app animation is suppressed too. Computed with the
+    // stored preference rather than replacing it (the stored value is the user's choice).
+    private fun effectiveAnimationsEnabled(stored: Boolean): Boolean =
+        stored &&
+            !com.yasuda.derbis.ui.theme.systemAnimationsDisabled(application.applicationContext.contentResolver) &&
+            !adaptivePlaybackPolicy.current(videoMode = false).lowRam
     private val queueEngine = PersistentQueueEngine.get(application.applicationContext)
     private val localLibrary = LocalLibraryRepository.get(application.applicationContext)
     private val offlineExporter = OfflineAudioExporter(application.applicationContext, resolver)
@@ -1838,7 +1845,7 @@ class DerbisViewModel(application: Application) : AndroidViewModel(application) 
                 cacheReport = repository.cacheReport(),
                 userName = settings.userName,
                 languageCode = settings.languageCode,
-                animationsEnabled = settings.animationsEnabled && !adaptivePlaybackPolicy.current(videoMode = false).lowRam,
+                animationsEnabled = effectiveAnimationsEnabled(settings.animationsEnabled),
                 // The loop remains off for new installs because the stored preference defaults false.
                 motionArtworkEnabled = settings.motionArtworkEnabled,
                 dynamicColor = settings.dynamicColor,
@@ -5903,10 +5910,11 @@ class DerbisViewModel(application: Application) : AndroidViewModel(application) 
 
     fun setAnimationsEnabled(value: Boolean) {
         preferences.setAnimationsEnabled(value)
-        val motionEnabled = value && _state.value.motionArtworkEnabled
+        val effective = effectiveAnimationsEnabled(value)
+        val motionEnabled = effective && _state.value.motionArtworkEnabled
         _state.update {
             it.copy(
-                animationsEnabled = value,
+                animationsEnabled = effective,
                 motionArtwork = if (motionEnabled) it.motionArtwork else null,
                 motionArtworkLoading = if (motionEnabled) it.motionArtworkLoading else false,
                 artistMotionArtwork = if (motionEnabled) it.artistMotionArtwork else null,
@@ -6459,8 +6467,7 @@ class DerbisViewModel(application: Application) : AndroidViewModel(application) 
         applyExcludedArtists(excludedArtistsStore.load())
         pendingSeekMs = snapshot.lastPositionMs.coerceAtLeast(0L)
         val restoredTrack = snapshot.lastTrack?.copy(streamUrl = "", videoStreamUrl = "")
-        val restoredAnimationsEnabled = snapshot.animationsEnabled &&
-            !adaptivePlaybackPolicy.current(videoMode = false).lowRam
+        val restoredAnimationsEnabled = effectiveAnimationsEnabled(snapshot.animationsEnabled)
         motionArtworkJob?.cancel()
         motionArtworkRequestKey = null
         motionArtworkPrefetchJob?.cancel()

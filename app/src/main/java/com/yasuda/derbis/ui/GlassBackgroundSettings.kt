@@ -7,6 +7,8 @@
 package com.yasuda.derbis.ui
 
 import android.net.Uri
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import com.yasuda.derbis.ui.theme.LiquidGlassGooEase
 import com.yasuda.derbis.ui.theme.LiquidGlassGooTrail
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -95,9 +97,34 @@ internal fun GlassBackgroundSettingsSection(
         scope.launch {
             val target = File(context.filesDir, "glass_background.jpg")
             val ok = runCatching {
-                context.contentResolver.openInputStream(uri)?.use { input ->
-                    java.io.FileOutputStream(target).use { output -> input.copyTo(output) }
-                } ?: error("Cannot read the picked file")
+                // Saved custom background: downscaled to max 1080px on the longest side,
+                // JPEG quality 0.82 → filesDir/glass_background.jpg (internal storage only).
+                val resolver = context.contentResolver
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+                    ?: error("Cannot read the picked file")
+                check(bounds.outWidth > 0 && bounds.outHeight > 0) { "Not a decodable image" }
+                var sample = 1
+                while (bounds.outWidth / (sample * 2) >= 1080 && bounds.outHeight / (sample * 2) >= 1080) {
+                    sample *= 2
+                }
+                val decodeOptions = BitmapFactory.Options().apply { inSampleSize = sample }
+                val decoded = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, decodeOptions) }
+                    ?: error("Cannot read the picked file")
+                val longest = maxOf(decoded.width, decoded.height)
+                val scaled = if (longest > 1080) {
+                    val factor = 1080f / longest
+                    val width = (decoded.width * factor).toInt().coerceAtLeast(1)
+                    val height = (decoded.height * factor).toInt().coerceAtLeast(1)
+                    Bitmap.createScaledBitmap(decoded, width, height, true)
+                } else {
+                    decoded
+                }
+                java.io.FileOutputStream(target).use { output ->
+                    scaled.compress(Bitmap.CompressFormat.JPEG, 82, output)
+                }
+                if (scaled !== decoded) scaled.recycle()
+                decoded.recycle()
             }.isSuccess
             if (ok) {
                 importFailed = false
