@@ -540,6 +540,7 @@ class PlayerViewModel(root: DerbisViewModel) : DerbisScreenViewModel(root, ::pla
     fun setPlayerVisualMode(mode: PlayerVisualMode) = root.setPlayerVisualMode(mode)
     fun toggleEndlessListening() = root.toggleEndlessListening()
     fun setKaraokeMode(value: Boolean) = root.setKaraokeMode(value)
+    fun setLyricsTranslationEnabled(value: Boolean) = root.setLyricsTranslationEnabled(value)
 }
 
 class DerbisScreenViewModelFactory internal constructor(

@@ -12,14 +12,17 @@ package com.yasuda.derbis.ui.player
 //    notes, waves) on a Canvas particle layer
 //  - footer dock (lyrics quotes / red headphones audio output / up-next list)
 //  - lyrics rail: blurred inactive lines, word-timed highlight on the active line, tap to
-//    seek, translate (translation rows) and sing (glow + scale) toggles, hideable rail
+//    seek, translate and sing toggles, hideable rail. Translate flips the real
+//    lyricsTranslationEnabled preference; translation rows render once the fetch lands.
+//    Sing flips the real karaoke vocal-suppression setting (same as the studio chip) and
+//    adds the glow/scale emphasis to the active line.
 // The hold-to-reveal water lens is the app's own AGSL droplet lens (refraction of the
 // recorded scene, API 33+ with the existing documented fallbacks) rather than the SRC
 // WebGL shader; it is the same interaction, not a byte-identical shader port.
 // Deliberate cuts (no data or surface in the app, reported not hidden):
 //  - per-lyric-line explicit E badge (LyricLine carries no explicit flag)
-//  - the SRC "Speed, pitch and reverb" menu row wires playback speed only (cycleSpeed);
-//    pitch and reverb have no player surface in the app
+//  - pitch and reverb have no player surface in the app; the menu row is labelled
+//    "Playback speed" and cycles cycleSpeed only
 //  - "Update track info" has no metadata-refresh entry point; it shows a toast
 
 import android.graphics.Bitmap
@@ -94,6 +97,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import android.widget.Toast
 import com.yasuda.derbis.domain.LyricLine
+import com.yasuda.derbis.domain.LyricsTranslationState
 import com.yasuda.derbis.domain.RepeatMode
 import com.yasuda.derbis.domain.Track
 import com.yasuda.derbis.ui.KaraokeWordTimedText
@@ -868,11 +872,13 @@ private fun LgLyricsRail(
 private fun LgEllipsisMenu(
     expanded: Boolean,
     onDismiss: () -> Unit,
-    onSpeedPitchReverb: () -> Unit,
+    onPlaybackSpeed: () -> Unit,
+    playbackSpeedLabel: String,
     motionArtworkEnabled: Boolean,
     onToggleMotionArtwork: () -> Unit,
     onUpdateTrackInfo: () -> Unit
 ) {
+    val strings = com.yasuda.derbis.ui.i18n.LocalDerbisStrings.current
     if (!expanded) return
     val progress = remember { Animatable(0f) }
     LaunchedEffect(Unit) { progress.animateTo(1f, tween(360, easing = LgBackOutEasing)) }
@@ -900,12 +906,20 @@ private fun LgEllipsisMenu(
         ) {
             LgMenuItem(
                 icon = { LgSlidersIcon(Color.White, 24.dp) },
-                label = "Speed, pitch\nand reverb",
-                onClick = onSpeedPitchReverb
+                label = strings.glassPlaybackSpeed,
+                onClick = onPlaybackSpeed,
+                trailing = {
+                    Text(
+                        text = playbackSpeedLabel,
+                        color = LgFg2,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
             )
             LgMenuItem(
                 icon = { LgMonitorPlayIcon(Color.White, 24.dp) },
-                label = "Animated artwork",
+                label = strings.glassAnimatedArtwork,
                 onClick = onToggleMotionArtwork,
                 trailing = {
                     if (motionArtworkEnabled) {
@@ -915,7 +929,7 @@ private fun LgEllipsisMenu(
             )
             LgMenuItem(
                 icon = { LgRefreshIcon(Color.White, 24.dp) },
-                label = "Update track info",
+                label = strings.glassUpdateTrackInfo,
                 onClick = onUpdateTrackInfo
             )
         }
@@ -968,8 +982,34 @@ internal fun LiquidGlassPlayerScene(
     val (accentA, accentB) = remember(track.accentStart, track.accentEnd) { trackAccent(track) }
     var menuOpen by remember { mutableStateOf(false) }
     var lyrOn by remember { mutableStateOf(false) }
-    var translateOn by remember { mutableStateOf(false) }
-    var singOn by remember { mutableStateOf(false) }
+    // Translate and sing are not local decoration: they flip the same real preferences the
+    // studio chip bar and the lyrics overlay use.
+    val translateOn = state.lyricsTranslationEnabled
+    val singOn = state.audioSettings.karaokeMode
+    val translationFeedback = if (translateOn) {
+        when (state.lyricsTranslationState) {
+            LyricsTranslationState.PENDING -> strings.lyricsTranslationWorking
+            LyricsTranslationState.MODEL_DOWNLOAD_REQUIRED -> strings.lyricsTranslationDownloadRequired
+            LyricsTranslationState.MODEL_DOWNLOADING -> strings.lyricsTranslationDownloading
+            LyricsTranslationState.UNAVAILABLE -> strings.lyricsTranslationUnavailable
+            LyricsTranslationState.FAILED -> strings.lyricsTranslationFailed
+            LyricsTranslationState.DISABLED,
+            LyricsTranslationState.PROVIDER,
+            LyricsTranslationState.ON_DEVICE,
+            LyricsTranslationState.SAME_LANGUAGE -> null
+        }
+    } else {
+        null
+    }
+    val playbackSpeedLabel = remember(state.audioSettings.playbackSpeed) {
+        val speed = state.audioSettings.playbackSpeed
+        val core = if (speed % 1f == 0f) {
+            speed.toInt().toString()
+        } else {
+            speed.toString().trimEnd('0').trimEnd('.')
+        }
+        "$core×"
+    }
     val lyricsAvailable = state.lyrics.isNotEmpty()
     val activeIndex = remember(state.lyrics, activeLyric) {
         if (activeLyric == null) -1 else state.lyrics.indexOf(activeLyric)
@@ -1105,7 +1145,7 @@ internal fun LiquidGlassPlayerScene(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = "PLAYING FROM ALBUM",
+                    text = strings.glassPlayingFromAlbum,
                     color = Color.White.copy(alpha = 0.60f),
                     fontSize = 10.5.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -1174,6 +1214,16 @@ internal fun LiquidGlassPlayerScene(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
+                    if (translationFeedback != null) {
+                        Text(
+                            text = translationFeedback,
+                            color = LgFg2,
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = 3.dp)
+                        )
+                    }
                 }
                 LgGlassCircleButton(
                     onClick = {
@@ -1229,8 +1279,8 @@ internal fun LiquidGlassPlayerScene(
             )
             // translate / sing floating glass circles (.lbtn)
             LgGlassCircleButton(
-                onClick = { translateOn = !translateOn },
-                contentDescription = "Translate lyrics",
+                onClick = { viewModel.setLyricsTranslationEnabled(!translateOn) },
+                contentDescription = strings.glassTranslateLyrics,
                 size = 58.dp,
                 selected = translateOn,
                 modifier = Modifier.align(Alignment.CenterStart).zIndex(3f).padding(start = 24.dp)
@@ -1239,13 +1289,13 @@ internal fun LiquidGlassPlayerScene(
             }
             LgGlassCircleButton(
                 onClick = {
-                    singOn = !singOn
-                    if (singOn) {
+                    viewModel.setKaraokeMode(!singOn)
+                    if (!singOn) {
                         val pt = centers["lSing"]
                         if (pt != null) fx.burst(pt.x, pt.y, count = 10, distance = 40f, colors = listOf(Color.White, Color(0xFFFFD166), LgAccent), size = 5f, durationMs = 700)
                     }
                 },
-                contentDescription = "Sing along",
+                contentDescription = strings.glassSingAlong,
                 size = 58.dp,
                 selected = singOn,
                 modifier = Modifier
@@ -1504,7 +1554,10 @@ internal fun LiquidGlassPlayerScene(
                 LgGlassCircleButton(
                     pressScale = 0.88f,
                     onClick = {
-                        if (!lyricsAvailable) return@LgGlassCircleButton
+                        if (!lyricsAvailable) {
+                            Toast.makeText(context, strings.lyricsUnavailable, Toast.LENGTH_SHORT).show()
+                            return@LgGlassCircleButton
+                        }
                         lyrOn = !lyrOn
                         if (lyrOn) {
                             val pt = centerOf("lyrics", midStage)
@@ -1548,10 +1601,11 @@ internal fun LiquidGlassPlayerScene(
         LgEllipsisMenu(
             expanded = menuOpen,
             onDismiss = { menuOpen = false },
-            onSpeedPitchReverb = {
+            onPlaybackSpeed = {
                 menuOpen = false
                 viewModel.cycleSpeed()
             },
+            playbackSpeedLabel = playbackSpeedLabel,
             motionArtworkEnabled = state.motionArtworkEnabled,
             onToggleMotionArtwork = {
                 menuOpen = false
@@ -1559,7 +1613,7 @@ internal fun LiquidGlassPlayerScene(
             },
             onUpdateTrackInfo = {
                 menuOpen = false
-                Toast.makeText(context, "Update track info is not available in this build", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, strings.glassUpdateTrackInfoUnavailable, Toast.LENGTH_SHORT).show()
             }
         )
 
@@ -1674,7 +1728,7 @@ private fun LgSingIcon(tint: Color, size: Dp, modifier: Modifier = Modifier) {
     }
 }
 
-/** Menu "Speed, pitch and reverb" — the two-knob sliders glyph. */
+/** Menu "Playback speed" — the two-knob sliders glyph. */
 @Composable
 private fun LgSlidersIcon(tint: Color, size: Dp, modifier: Modifier = Modifier) {
     val track = rememberSvgPath("M4 7h10M18 7h2M4 17h4M12 17h8")
