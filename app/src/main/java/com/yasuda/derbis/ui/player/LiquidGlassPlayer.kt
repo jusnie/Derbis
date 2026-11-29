@@ -497,7 +497,7 @@ private fun LgNextPath(): Path {
 
 // ---- press-FX particle library (ring / burst / streaks / notes / waves) ----
 
-private enum class FxKind { Ring, Dot, Streak, Note, Wave }
+internal enum class FxKind { Ring, Dot, Streak, Note, Wave }
 
 internal data class FxParticle(
     val id: Long,
