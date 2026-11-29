@@ -22853,6 +22853,20 @@ private fun SettingsOverlay(
                             standaloneItem { SettingsHubFooter(onExitApplication) }
                         }
                     } }
+                    if (current != null && DerbisIsLiquidGlass) {
+                        // .plnote — the auto-save assurance the reference shows at the bottom
+                        // of every .dsp page.
+                        item {
+                            Text(
+                                com.yasuda.derbis.ui.i18n.settingsSaveAutomatically(strings.code),
+                                color = LiquidGlassDim,
+                                fontSize = 12.5.sp,
+                                lineHeight = 19.sp,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth().padding(top = 12.dp).padding(horizontal = 6.dp)
+                            )
+                        }
+                    }
                 }
             }
             // .sk-h — the sticky collapsed bar for settings detail pages: appears once the
