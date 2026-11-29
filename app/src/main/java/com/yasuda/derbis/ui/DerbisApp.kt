@@ -34,6 +34,11 @@ import com.yasuda.derbis.ui.components.LocalDerbisAppBackdrop
 import com.yasuda.derbis.ui.components.backdrop.backdrops.layerBackdrop
 import com.yasuda.derbis.ui.components.rememberDerbisAppBackdrop
 import com.yasuda.derbis.ui.components.LiquidGlassBottomChrome
+import com.yasuda.derbis.ui.liquidglass.LgGlyphBack
+import com.yasuda.derbis.ui.liquidglass.LgGlyphChevronRight
+import com.yasuda.derbis.ui.liquidglass.LgGlyphClose
+import com.yasuda.derbis.ui.liquidglass.LgGlyphSearch
+import com.yasuda.derbis.ui.liquidglass.LgSettingsHubGlyph
 import com.yasuda.derbis.ui.components.DerbisIonicons
 import com.yasuda.derbis.data.fullResolutionArtworkUrl
 import androidx.compose.material.icons.rounded.FormatQuote
@@ -457,7 +462,6 @@ import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.rounded.PictureInPictureAlt
 import androidx.compose.material.icons.rounded.Notifications
@@ -21530,19 +21534,18 @@ private fun SettingsOverlay(
                                 .padding(horizontal = if (DerbisIsLiquidGlass) 14.dp else 18.dp, vertical = if (DerbisIsLiquidGlass) 13.dp else 16.dp),
                             decorationBox = { innerTextField ->
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Icon(
-                                        Icons.Rounded.Search,
-                                        null,
-                                        tint = if (DerbisIsLiquidGlass) LiquidGlassDim else DerbisCyan,
-                                        modifier = Modifier.size(if (DerbisIsLiquidGlass) 19.dp else 20.dp)
-                                    )
+                                    if (DerbisIsLiquidGlass) {
+                                        LgGlyphSearch(LiquidGlassDim, 19.dp)
+                                    } else {
+                                        Icon(Icons.Rounded.Search, null, tint = DerbisCyan, modifier = Modifier.size(20.dp))
+                                    }
                                     Box(modifier = Modifier.weight(1f)) {
                                         if (settingsQuery.isBlank()) Text(strings.settingsSearchPlaceholder, color = if (DerbisIsLiquidGlass) LiquidGlassDim else DerbisMuted, fontSize = if (DerbisIsLiquidGlass) 16.sp else 15.sp)
                                         innerTextField()
                                     }
                                     if (settingsQuery.isNotBlank()) {
                                         IconButton(onClick = { settingsQuery = "" }, modifier = Modifier.size(48.dp)) {
-                                            Icon(Icons.Rounded.Close, strings.clear, tint = DerbisMuted)
+                                            if (DerbisIsLiquidGlass) LgGlyphClose(LiquidGlassDim, 18.dp, strokeWidth = 2.6f) else Icon(Icons.Rounded.Close, strings.clear, tint = DerbisMuted)
                                         }
                                     }
                                 }
@@ -24085,7 +24088,7 @@ private fun LiquidGlassHubGroupCard(categories: List<SettingsCategoryMeta>, onCl
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(13.dp)
             ) {
-                GlassSettingsGlyph(icon = meta.icon, metaId = meta.id)
+                GlassSettingsGlyph(metaId = meta.id)
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         meta.title,
@@ -24106,12 +24109,7 @@ private fun LiquidGlassHubGroupCard(categories: List<SettingsCategoryMeta>, onCl
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                Icon(
-                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                    null,
-                    tint = LiquidGlassDim.copy(alpha = 0.55f),
-                    modifier = Modifier.size(14.dp)
-                )
+                LgGlyphChevronRight(LiquidGlassDim.copy(alpha = 0.55f), 20.dp)
             }
         }
     }
@@ -24120,7 +24118,7 @@ private fun LiquidGlassHubGroupCard(categories: List<SettingsCategoryMeta>, onCl
 /** music-home.html `.stx` — 46px circle of shared glass for close/back, press = scale .9 + rotate(90°). */
 @Composable
 private fun LiquidGlassCircleButton(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    glyph: @Composable () -> Unit,
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -24155,7 +24153,9 @@ private fun LiquidGlassCircleButton(
             ),
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, contentDescription, tint = LiquidGlassInk, modifier = Modifier.size(20.dp))
+        Box(modifier = Modifier.size(22.dp).semantics { this.contentDescription = contentDescription }, contentAlignment = androidx.compose.ui.Alignment.Center) {
+            glyph()
+        }
     }
 }
 
@@ -24194,7 +24194,7 @@ private fun LiquidGlassStickyHeader(title: String, visible: Boolean, onBack: () 
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 LiquidGlassCircleButton(
-                    icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                    glyph = { LgGlyphBack(LiquidGlassInk, 20.dp) },
                     contentDescription = strings.back,
                     onClick = onBack
                 )
@@ -24250,7 +24250,7 @@ private fun glassSettingsGradient(metaId: String): Pair<Color, Color> = when (me
 }
 
 @Composable
-private fun GlassSettingsGlyph(icon: ImageVector, metaId: String) {
+private fun GlassSettingsGlyph(metaId: String) {
     val (start, end) = glassSettingsGradient(metaId)
     val shape = RoundedCornerShape(10.dp)
     // music-home.html .si .ic: linear-gradient(160deg, c0, c1), white glyph,
@@ -24270,7 +24270,7 @@ private fun GlassSettingsGlyph(icon: ImageVector, metaId: String) {
             ),
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, null, tint = Color.White, modifier = Modifier.size(21.dp))
+        LgSettingsHubGlyph(metaId, Color.White, 22.dp)
     }
 }
 
@@ -24289,7 +24289,7 @@ private fun SettingsCategoryCard(meta: SettingsCategoryMeta, index: Int, count: 
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             if (DerbisIsLiquidGlass) {
-                GlassSettingsGlyph(icon = meta.icon, metaId = meta.id)
+                GlassSettingsGlyph(metaId = meta.id)
             } else {
                 SettingsTileIcon(icon = meta.icon, accent = meta.accent, shape = MaterialShapes.Cookie4Sided.toShape())
             }
@@ -30261,7 +30261,7 @@ private fun SettingsHubHeader(onClose: () -> Unit) {
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            LiquidGlassCircleButton(icon = Icons.Rounded.Close, contentDescription = strings.close, onClick = onClose)
+            LiquidGlassCircleButton(glyph = { LgGlyphClose(LiquidGlassInk, 22.dp, strokeWidth = 2.4f) }, contentDescription = strings.close, onClick = onClose)
         }
         return
     }
