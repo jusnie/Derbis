@@ -29,10 +29,10 @@ internal val GooThresholdMatrix = ColorMatrix(
 internal fun Modifier.gooBlurThreshold(blurPx: Float = 12f): Modifier =
     if (Build.VERSION.SDK_INT >= 31) {
         graphicsLayer {
-            renderEffect = RenderEffect.createColorFilterEffect(
-                ColorMatrixColorFilter(GooThresholdMatrix),
-                RenderEffect.createBlurEffect(blurPx, blurPx, android.graphics.Shader.TileMode.CLAMP)
-            )
+            val blur = RenderEffect.createBlurEffect(blurPx, blurPx, android.graphics.Shader.TileMode.CLAMP)
+            val threshold = RenderEffect.createColorFilterEffect(ColorMatrixColorFilter(GooThresholdMatrix))
+            // inner = blur applied first, outer = alpha threshold — the SVG filter order.
+            renderEffect = RenderEffect.createChainEffect(threshold, blur)
         }
     } else {
         this

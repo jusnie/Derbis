@@ -43,6 +43,9 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -161,7 +164,7 @@ internal fun GlassBackgroundSettingsSection(
                 contentAlignment = Alignment.Center
             ) {
                 androidx.compose.material3.Icon(
-                    androidx.compose.material.icons.Icons.Rounded.Palette,
+                    Icons.Rounded.Palette,
                     contentDescription = null,
                     tint = Color.White,
                     modifier = Modifier.size(22.dp)
@@ -181,7 +184,7 @@ internal fun GlassBackgroundSettingsSection(
                 )
             }
             androidx.compose.material3.Icon(
-                androidx.compose.material.icons.Icons.Rounded.KeyboardArrowRight,
+                Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                 contentDescription = if (expanded) "Collapse background settings" else "Expand background settings",
                 tint = Color.White.copy(alpha = 0.62f),
                 modifier = Modifier

@@ -19,7 +19,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.draw.wrapContentWidth
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.ui.layout.positionInParent
 import kotlin.math.roundToInt
 import com.yasuda.derbis.ui.components.gooBlurThreshold
 import com.yasuda.derbis.ui.theme.LiquidGlassAnton

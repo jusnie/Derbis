@@ -80,13 +80,11 @@ internal fun resolveGlassAccents(settings: DerbisInterfaceSettings, fallbackAcce
 @Composable
 private fun rememberBackgroundDrift(durationMillis: Int, motion: Boolean): Float {
     val transition = rememberInfiniteTransition(label = "glass-background-image-drift")
+    // Motion off: the range collapses to 0f..0f, so the image never drifts from base.
+    val driftTarget = if (motion) 1f else 0f
     val value by transition.animateFloat(
-        0f, 1f,
-        if (motion) {
-            infiniteRepeatable(tween(durationMillis, easing = LiquidGlassEaseInOut), RepeatMode.Reverse)
-        } else {
-            androidx.compose.animation.core.snap(0)
-        },
+        0f, driftTarget,
+        infiniteRepeatable(tween(durationMillis, easing = LiquidGlassEaseInOut), RepeatMode.Reverse),
         label = "drift"
     )
     return value
