@@ -217,7 +217,12 @@ android {
         buildConfigField("String", "UPDATE_REPOSITORY", "\"jusnie/Derbis\"")
         buildConfigField("String", "UPDATE_RELEASES_URL", "\"https://api.github.com/repos/jusnie/Derbis/releases?per_page=30\"")
         buildConfigField("boolean", "UPSTREAM_UPDATES_ENABLED", (!isFdroidBuild).toString())
-        buildConfigField("boolean", "REMOTE_ANNOUNCEMENTS_ENABLED", (!isFdroidBuild).toString())
+        // Unofficial test-track builds ship with remote announcements off. The announcement
+        // surface (RemoteAnnouncementRepository / OpenSourceSupportPrompt) reads this flag for
+        // every prompt it can show, so a prebuild never gets official messaging — no star
+        // nudges, no release blurbs — and no launch is ever recorded on behalf of one.
+        // Stable and F-Droid behaviour is unchanged (F-Droid was already excluded above).
+        buildConfigField("boolean", "REMOTE_ANNOUNCEMENTS_ENABLED", (!isFdroidBuild && derbisUpdateTrack != "test").toString())
         buildConfigField("String", "YOUTUBE_INNERTUBE_API_KEY", buildConfigString(youtubeInnertubeApiKey))
         buildConfigField("String", "CANVAS_RESOLVER_URL", buildConfigString(canvasResolverUrl))
         buildConfigField("String", "CANVAS_CLIENT_KEY", buildConfigString(canvasClientKey))
