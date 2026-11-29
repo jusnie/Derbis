@@ -22,7 +22,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
-import com.yasuda.derbis.ui.components.gooBlurThreshold
 import com.yasuda.derbis.ui.theme.LiquidGlassPage
 import com.yasuda.derbis.ui.theme.LiquidGlassSpring
 import com.yasuda.derbis.ui.theme.liquidGlassSettingsTile
@@ -484,9 +483,10 @@ private fun AccentSwatches(
 
 
 /**
- * music-home.html `.seg` — a 4px-padded white@.07 track with a white goo pill that slides
- * between cells (`.seg .goo i`, two blobs chasing each other). Below API 31 the pill is
- * drawn without the goo filter; below the motion setting the pill snaps.
+ * music-home.html `.seg` — a 4px-padded white@.07 track with a white pill that slides
+ * between cells (`.seg .goo i`, two blobs chasing each other; the mock's SVG metaball
+ * filter was removed — it blew out on-device; idle end state is identical). Below the
+ * motion setting the pill snaps.
  */
 @Composable
 private fun GooeySegmentedControl(
@@ -515,7 +515,7 @@ private fun GooeySegmentedControl(
             .onGloballyPositioned { trackWidth = it.size.width }
     ) {
         if (cellWidth > 0f) {
-            androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(48.dp).gooBlurThreshold(12f)) {
+            androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(48.dp)) {
                 val cellHeightPx = size.height - 8f
                 val corner = androidx.compose.ui.geometry.CornerRadius(12.dp.toPx())
                 drawRoundRect(

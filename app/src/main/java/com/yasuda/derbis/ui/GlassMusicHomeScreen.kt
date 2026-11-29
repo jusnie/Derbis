@@ -22,7 +22,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.ui.layout.positionInParent
 import kotlin.math.roundToInt
-import com.yasuda.derbis.ui.components.gooBlurThreshold
 import com.yasuda.derbis.ui.theme.LiquidGlassAnton
 import com.yasuda.derbis.ui.theme.LiquidGlassGooEase
 import com.yasuda.derbis.ui.theme.LiquidGlassGooTrail
@@ -352,9 +351,10 @@ private fun GlassHomeChips(
     filter: GlassHomeFilter,
     onSelect: (GlassHomeFilter) -> Unit
 ) {
-    // music-home.html `.chiprow`: content-width chips over a white goo indicator that
-    // slides (400ms cubic-bezier(.3,1.25,.4,1)) and trails (750ms cubic-bezier(.25,1,.35,1)),
-    // revealed through the blur + alpha-threshold filter.
+    // music-home.html `.chiprow`: content-width chips over a white pill indicator that
+    // slides (400ms cubic-bezier(.3,1.25,.4,1)) and trails (750ms cubic-bezier(.25,1,.35,1)).
+    // The mock's SVG metaball filter was tried and removed — its blur+alpha-threshold
+    // blew out on-device into a screen-edge blob; the idle end state is identical.
     val options = listOf(
         GlassHomeFilter.All to "All",
         GlassHomeFilter.Music to "Music",
@@ -378,10 +378,12 @@ private fun GlassHomeChips(
             .padding(horizontal = 16.dp)
     ) {
         Box(Modifier.wrapContentWidth()) {
+            // Two crisp sliding pills instead of the reference's SVG metaball filter: the
+            // blur+alpha-threshold RenderEffect blew out on-device (screen-edge white blob).
+            // The mock's idle end state — black text on one solid white pill — is identical.
             androidx.compose.foundation.Canvas(
                 Modifier
                     .matchParentSize()
-                    .gooBlurThreshold(12f)
             ) {
                 val radius = androidx.compose.ui.geometry.CornerRadius(size.height / 2f)
                 if (mainW > 0f) {
