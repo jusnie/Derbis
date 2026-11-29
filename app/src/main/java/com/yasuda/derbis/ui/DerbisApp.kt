@@ -457,6 +457,7 @@ import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.rounded.PictureInPictureAlt
 import androidx.compose.material.icons.rounded.Notifications
@@ -21438,6 +21439,7 @@ private fun SettingsOverlay(
                 animationsEnabled = animationsEnabled
             )
             CompositionLocalProvider(LocalSettingsAccent provides meta?.accent) {
+            Box(Modifier.fillMaxSize()) {
             LazyColumn(
                 state = settingsListState,
                 modifier = Modifier
@@ -22817,6 +22819,15 @@ private fun SettingsOverlay(
                     } }
                 }
             }
+            // .sk-h — the sticky collapsed bar for settings detail pages: appears once the
+            // list is scrolled (rgba(9,9,18,.55) film + hairline, title fades/rises in).
+            if (current != null && DerbisIsLiquidGlass) {
+                LiquidGlassStickyHeader(
+                    title = meta?.title.orEmpty(),
+                    visible = settingsListState.firstVisibleItemIndex > 0 || settingsListState.firstVisibleItemScrollOffset > 64,
+                    onBack = { activeCategory = null }
+                )
+            }
             // Outside the list on purpose: a dialog hosted by a lazy item would close itself the
             // moment that row scrolled away.
             if (showNotchCustomize) {
@@ -22828,6 +22839,7 @@ private fun SettingsOverlay(
                     preview = notchPreview,
                     onDismiss = { showNotchCustomize = false }
                 )
+            }
             }
             }
         }
@@ -23916,6 +23928,74 @@ private fun LiquidGlassCircleButton(
 }
 
 /**
+ * music-home.html `.sk-h` — the sticky collapsed bar on settings detail pages. Appears once the
+ * page is scrolled: rgba(9,9,18,.55) film with a hairline, 46px glass circle back button, and the
+ * page title (17px/700) fading and rising into place.
+ */
+@Composable
+private fun LiquidGlassStickyHeader(title: String, visible: Boolean, onBack: () -> Unit) {
+    AnimatedVisibility(
+        visible = visible,
+        modifier = Modifier
+            .fillMaxWidth()
+            .derbisSafeTopPadding(),
+        enter = fadeIn(tween(250, easing = LiquidGlassPage)) + slideInVertically(tween(350, easing = LiquidGlassSpring)) { -it },
+        exit = fadeOut(tween(200))
+    ) {
+        val strings = LocalDerbisStrings.current
+        val titleAlpha by animateFloatAsState(
+            if (visible) 1f else 0f,
+            tween(250, easing = LiquidGlassPage),
+            label = "lg-sticky-title-alpha"
+        )
+        val titleOffset by animateFloatAsState(
+            if (visible) 0f else 6f,
+            tween(350, easing = LiquidGlassSpring),
+            label = "lg-sticky-title-y"
+        )
+        Column {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color(0x8C090912))
+                    .padding(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                LiquidGlassCircleButton(
+                    icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                    contentDescription = strings.back,
+                    onClick = onBack
+                )
+                Text(
+                    title,
+                    color = LiquidGlassInk,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 8.dp)
+                        .graphicsLayer {
+                            alpha = titleAlpha
+                            translationY = titleOffset * density
+                        }
+                        .semantics { heading() }
+                )
+                Spacer(Modifier.size(46.dp))
+            }
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(Color.White.copy(alpha = 0.09f))
+            )
+        }
+    }
+}
+
+/**
  * The Liquid Glass settings hub icons: small rounded tiles with the mock's iOS-style gradients,
  * white glyphs and an inset highlight. Other skins keep the expressive cookie shapes.
  */
@@ -24964,6 +25044,23 @@ private fun SettingsSectionLabel(text: String) {
         text.trim().lowercase(locale).replaceFirstChar { character ->
             if (character.isLowerCase()) character.titlecase(locale) else character.toString()
         }
+    }
+    if (DerbisIsLiquidGlass) {
+        // music-home.html `.dsec h2`: 22px/700, ls -.01em — section lead-ins inside Design.
+        Text(
+            title,
+            color = LiquidGlassInk,
+            fontSize = 22.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = (-0.22).sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 4.dp, top = 22.dp, bottom = 10.dp)
+                .semantics { heading() }
+        )
+        return
     }
     if (DerbisIsIvory) {
         Text(
