@@ -143,10 +143,22 @@ internal fun LyricsStudioOverlay(
     val strings = LocalDerbisStrings.current
     var showResetDialog by remember { mutableStateOf(false) }
 
+    // Liquid Glass: the lyrics studio sits on the opaque .dsp backdrop, never on home.
+    val lg = com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass
+    val lgSeed = com.yasuda.derbis.ui.LocalNavArtworkSeed.current
+    val lgBackdrop = if (lg) {
+        com.yasuda.derbis.ui.theme.liquidGlassSettingsBackdrop(
+            lgSeed?.primary ?: com.yasuda.derbis.ui.theme.LiquidGlassAccentFallback,
+            lgSeed?.secondary ?: com.yasuda.derbis.ui.theme.LiquidGlassAccentFallback2,
+            expanded = true
+        )
+    } else {
+        Modifier.background(DerbisInk)
+    }
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(DerbisInk)
+            .then(lgBackdrop)
     ) {
         LazyColumn(
             modifier = Modifier
@@ -175,9 +187,10 @@ internal fun LyricsStudioOverlay(
                         Text(
                             text = strings.lyricsStudio,
                             color = DerbisText,
-                            fontSize = 26.sp,
-                            lineHeight = DerbisTypeRhythm.lineHeight(26f),
-                            fontWeight = FontWeight.Black
+                            fontSize = if (lg) 34.sp else 26.sp,
+                            lineHeight = if (lg) 36.sp else DerbisTypeRhythm.lineHeight(26f),
+                            fontWeight = if (lg) FontWeight.Bold else FontWeight.Black,
+                            letterSpacing = if (lg) (-0.68).sp else 0.sp
                         )
                         Text(
                             text = "Choose between Default (Apple Music 13) and Spicy lyrics",

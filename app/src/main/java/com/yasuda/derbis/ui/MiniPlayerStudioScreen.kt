@@ -79,6 +79,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.yasuda.derbis.domain.DerbisMiniPlayerStudioSettings
 import com.yasuda.derbis.domain.MiniArtworkShape
 import com.yasuda.derbis.domain.MiniBackground
@@ -211,10 +212,22 @@ internal fun MiniPlayerStudioOverlay(
         }
     }
 
+    // Liquid Glass: the mini-player studio sits on the opaque .dsp backdrop, never on home.
+    val lg = com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass
+    val lgSeed = LocalNavArtworkSeed.current
+    val lgBackdrop = if (lg) {
+        com.yasuda.derbis.ui.theme.liquidGlassSettingsBackdrop(
+            lgSeed?.primary ?: com.yasuda.derbis.ui.theme.LiquidGlassAccentFallback,
+            lgSeed?.secondary ?: com.yasuda.derbis.ui.theme.LiquidGlassAccentFallback2,
+            expanded = true
+        )
+    } else {
+        Modifier.background(DerbisInk)
+    }
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(DerbisInk)
+            .then(lgBackdrop)
             .derbisSafeTopPadding()
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -358,7 +371,12 @@ private fun MiniStudioHeader(
         ) {
             Text(
                 text = copy[MiniStudioText.Title],
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Black),
+                style = if (com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass) {
+                    // .sk-t h1: Inter 34/700, -.02em tracking, 1.05 leading.
+                    MaterialTheme.typography.headlineLarge.copy(fontSize = 34.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.68).sp)
+                } else {
+                    MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Black)
+                },
                 color = DerbisText,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

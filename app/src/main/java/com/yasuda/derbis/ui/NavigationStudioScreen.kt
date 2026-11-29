@@ -71,6 +71,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.yasuda.derbis.domain.DerbisNavigationStudioSettings
 import com.yasuda.derbis.domain.DerbisTab
@@ -189,10 +190,22 @@ internal fun NavigationStudioOverlay(
         return true
     }
 
+    // Liquid Glass: the navigation studio sits on the opaque .dsp backdrop, never on home.
+    val lg = com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass
+    val lgSeed = LocalNavArtworkSeed.current
+    val lgBackdrop = if (lg) {
+        com.yasuda.derbis.ui.theme.liquidGlassSettingsBackdrop(
+            lgSeed?.primary ?: com.yasuda.derbis.ui.theme.LiquidGlassAccentFallback,
+            lgSeed?.secondary ?: com.yasuda.derbis.ui.theme.LiquidGlassAccentFallback2,
+            expanded = true
+        )
+    } else {
+        Modifier.background(DerbisInk)
+    }
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(DerbisInk)
+            .then(lgBackdrop)
             .derbisSafeTopPadding()
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -210,7 +223,12 @@ internal fun NavigationStudioOverlay(
                 ) {
                     Text(
                         text = copy[NavStudioText.Title],
-                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Black),
+                        style = if (lg) {
+                            // .sk-t h1: Inter 34/700, -.02em tracking, 1.05 leading.
+                            MaterialTheme.typography.headlineLarge.copy(fontSize = 34.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.68).sp)
+                        } else {
+                            MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Black)
+                        },
                         color = DerbisText,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

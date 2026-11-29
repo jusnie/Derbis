@@ -86,6 +86,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.zIndex
@@ -222,10 +223,22 @@ internal fun HomeStudioOverlay(
         return true
     }
 
+    // Liquid Glass: the home editor sits on the opaque .dsp backdrop, never on home.
+    val lg = com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass
+    val lgSeed = LocalNavArtworkSeed.current
+    val lgBackdrop = if (lg) {
+        com.yasuda.derbis.ui.theme.liquidGlassSettingsBackdrop(
+            lgSeed?.primary ?: com.yasuda.derbis.ui.theme.LiquidGlassAccentFallback,
+            lgSeed?.secondary ?: com.yasuda.derbis.ui.theme.LiquidGlassAccentFallback2,
+            expanded = true
+        )
+    } else {
+        Modifier.background(DerbisInk)
+    }
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(DerbisInk)
+            .then(lgBackdrop)
     ) {
         LazyColumn(
             modifier = Modifier
@@ -373,7 +386,12 @@ private fun LazyListScope.homeStudioTopItem(copy: HomeStudioCopy, backLabel: Str
             Column(modifier = Modifier.weight(1f).padding(start = 4.dp)) {
                 Text(
                     text = copy.title,
-                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Black),
+                    style = if (com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass) {
+                        // .sk-t h1: Inter 34/700, -.02em tracking, 1.05 leading.
+                        MaterialTheme.typography.headlineLarge.copy(fontSize = 34.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.68).sp)
+                    } else {
+                        MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Black)
+                    },
                     color = DerbisText,
                     modifier = Modifier.semantics { heading() }
                 )
