@@ -141,6 +141,7 @@ import com.yasuda.derbis.ui.artwork.rememberArtworkPalette
 import com.yasuda.derbis.ui.i18n.formatLibraryDuration
 import com.yasuda.derbis.ui.i18n.speedDialCopy
 import com.yasuda.derbis.ui.i18n.smartOfflineCopy
+import com.yasuda.derbis.ui.player.LiquidGlassDriftBackdrop
 import com.yasuda.derbis.ui.media.ImmersiveMediaActionRow
 import com.yasuda.derbis.ui.media.ImmersiveMediaHero
 import com.yasuda.derbis.ui.media.ImmersiveMediaPrimaryAction
@@ -1691,12 +1692,21 @@ internal fun DerbisPlaylistDetailScreen(
             }
         }
 
+        if (DerbisIsLiquidGlass) {
+            // LG: the playlist artwork palette rides the drift backdrop (approved option i).
+            LiquidGlassDriftBackdrop(
+                Color(palette.start),
+                Color(palette.end),
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
         ArtworkBackdropWash(
             artworkUrl = heroArtworkUrl,
             tint = colors.fieldTop,
             base = colors.base,
             modifier = Modifier.fillMaxSize()
         )
+        }
         LazyColumn(
             state = playlistListState,
             modifier = Modifier.fillMaxSize().then(if (searchActive) Modifier.imePadding() else Modifier),
@@ -1850,6 +1860,31 @@ internal fun DerbisPlaylistDetailScreen(
             } else {
                 items(visibleTracks, key = { "playlist-track-${playlistEntryKey(it)}" }) { track ->
                     val key = playlistEntryKey(track)
+                    if (DerbisIsLiquidGlass) {
+                        PlaylistTrackRowLiquidGlass(
+                            track = track,
+                            selected = key in selectedKeys,
+                            selectionActive = selectionActive,
+                            isCurrent = track.id == state.currentTrack?.id,
+                            isPlaying = state.isPlaying && track.id == state.currentTrack?.id,
+                            isFavorite = track.id in state.favoriteIds,
+                            isDownloaded = libraryDownloadForTrack(track, state.downloads) != null,
+                            downloadProgress = downloadProgressFor(track, state),
+                            onClick = {
+                                if (selectionActive) selectedKeys = togglePlaylistTrackSelection(selectedKeys, key)
+                                else viewModel.playPlaylist(playlist.id, track.id)
+                            },
+                            onLongClick = {
+                                selectionMode = true
+                                selectedKeys = togglePlaylistTrackSelection(selectedKeys, key)
+                            },
+                            onFavorite = { viewModel.toggleFavorite(track) },
+                            onDownload = { viewModel.exportTrack(track) },
+                            onRemoveFromPlaylist = { tracksToRemove = listOf(track) },
+                            onChangeMatch = { changeMatchTrack = track },
+                            modifier = rowPadding
+                        )
+                    } else {
                     LibraryTrackRow(
                         track = track,
                         selected = key in selectedKeys,
@@ -1873,6 +1908,7 @@ internal fun DerbisPlaylistDetailScreen(
                         onChangeMatch = { changeMatchTrack = track },
                         modifier = rowPadding
                     )
+                    }
                 }
             }
         }
