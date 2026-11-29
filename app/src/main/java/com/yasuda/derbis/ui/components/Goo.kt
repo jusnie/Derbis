@@ -12,7 +12,8 @@ import android.os.Build
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ColorMatrixColorFilter
-import androidx.compose.ui.graphics.RenderEffect
+import androidx.compose.ui.graphics.asAndroidColorFilter
+import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.graphicsLayer
 
 /** alpha' = 24a − 12 — the feColorMatrix threshold used by the reference's `url(#goo)`. */
@@ -29,10 +30,12 @@ internal val GooThresholdMatrix = ColorMatrix(
 internal fun Modifier.gooBlurThreshold(blurPx: Float = 12f): Modifier =
     if (Build.VERSION.SDK_INT >= 31) {
         graphicsLayer {
-            val blur = RenderEffect.createBlurEffect(blurPx, blurPx, android.graphics.Shader.TileMode.CLAMP)
-            val threshold = RenderEffect.createColorFilterEffect(ColorMatrixColorFilter(GooThresholdMatrix))
+            val blur = android.graphics.RenderEffect.createBlurEffect(blurPx, blurPx, android.graphics.Shader.TileMode.CLAMP)
             // inner = blur applied first, outer = alpha threshold — the SVG filter order.
-            renderEffect = RenderEffect.createChainEffect(threshold, blur)
+            renderEffect = android.graphics.RenderEffect.createColorFilterEffect(
+                ColorMatrixColorFilter(GooThresholdMatrix).asAndroidColorFilter(),
+                blur
+            ).asComposeRenderEffect()
         }
     } else {
         this

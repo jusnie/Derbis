@@ -52,17 +52,17 @@ internal fun PrismAtmosphere(modifier: Modifier = Modifier) {
         val a2 = seed?.secondary ?: LiquidGlassAccentFallback2
         val int = 0.8f // --int (intensity 80%) — the layer-wide glow opacity
         Box(modifier.fillMaxSize().background(LiquidGlassBody).drawWithCache {
-            fun radial(color: Color, cx: Float, cy: Float, radius: Float) {
-                drawRect(
-                    brush = Brush.radialGradient(
-                        colorStops = arrayOf(0f to color, 0.7f to Color.Transparent),
-                        center = Offset(size.width * cx, size.height * cy),
-                        radius = size.width * radius
-                    )
-                )
-            }
             onDrawBehind {
                 if (!palette.isLight) {
+                    fun radial(color: Color, cx: Float, cy: Float, radius: Float) {
+                        drawRect(
+                            brush = Brush.radialGradient(
+                                colorStops = arrayOf(0f to color, 0.7f to Color.Transparent),
+                                center = Offset(size.width * cx, size.height * cy),
+                                radius = size.width * radius
+                            )
+                        )
+                    }
                     radial(accent.copy(alpha = int), 0.12f, 0.14f, 0.75f)
                     radial(a2.copy(alpha = int), 0.95f, 0.70f, 0.65f)
                     radial(accent.copy(alpha = int), 0.40f, 1.00f, 0.50f)
