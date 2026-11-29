@@ -264,9 +264,21 @@ internal fun rememberNavColors(style: NavStyle, tuning: NavTuning): NavColors {
     }
     val scheme = dynamic ?: theme
     val seed = if (tuning.colorSource == NavColorSource.Artwork) rememberAnimatedNavArtworkSeed() else null
-    return remember(scheme, style.floating, tuning.colorSource, tuning.accent, tuning.surfaceTone, tuning.indicatorTone, tuning.inactiveAlpha, seed) {
+    val colors = remember(scheme, style.floating, tuning.colorSource, tuning.accent, tuning.surfaceTone, tuning.indicatorTone, tuning.inactiveAlpha, seed) {
         buildNavColors(scheme, style.floating, tuning, seed)
     }
+    // music-home.html `.tabs button`: active tab text --ink, inactive --dim, the .ind pill is
+    // white @ .16 with an inset top highlight and drop shadow. The Liquid Glass skin drops the
+    // material-scheme tonal violet entirely.
+    return if (DerbisIsLiquidGlass && !colors.isLight) {
+        colors.copy(
+            indicator = Color.White.copy(alpha = 0.16f),
+            onIndicator = LiquidGlassInk,
+            inactive = LiquidGlassDim,
+            inactiveText = LiquidGlassDim,
+            rim = Color.White.copy(alpha = 0.15f)
+        )
+    } else colors
 }
 
 @Composable
@@ -490,32 +502,10 @@ private fun Modifier.navLiquidGlass(
     shape: Shape,
     depth: Float
 ): Modifier {
-    val frosted = colors.surface.copy(alpha = opacity / 100f * 0.72f)
-    val fallback = colors.surface.copy(alpha = maxOf(opacity / 100f, 0.92f))
-    val sheen = Brush.verticalGradient(
-        0f to Color.White.copy(alpha = if (colors.isLight) 0.42f else 0.13f),
-        0.42f to Color.Transparent,
-        1f to Color.Black.copy(alpha = if (colors.isLight) 0.03f else 0.10f)
-    )
-    val rim = Brush.verticalGradient(
-        0f to Color.White.copy(alpha = if (colors.isLight) 0.70f else 0.30f),
-        1f to Color.White.copy(alpha = if (colors.isLight) 0.18f else 0.05f)
-    )
-    // Real page glass on the Liquid Glass skin; BitChord's lightweight material otherwise.
-    val material = derbisChromeGlass(
-        shape = shape,
-        tint = defaultGlassSurfaceTint(colors.isLight),
-        fallback = Modifier.derbisLightweightGlass(shape, fallback, rim = true)
-    ).drawBehind { drawRect(sheen) }
-    return shadow(
-        elevation = (8f + 10f * depth).dp,
-        shape = shape,
-        ambientColor = Color.Black.copy(alpha = 0.18f),
-        spotColor = Color.Black.copy(alpha = 0.28f)
-    )
-        .clip(shape)
-        .then(material)
-        .border(1.dp, rim, shape)
+    // music-home.html `.tabs` / `.g` — the same near-black glass recipe every other
+    // Liquid Glass surface uses (135° white film, hairline rim, inset top sheen, soft
+    // drop shadow). The previous violet chrome tint read as a solid purple slab.
+    return this.liquidGlassSurface(shape, (8f + 10f * depth).dp, shadowAlpha = 0.30f)
 }
 
 private fun Modifier.navCapsule(

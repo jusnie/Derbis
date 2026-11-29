@@ -71,6 +71,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -91,7 +93,6 @@ import com.yasuda.derbis.ui.i18n.LocalDerbisStrings
 import com.yasuda.derbis.viewmodel.HomeRenderSnapshot
 import com.yasuda.derbis.viewmodel.HomeViewModel
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.ui.text.AnnotatedString
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -316,10 +317,11 @@ private fun GlassHomeHeader(
                 modifier = Modifier
                     .size(46.dp)
                     .liquidGlassSurface(CircleShape, 6.dp, 0.22f)
+                    .semantics { contentDescription = "Settings" }
                     .clickable(onClick = onSettings),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Rounded.Settings, contentDescription = "Settings", tint = GlassInk, modifier = Modifier.size(24.dp))
+                com.yasuda.derbis.ui.liquidglass.LgSettingsHubGlyph("system", GlassInk, 24.dp)
             }
         }
         Spacer(Modifier.height(20.dp))
@@ -414,12 +416,7 @@ private fun GlassHomeChips(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         if (option == GlassHomeFilter.Jam) {
-                            Icon(
-                                Icons.Rounded.Groups,
-                                contentDescription = null,
-                                tint = textColor,
-                                modifier = Modifier.size(15.dp).padding(end = 0.dp)
-                            )
+                            com.yasuda.derbis.ui.liquidglass.LgJamIcon(textColor, 15.dp)
                             Spacer(Modifier.width(6.dp))
                         }
                         androidx.compose.material3.Text(

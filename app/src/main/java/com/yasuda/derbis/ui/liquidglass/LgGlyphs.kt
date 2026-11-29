@@ -63,6 +63,16 @@ internal fun LgGlyphClose(tint: Color, size: Dp, modifier: Modifier = Modifier, 
     }
 }
 
+/** .chips bar — the mock's Derbis Jam people glyph: circle head + two shoulders, 2.2 round caps/joins. */
+@Composable
+internal fun LgJamIcon(tint: Color, size: Dp, modifier: Modifier = Modifier) {
+    val body = rememberLgSvgPath("M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.4c1.9.8 3 2.7 3 5.6")
+    LgGlyphCanvas(24f, size, modifier) {
+        drawCircle(tint, radius = 3.5f, center = Offset(9f, 8f), style = Stroke(width = 2.2f))
+        drawPath(body, tint, style = Stroke(width = 2.2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+}
+
 /** .stx / detail-page back — stroke 2.6, round caps/joins. */
 @Composable
 internal fun LgGlyphBack(tint: Color, size: Dp, modifier: Modifier = Modifier) {
