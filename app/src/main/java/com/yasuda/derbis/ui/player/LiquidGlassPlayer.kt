@@ -44,21 +44,14 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Shuffle
-import androidx.compose.material.icons.rounded.Repeat
-import androidx.compose.material.icons.rounded.RepeatOne
-import androidx.compose.material.icons.rounded.FormatQuote
-import androidx.compose.material.icons.rounded.Translate
-import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material.icons.rounded.SmartDisplay
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Headphones
-import androidx.compose.material.icons.automirrored.rounded.Subject
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.RoundRect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -317,22 +310,21 @@ private fun LgGlassCircleButton(
     }
 }
 
-/** The 15dp "E" explicit badge (.eb), approximation of the mask glyph. */
+/** The 15dp explicit badge (.eb): the reference's evenodd rounded-square with the E cut out,
+ *  filled with rgba(255,255,255,.58) exactly as the SRC mask + background compose. */
 @Composable
 private fun LgExplicitBadge(modifier: Modifier = Modifier, size: Dp = 15.dp) {
-    Box(
-        modifier = modifier
-            .size(size)
-            .background(LgExplicitBg, RoundedCornerShape(3.dp)),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = "E",
-            color = Color.Black.copy(alpha = 0.62f),
-            fontSize = (size.value * 0.72f).sp,
-            fontWeight = FontWeight.ExtraBold,
-            lineHeight = (size.value * 0.72f).sp
-        )
+    val path = remember(Unit) {
+        svgPath(
+            "M3.5 0h9A3.5 3.5 0 0 1 16 3.5v9a3.5 3.5 0 0 1-3.5 3.5h-9A3.5 3.5 0 0 1 0 12.5v-9A3.5 3.5 0 0 1 3.5 0Z" +
+                "M5 4v8h6.3v-1.7H6.9V8.8h3.6V7.2H6.9V5.7h4.4V4Z"
+        ).apply { fillType = PathFillType.EvenOdd }
+    }
+    androidx.compose.foundation.Canvas(modifier = modifier.size(size)) {
+        val s = this.size.minDimension / 16f
+        withTransform({ scale(s, s, Offset.Zero) }) {
+            drawPath(path, LgExplicitBg)
+        }
     }
 }
 
@@ -452,48 +444,39 @@ private fun LgPlayPauseGlyph(playing: Boolean, modifier: Modifier = Modifier) {
     )
     val path = remember { Path() }
     androidx.compose.foundation.Canvas(modifier = modifier) {
-        val scaleX = size.width / 44f
-        val scaleY = size.height / 48f
         path.reset()
         for (k in 0..1) {
             val a = LgPauseQuads[k]; val b = LgPlayQuads[k]
             val v = FloatArray(8) { i -> a[i] + (b[i] - a[i]) * morph }
-            path.moveTo(v[0] * scaleX, v[1] * scaleY)
-            path.lineTo(v[2] * scaleX, v[3] * scaleY)
-            path.lineTo(v[4] * scaleX, v[5] * scaleY)
-            path.lineTo(v[6] * scaleX, v[7] * scaleY)
+            path.moveTo(v[0], v[1])
+            path.lineTo(v[2], v[3])
+            path.lineTo(v[4], v[5])
+            path.lineTo(v[6], v[7])
             path.close()
         }
-        drawPath(path, color = Color.White)
+        // The source svg pairs fill:currentColor with a 3.5px round-join stroke.
+        withTransform({ scale(size.width / 44f, size.height / 48f, Offset.Zero) }) {
+            drawPath(path, color = Color.White, style = Stroke(width = 3.5f, join = StrokeJoin.Round))
+            drawPath(path, color = Color.White)
+        }
     }
 }
 
 /** The double-chevron skip glyphs of the reference (two rounded-triangle paths). */
-private fun LgPrevPath(): Path {
-    val path = Path()
-    path.moveTo(27f, 6.6f)
-    path.lineTo(27f, 29.4f)
-    path.lineTo(6.6f, 19.6f)
-    path.close()
-    path.moveTo(53f, 6.6f)
-    path.lineTo(53f, 29.4f)
-    path.lineTo(32.6f, 19.6f)
-    path.close()
-    return path
-}
+private fun svgPath(d: String): Path = PathParser().parsePathString(d).toPath()
 
-private fun LgNextPath(): Path {
-    val path = Path()
-    path.moveTo(5f, 6.6f)
-    path.lineTo(5f, 29.4f)
-    path.lineTo(22.3f, 19.6f)
-    path.close()
-    path.moveTo(31f, 6.6f)
-    path.lineTo(31f, 29.4f)
-    path.lineTo(48.3f, 19.6f)
-    path.close()
-    return path
-}
+@Composable
+private fun rememberSvgPath(d: String): Path = remember(d) { svgPath(d) }
+
+private fun LgPrevPath(): Path = svgPath(
+    "M27 6.6v22.8a2 2 0 0 1-3.1 1.6L6.6 19.6a2 2 0 0 1 0-3.2L23.9 5a2 2 0 0 1 3.1 1.6Z" +
+        "M53 6.6v22.8a2 2 0 0 1-3.1 1.6L32.6 19.6a2 2 0 0 1 0-3.2L49.9 5a2 2 0 0 1 3.1 1.6Z"
+)
+
+private fun LgNextPath(): Path = svgPath(
+    "M5 6.6v22.8a2 2 0 0 0 3.1 1.6l17.3-11.4a2 2 0 0 0 0-3.2L8.1 5A2 2 0 0 0 5 6.6Z" +
+        "M31 6.6v22.8a2 2 0 0 0 3.1 1.6l17.3-11.4a2 2 0 0 0 0-3.2L34.1 5A2 2 0 0 0 31 6.6Z"
+)
 
 // ---- press-FX particle library (ring / burst / streaks / notes / waves) ----
 
@@ -879,22 +862,22 @@ private fun LgEllipsisMenu(
                 .padding(vertical = 8.dp, horizontal = 6.dp)
         ) {
             LgMenuItem(
-                icon = { Icon(Icons.Rounded.Tune, null, tint = Color.White, modifier = Modifier.size(24.dp)) },
+                icon = { LgSlidersIcon(Color.White, 24.dp) },
                 label = "Speed, pitch\nand reverb",
                 onClick = onSpeedPitchReverb
             )
             LgMenuItem(
-                icon = { Icon(Icons.Rounded.SmartDisplay, null, tint = Color.White, modifier = Modifier.size(24.dp)) },
+                icon = { LgMonitorPlayIcon(Color.White, 24.dp) },
                 label = "Animated artwork",
                 onClick = onToggleMotionArtwork,
                 trailing = {
                     if (motionArtworkEnabled) {
-                        Icon(Icons.Rounded.Check, null, tint = Color.White, modifier = Modifier.size(18.dp))
+                        LgCheckIcon(Color.White, 18.dp, strokeWidth = 2.2f)
                     }
                 }
             )
             LgMenuItem(
-                icon = { Icon(Icons.Rounded.Refresh, null, tint = Color.White, modifier = Modifier.size(24.dp)) },
+                icon = { LgRefreshIcon(Color.White, 24.dp) },
                 label = "Update track info",
                 onClick = onUpdateTrackInfo
             )
@@ -1158,7 +1141,7 @@ internal fun LiquidGlassPlayerScene(
                 selected = translateOn,
                 modifier = Modifier.align(Alignment.CenterStart).zIndex(3f).padding(start = 24.dp)
             ) {
-                Icon(Icons.Rounded.Translate, null, tint = if (translateOn) Color(0xFF111111) else Color.White, modifier = Modifier.size(28.dp))
+                LgTranslateIcon(if (translateOn) Color(0xFF111111) else Color.White, 28.dp)
             }
             LgGlassCircleButton(
                 onClick = {
@@ -1177,7 +1160,7 @@ internal fun LiquidGlassPlayerScene(
                     .padding(end = 24.dp)
                     .onGloballyPositioned { centers["lSing"] = it.boundsInRoot().center }
             ) {
-                Icon(Icons.Rounded.Mic, null, tint = if (singOn) Color(0xFF111111) else Color.White, modifier = Modifier.size(28.dp))
+                LgSingIcon(if (singOn) Color(0xFF111111) else Color.White, 28.dp)
             }
         }
 
@@ -1241,15 +1224,8 @@ internal fun LiquidGlassPlayerScene(
                             if (activeLyric != null && activeLyric.text.isNotBlank() && !lyrOn) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(7.dp),
                                     modifier = Modifier.padding(top = 7.dp)
                                 ) {
-                                    Icon(
-                                        Icons.Rounded.FormatQuote,
-                                        null,
-                                        tint = Color.White.copy(alpha = 0.75f),
-                                        modifier = Modifier.size(15.dp)
-                                    )
                                     Text(
                                         text = activeLyric.text,
                                         color = Color.White.copy(alpha = 0.88f),
@@ -1279,7 +1255,7 @@ internal fun LiquidGlassPlayerScene(
                                 .onGloballyPositioned { centers["like"] = it.boundsInRoot().center },
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.Rounded.Check, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                            LgCheckIcon(Color.White, 20.dp)
                         }
                     }
                 }
@@ -1314,7 +1290,7 @@ internal fun LiquidGlassPlayerScene(
                     contentDescription = strings.shuffle,
                     modifier = Modifier.onGloballyPositioned { centers["shuffle"] = it.boundsInRoot().center }
                 ) {
-                    Icon(Icons.Rounded.Shuffle, null, tint = if (state.shuffleEnabled) LgAccent else Color.White.copy(alpha = 0.92f), modifier = Modifier.size(26.dp))
+                    LgShuffleIcon(if (state.shuffleEnabled) LgAccent else Color.White.copy(alpha = 0.92f), 26.dp)
                 }
                 // prev
                 Box(
@@ -1396,12 +1372,7 @@ internal fun LiquidGlassPlayerScene(
                     contentDescription = strings.repeat,
                     modifier = Modifier.onGloballyPositioned { centers["repeat"] = it.boundsInRoot().center }
                 ) {
-                    Icon(
-                        if (state.repeatMode == RepeatMode.One) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
-                        null,
-                        tint = if (repeatOn) LgAccent else Color.White.copy(alpha = 0.92f),
-                        modifier = Modifier.size(26.dp)
-                    )
+                    LgRepeatIcon(if (repeatOn) LgAccent else Color.White.copy(alpha = 0.92f), 26.dp)
                 }
             }
 
@@ -1426,12 +1397,7 @@ internal fun LiquidGlassPlayerScene(
                         .onGloballyPositioned { centers["lyrics"] = it.boundsInRoot().center },
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        Icons.Rounded.FormatQuote,
-                        null,
-                        tint = if (lyrOn) Color.White else Color.White.copy(alpha = 0.78f),
-                        modifier = Modifier.size(26.dp)
-                    )
+                    LgLyricsIcon(if (lyrOn) Color.White else Color.White.copy(alpha = 0.78f), 26.dp)
                 }
                 Box(
                     modifier = Modifier
@@ -1445,7 +1411,7 @@ internal fun LiquidGlassPlayerScene(
                         .onGloballyPositioned { centers["output"] = it.boundsInRoot().center },
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Rounded.Headphones, null, tint = LgAccent, modifier = Modifier.size(27.dp))
+                    LgHeadphonesIcon(LgAccent, 26.dp)
                 }
                 Box(
                     modifier = Modifier
@@ -1454,12 +1420,7 @@ internal fun LiquidGlassPlayerScene(
                         .clickable(role = Role.Button) { viewModel.openQueue() },
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        Icons.AutoMirrored.Rounded.Subject,
-                        null,
-                        tint = Color.White.copy(alpha = 0.78f),
-                        modifier = Modifier.size(23.dp)
-                    )
+                    LgQueueIcon(Color.White.copy(alpha = 0.78f), 26.dp)
                 }
             }
         }
@@ -1512,5 +1473,196 @@ private fun LgSmallControl(
                 .clip(CircleShape)
                 .background(if (active) LgAccent else Color.Transparent)
         )
+    }
+}
+// ---- reference SVG glyphs: ported 1:1 from the SRC document's inline SVGs ----
+// Stroke widths, caps, joins and viewBoxes match the source markup exactly.
+
+/** The reference 'save' check (#like): path "M6 12.5l4 4 8-9", stroke 3, round caps/joins. */
+@Composable
+private fun LgCheckIcon(tint: Color, size: Dp, modifier: Modifier = Modifier, strokeWidth: Float = 3f) {
+    val path = rememberSvgPath("M6 12.5l4 4 8-9")
+    androidx.compose.foundation.Canvas(modifier = modifier.size(size)) {
+        val s = this.size.minDimension / 24f
+        withTransform({ scale(s, s, Offset.Zero) }) {
+            drawPath(path, tint, style = Stroke(width = strokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+    }
+}
+
+/** .lTr — the translate pair: stroke bubble with an 'A', plus a filled currentColor bubble
+ *  whose glyph strokes are punched out through the reference's SVG mask (drawn here with an
+ *  offscreen layer + DstOut, which is the mask's exact semantics). */
+@Composable
+private fun LgTranslateIcon(tint: Color, size: Dp, modifier: Modifier = Modifier) {
+    val bubble = rememberSvgPath("M12.2 11V5.5a2 2 0 0 0-2-2H5.5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h.7v3.2l3.6-3.2h1.7")
+    val aGlyph = rememberSvgPath("M5.6 11.6 7.85 6l2.25 5.6M6.4 9.8h2.9")
+    val filledBubble = rememberSvgPath("M14 11h9.5a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-.4v3.3l-3.9-3.3H14a2 2 0 0 1-2-2V13a2 2 0 0 1 2-2Z")
+    val stencil = rememberSvgPath("M16 15h6M19 13.4V15M16.9 16.6c.5 2.1 1.9 3.5 4.3 4.2M21.9 16.6c-.6 2.2-2 3.6-4.6 4.4")
+    androidx.compose.foundation.Canvas(
+        modifier = modifier
+            .size(size)
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    ) {
+        val s = this.size.minDimension / 28f
+        withTransform({ scale(s, s, Offset.Zero) }) {
+            drawPath(bubble, tint, style = Stroke(width = 1.7f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            drawPath(aGlyph, tint, style = Stroke(width = 1.5f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            drawPath(filledBubble, tint)
+            drawPath(
+                stencil,
+                Color.Black,
+                style = Stroke(width = 1.5f, cap = StrokeCap.Round, join = StrokeJoin.Round),
+                blendMode = BlendMode.DstOut
+            )
+        }
+    }
+}
+
+/** .lSing — the 45°-rotated mic with the three four-point sparkle stars. */
+@Composable
+private fun LgSingIcon(tint: Color, size: Dp, modifier: Modifier = Modifier) {
+    val stand = rememberSvgPath("M-3.7 -3.6h7.4")
+    val stem = rememberSvgPath("M-2 1.4 -1.4 8.6a1.4 1.4 0 0 0 2.8 0L2 1.4")
+    val sparkle1 = rememberSvgPath("M6 2.8Q6 6.2 9.4 6.2Q6 6.2 6 9.6Q6 6.2 2.6 6.2Q6 6.2 6 2.8Z")
+    val sparkle2 = rememberSvgPath("M12 1.3Q12 3 13.7 3Q12 3 12 4.7Q12 3 10.3 3Q12 3 12 1.3Z")
+    val sparkle3 = rememberSvgPath("M23.5 18.8Q23.5 21 25.7 21Q23.5 21 23.5 23.2Q23.5 21 21.3 21Q23.5 21 23.5 18.8Z")
+    val sparkles = listOf(sparkle1, sparkle2, sparkle3)
+    androidx.compose.foundation.Canvas(modifier = modifier.size(size)) {
+        val s = this.size.minDimension / 28f
+        withTransform({ scale(s, s, Offset.Zero) }) {
+            withTransform({
+                translate(16f, 12.5f)
+                rotate(45f)
+            }) {
+                val body = Path().apply {
+                    addRoundRect(RoundRect(left = -3.7f, top = -8.2f, right = 3.7f, bottom = 1.2f, radiusX = 3.7f, radiusY = 3.7f))
+                }
+                drawPath(body, tint, style = Stroke(width = 1.7f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                drawPath(stand, tint, style = Stroke(width = 1.4f, cap = StrokeCap.Round))
+                drawPath(stem, tint, style = Stroke(width = 1.7f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            }
+            for (sp in sparkles) {
+                drawPath(sp, tint)
+                drawPath(sp, tint, style = Stroke(width = 0.8f, join = StrokeJoin.Round))
+            }
+        }
+    }
+}
+
+/** Menu "Speed, pitch and reverb" — the two-knob sliders glyph. */
+@Composable
+private fun LgSlidersIcon(tint: Color, size: Dp, modifier: Modifier = Modifier) {
+    val track = rememberSvgPath("M4 7h10M18 7h2M4 17h4M12 17h8")
+    androidx.compose.foundation.Canvas(modifier = modifier.size(size)) {
+        val s = this.size.minDimension / 24f
+        withTransform({ scale(s, s, Offset.Zero) }) {
+            drawPath(track, tint, style = Stroke(width = 1.8f, cap = StrokeCap.Round))
+            drawCircle(tint, radius = 2f, center = Offset(16f, 7f), style = Stroke(width = 1.8f))
+            drawCircle(tint, radius = 2f, center = Offset(10f, 17f), style = Stroke(width = 1.8f))
+        }
+    }
+}
+
+/** Menu "Animated artwork" — the monitor with the filled play triangle. */
+@Composable
+private fun LgMonitorPlayIcon(tint: Color, size: Dp, modifier: Modifier = Modifier) {
+    val tri = rememberSvgPath("M10 9v6l5-3Z")
+    androidx.compose.foundation.Canvas(modifier = modifier.size(size)) {
+        val s = this.size.minDimension / 24f
+        withTransform({ scale(s, s, Offset.Zero) }) {
+            val rect = Path().apply {
+                addRoundRect(RoundRect(left = 3f, top = 4f, right = 21f, bottom = 20f, radiusX = 3f, radiusY = 3f))
+            }
+            drawPath(rect, tint, style = Stroke(width = 1.8f, join = StrokeJoin.Round))
+            drawPath(tri, tint)
+        }
+    }
+}
+
+/** Menu "Update track info" — the circular arrow glyph. */
+@Composable
+private fun LgRefreshIcon(tint: Color, size: Dp, modifier: Modifier = Modifier) {
+    val path = rememberSvgPath("M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4")
+    androidx.compose.foundation.Canvas(modifier = modifier.size(size)) {
+        val s = this.size.minDimension / 24f
+        withTransform({ scale(s, s, Offset.Zero) }) {
+            drawPath(path, tint, style = Stroke(width = 1.8f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+    }
+}
+
+/** The shuffle glyph (two path groups, stroke 2). */
+@Composable
+private fun LgShuffleIcon(tint: Color, size: Dp, modifier: Modifier = Modifier) {
+    val path = rememberSvgPath("M3 6h3c5 0 7 12 12 12h3M3 18h3c1.7 0 3-1.3 4.1-3M14 9c1-1.7 2.3-3 4-3h3M18 3l3 3-3 3M18 15l3 3-3 3")
+    androidx.compose.foundation.Canvas(modifier = modifier.size(size)) {
+        val s = this.size.minDimension / 24f
+        withTransform({ scale(s, s, Offset.Zero) }) {
+            drawPath(path, tint, style = Stroke(width = 2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+    }
+}
+
+/** The repeat glyph — a single boxed arrow in the reference (there is no separate repeat-one variant). */
+@Composable
+private fun LgRepeatIcon(tint: Color, size: Dp, modifier: Modifier = Modifier) {
+    val path = rememberSvgPath("M10 19H7a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-3" +
+        "M12.5 16.5 10 19l2.5 2.5")
+    androidx.compose.foundation.Canvas(modifier = modifier.size(size)) {
+        val s = this.size.minDimension / 24f
+        withTransform({ scale(s, s, Offset.Zero) }) {
+            drawPath(path, tint, style = Stroke(width = 2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+    }
+}
+
+/** The footer "Lyrics" glyph — speech bubble with the two-quote strokes. */
+@Composable
+private fun LgLyricsIcon(tint: Color, size: Dp, modifier: Modifier = Modifier) {
+    val bubble = rememberSvgPath("M5 3.5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-4.5 3.5v-3.5H5a2 2 0 0 1-2-2v-10a2 2 0 0 1 2-2Z")
+    val quotes = rememberSvgPath("M9.3 8.3a1.4 1.4 0 1 0 0 2.4c0 1-.6 1.7-1.3 2M15 8.3a1.4 1.4 0 1 0 0 2.4c0 1-.6 1.7-1.3 2")
+    androidx.compose.foundation.Canvas(modifier = modifier.size(size)) {
+        val s = this.size.minDimension / 24f
+        withTransform({ scale(s, s, Offset.Zero) }) {
+            drawPath(bubble, tint, style = Stroke(width = 1.8f, join = StrokeJoin.Round))
+            drawPath(quotes, tint, style = Stroke(width = 1.8f, cap = StrokeCap.Round))
+        }
+    }
+}
+
+/** The footer "Audio output" glyph — headband arc + two rounded ear cups. */
+@Composable
+private fun LgHeadphonesIcon(tint: Color, size: Dp, modifier: Modifier = Modifier) {
+    val band = rememberSvgPath("M4 16v-3a8 8 0 0 1 16 0v3")
+    androidx.compose.foundation.Canvas(modifier = modifier.size(size)) {
+        val s = this.size.minDimension / 24f
+        withTransform({ scale(s, s, Offset.Zero) }) {
+            drawPath(band, tint, style = Stroke(width = 1.9f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            val left = Path().apply {
+                addRoundRect(RoundRect(left = 3.5f, top = 14f, right = 8f, bottom = 21f, radiusX = 2f, radiusY = 2f))
+            }
+            val right = Path().apply {
+                addRoundRect(RoundRect(left = 16f, top = 14f, right = 20.5f, bottom = 21f, radiusX = 2f, radiusY = 2f))
+            }
+            drawPath(left, tint, style = Stroke(width = 1.9f, join = StrokeJoin.Round))
+            drawPath(right, tint, style = Stroke(width = 1.9f, join = StrokeJoin.Round))
+        }
+    }
+}
+
+/** The footer "Up next" glyph — rounded header rect + two hairlines. */
+@Composable
+private fun LgQueueIcon(tint: Color, size: Dp, modifier: Modifier = Modifier) {
+    val lines = rememberSvgPath("M4.5 14.5h15M4.5 19.5h15")
+    androidx.compose.foundation.Canvas(modifier = modifier.size(size)) {
+        val s = this.size.minDimension / 24f
+        withTransform({ scale(s, s, Offset.Zero) }) {
+            val rect = Path().apply {
+                addRoundRect(RoundRect(left = 4f, top = 3.5f, right = 20f, bottom = 9.5f, radiusX = 2f, radiusY = 2f))
+            }
+            drawPath(rect, tint, style = Stroke(width = 1.8f, join = StrokeJoin.Round))
+            drawPath(lines, tint, style = Stroke(width = 1.8f, cap = StrokeCap.Round))
+        }
     }
 }
