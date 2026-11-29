@@ -24110,7 +24110,7 @@ private fun SettingsTile(
         if (liquidGlass && animated) {
             staggerProgress.animateTo(
                 1f,
-                tween(durationMillis = 700, delayMillis = 140 + index * 50, easing = LiquidGlassSpring)
+                tween(durationMillis = 700, delayMillis = 140 + minOf(index, 10) * 50, easing = LiquidGlassSpring)
             )
         }
     }
