@@ -131,3 +131,47 @@ private val settingsSaveAutomaticallyLabels = mapOf(
 
 internal fun settingsSaveAutomatically(code: String): String =
     localizedValueOrEnglish(settingsSaveAutomaticallyLabels, code)
+
+private val settingsResetLabels = mapOf(
+    "en" to "Reset", "it" to "Ripristina", "es" to "Restablecer",
+    "fr" to "Réinitialiser", "de" to "Zurücksetzen", "pt" to "Repor",
+    "nl" to "Herstellen", "pl" to "Przywróć", "ro" to "Resetare",
+    "el" to "Επαναφορά", "sv" to "Återställ", "da" to "Nulstil",
+    "cs" to "Obnovit", "sk" to "Obnoviť", "hr" to "Vrati", "sr" to "Ресетуј",
+    "sq" to "Rivendos", "bg" to "Възстановяване", "hu" to "Visszaállítás",
+    "fi" to "Palauta", "et" to "Lähtesta", "nb" to "Tilbakestill",
+    "ca" to "Restableix", "uk" to "Скинути", "ru" to "Сбросить", "kk" to "Қалпына келтіру",
+    "tr" to "Sıfırla", "ar" to "إعادة تعيين", "fa" to "بازنشانی",
+    "zh" to "重置", "zh-Hant" to "重設", "ja" to "リセット", "ko" to "재설정",
+    "hi" to "रीसेट", "bn" to "রিসেট", "id" to "Atur ulang", "ms" to "Tetapkan semula",
+    "vi" to "Đặt lại", "th" to "รีเซ็ต", "fil" to "I-reset", "he" to "איפוס"
+).also { labels ->
+    require(labels.keys == supportedLocalizationCodes()) {
+        "Invalid settings reset localization coverage: missing=${supportedLocalizationCodes() - labels.keys}, extra=${labels.keys - supportedLocalizationCodes()}"
+    }
+}
+
+internal fun settingsResetLabel(code: String): String =
+    localizedValueOrEnglish(settingsResetLabels, code)
+
+private val settingsResetDoneLabels = mapOf(
+    "en" to "Settings reset", "it" to "Impostazioni ripristinate", "es" to "Ajustes restablecidos",
+    "fr" to "Réglages réinitialisés", "de" to "Einstellungen zurückgesetzt", "pt" to "Definições repostas",
+    "nl" to "Instellingen hersteld", "pl" to "Przywrócono ustawienia", "ro" to "Setări resetate",
+    "el" to "Οι ρυθμίσεις επαναφέρθηκαν", "sv" to "Inställningarna har återställts", "da" to "Indstillinger nulstillet",
+    "cs" to "Nastavení byla obnovena", "sk" to "Nastavenia boli obnovené", "hr" to "Postavke su vraćene", "sr" to "Подешавања су ресетована",
+    "sq" to "Cilësimet u rivendosën", "bg" to "Настройките са възстановени", "hu" to "Beállítások visszaállítva",
+    "fi" to "Asetukset palautettu", "et" to "Seaded lähtestatud", "nb" to "Innstillinger tilbakestilt",
+    "ca" to "S'han restablert els ajustos", "uk" to "Налаштування скинуто", "ru" to "Настройки сброшены", "kk" to "Параметрлер қалпына келтірілді",
+    "tr" to "Ayarlar sıfırlandı", "ar" to "تمت إعادة تعيين الإعدادات", "fa" to "تنظیمات بازنشانی شد",
+    "zh" to "设置已重置", "zh-Hant" to "設定已重設", "ja" to "設定をリセットしました", "ko" to "설정이 재설정되었습니다",
+    "hi" to "सेटिंग्स रीसेट हो गईं", "bn" to "সেটিংস রিসেট হয়েছে", "id" to "Setelan diatur ulang", "ms" to "Tetapan ditetapkan semula",
+    "vi" to "Đã đặt lại cài đặt", "th" to "รีเซ็ตการตั้งค่าแล้ว", "fil" to "Na-reset ang mga setting", "he" to "ההגדרות אופסו"
+).also { labels ->
+    require(labels.keys == supportedLocalizationCodes()) {
+        "Invalid settings reset-done localization coverage: missing=${supportedLocalizationCodes() - labels.keys}, extra=${labels.keys - supportedLocalizationCodes()}"
+    }
+}
+
+internal fun settingsResetDone(code: String): String =
+    localizedValueOrEnglish(settingsResetDoneLabels, code)

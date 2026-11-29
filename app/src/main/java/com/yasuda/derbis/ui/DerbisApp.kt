@@ -704,6 +704,14 @@ import com.yasuda.derbis.domain.LyricSection
 import com.yasuda.derbis.domain.LyricSectionType
 import com.yasuda.derbis.domain.LyricVocalRole
 import com.yasuda.derbis.domain.LyricsProviderOrdering
+import com.yasuda.derbis.domain.DerbisBackgroundMode
+import com.yasuda.derbis.domain.DerbisGlassEffects
+import com.yasuda.derbis.domain.PlayerBackgroundMode
+import com.yasuda.derbis.domain.ReactiveAuraPreset
+import com.yasuda.derbis.domain.PlayerDoubleTapAction
+import com.yasuda.derbis.domain.PlayerLongPressAction
+import com.yasuda.derbis.domain.PlayerVerticalSwipeAction
+import com.yasuda.derbis.domain.DerbisNotchSettings
 import com.yasuda.derbis.domain.LyricsTranslationState
 import com.yasuda.derbis.domain.PulseArtist
 import com.yasuda.derbis.domain.ExploreCatalog
@@ -22854,6 +22862,143 @@ private fun SettingsOverlay(
                         }
                     } }
                     if (current != null && DerbisIsLiquidGlass) {
+                        // .plreset — reset only the settings this page owns, back to the
+                        // shipped defaults. User data (excluded artists, downloads, profile,
+                        // backup location, library) is intentionally not touched. Pages that
+                        // hold no resettable settings (jam, system, app) get no button.
+                        val toastContext = LocalContext.current
+                        val designReset: () -> Unit = {
+                            onInterfaceSettings(
+                                interfaceSettings.copy(
+                                    glassBackgroundMode = DerbisBackgroundMode.Glow,
+                                    glassBackgroundIntensity = DerbisInterfaceSettings.DEFAULT_GLASS_BACKGROUND_INTENSITY,
+                                    glassBackgroundBlur = DerbisInterfaceSettings.DEFAULT_GLASS_BACKGROUND_BLUR,
+                                    glassBackgroundBrightness = DerbisInterfaceSettings.DEFAULT_GLASS_BACKGROUND_BRIGHTNESS,
+                                    glassBackgroundMotion = true,
+                                    glassBackgroundImage = "",
+                                    glassAccentHue = -1,
+                                    glassAccentLightness = DerbisInterfaceSettings.DEFAULT_GLASS_ACCENT_LIGHTNESS,
+                                    fontPreset = DerbisFontPreset.Outfit,
+                                    visualPerformance = DerbisVisualPerformance.Full,
+                                    artworkQuality = DerbisArtworkQuality.Medium,
+                                    liquidGlassEnabled = true,
+                                    liteMode = false,
+                                    forceHighRefreshRate = false,
+                                    blockAiContent = false,
+                                    explicitFilter = DerbisExplicitFilter.Default,
+                                    glassBlur = DerbisInterfaceSettings.DEFAULT_GLASS_LEVEL,
+                                    glassTransparency = DerbisInterfaceSettings.DEFAULT_GLASS_LEVEL,
+                                    glassTint = DerbisInterfaceSettings.DEFAULT_GLASS_LEVEL,
+                                    glassRefraction = true,
+                                    glassEffects = DerbisGlassEffects.Automatic,
+                                    motionArtworkWifiOnly = false,
+                                    motionArtworkEnabled = false
+                                )
+                            )
+                            onAnimations(true)
+                            onMotionArtwork(false)
+                            onDynamicColor(true)
+                        }
+                        val pageReset: (() -> Unit)? = when (current) {
+                            "network" -> { { onNetworkSettings(DerbisNetworkSettings(), "") } }
+                            "integrations" -> { { onInterfaceSettings(interfaceSettings.copy(dataSaverEnabled = false)) } }
+                            "skins" -> { { onInterfaceSettings(interfaceSettings.copy(skin = DerbisSkin.Default)) } }
+                            "design" -> designReset
+                            "home" -> { {
+                                onInterfaceSettings(interfaceSettings.copy(
+                                    compactHome = false,
+                                    showPersonalOrbit = true,
+                                    showResonance = true,
+                                    showNewReleases = true,
+                                    releaseNotificationsEnabled = false,
+                                    showAlbumsForYou = true,
+                                    showTrendingArtists = true,
+                                    showCharts = true,
+                                    pureBlack = false
+                                ))
+                            } }
+                            "player" -> { {
+                                onInterfaceSettings(interfaceSettings.copy(
+                                    playerVisualMode = PlayerVisualMode.Flow,
+                                    hapticFeedback = true,
+                                    swipeTrackChangeEnabled = true,
+                                    playerGesturesEnabled = true,
+                                    doubleTapAction = PlayerDoubleTapAction.Seek,
+                                    doubleTapSeekSeconds = 10,
+                                    longPressAction = PlayerLongPressAction.Speed,
+                                    longPressSpeed = 2f,
+                                    verticalSwipeAction = PlayerVerticalSwipeAction.BrightnessAndVolume,
+                                    derbisNotchEnabled = false,
+                                    derbisNotch = DerbisNotchSettings(),
+                                    playerBackground = PlayerBackgroundMode.Dynamic,
+                                    playerColorMode = PlayerColorMode.Dynamic,
+                                    playerColorAccent = PlayerColorMode.DEFAULT_ACCENT,
+                                    reactiveAuraPreset = ReactiveAuraPreset.Recommended,
+                                    reactiveAuraIntensity = DerbisInterfaceSettings.DEFAULT_REACTIVE_AURA_INTENSITY,
+                                    enhanceVideoMetadata = false
+                                ))
+                                onAmbientSettings(DerbisAmbientSettings())
+                                onAutomationSettings(DerbisAutomationSettings())
+                                onSponsorBlock(true)
+                                onSkipSilence(false)
+                            } }
+                            "downloads" -> { {
+                                onDownloadSettings(DerbisDownloadSettings(destinationTreeUri = downloadSettings.destinationTreeUri))
+                                onSmartOfflineSettings(
+                                    DerbisSmartOfflineSettings().copy(
+                                        excludedArtists = smartOfflineSettings.excludedArtists,
+                                        excludedPlaylists = smartOfflineSettings.excludedPlaylists,
+                                        lastRefreshAt = smartOfflineSettings.lastRefreshAt
+                                    )
+                                )
+                                onAdvancedQueuePrefetch(ADVANCED_QUEUE_PREFETCH_OFF)
+                                onAdvancedQueuePrefetchOnMobileData(false)
+                            } }
+                            "lyrics" -> { {
+                                onInterfaceSettings(interfaceSettings.copy(statusBarLyrics = false))
+                                onLyricsProviderOrdering(LyricsProviderOrdering())
+                            } }
+                            "backup" -> { { onBackupSettings(DerbisBackupSettings()) } }
+                            else -> null
+                        }
+                        if (pageReset != null) {
+                            item {
+                                // .plreset: full-width 52px, 22px radius, 1.5px white@.28
+                                // hairline, #ff6b6b label, .05 film.
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 22.dp)
+                                        .height(52.dp)
+                                        .clip(RoundedCornerShape(22.dp))
+                                        .background(Color.White.copy(alpha = 0.05f))
+                                        .border(1.5.dp, Color.White.copy(alpha = 0.28f), RoundedCornerShape(22.dp))
+                                        .clickable {
+                                            pageReset()
+                                            Toast.makeText(toastContext, com.yasuda.derbis.ui.i18n.settingsResetDone(strings.code), Toast.LENGTH_SHORT).show()
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        Icon(
+                                            Icons.AutoMirrored.Rounded.Undo,
+                                            contentDescription = null,
+                                            tint = Color(0xFFFF6B6B),
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                        Text(
+                                            com.yasuda.derbis.ui.i18n.settingsResetLabel(strings.code),
+                                            color = Color(0xFFFF6B6B),
+                                            fontSize = 16.sp,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    }
+                                }
+                            }
+                        }
                         // .plnote — the auto-save assurance the reference shows at the bottom
                         // of every .dsp page.
                         item {
