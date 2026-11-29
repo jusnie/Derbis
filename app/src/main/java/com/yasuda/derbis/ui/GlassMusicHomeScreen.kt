@@ -221,7 +221,7 @@ internal fun GlassMusicHomeScreen(
                 }
                 GlassHomeFilter.Podcasts -> {
                     item(key = "glass-podcasts", contentType = "glass-podcasts") {
-                        GlassEmptyNote("There's nothing from podcasts on your home yet.\nShows you follow will land here.")
+                        GlassEmptyNote(strings.glassHomePodcastsEmpty)
                     }
                 }
                 GlassHomeFilter.All, GlassHomeFilter.Music -> {
@@ -289,7 +289,7 @@ internal fun GlassMusicHomeScreen(
                     }
                     if (jumpTracks.isEmpty() && homeAlbums.isEmpty() && newReleaseTracks.isEmpty() && recentRows.isEmpty() && artists.isEmpty()) {
                         item(key = "glass-empty", contentType = "glass-empty") {
-                            GlassEmptyNote("Nothing here yet.\nPlay a few tracks and your home will fill in.")
+                            GlassEmptyNote(strings.glassHomeEmpty)
                         }
                     }
                 }
@@ -795,23 +795,23 @@ private fun GlassJamPreview(
         ) {
             if (!active) {
                 androidx.compose.material3.Text(
-                    text = "Listen together",
+                    text = strings.jamListenTogether,
                     color = GlassInk,
                     fontSize = 19.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.height(6.dp))
                 androidx.compose.material3.Text(
-                    text = "Start a jam and everyone hears the same song at the same moment. Share the code so friends can join.",
+                    text = strings.jamListenTogetherSubtitle,
                     color = GlassDim,
                     fontSize = 13.5.sp,
                     lineHeight = 19.sp
                 )
                 Spacer(Modifier.height(16.dp))
-                GlassPrimaryButton(text = "Start a jam", onClick = onOpenJam)
+                GlassPrimaryButton(text = strings.jamStartListenTogether, onClick = onOpenJam)
                 Spacer(Modifier.height(10.dp))
                 androidx.compose.material3.Text(
-                    text = "Join with a code from a friend — open the jam from here.",
+                    text = strings.jamLocalNetworkOnly,
                     color = GlassDim,
                     fontSize = 11.5.sp
                 )
@@ -827,7 +827,7 @@ private fun GlassJamPreview(
                     )
                     Spacer(Modifier.width(10.dp))
                     androidx.compose.material3.Text(
-                        text = "${jam.session?.participants?.size ?: 1} listening",
+                        text = strings.glassJamListeningCount(jam.session?.participants?.size ?: 1),
                         color = GlassDim,
                         fontSize = 12.sp
                     )
@@ -842,14 +842,14 @@ private fun GlassJamPreview(
                 )
                 Spacer(Modifier.height(4.dp))
                 androidx.compose.material3.Text(
-                    text = if (jam.isHost) "You're hosting. Friends join with this code." else "You're in this jam.",
+                    text = if (jam.isHost) strings.glassJamHostingNote else strings.glassJamJoinedNote,
                     color = GlassDim,
                     fontSize = 12.sp
                 )
                 Spacer(Modifier.height(14.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GlassPrimaryButton(text = "Open jam", onClick = onOpenJam, modifier = Modifier.weight(1f))
-                    GlassSecondaryButton(text = "Copy code", onClick = {
+                    GlassPrimaryButton(text = strings.glassJamOpenJam, onClick = onOpenJam, modifier = Modifier.weight(1f))
+                    GlassSecondaryButton(text = strings.glassJamCopyCode, onClick = {
                         if (jam.code.isNotBlank()) onCopyCode(jam.code)
                     })
                 }
