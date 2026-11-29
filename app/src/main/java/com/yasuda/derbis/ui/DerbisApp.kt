@@ -22000,6 +22000,15 @@ private fun SettingsOverlay(
                             })
                         }
                         "home" -> {
+                            if (DerbisIsLiquidGlass) {
+                                standaloneItem("glass-home-skin-managed") {
+                                    SettingsInfoCard(
+                                        icon = Icons.Rounded.Home,
+                                        title = strings.glassHomeSkinManagedTitle,
+                                        subtitle = strings.glassHomeSkinManagedNote
+                                    )
+                                }
+                            }
                             item {
                                 SettingsButton(
                                     icon = Icons.Rounded.Dashboard,

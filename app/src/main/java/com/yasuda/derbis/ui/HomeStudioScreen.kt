@@ -249,7 +249,7 @@ internal fun HomeStudioOverlay(
         ) {
             homeStudioTopItem(copy, strings.back, onClose)
             homeStudioAppearanceItems(style, copy, interfaceSettings, onInterfaceSettings) { previewStyle = it }
-            item(key = "studio-sections-label", contentType = "studio-label") {
+            if (!DerbisSkinManagesLayout) item(key = "studio-sections-label", contentType = "studio-label") {
                 Column {
                     HomeStudioLabel("${copy.sections} · ${homeStudioAppearanceName(style)}")
                     Text(text = copy.sectionsHint, style = MaterialTheme.typography.bodySmall, color = DerbisMuted)
@@ -259,7 +259,10 @@ internal fun HomeStudioOverlay(
             val shownOrder = workingOrder.filterNot {
                 it == HomeSectionId.MusicVideos || (DerbisSkinManagesLayout && it == HomeSectionId.Discovery)
             }
-            items(shownOrder, key = { "section-${it.storageId}" }, contentType = { "studio-section-row" }) { id ->
+            if (DerbisSkinManagesLayout) {
+                // The skin owns the home layout in this skin (e.g. Liquid Glass): every
+                // section/density/motion control below would be a dead toggle, so it is not shown.
+            } else items(shownOrder, key = { "section-${it.storageId}" }, contentType = { "studio-section-row" }) { id ->
                 val isDragging = dragging == id
                 val visible = !layout.isHidden(id) && homeSectionGloballyEnabled(id, interfaceSettings)
                 val index = shownOrder.indexOf(id)
@@ -346,7 +349,7 @@ internal fun HomeStudioOverlay(
                     }
                 )
             }
-            homeStudioAdvancedItems(settings, style, layout, copy, update)
+            if (!DerbisSkinManagesLayout) homeStudioAdvancedItems(settings, style, layout, copy, update)
             homeStudioResetItem(copy, onResetStyle = { update(settings.resetStyle(style)) }, onResetAll = { confirmResetAll = true })
         }
     }

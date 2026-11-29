@@ -64,6 +64,8 @@ class DerbisStrings private constructor(
     val glassJamOpenJam: String get() = value("glassJamOpenJam")
     val glassJamCopyCode: String get() = value("glassJamCopyCode")
     fun glassJamListeningCount(count: Int): String = value("glassJamListeningCount").replace("{count}", count.toString())
+    val glassHomeSkinManagedTitle: String get() = value("glassHomeSkinManagedTitle")
+    val glassHomeSkinManagedNote: String get() = value("glassHomeSkinManagedNote")
 
     val glassPlayingFromAlbum: String get() = value("glassPlayingFromAlbum")
     val glassPlaybackSpeed: String get() = value("glassPlaybackSpeed")

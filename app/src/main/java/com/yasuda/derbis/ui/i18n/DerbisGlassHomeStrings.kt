@@ -13,7 +13,9 @@ internal val glassHomeKeys = setOf(
     "glassJamHostingNote",
     "glassJamJoinedNote",
     "glassJamOpenJam",
-    "glassJamCopyCode"
+    "glassJamCopyCode",
+    "glassHomeSkinManagedTitle",
+    "glassHomeSkinManagedNote"
 )
 
 private fun glassHome(
@@ -23,7 +25,9 @@ private fun glassHome(
     hostingNote: String,
     joinedNote: String,
     openJam: String,
-    copyCode: String
+    copyCode: String,
+    skinManagedTitle: String,
+    skinManagedNote: String
 ): Map<String, String> = mapOf(
     "glassHomeEmpty" to empty,
     "glassHomePodcastsEmpty" to podcastsEmpty,
@@ -31,7 +35,9 @@ private fun glassHome(
     "glassJamHostingNote" to hostingNote,
     "glassJamJoinedNote" to joinedNote,
     "glassJamOpenJam" to openJam,
-    "glassJamCopyCode" to copyCode
+    "glassJamCopyCode" to copyCode,
+    "glassHomeSkinManagedTitle" to skinManagedTitle,
+    "glassHomeSkinManagedNote" to skinManagedNote
 )
 
 private val glassHomeBundles = mapOf(
@@ -42,7 +48,9 @@ private val glassHomeBundles = mapOf(
         "You're hosting. Friends join with this code.",
         "You're in this jam.",
         "Open jam",
-        "Copy code"
+        "Copy code",
+        "Liquid Glass home",
+        "Liquid Glass lays out its own home. These section toggles apply in other skins. Release radar still applies."
     ),
     "id" to glassHome(
         "Belum ada apa pun di sini.\nPutar beberapa lagu dan beranda kamu akan terisi.",
@@ -51,7 +59,9 @@ private val glassHomeBundles = mapOf(
         "Kamu menjadi host. Teman-teman bergabung dengan kode ini.",
         "Kamu ada di jam ini.",
         "Buka jam",
-        "Salin kode"
+        "Salin kode",
+        "Beranda Liquid Glass",
+        "Liquid Glass mengatur tata letak beranda sendiri. Toggle bagian ini berlaku di skin lain. Radar rilis tetap berlaku."
     )
 )
 
