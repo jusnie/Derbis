@@ -635,8 +635,14 @@ private fun JamSessionHero(
                         Text(
                             jam.code,
                             style = MaterialTheme.typography.headlineLarge,
-                            letterSpacing = 2.sp,
-                            fontWeight = FontWeight.Black
+                            // .jcode: Anton, tracked-out, over the live card.
+                            fontFamily = if (com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass) {
+                                com.yasuda.derbis.ui.theme.LiquidGlassAnton
+                            } else {
+                                null
+                            },
+                            letterSpacing = if (com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass) 4.sp else 2.sp,
+                            fontWeight = if (com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass) FontWeight.Normal else FontWeight.Black
                         )
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
