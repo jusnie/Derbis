@@ -21398,10 +21398,24 @@ private fun SettingsOverlay(
     val settingsSearchResults = remember(settingsQuery, settingsSearchIndex) {
         settingsSearchIndex.search(settingsQuery)
     }
+    // Liquid Glass settings pages are opaque (music-home.html §5): #07070d under accent-tinted
+    // glows — two on the hub (.stp), four on the config pages (.dsp). Home must never show
+    // through. The accent follows the current artwork, like the reference's cols().
+    val lgSettingsSeed = LocalNavArtworkSeed.current
+    val lgSettingsAccent = lgSettingsSeed?.primary ?: LiquidGlassAccentFallback
+    val lgSettingsA2 = lgSettingsSeed?.secondary ?: LiquidGlassAccentFallback2
     Box(
         modifier = Modifier
         .fillMaxSize()
-        .background(if (SkinChrome.active) SolidColor(DerbisBlack) else Brush.verticalGradient(listOf(DerbisInk, DerbisBlack)))
+        .then(
+            if (DerbisIsLiquidGlass) {
+                Modifier.liquidGlassSettingsBackdrop(lgSettingsAccent, lgSettingsA2, expanded = activeCategory != null)
+            } else if (SkinChrome.active) {
+                Modifier.background(SolidColor(DerbisBlack))
+            } else {
+                Modifier.background(Brush.verticalGradient(listOf(DerbisInk, DerbisBlack)))
+            }
+        )
         .windowInsetsPadding(DerbisHorizontalSafeInsets)
     ) {
         AnimatedContent(
@@ -21435,27 +21449,45 @@ private fun SettingsOverlay(
             ) {
                 if (current == null) {
                     item {
-                        SettingsHubHeader(onClose)
+                        LiquidGlassStaggeredItem(0) {
+                            SettingsHubHeader(onClose)
+                        }
                         Spacer(modifier = Modifier.height(14.dp))
                     }
                     item {
+                        LiquidGlassStaggeredItem(1) {
                         BasicTextField(
                             value = settingsQuery,
                             onValueChange = { settingsQuery = it },
                             singleLine = true,
-                            textStyle = TextStyle(color = DerbisText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
-                            cursorBrush = SolidColor(DerbisCyan),
+                            textStyle = TextStyle(
+                                color = if (DerbisIsLiquidGlass) LiquidGlassInk else DerbisText,
+                                fontSize = if (DerbisIsLiquidGlass) 16.sp else 15.sp,
+                                fontWeight = if (DerbisIsLiquidGlass) FontWeight.Normal else FontWeight.SemiBold
+                            ),
+                            cursorBrush = SolidColor(if (DerbisIsLiquidGlass) LiquidGlassOnAccent else DerbisCyan),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .semantics { contentDescription = strings.settingsSearchPlaceholder }
                                 .padding(bottom = 16.dp)
-                                .background(DerbisAdaptiveCard, if (SkinChrome.active) SkinChrome.fieldShape else CircleShape)
-                                .padding(horizontal = 18.dp, vertical = 16.dp),
+                                .then(
+                                    if (DerbisIsLiquidGlass) {
+                                        Modifier.liquidGlassSurface(RoundedCornerShape(16.dp), 6.dp, 0.22f)
+                                    } else {
+                                        Modifier.background(DerbisAdaptiveCard, if (SkinChrome.active) SkinChrome.fieldShape else CircleShape)
+                                    }
+                                )
+                                .padding(horizontal = if (DerbisIsLiquidGlass) 14.dp else 18.dp, vertical = if (DerbisIsLiquidGlass) 13.dp else 16.dp),
                             decorationBox = { innerTextField ->
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Icon(Icons.Rounded.Search, null, tint = DerbisCyan, modifier = Modifier.size(20.dp))
+                                    Icon(
+                                        Icons.Rounded.Search,
+                                        null,
+                                        tint = if (DerbisIsLiquidGlass) LiquidGlassDim else DerbisCyan,
+                                        modifier = Modifier.size(if (DerbisIsLiquidGlass) 19.dp else 20.dp)
+                                    )
                                     Box(modifier = Modifier.weight(1f)) {
-                                        if (settingsQuery.isBlank()) Text(strings.settingsSearchPlaceholder, color = DerbisMuted, fontSize = 15.sp)
+                                        if (settingsQuery.isBlank()) Text(strings.settingsSearchPlaceholder, color = if (DerbisIsLiquidGlass) LiquidGlassDim else DerbisMuted, fontSize = if (DerbisIsLiquidGlass) 16.sp else 15.sp)
                                         innerTextField()
                                     }
                                     if (settingsQuery.isNotBlank()) {
@@ -21467,6 +21499,7 @@ private fun SettingsOverlay(
                             }
                         )
                         Spacer(modifier = Modifier.height(10.dp))
+                        }
                     }
                     if (settingsQuery.isNotBlank()) {
                         if (settingsSearchResults.isEmpty()) {
@@ -21496,6 +21529,7 @@ private fun SettingsOverlay(
                         }
                     } else {
                     item(key = "settings_studios") {
+                        LiquidGlassStaggeredItem(2) {
                         val studioContext = LocalContext.current
                         SettingsStudioShelf(
                             title = strings.settingsHubCopy[SettingsHubText.Studios],
@@ -21513,28 +21547,53 @@ private fun SettingsOverlay(
                                 }
                             ).filterNot { skinManagesStudio(it.id) }
                         )
+                        }
                     }
+                    var hubStagger = 3
                     SettingsHubGroup.entries.forEach { group ->
                         val groupCategories = categories.filter { it.group == group }
                         if (groupCategories.isEmpty()) return@forEach
+                        val labelStagger = hubStagger++
                         item(key = "settings_group_${group.name}") {
-                            SettingsHubGroupLabel(settingsHubGroupTitle(group, strings))
+                            LiquidGlassStaggeredItem(labelStagger) {
+                                SettingsHubGroupLabel(settingsHubGroupTitle(group, strings))
+                            }
                         }
-                        itemsIndexed(groupCategories, key = { _, item -> item.id }) { index, category ->
-                            SettingsCategoryCard(
-                                meta = category,
-                                index = index,
-                                count = groupCategories.size
-                            ) {
-                                when (category.id) {
-                                    "audio" -> onOpenAudioSettings()
-                                    "youtube_music" -> onOpenYoutubeMusic()
-                                    else -> activeCategory = category.id
+                        if (DerbisIsLiquidGlass) {
+                            // .sg .card0 — one glass card per group, hairline-divided flat rows.
+                            val rowsStagger = hubStagger++
+                            item(key = "settings_group_rows_${group.name}") {
+                                LiquidGlassStaggeredItem(rowsStagger) {
+                                    LiquidGlassHubGroupCard(groupCategories) { category ->
+                                        when (category.id) {
+                                            "audio" -> onOpenAudioSettings()
+                                            "youtube_music" -> onOpenYoutubeMusic()
+                                            else -> activeCategory = category.id
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            itemsIndexed(groupCategories, key = { _, item -> item.id }) { index, category ->
+                                SettingsCategoryCard(
+                                    meta = category,
+                                    index = index,
+                                    count = groupCategories.size
+                                ) {
+                                    when (category.id) {
+                                        "audio" -> onOpenAudioSettings()
+                                        "youtube_music" -> onOpenYoutubeMusic()
+                                        else -> activeCategory = category.id
+                                    }
                                 }
                             }
                         }
                     }
-                    item { SettingsHubFooter(onExitApplication) }
+                    item {
+                        LiquidGlassStaggeredItem(hubStagger) {
+                            SettingsHubFooter(onExitApplication)
+                        }
+                    }
                     }
                 } else {
                     item {
@@ -23498,8 +23557,25 @@ private fun SettingsHubFooter(onExitApplication: () -> Unit) {
             .padding(top = 24.dp, bottom = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        TextButton(onClick = onExitApplication) {
-            Text(com.yasuda.derbis.ui.i18n.settingsFooterExitApplication(strings.code))
+        if (DerbisIsLiquidGlass) {
+            // .stexit: 15px/600, #ff6b6b, glass film, 16px radius.
+            Box(
+                modifier = Modifier
+                    .liquidGlassStx(RoundedCornerShape(16.dp))
+                    .clickable(onClick = onExitApplication)
+                    .padding(horizontal = 28.dp, vertical = 13.dp)
+            ) {
+                Text(
+                    com.yasuda.derbis.ui.i18n.settingsFooterExitApplication(strings.code),
+                    color = Color(0xFFFF6B6B),
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        } else {
+            TextButton(onClick = onExitApplication) {
+                Text(com.yasuda.derbis.ui.i18n.settingsFooterExitApplication(strings.code))
+            }
         }
         Box(
             modifier = Modifier
@@ -23527,17 +23603,17 @@ private fun SettingsHubFooter(onExitApplication: () -> Unit) {
         }
         Text(
             "DERBIS $footerVersion",
-            color = DerbisMuted.copy(alpha = 0.86f),
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Black,
-            letterSpacing = 2.sp
+            color = (if (DerbisIsLiquidGlass) LiquidGlassDim else DerbisMuted).copy(alpha = 0.86f),
+            fontSize = if (DerbisIsLiquidGlass) 12.sp else 11.sp,
+            fontWeight = if (DerbisIsLiquidGlass) FontWeight.SemiBold else FontWeight.Black,
+            letterSpacing = 2.2.sp
         )
         Spacer(modifier = Modifier.height(13.dp))
         Text(
             "Developer/Author: Yasuda",
-            color = DerbisText,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Black,
+            color = if (DerbisIsLiquidGlass) LiquidGlassInk else DerbisText,
+            fontSize = if (DerbisIsLiquidGlass) 16.sp else 14.sp,
+            fontWeight = if (DerbisIsLiquidGlass) FontWeight.SemiBold else FontWeight.Black,
             letterSpacing = 0.3.sp
         )
         Spacer(modifier = Modifier.height(12.dp))
@@ -23613,6 +23689,20 @@ private class SettingsStudioEntry(
 @Composable
 private fun SettingsHubGroupLabel(text: String) {
     val locale = LocalConfiguration.current.locales[0]
+    if (DerbisIsLiquidGlass) {
+        // .sg>h4: 12.5px / 600 / .06em / uppercase / dim, indented 16px.
+        Text(
+            text.uppercase(locale),
+            color = LiquidGlassDim,
+            fontSize = 12.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 0.75.sp,
+            modifier = Modifier
+                .padding(start = 16.dp, top = 24.dp, bottom = 8.dp)
+                .semantics { heading() }
+        )
+        return
+    }
     Text(
         SkinChrome.label(text, locale),
         color = if (SkinChrome.labelsUppercase) DerbisCyan else DerbisMuted,
@@ -23631,16 +23721,16 @@ private fun SettingsStudioShelf(title: String, subtitle: String, entries: List<S
     Column(modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
         Text(
             title,
-            color = DerbisText,
+            color = if (DerbisIsLiquidGlass) LiquidGlassInk else DerbisText,
             fontSize = 20.sp,
-            fontWeight = if (SkinChrome.active) FontWeight.Medium else FontWeight.Black,
+            fontWeight = if (DerbisIsLiquidGlass) FontWeight.SemiBold else if (SkinChrome.active) FontWeight.Medium else FontWeight.Black,
             modifier = Modifier
                 .padding(start = 4.dp)
                 .semantics { heading() }
         )
         Text(
             subtitle,
-            color = DerbisMuted,
+            color = if (DerbisIsLiquidGlass) LiquidGlassDim else DerbisMuted,
             fontSize = 13.sp,
             fontWeight = FontWeight.Medium,
             modifier = Modifier.padding(start = 4.dp, top = 2.dp, bottom = 12.dp)
@@ -23653,9 +23743,12 @@ private fun SettingsStudioShelf(title: String, subtitle: String, entries: List<S
             items(entries, key = { it.id }) { entry ->
                 Surface(
                     onClick = entry.onClick,
-                    shape = RoundedCornerShape(if (SkinChrome.active) SkinChrome.outerCorner else 22.dp),
-                    color = if (SkinChrome.active) DerbisAdaptiveCard else entry.accent.copy(alpha = 0.12f),
-                    modifier = Modifier.width(180.dp).heightIn(min = 80.dp)
+                    shape = RoundedCornerShape(if (DerbisIsLiquidGlass) 22.dp else if (SkinChrome.active) SkinChrome.outerCorner else 22.dp),
+                    color = if (DerbisIsLiquidGlass) Color.Transparent else if (SkinChrome.active) DerbisAdaptiveCard else entry.accent.copy(alpha = 0.12f),
+                    modifier = Modifier
+                        .width(180.dp)
+                        .heightIn(min = 80.dp)
+                        .then(if (DerbisIsLiquidGlass) Modifier.liquidGlassCard0(RoundedCornerShape(22.dp)) else Modifier)
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
@@ -23665,18 +23758,18 @@ private fun SettingsStudioShelf(title: String, subtitle: String, entries: List<S
                         Box(
                             modifier = Modifier
                                 .size(42.dp)
-                                .clip(if (SkinChrome.active) SkinChrome.iconShape else entry.shape.toShape())
-                                .background(if (SkinChrome.active) SkinChrome.iconBackground else entry.accent),
+                                .clip(if (DerbisIsLiquidGlass) RoundedCornerShape(12.dp) else if (SkinChrome.active) SkinChrome.iconShape else entry.shape.toShape())
+                                .background(if (DerbisIsLiquidGlass) entry.accent else if (SkinChrome.active) SkinChrome.iconBackground else entry.accent),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(entry.icon, null, tint = if (SkinChrome.active) SkinChrome.iconTint else DerbisBlack, modifier = Modifier.size(22.dp))
+                            Icon(entry.icon, null, tint = if (DerbisIsLiquidGlass) Color.White else if (SkinChrome.active) SkinChrome.iconTint else DerbisBlack, modifier = Modifier.size(22.dp))
                         }
                         Text(
                             text = entry.title,
-                            color = DerbisText,
+                            color = if (DerbisIsLiquidGlass) LiquidGlassInk else DerbisText,
                             fontSize = 14.sp,
                             lineHeight = 18.sp,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = if (DerbisIsLiquidGlass) FontWeight.SemiBold else FontWeight.Bold,
                             softWrap = true,
                             modifier = Modifier.weight(1f)
                         )
@@ -23684,6 +23777,141 @@ private fun SettingsStudioShelf(title: String, subtitle: String, entries: List<S
                 }
             }
         }
+    }
+}
+
+/**
+ * music-home.html §5/§7: direct children of an open page animate in with a 22px rise, a
+ * spring overshoot and an ~50ms stagger — never a bare fade. Reduce Motion disables it.
+ */
+@Composable
+private fun LiquidGlassStaggeredItem(index: Int, content: @Composable () -> Unit) {
+    val animated = LocalAnimationsEnabled.current
+    if (!DerbisIsLiquidGlass || !animated) {
+        content()
+        return
+    }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val offsetPx = with(density) { 22.dp.toPx() }
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        progress.animateTo(
+            1f,
+            tween(durationMillis = 700, delayMillis = 140 + index * 50, easing = LiquidGlassSpring)
+        )
+    }
+    Box(
+        Modifier.graphicsLayer {
+            alpha = progress.value
+            translationY = (1f - progress.value) * offsetPx
+        }
+    ) { content() }
+}
+
+/**
+ * music-home.html `.sg .card0` — the hub's grouped list lives in one glass card: 22dp radius,
+ * the shared `.g` film, 1px rim border, rows pinned flat with a 63px-inset hairline divider.
+ */
+@Composable
+private fun LiquidGlassHubGroupCard(categories: List<SettingsCategoryMeta>, onClick: (SettingsCategoryMeta) -> Unit) {
+    val shape = RoundedCornerShape(22.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .liquidGlassCard0(shape)
+    ) {
+        categories.forEachIndexed { index, meta ->
+            if (index > 0) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = 63.dp)
+                        .height(1.dp)
+                        .background(Color.White.copy(alpha = 0.10f))
+                )
+            }
+            val interactionSource = remember { MutableInteractionSource() }
+            val pressed by interactionSource.collectIsPressedAsState()
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(if (pressed) Color.White.copy(alpha = 0.10f) else Color.Transparent)
+                    .clickable(interactionSource = interactionSource, indication = null) { onClick(meta) }
+                    .padding(start = 14.dp, end = 14.dp, top = 11.dp, bottom = 11.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(13.dp)
+            ) {
+                GlassSettingsGlyph(icon = meta.icon, metaId = meta.id)
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        meta.title,
+                        color = LiquidGlassInk,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = (-0.08).sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        meta.summary,
+                        color = LiquidGlassDim,
+                        fontSize = 12.5.sp,
+                        lineHeight = 15.sp,
+                        fontWeight = FontWeight.Normal,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Icon(
+                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    null,
+                    tint = LiquidGlassDim.copy(alpha = 0.55f),
+                    modifier = Modifier.size(14.dp)
+                )
+            }
+        }
+    }
+}
+
+/** music-home.html `.stx` — 46px circle of shared glass for close/back, press = scale .9 + rotate(90°). */
+@Composable
+private fun LiquidGlassCircleButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val animated = LocalAnimationsEnabled.current
+    val scale by animateFloatAsState(
+        if (pressed && animated) 0.9f else 1f,
+        tween(300, easing = LiquidGlassPress),
+        label = "lg-circle-button-scale"
+    )
+    val rotation by animateFloatAsState(
+        if (pressed && animated) 90f else 0f,
+        tween(300, easing = LiquidGlassPress),
+        label = "lg-circle-button-rotation"
+    )
+    Box(
+        modifier = modifier
+            .size(46.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+                rotationZ = rotation
+            }
+            .liquidGlassStx(CircleShape)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = androidx.compose.ui.semantics.Role.Button,
+                onClick = onClick
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(icon, contentDescription, tint = LiquidGlassInk, modifier = Modifier.size(20.dp))
     }
 }
 
@@ -23712,12 +23940,22 @@ private fun glassSettingsGradient(metaId: String): Pair<Color, Color> = when (me
 @Composable
 private fun GlassSettingsGlyph(icon: ImageVector, metaId: String) {
     val (start, end) = glassSettingsGradient(metaId)
+    val shape = RoundedCornerShape(10.dp)
+    // music-home.html .si .ic: linear-gradient(160deg, c0, c1), white glyph,
+    // shadow inset 0 1px 0 white@.35 + 0 2px 6px black@.3.
     Box(
         modifier = Modifier
             .size(36.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(Brush.linearGradient(listOf(start, end), start = androidx.compose.ui.geometry.Offset(0f, 0f), end = androidx.compose.ui.geometry.Offset(0f, Float.POSITIVE_INFINITY)))
-            .border(1.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(10.dp)),
+            .shadow(6.dp, shape, ambientColor = Color.Black.copy(alpha = 0.3f), spotColor = Color.Black.copy(alpha = 0.3f))
+            .clip(shape)
+            .background(
+                Brush.linearGradient(
+                    listOf(start, end),
+                    // 160deg in CSS is mostly downward with a 20deg rightward lean.
+                    start = androidx.compose.ui.geometry.Offset(0f, 0f),
+                    end = androidx.compose.ui.geometry.Offset(12.3f, 33.8f)
+                )
+            ),
         contentAlignment = Alignment.Center
     ) {
         Icon(icon, null, tint = Color.White, modifier = Modifier.size(21.dp))
@@ -23779,21 +24017,37 @@ private fun SettingsTile(
     val count = groupCount ?: slot?.count ?: 1
     val first = index == 0
     val last = index == count - 1
-    val shape = settingsTileShape(interactionSource, first, last)
     val liquidGlass = DerbisIsLiquidGlass
+    // music-home.html: on the design pages every row is its own fully-rounded .dr tile —
+    // never grouped corners, never a shared card — separated by a 10px gap.
+    val shape = if (liquidGlass) RoundedCornerShape(22.dp) else settingsTileShape(interactionSource, first, last)
+    val lgSeed = LocalNavArtworkSeed.current
+    val lgAccent = lgSeed?.primary ?: LiquidGlassAccentFallback
+    val lgA2 = lgSeed?.secondary ?: LiquidGlassAccentFallback2
+    val animated = LocalAnimationsEnabled.current
+    val staggerProgress = remember { Animatable(if (liquidGlass && animated) 0f else 1f) }
+    LaunchedEffect(Unit) {
+        if (liquidGlass && animated) {
+            staggerProgress.animateTo(
+                1f,
+                tween(durationMillis = 700, delayMillis = 140 + index * 50, easing = LiquidGlassSpring)
+            )
+        }
+    }
+    val staggerOffsetPx = with(androidx.compose.ui.platform.LocalDensity.current) { 22.dp.toPx() }
     val tileModifier = modifier
         .fillMaxWidth()
-        .then(if (SkinChrome.active) Modifier.padding(vertical = 1.dp) else Modifier)
         .then(
             if (liquidGlass) {
-                Modifier.derbisGlass(
-                    shape = shape,
-                    baseTint = Color.White,
-                    fallbackColor = color.copy(alpha = 0.72f),
-                    fallbackBorderColor = Color.White.copy(alpha = 0.28f),
-                    intensity = DerbisGlassIntensity.Subtle,
-                    artworkTint = DerbisActivePalette.cyan
-                )
+                Modifier
+                    .graphicsLayer {
+                        alpha = staggerProgress.value
+                        translationY = (1f - staggerProgress.value) * staggerOffsetPx
+                    }
+                    .padding(bottom = 10.dp)
+                    .liquidGlassSettingsTile(shape, lgAccent, lgA2)
+            } else if (SkinChrome.active) {
+                Modifier.padding(vertical = 1.dp)
             } else {
                 Modifier
             }
@@ -23831,6 +24085,19 @@ private fun SettingsTileIcon(
     shape: Shape = MaterialShapes.Cookie4Sided.toShape(),
     brandTint: Color? = null
 ) {
+    if (DerbisIsLiquidGlass) {
+        // .dsp .dr .ic: 42px / 14px radius / white@.13 fill / #3bb8ff glyph.
+        Box(
+            modifier = Modifier
+                .size(42.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(Color.White.copy(alpha = 0.13f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, null, tint = LiquidGlassOnAccent, modifier = Modifier.size(22.dp))
+        }
+        return
+    }
     Box(
         modifier = Modifier
             .size(if (DerbisIsAppleMusic) 30.dp else 44.dp)
@@ -23855,19 +24122,22 @@ private fun SettingsTileText(
     maxTitleLines: Int = 2,
     maxSubtitleLines: Int = 3
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+    val liquidGlass = DerbisIsLiquidGlass
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(if (liquidGlass) 2.dp else 3.dp)) {
         Text(
             title,
-            color = DerbisText,
-            fontSize = if (DerbisIsAppleMusic) 17.sp else 16.sp,
-            fontWeight = if (DerbisIsAppleMusic) FontWeight.Normal else if (SkinChrome.active) FontWeight.Medium else FontWeight.Bold,
+            // .dsp .dr b: 17px / 500 / #fff
+            color = if (liquidGlass) LiquidGlassInk else DerbisText,
+            fontSize = if (liquidGlass || DerbisIsAppleMusic) 17.sp else 16.sp,
+            fontWeight = if (liquidGlass) FontWeight.Medium else if (DerbisIsAppleMusic) FontWeight.Normal else if (SkinChrome.active) FontWeight.Medium else FontWeight.Bold,
             maxLines = maxTitleLines,
             overflow = TextOverflow.Ellipsis
         )
         if (subtitle.isNotBlank()) {
             Text(
                 subtitle,
-                color = DerbisMuted,
+                // .dsp .dr .tx span: rgba(255,255,255,.62)
+                color = if (liquidGlass) Color.White.copy(alpha = 0.62f) else DerbisMuted,
                 fontSize = 13.sp,
                 lineHeight = 18.sp,
                 fontWeight = FontWeight.Medium,
@@ -23917,6 +24187,19 @@ private fun SettingsDetailHeader(title: String, summary: String, icon: ImageVect
                     overflow = TextOverflow.Ellipsis
                 )
             }
+        }
+        if (DerbisIsLiquidGlass) {
+            // .dsp .dr .ic: 42px / 14px radius / white@.13 / #3bb8ff glyph.
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color.White.copy(alpha = 0.13f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(icon, null, tint = LiquidGlassOnAccent, modifier = Modifier.size(22.dp))
+            }
+            return
         }
         Box(
             modifier = Modifier
@@ -24597,24 +24880,32 @@ private fun PlayerColorModePreview(mode: PlayerColorMode, customAccent: Int) {
 private fun SettingsChoiceChip(label: String, active: Boolean, onClick: () -> Unit) {
     val corner = derbisExpressiveToggleCorner(active, unchecked = 12.dp, checkedCorner = 22.dp, label = "settingsChoiceCorner")
     val skinned = SkinChrome.active
+    val liquidGlass = DerbisIsLiquidGlass
     val selectedBorder = if (DerbisIsTorque || DerbisIsIvory) DerbisActivePalette.blue else SkinChrome.chipSelectedContent
     Surface(
         selected = active,
         onClick = onClick,
-        shape = if (skinned) SkinChrome.chipShape else RoundedCornerShape(corner),
+        // .dchip: height 38px, radius 999px, border white@.18 (.22 in .dsp), 13.5px/600.
+        shape = if (liquidGlass) CircleShape else if (skinned) SkinChrome.chipShape else RoundedCornerShape(corner),
         color = settingsChoiceContainer(active),
         contentColor = settingsChoiceContent(active),
-        border = if (skinned) BorderStroke(1.dp, if (active) selectedBorder else DerbisAdaptiveHairline) else null
+        border = if (liquidGlass) {
+            BorderStroke(1.dp, if (active) LiquidGlassOnAccent else Color.White.copy(alpha = 0.22f))
+        } else if (skinned) {
+            BorderStroke(1.dp, if (active) selectedBorder else DerbisAdaptiveHairline)
+        } else {
+            null
+        }
     ) {
         Row(
-            modifier = Modifier.heightIn(min = 40.dp).padding(horizontal = 16.dp, vertical = 9.dp),
+            modifier = Modifier.heightIn(min = if (liquidGlass) 38.dp else 40.dp).padding(horizontal = 16.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             AnimatedVisibility(visible = active) {
-                Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(16.dp))
+                Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(if (liquidGlass) 14.dp else 16.dp))
             }
-            Text(label, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Text(label, fontSize = if (liquidGlass) 13.5.sp else 13.sp, fontWeight = if (liquidGlass) FontWeight.SemiBold else FontWeight.Bold)
         }
     }
 }
@@ -24723,7 +25014,7 @@ private fun SettingsToggle(
         ) {
             SettingsTileIcon(icon = icon, accent = LocalSettingsAccent.current ?: DerbisCyan, brandTint = brandTint)
             SettingsTileText(title = title, subtitle = subtitle, modifier = Modifier.weight(1f))
-            if (DerbisIsPixel || DerbisIsTorque || DerbisIsIvory || DerbisIsSpotify || DerbisIsAppleMusic || DerbisIsYouTubeMusic) SkinSwitch(checked) else Switch(
+            if (DerbisIsPixel || DerbisIsTorque || DerbisIsIvory || DerbisIsSpotify || DerbisIsAppleMusic || DerbisIsYouTubeMusic || DerbisIsLiquidGlass) SkinSwitch(checked) else Switch(
                 checked = checked,
                 onCheckedChange = null,
                 thumbContent = if (checked) {
@@ -29613,6 +29904,38 @@ private fun searchFocusRing(scheme: androidx.compose.material3.ColorScheme, focu
 @Composable
 private fun SettingsHubHeader(onClose: () -> Unit) {
     val strings = LocalDerbisStrings.current
+    if (DerbisIsLiquidGlass) {
+        // music-home.html: .sth — title 34px/700 (Inter, the skin loads no Anton here),
+        // subtitle dim 14px/500, round .stx close (46px glass circle).
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 4.dp, top = 10.dp, end = 2.dp, bottom = 0.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    strings.settings,
+                    color = LiquidGlassInk,
+                    fontSize = 34.sp,
+                    lineHeight = 36.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.68).sp,
+                    modifier = Modifier.semantics { heading() }
+                )
+                Text(
+                    strings.settingsSubtitle,
+                    color = LiquidGlassDim,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            LiquidGlassCircleButton(icon = Icons.Rounded.Close, contentDescription = strings.close, onClick = onClose)
+        }
+        return
+    }
     if (SkinChrome.active) PrismPageHeader(strings.settings, strings.settingsSubtitle) {
         IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) { Icon(Icons.Rounded.Close, strings.close, tint = DerbisText) }
     } else Row(
@@ -29774,12 +30097,16 @@ private fun settingsTileShape(interactionSource: MutableInteractionSource, first
 }
 
 private fun settingsChoiceContainer(active: Boolean): Color =
-    if (SkinChrome.active) {
+    if (DerbisIsLiquidGlass) {
+        if (active) LiquidGlassOnAccentFill else Color.White.copy(alpha = 0.06f)
+    } else if (SkinChrome.active) {
         if (active) SkinChrome.chipSelectedContainer else Color.Transparent
     } else if (active) DerbisCyan else Color.White.copy(alpha = 0.06f)
 
 private fun settingsChoiceContent(active: Boolean): Color =
-    if (SkinChrome.active) {
+    if (DerbisIsLiquidGlass) {
+        if (active) LiquidGlassOnAccent else LiquidGlassInk
+    } else if (SkinChrome.active) {
         if (active) SkinChrome.chipSelectedContent else DerbisText
     } else if (active) DerbisBlack else DerbisText
 

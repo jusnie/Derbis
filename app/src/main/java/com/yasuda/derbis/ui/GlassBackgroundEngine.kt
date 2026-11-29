@@ -34,33 +34,34 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import androidx.compose.animation.core.FastOutSlowInEasing
+import com.yasuda.derbis.ui.theme.LiquidGlassEaseInOut
+import com.yasuda.derbis.ui.theme.liquidGlassEllipseGlow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.ui.platform.LocalContext
 import com.yasuda.derbis.domain.DerbisBackgroundMode
 import com.yasuda.derbis.domain.DerbisInterfaceSettings
 import java.io.File
 import kotlin.math.max
 
-private data class GlassAccentPair(val primary: Color, val secondary: Color)
+internal data class GlassAccentPair(val primary: Color, val secondary: Color)
 
 private fun hsv(hue: Float, saturation: Float, value: Float): Color =
     Color(android.graphics.Color.HSVToColor(floatArrayOf(((hue % 360f) + 360f) % 360f, saturation, value)))
 
 /** Accent pair for the background field: the override hue/lightness, or the artwork/theme accent. */
-private fun resolveGlassAccents(settings: DerbisInterfaceSettings, fallbackAccent: Color): GlassAccentPair {
+internal fun resolveGlassAccents(settings: DerbisInterfaceSettings, fallbackAccent: Color): GlassAccentPair {
     val hue = settings.glassAccentHue
     if (hue >= 0) {
         val primary = hsv(hue.toFloat(), 0.72f, (settings.glassAccentLightness.coerceIn(0, 100) / 100f))
         val secondary = hsv(
-            hue.toFloat() + 28f,
-            0.65f,
-            max(0.12f, settings.glassAccentLightness * 0.45f / 100f)
+            hue.toFloat() + 25f,
+            0.75f,
+            max(0.14f, settings.glassAccentLightness * 0.42f / 100f)
         )
         return GlassAccentPair(primary, secondary)
     }
@@ -70,7 +71,26 @@ private fun resolveGlassAccents(settings: DerbisInterfaceSettings, fallbackAccen
     return GlassAccentPair(fallbackAccent, secondary)
 }
 
-private val GlassBgDeepTeal = Color(0xFF101820)
+/**
+ * The drift shared by the blur and custom-image layers (`dr1` 16s / `dr2` 20s,
+ * ease-in-out, infinite alternate). `body[data-motion=off]` freezes the layer
+ * instead of animating it, so when motion is disabled the drift snaps to 0
+ * (the base transform) rather than playing.
+ */
+@Composable
+private fun rememberBackgroundDrift(durationMillis: Int, motion: Boolean): Float {
+    val transition = rememberInfiniteTransition(label = "glass-background-image-drift")
+    val value by transition.animateFloat(
+        0f, 1f,
+        if (motion) {
+            infiniteRepeatable(tween(durationMillis, easing = LiquidGlassEaseInOut), RepeatMode.Reverse)
+        } else {
+            androidx.compose.animation.core.snap(0)
+        },
+        label = "drift"
+    )
+    return value
+}
 
 private const val MAX_BACKGROUND_BITMAP_PX = 1440
 
@@ -87,7 +107,8 @@ internal fun GlassBackgroundEngine(
 ) {
     val accents = resolveGlassAccents(settings, accent)
     val intensity = (settings.glassBackgroundIntensity.coerceIn(20, 100) / 100f)
-    val veil = (100 - settings.glassBackgroundBrightness.coerceIn(15, 100)) / 100f * 0.85f
+    // --dim = (100 - brightness)/100 exactly (default 72 → 0.28)
+    val veil = (100 - settings.glassBackgroundBrightness.coerceIn(15, 100)) / 100f
 
     Box(modifier = modifier.fillMaxSize().background(Color.Black)) {
         when (settings.glassBackgroundMode) {
@@ -117,61 +138,116 @@ internal fun GlassBackgroundEngine(
 
 @Composable
 private fun GlowLayer(accents: GlassAccentPair, intensity: Float) {
-    androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
-        drawGlassRadial(accents.primary, center = Offset(size.width * 0.12f, size.height * 0.14f), radius = max(size.width, size.height) * 0.78f, alpha = 0.95f * intensity)
-        drawGlassRadial(accents.secondary, center = Offset(size.width * 0.96f, size.height * 0.68f), radius = max(size.width, size.height) * 0.66f, alpha = 0.9f * intensity)
-        drawGlassRadial(accents.primary, center = Offset(size.width * 0.42f, size.height * 1.02f), radius = max(size.width, size.height) * 0.55f, alpha = 0.75f * intensity)
+    // body[data-bg=glow] .glow { opacity: var(--int) } — the layer carries the intensity.
+    // .glow { radial-gradient(75% 38% at 12% 14%, var(--accent), transparent 70%),
+    //         radial-gradient(65% 34% at 95% 70%, var(--a2), transparent 70%),
+    //         radial-gradient(50% 25% at 40% 100%, var(--accent), transparent 70%) }
+    Box(Modifier.fillMaxSize().alpha(intensity)) {
+        androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
+            liquidGlassEllipseGlow(accents.primary, 0.12f, 0.14f, 0.75f, 0.38f, 0.70f)
+            liquidGlassEllipseGlow(accents.secondary, 0.95f, 0.70f, 0.65f, 0.34f, 0.70f)
+            liquidGlassEllipseGlow(accents.primary, 0.40f, 1.00f, 0.50f, 0.25f, 0.70f)
+        }
     }
 }
 
+/** radial-gradient(closest-side, color, transparent) — the `.anim i` blobs. */
 private fun DrawScope.drawGlassRadial(color: Color, center: Offset, radius: Float, alpha: Float) {
     if (radius <= 0f) return
-    drawRect(
+    drawCircle(
         brush = Brush.radialGradient(
-            colors = listOf(color.copy(alpha = alpha), color.copy(alpha = alpha * 0.28f), Color.Transparent),
+            colorStops = arrayOf(0f to color.copy(alpha = alpha), 1f to Color.Transparent),
             center = center,
             radius = radius
         )
     )
 }
 
+/** CSS 0% / 50% / 100% keyframe triple for `animation-direction: alternate`. */
+private fun piecewise3(t: Float, a: Float, b: Float, c: Float): Float =
+    if (t <= 0.5f) a + (b - a) * (t / 0.5f) else b + (c - b) * ((t - 0.5f) / 0.5f)
+
+/** CSS 0% / 100% keyframe pair. */
+private fun piecewise2(t: Float, a: Float, b: Float): Float = a + (b - a) * t
+
 @Composable
 private fun AnimatedLayer(accents: GlassAccentPair, intensity: Float, motion: Boolean) {
     if (!motion) {
-        // Frozen frame: no transition, no per-frame redraw cost.
-        BlobLayer(accents, intensity, t1 = 0f, t2 = 0f, t3 = 0f)
+        // body[data-motion=off] .anim i { animation:none } — frozen frame, no per-frame cost.
+        Box(Modifier.fillMaxSize().alpha(intensity)) {
+            BlobLayer(accents, t1 = 0f, t2 = 0f, t3 = 0f, t4 = 0f)
+        }
         return
     }
     val drift = rememberInfiniteTransition(label = "glass-background-drift")
+    // CSS `ease-in-out` = cubic-bezier(.42,0,.58,1) — not FastOutSlowInEasing.
     val t1 by drift.animateFloat(
         0f, 1f,
-        infiniteRepeatable(tween(11000, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        infiniteRepeatable(tween(11000, easing = LiquidGlassEaseInOut), RepeatMode.Reverse),
         label = "drift-1"
     )
     val t2 by drift.animateFloat(
         0f, 1f,
-        infiniteRepeatable(tween(14000, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        infiniteRepeatable(tween(14000, easing = LiquidGlassEaseInOut), RepeatMode.Reverse),
         label = "drift-2"
     )
     val t3 by drift.animateFloat(
         0f, 1f,
-        infiniteRepeatable(tween(9000, easing = LinearEasing), RepeatMode.Reverse),
+        infiniteRepeatable(tween(9000, easing = LiquidGlassEaseInOut), RepeatMode.Reverse),
         label = "drift-3"
     )
-    BlobLayer(accents, intensity, t1, t2, t3)
+    val t4 by drift.animateFloat(
+        0f, 1f,
+        infiniteRepeatable(tween(12000, easing = LiquidGlassEaseInOut), RepeatMode.Reverse),
+        label = "drift-4"
+    )
+    Box(Modifier.fillMaxSize().alpha(intensity)) {
+        BlobLayer(accents, t1, t2, t3, t4)
+    }
 }
 
 @Composable
-private fun BlobLayer(accents: GlassAccentPair, intensity: Float, t1: Float, t2: Float, t3: Float) {
+private fun BlobLayer(accents: GlassAccentPair, t1: Float, t2: Float, t3: Float, t4: Float) {
     androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
         val w = size.width
         val h = size.height
-        val span = max(w, h)
-        // Four blobs drifting through the frame, matching the mock's keyframes.
-        drawGlassRadial(accents.primary, center = Offset(w * (0.08f + 0.42f * t1), h * (0.10f + 0.42f * t1 * t1)), radius = span * 0.72f, alpha = 0.92f * intensity)
-        drawGlassRadial(accents.secondary, center = Offset(w * (0.92f - 0.40f * t2), h * (0.88f - 0.36f * t2)), radius = span * 0.68f, alpha = 0.9f * intensity)
-        drawGlassRadial(accents.primary, center = Offset(w * (0.18f + 0.36f * t3), h * (0.46f + 0.18f * t3)), radius = span * 0.52f, alpha = 0.72f * intensity)
-        drawGlassRadial(accents.secondary, center = Offset(w * (0.78f - 0.28f * t1), h * (0.14f + 0.30f * t2)), radius = span * 0.46f, alpha = 0.6f * intensity)
+        // 1vmax = one percent of the larger viewport side (CSS vmax).
+        val vm = max(w, h) / 100f
+        // color-mix(in srgb, var(--accent) 50%, #fff) — the pale fourth blob.
+        val pale = androidx.compose.ui.graphics.lerp(accents.primary, Color.White, 0.5f)
+
+        // blob 1 — --accent, 95vmax, top:-30vmax left:-35vmax, d1 11s alternate.
+        //   d1: 0% (0,0,s1) → 50% (48,8,s1.25) → 100% (18,50,s0.9)
+        run {
+            val radius = 95f * vm / 2f * piecewise3(t1, 1f, 1.25f, 0.9f)
+            val cx = -35f * vm + 47.5f * vm + piecewise3(t1, 0f, 48f, 18f) * vm
+            val cy = -30f * vm + 47.5f * vm + piecewise3(t1, 0f, 8f, 50f) * vm
+            drawGlassRadial(accents.primary, Offset(cx, cy), radius, alpha = 1f)
+        }
+        // blob 2 — --a2, 95vmax, bottom:-35vmax right:-40vmax, d2 14s alternate.
+        //   d2: 0% (0,0,s1) → 50% (-45,-12,s1.2) → 100% (-15,-50,s0.85)
+        run {
+            val radius = 95f * vm / 2f * piecewise3(t2, 1f, 1.2f, 0.85f)
+            val cx = (w - 55f * vm + 47.5f * vm) + piecewise3(t2, 0f, -45f, -15f) * vm
+            val cy = (h - 60f * vm + 47.5f * vm) + piecewise3(t2, 0f, -12f, -50f) * vm
+            drawGlassRadial(accents.secondary, Offset(cx, cy), radius, alpha = 1f)
+        }
+        // blob 3 — --accent, 60vmax, top:30% left:15%, opacity .8, d3 9s alternate.
+        //   d3: 0% (-20,-10,s1) → 100% (40,25,s1.4)
+        run {
+            val radius = 60f * vm / 2f * piecewise2(t3, 1f, 1.4f)
+            val cx = 0.15f * w + 30f * vm + piecewise2(t3, -20f, 40f) * vm
+            val cy = 0.30f * h + 30f * vm + piecewise2(t3, -10f, 25f) * vm
+            drawGlassRadial(accents.primary.copy(alpha = 0.8f), Offset(cx, cy), radius, alpha = 1f)
+        }
+        // blob 4 — color-mix(accent 50%, #fff), 50vmax, top:0 right:-15vmax, opacity .6, d4 12s alternate.
+        //   d4: 0% (0,0,s1) → 100% (-50,40,s1.3)
+        run {
+            val radius = 50f * vm / 2f * piecewise2(t4, 1f, 1.3f)
+            val cx = (w - 35f * vm + 25f * vm) + piecewise2(t4, 0f, -50f) * vm
+            val cy = 25f * vm + piecewise2(t4, 0f, 40f) * vm
+            drawGlassRadial(pale.copy(alpha = 0.6f), Offset(cx, cy), radius, alpha = 1f)
+        }
     }
 }
 
@@ -184,7 +260,10 @@ private fun ArtworkBlurLayer(
 ) {
     val blurDp = settings.glassBackgroundBlur.dpClamp()
     val context = LocalContext.current
-    Box(Modifier.fillMaxSize().clipToBounds()) {
+    // body[data-bg=blur] .blur { opacity: var(--int) }; .blur canvas drifts on
+    // `dr1` (16s ease-in-out alternate): scale(1.35) -> scale(1.6) + translate(±4%,±3%) rotate(6deg).
+    val drift = rememberBackgroundDrift(16000, settings.glassBackgroundMotion)
+    Box(Modifier.fillMaxSize().clipToBounds().alpha(intensity)) {
         if (!artworkUrl.isNullOrBlank()) {
             val request = androidx.compose.runtime.remember(artworkUrl) {
                 ImageRequest.Builder(context)
@@ -192,31 +271,41 @@ private fun ArtworkBlurLayer(
                     .crossfade(false)
                     .build()
             }
+            val scale = 1.35f + 0.25f * drift
             AsyncImage(
                 model = request,
                 contentDescription = null,
                 contentScale = Crop,
                 modifier = Modifier
                     .fillMaxSize()
+                    .graphicsLayer {
+                        scaleX = scale
+                        scaleY = scale
+                        // dr1: translate3d(±4%,±3%) rotate(0→6deg) — from is (-4%,-3%) rotate 0.
+                        translationX = size.width * 0.08f * drift - size.width * 0.04f
+                        translationY = size.height * 0.06f * drift - size.height * 0.03f
+                        rotationZ = 6f * drift
+                    }
                     .blur(blurDp)
-                    .alpha(0.35f + 0.55f * intensity)
             )
         } else {
-            // No artwork playing: paint the procedural gradient field the mock draws on canvas.
+            // No artwork playing: the mock's procedural canvas field — a diagonal
+            // accent→a2 gradient with a soft white highlight and an accent bloom.
             androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
                 drawRect(
                     brush = Brush.linearGradient(
-                        colors = listOf(accents.primary, GlassBgDeepTeal, accents.secondary),
+                        colors = listOf(accents.primary, accents.secondary),
                         start = Offset.Zero,
                         end = Offset(size.width, size.height)
-                    ),
-                    alpha = 0.9f * intensity
+                    )
                 )
+                drawCircle(Color.White.copy(alpha = 0.5f), radius = size.maxDimension * 0.24f, center = Offset(size.width * 0.75f, size.height * 0.25f))
+                drawGlassRadial(accents.primary, center = Offset(size.width * 0.19f, size.height * 0.81f), radius = size.maxDimension * 0.38f, alpha = 1f)
             }
         }
         // Accent tint to keep the palette coherent with the rest of the design.
         androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
-            drawGlassRadial(accents.primary, center = Offset(size.width * 0.2f, size.height * 0.12f), radius = max(size.width, size.height) * 0.7f, alpha = 0.28f * intensity)
+            drawGlassRadial(accents.primary, center = Offset(size.width * 0.2f, size.height * 0.12f), radius = max(size.width, size.height) * 0.7f, alpha = 0.28f)
         }
     }
 }
@@ -246,14 +335,22 @@ private fun CustomImageLayer(
             }.getOrNull()
         }
     }
-    Box(Modifier.fillMaxSize().clipToBounds()) {
+    // .img drifts on `dr2` (20s ease-in-out alternate): scale(1.15) -> scale(1.32) + translate(±2%,±1.5%).
+    val drift = rememberBackgroundDrift(20000, settings.glassBackgroundMotion)
+    Box(Modifier.fillMaxSize().clipToBounds().alpha(intensity)) {
         val bitmap = image
         if (bitmap != null) {
             androidx.compose.foundation.Canvas(
                 modifier = Modifier
                     .fillMaxSize()
+                    .graphicsLayer {
+                        scaleX = 1.15f + 0.17f * drift
+                        scaleY = 1.15f + 0.17f * drift
+                        translationX = size.width * 0.04f * (drift - 0.5f)
+                        translationY = size.height * 0.03f * (drift - 0.5f)
+                    }
                     .blur(blurDp)
-                    .alpha(0.45f + 0.45f * intensity)
+                    .alpha(0.85f)
             ) {
                 // Cover-crop: scale so the bitmap fills the frame, then center.
                 val srcW = bitmap.width.toFloat().coerceAtLeast(1f)

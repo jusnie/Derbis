@@ -51,8 +51,9 @@ internal object PrismDesign {
 }
 
 internal object PrismAccent {
-    // Liquid Glass uses cool spectral refraction rather than the old raspberry Prism gradient.
-    private val nightStart = Color(0xFF38BDF8)
+    // Liquid Glass wears the reference's accent pair (--accent #8b5cf6, --a2 #2e1065):
+    // the same colours the reference paints its glow field, swatches and toggles with.
+    private val nightStart = Color(0xFF8B5CF6)
     private val nightEnd = Color(0xFF818CF8)
     private val lightStart = Color(0xFF007B9B)
     private val lightEnd = Color(0xFF5E5CC6)
@@ -88,12 +89,14 @@ private val TorqueShapes = Shapes(
 
 internal val PrismShapes: Shapes get() = if (DerbisIsTorque) TorqueShapes else if (DerbisIsSpotify) SpotifyShapes else if (DerbisIsAppleMusic) AppleMusicShapes else if (DerbisIsYouTubeMusic) YouTubeMusicShapes else if (DerbisIsIvory) IvoryShapes else PrismRoundShapes
 
-// Taurus parity: the iOS glass skin is set in the system SF Pro. SF Pro cannot be bundled,
-// so the glass skin uses the app's designated legal SF-Pro substitute — Inter with the full
-// 400-900 range (see AppleMusic13SfProFallbackFont) — instead of Outfit's geometric display.
-internal val PrismTypography = typographyForFamily(AppleMusic13SfProFallbackFont).let { base ->
+// The reference skin loads Anton for the two 44px display headers and Inter for everything
+// else, and both ship bundled in res/font, so the skin no longer depends on the downloadable
+// Google Fonts provider. Display roles are the Anton --f-d; the rest is Inter (400-800).
+internal val PrismTypography = typographyForFamily(LiquidGlassInter).let { base ->
     base.copy(
-        displaySmall = base.displaySmall.copy(fontWeight = FontWeight.Normal, letterSpacing = (-1.2).sp),
+        displayLarge = base.displayLarge.copy(fontFamily = LiquidGlassAnton, fontWeight = FontWeight.Normal, letterSpacing = 0.45.sp),
+        displayMedium = base.displayMedium.copy(fontFamily = LiquidGlassAnton, fontWeight = FontWeight.Normal, letterSpacing = 0.45.sp),
+        displaySmall = base.displaySmall.copy(fontFamily = LiquidGlassAnton, fontWeight = FontWeight.Normal, letterSpacing = 0.36.sp),
         headlineLarge = base.headlineLarge.copy(fontWeight = FontWeight.Normal, letterSpacing = (-1.0).sp),
         headlineMedium = base.headlineMedium.copy(fontWeight = FontWeight.Normal, letterSpacing = (-0.6).sp),
         headlineSmall = base.headlineSmall.copy(fontWeight = FontWeight.Normal, letterSpacing = (-0.4).sp),
@@ -122,21 +125,21 @@ internal fun prismPalette(settings: PrismSettings = PrismSettings(), systemDark:
     return DerbisThemes.cosmic.copy(
         id = PrismPaletteId, label = "Liquid Glass", emoji = "◈", isLight = light,
         followsCover = false, followsMood = false,
-        // Night pair is re-derived to the iOS Taurus Liquid Glass values exactly:
-        // background #020306, surfaces white films — iOS surface white@0.065, elevated
-        // white@0.115 — accent sky #38BDF8, secondary indigo #818CF8, tertiary pink
-        // #F472B6, hairline white@15%. Light pair left as-is (unverified).
-        black = prismColor(light, 0xFFF5F8FC, 0xFF020306),
+        // Night pair is the reference's: body #000, accent #8b5cf6 / #2e1065 the boot pair
+        // (accent follows the current artwork at runtime via the atmosphere and nav seed),
+        // text #f5f5f7, dim #a1a1aa, hairline white@15%. Light pair left as-is (reference
+        // has no light scheme — color-scheme:dark).
+        black = prismColor(light, 0xFFF5F8FC, 0xFF000000),
         ink = if (light) systemMaterial(0xFFFFFFFF, 0xFF10141C, 0.52f) else glassFilm(0xFF0B0D12, 0.075f),
         panel = if (light) systemMaterial(0xFFF8FAFD, 0xFF161C27, 0.46f) else glassFilm(0xFF0B0D12, 0.065f),
         panelSoft = if (light) systemMaterial(0xFFEAF1F8, 0xFF202A38, 0.58f) else glassFilm(0xFFEDF1F8, 0.115f),
-        cyan = prismColor(light, 0xFF006E99, 0xFF38BDF8),
+        cyan = prismColor(light, 0xFF006E99, 0xFF8B5CF6),
         blue = prismColor(light, 0xFF2563EB, 0xFF93C5FD),
         violet = prismColor(light, 0xFF635BCE, 0xFF818CF8),
         pink = prismColor(light, 0xFF3D7EA6, 0xFFF472B6),
         orange = prismColor(light, 0xFF007C91, 0xFF67E8F9),
-        text = prismColor(light, 0xFF121821, 0xFFF4F8FF),
-        muted = prismColor(light, 0xFF556271, 0xFFAAB6C7),
+        text = prismColor(light, 0xFF121821, 0xFFF5F5F7),
+        muted = prismColor(light, 0xFF556271, 0xFFA1A1AA),
         outline = if (light) Color(0xFFD5E0EB) else Color.White.copy(alpha = 0.15f)
     )
 }

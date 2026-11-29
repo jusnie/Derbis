@@ -7,17 +7,31 @@
 package com.yasuda.derbis.ui
 
 import android.net.Uri
+import com.yasuda.derbis.ui.theme.LiquidGlassGooEase
+import com.yasuda.derbis.ui.theme.LiquidGlassGooTrail
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import com.yasuda.derbis.ui.components.gooBlurThreshold
+import com.yasuda.derbis.ui.theme.LiquidGlassPage
+import com.yasuda.derbis.ui.theme.LiquidGlassSpring
+import com.yasuda.derbis.ui.theme.liquidGlassSettingsTile
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -28,7 +42,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -39,6 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
@@ -57,20 +71,13 @@ import androidx.compose.ui.unit.IntOffset
 import java.io.File
 import kotlin.math.roundToInt
 
-private val SheetCard = Color.White.copy(alpha = 0.06f)
+// music-home.html: `.dsp .dcard.dpad/.dicons` — big, flat, dark cards:
+// background rgba(18,19,24,.96), 1px rgba(255,255,255,.16), radius 30px.
+private val SheetCard = Color(0xF2121318).copy(alpha = 0.96f)
 private val SheetCardStrong = Color.White.copy(alpha = 0.10f)
-private val SheetLine = Color.White.copy(alpha = 0.14f)
+private val SheetLine = Color.White.copy(alpha = 0.16f)
 private val SheetDim = Color(0xFFA1A1AA)
 private val SheetInk = Color(0xFFF5F5F7)
-
-private fun glassAccentFor(settings: DerbisInterfaceSettings): Color {
-    val hue = settings.glassAccentHue
-    return if (hue >= 0) {
-        Color(android.graphics.Color.HSVToColor(floatArrayOf(hue.toFloat(), 0.72f, 0.60f)))
-    } else {
-        Color(0xFF8B5CF6)
-    }
-}
 
 @Composable
 internal fun GlassBackgroundSettingsSection(
@@ -109,61 +116,107 @@ internal fun GlassBackgroundSettingsSection(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(22.dp))
+                .clip(RoundedCornerShape(30.dp))
                 .background(SheetCard)
-                .border(1.dp, SheetLine, RoundedCornerShape(22.dp))
+                .border(1.dp, SheetLine, RoundedCornerShape(30.dp))
                 .padding(14.dp)
         ) { content() }
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(
-            text = "Background",
-            color = SheetInk,
-            fontSize = 17.sp,
-            fontWeight = FontWeight.Bold
-        )
-        Text(
-            text = "Choose how the black backdrop looks.",
-            color = SheetDim,
-            fontSize = 12.5.sp
-        )
-
-        sectionCard {
-            // Mode segmented control
-            Row(
+    // music-home.html `.dbgsec` — a .dr tile header (purple palette glyph, title, live
+    // subtitle "<Mode> · Tap to customize", chevron that rotates 90° when open) over a
+    // grid-rows collapse (`.dcoll`), closed by default.
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (expanded) 90f else 0f,
+        animationSpec = tween(350, easing = LiquidGlassSpring),
+        label = "dsBg-chevron"
+    )
+    // The .dr tile and the collapsible artwork use the same accent pair as the background
+    // field: the manual hue/lightness override, or the fallback #8b5cf6 when set to auto.
+    val accentPair = androidx.compose.runtime.remember(settings.glassAccentHue, settings.glassAccentLightness) {
+        resolveGlassAccents(settings, Color(0xFF8B5CF6))
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .liquidGlassSettingsTile(RoundedCornerShape(22.dp), accentPair.primary, accentPair.secondary)
+                .clickable { expanded = !expanded }
+                .padding(start = 14.dp, end = 16.dp, top = 14.dp, bottom = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Color.White.copy(alpha = 0.07f))
-                    .padding(4.dp)
-            ) {
-                DerbisBackgroundMode.entries.forEach { option ->
-                    val selected = option == mode
-                    val accent = glassAccentFor(settings)
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(40.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(if (selected) accent else Color.Transparent)
-                            .clickable {
-                                onSettings(settings.copy(glassBackgroundMode = option))
-                                if (option == DerbisBackgroundMode.CustomImage && settings.glassBackgroundImage.isBlank()) {
-                                    pickImage.launch(arrayOf("image/*"))
-                                }
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = option.label,
-                            color = if (selected) Color.Black else SheetDim,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold
+                    .size(42.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(
+                        Brush.linearGradient(
+                            listOf(Color(0xFFD48CFF), Color(0xFFA54BE0)),
+                            start = androidx.compose.ui.geometry.Offset(0f, 0f),
+                            end = androidx.compose.ui.geometry.Offset(14.3f, 39.4f)
                         )
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                androidx.compose.material3.Icon(
+                    androidx.compose.material.icons.Icons.Rounded.Palette,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = "Background",
+                    color = SheetInk,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    text = mode.label + " · Tap to customize",
+                    color = Color.White.copy(alpha = 0.62f),
+                    fontSize = 13.sp
+                )
+            }
+            androidx.compose.material3.Icon(
+                androidx.compose.material.icons.Icons.Rounded.KeyboardArrowRight,
+                contentDescription = if (expanded) "Collapse background settings" else "Expand background settings",
+                tint = Color.White.copy(alpha = 0.62f),
+                modifier = Modifier
+                    .size(20.dp)
+                    .graphicsLayer { rotationZ = chevronRotation }
+            )
+        }
+
+        AnimatedVisibility(
+            visible = expanded,
+            enter = expandVertically(animationSpec = tween(500, easing = LiquidGlassPage), expandFrom = Alignment.Top) + fadeIn(tween(350)),
+            exit = shrinkVertically(animationSpec = tween(450, easing = LiquidGlassPage), shrinkTowards = Alignment.Top) + fadeOut(tween(300))
+        ) {
+            Column {
+                // .dbgp — the one-line description, dim, indented under the tile.
+                Text(
+                    text = "Choose how the black backdrop looks.",
+                    color = SheetDim,
+                    fontSize = 13.5.sp,
+                    modifier = Modifier.padding(start = 6.dp, end = 6.dp, top = 2.dp, bottom = 10.dp)
+                )
+        sectionCard {
+            // Mode segmented control — music-home.html `.seg`: 4px padding on white@.07,
+            // 16px radius, 40px cells, white goo pill that slides between cells.
+            GooeySegmentedControl(
+                options = DerbisBackgroundMode.entries.map { it.label },
+                selectedIndex = DerbisBackgroundMode.entries.indexOf(mode),
+                onSelect = { selectedIndex ->
+                    val option = DerbisBackgroundMode.entries[selectedIndex]
+                    onSettings(settings.copy(glassBackgroundMode = option))
+                    if (option == DerbisBackgroundMode.CustomImage && settings.glassBackgroundImage.isBlank()) {
+                        pickImage.launch(arrayOf("image/*"))
                     }
                 }
-            }
+            )
 
             if (showImageControls) {
                 Spacer(Modifier.height(12.dp))
@@ -192,7 +245,8 @@ internal fun GlassBackgroundSettingsSection(
                     label = "Intensity",
                     value = settings.glassBackgroundIntensity,
                     range = 20..100,
-                    suffix = "%"
+                    suffix = "%",
+                    accent = accentPair.primary
                 ) { onSettings(settings.copy(glassBackgroundIntensity = it)) }
             }
             if (showBlur) {
@@ -200,18 +254,27 @@ internal fun GlassBackgroundSettingsSection(
                     label = "Blur",
                     value = settings.glassBackgroundBlur,
                     range = 0..80,
-                    suffix = "px"
+                    suffix = "px",
+                    accent = accentPair.primary
                 ) { onSettings(settings.copy(glassBackgroundBlur = it)) }
             }
             SheetSlider(
                 label = "Brightness",
                 value = settings.glassBackgroundBrightness,
                 range = 15..100,
-                suffix = "%"
+                suffix = "%",
+                accent = accentPair.primary
             ) { onSettings(settings.copy(glassBackgroundBrightness = it)) }
 
             Spacer(Modifier.height(6.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable { onSettings(settings.copy(glassBackgroundMotion = !settings.glassBackgroundMotion)) }
+                    .padding(vertical = 4.dp)
+            ) {
                 Text(
                     text = "Background motion",
                     color = SheetInk,
@@ -219,10 +282,7 @@ internal fun GlassBackgroundSettingsSection(
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.weight(1f)
                 )
-                Switch(
-                    checked = settings.glassBackgroundMotion,
-                    onCheckedChange = { onSettings(settings.copy(glassBackgroundMotion = it)) }
-                )
+                com.yasuda.derbis.ui.theme.SkinSwitch(checked = settings.glassBackgroundMotion)
             }
 
             if (showAccent) {
@@ -237,6 +297,8 @@ internal fun GlassBackgroundSettingsSection(
                 AccentTouchPad(settings, onSettings)
                 Spacer(Modifier.height(10.dp))
                 AccentSwatches(settings, onSettings)
+            }
+        }
             }
         }
     }
@@ -272,6 +334,7 @@ private fun SheetSlider(
     value: Int,
     range: IntRange,
     suffix: String,
+    accent: Color,
     onValue: (Int) -> Unit
 ) {
     Spacer(Modifier.height(12.dp))
@@ -284,7 +347,7 @@ private fun SheetSlider(
             modifier = Modifier.weight(1f),
             colors = SliderDefaults.colors(
                 thumbColor = Color.White,
-                activeTrackColor = Color.White,
+                activeTrackColor = accent,
                 inactiveTrackColor = Color.White.copy(alpha = 0.22f)
             )
         )
@@ -319,7 +382,7 @@ private fun AccentTouchPad(
         }
     )
     val lumaOverlay = Brush.verticalGradient(
-        colors = listOf(Color.White.copy(alpha = 0.78f), Color.Transparent, Color.Black.copy(alpha = 0.70f))
+        colors = listOf(Color.White.copy(alpha = 0.85f), Color.Transparent, Color.Black.copy(alpha = 0.70f))
     )
 
     Box(
@@ -412,6 +475,78 @@ private fun AccentSwatches(
                         )
                     }
             )
+        }
+    }
+}
+
+
+/**
+ * music-home.html `.seg` — a 4px-padded white@.07 track with a white goo pill that slides
+ * between cells (`.seg .goo i`, two blobs chasing each other). Below API 31 the pill is
+ * drawn without the goo filter; below the motion setting the pill snaps.
+ */
+@Composable
+private fun GooeySegmentedControl(
+    options: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val animated = LocalAnimationsEnabled.current
+    var trackWidth by remember { mutableStateOf(0) }
+    val cellWidth = remember(trackWidth, options.size) {
+        if (trackWidth <= 0) 0f else (trackWidth - 8f - 4f * (options.size - 1)) / options.size
+    }
+    val targetX = 4f + selectedIndex * (cellWidth + 4f)
+    val specMain = if (animated) tween<Float>(durationMillis = 400, easing = LiquidGlassGooEase) else androidx.compose.animation.core.snap()
+    val specTrail = if (animated) tween<Float>(durationMillis = 750, easing = LiquidGlassGooTrail) else androidx.compose.animation.core.snap()
+    val mainX by animateFloatAsState(targetX, specMain, label = "goo-main")
+    val trailX by animateFloatAsState(targetX, specTrail, label = "goo-trail")
+
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(48.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color.White.copy(alpha = 0.07f))
+            .onGloballyPositioned { trackWidth = it.size.width }
+    ) {
+        if (cellWidth > 0f) {
+            androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(48.dp).gooBlurThreshold(12f)) {
+                val cellHeightPx = size.height - 8f
+                val corner = androidx.compose.ui.geometry.CornerRadius(12.dp.toPx())
+                drawRoundRect(
+                    Color.White,
+                    androidx.compose.ui.geometry.Offset(trailX, 4f),
+                    androidx.compose.ui.geometry.Size(cellWidth, cellHeightPx),
+                    corner
+                )
+                drawRoundRect(
+                    Color.White,
+                    androidx.compose.ui.geometry.Offset(mainX, 4f),
+                    androidx.compose.ui.geometry.Size(cellWidth, cellHeightPx),
+                    corner
+                )
+            }
+        }
+        Row(Modifier.matchParentSize().padding(4.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
+            options.forEachIndexed { index, label ->
+                val selected = index == selectedIndex
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clickable { onSelect(index) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = label,
+                        color = if (selected) Color.Black else SheetDim,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
         }
     }
 }

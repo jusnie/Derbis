@@ -1,6 +1,7 @@
 package com.yasuda.derbis.ui.theme
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -17,6 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import java.util.Locale
@@ -77,9 +79,16 @@ internal object SkinChrome {
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun SkinSwitch(checked: Boolean, modifier: Modifier = Modifier) {
-    val torque = DerbisIsTorque
-    val travel by animateFloatAsState(if (checked) 1f else 0f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "skin-switch")
-    val accent = if (torque) DerbisActivePalette.blue else DerbisCyan
+    // The Liquid Glass pill animates with the reference's --e spring (.3,1.5,.45,1) over
+    // 350ms; the other skins keep the motion-scheme spatial spec.
+    val liquidGlass = DerbisIsLiquidGlass
+    val spec = if (liquidGlass) {
+        tween<Float>(durationMillis = 350, easing = LiquidGlassToggle)
+    } else {
+        MaterialTheme.motionScheme.defaultSpatialSpec()
+    }
+    val travel by animateFloatAsState(if (checked) 1f else 0f, spec, label = "skin-switch")
+    val accent = if (DerbisIsTorque) DerbisActivePalette.blue else DerbisCyan
     val (width, height) = skinSwitchDimensions()
     Canvas(modifier.size(width = width, height = height)) {
         drawSkinSwitch(checked, travel, accent, DerbisMuted)
@@ -87,6 +96,7 @@ internal fun SkinSwitch(checked: Boolean, modifier: Modifier = Modifier) {
 }
 
 private fun skinSwitchDimensions(): Pair<Dp, Dp> = when {
+    DerbisIsLiquidGlass -> 50.dp to 30.dp
     DerbisIsPixel -> 38.dp to 20.dp
     DerbisIsAppleMusic -> 51.dp to 31.dp
     DerbisIsYouTubeMusic -> 40.dp to 24.dp
@@ -102,6 +112,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSkinSwitch(
     val stroke = 1.5.dp.toPx()
     val inset = 3.dp.toPx()
     when {
+        DerbisIsLiquidGlass -> drawLiquidGlassSwitch(travel)
         DerbisIsPixel -> drawPixelSwitch(checked, travel)
         DerbisIsTorque -> drawTorqueSwitch(checked, travel, accent, idle, stroke, inset)
         DerbisIsIvory -> drawIvorySwitch(travel, IvoryDesign.ink, IvoryDesign.onInk, idle, stroke)
@@ -151,6 +162,20 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawTorqueSwitch(ch
     }
     drawPath(thumb, if (checked) accent else idle)
 
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawLiquidGlassSwitch(travel: Float) {
+    // The mock's .sw: 50x30, radius 15, off rgba(255,255,255,.18), on #3bb8ff
+    // (.dsp .dr .sw.on), 24px white knob sliding 20px, 3px inset, .35s var(--sp).
+    val h = size.height
+    val radius = CornerRadius(h / 2)
+    drawRoundRect(lerp(Color.White.copy(alpha = 0.18f), LiquidGlassOnAccent, travel), cornerRadius = radius)
+    val knob = 24.dp.toPx()
+    val inset = 3.dp.toPx()
+    val x = inset + (size.width - knob - inset * 2) * travel
+    // .sw i box-shadow: 0 2px 6px rgba(0,0,0,.3)
+    drawCircle(Color.Black.copy(alpha = 0.30f), knob / 2, Offset(x + knob / 2, h / 2 + 2.dp.toPx()))
+    drawCircle(Color.White, knob / 2, Offset(x + knob / 2, h / 2))
 }
 
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawIvorySwitch(travel: Float, ink: Color, onInk: Color, idle: Color, stroke: Float) {

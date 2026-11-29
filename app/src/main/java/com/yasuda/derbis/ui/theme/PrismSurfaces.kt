@@ -41,30 +41,35 @@ internal fun prismGlassColor(): Color {
 internal fun PrismAtmosphere(modifier: Modifier = Modifier) {
     val palette = DerbisActivePalette
     if (DerbisIsLiquidGlass) {
-        // Taurus parity: the iOS LiquidGlass page is the house background (#020306)
-        // under a diagonal cover-art ambient wash — ambientPrimary over the top-leading
-        // corner falling to ambientSecondary, ending at the background at ~84%, exactly
-        // the PixelGraphPaperBackground recipe on iOS. With no artwork the iOS engine
-        // defaults to #16243E / #0A0C14 at reduced strength.
+        // The reference's glow background (body[data-bg=glow] .glow): black floor under
+        // three radial fields — `--accent` 75%x38% at 12%/14%, `--a2` 65%x34% at 95%/70%,
+        // `--accent` 50%x25% at 40%/100% — each fading to transparent at 70%, over a
+        // veil of black at (100 - brightness)%. With no accent picked the colours come
+        // from the current artwork (the reference reads the current track's palette);
+        // the fallback pair is the reference's own boot pair (#8b5cf6 / #2e1065).
         val seed = LocalNavArtworkSeed.current
-        val playing = seed != null
-        val primary = seed?.primary ?: Color(0xFF16243E)
-        val secondary = seed?.secondary ?: Color(0xFF0A0C14)
-        val primaryAlpha = if (palette.isLight) 0f else if (playing) 0.54f else 0.22f
-        val secondaryAlpha = if (palette.isLight) 0f else if (playing) 0.32f else 0.14f
-        Box(modifier.fillMaxSize().background(palette.black).drawWithCache {
-            // LinearGradient(.topLeading -> .bottomTrailing) is the diagonal across the
-            // page; stops mirror the iOS recipe (0.0 / 0.40 / 0.84).
-            val ambient = Brush.linearGradient(
-                colorStops = arrayOf(
-                    0.0f to primary.copy(alpha = primaryAlpha),
-                    0.40f to secondary.copy(alpha = secondaryAlpha),
-                    0.84f to Color.Transparent
-                ),
-                start = Offset.Zero,
-                end = Offset(size.width, size.height)
-            )
-            onDrawBehind { drawRect(ambient) }
+        val accent = seed?.primary ?: LiquidGlassAccentFallback
+        val a2 = seed?.secondary ?: LiquidGlassAccentFallback2
+        val int = 0.8f // --int (intensity 80%) — the layer-wide glow opacity
+        Box(modifier.fillMaxSize().background(LiquidGlassBody).drawWithCache {
+            fun radial(color: Color, cx: Float, cy: Float, radius: Float) {
+                drawRect(
+                    brush = Brush.radialGradient(
+                        colorStops = arrayOf(0f to color, 0.7f to Color.Transparent),
+                        center = Offset(size.width * cx, size.height * cy),
+                        radius = size.width * radius
+                    )
+                )
+            }
+            onDrawBehind {
+                if (!palette.isLight) {
+                    radial(accent.copy(alpha = int), 0.12f, 0.14f, 0.75f)
+                    radial(a2.copy(alpha = int), 0.95f, 0.70f, 0.65f)
+                    radial(accent.copy(alpha = int), 0.40f, 1.00f, 0.50f)
+                }
+                // .veil — rgba(0,0,0, var(--dim)) at the default brightness of 72%.
+                drawRect(Color.Black.copy(alpha = 0.28f))
+            }
         })
         return
     }

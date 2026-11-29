@@ -14,7 +14,17 @@
  */
 package com.yasuda.derbis.ui
 
-import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.draw.wrapContentWidth
+import kotlin.math.roundToInt
+import com.yasuda.derbis.ui.components.gooBlurThreshold
+import com.yasuda.derbis.ui.theme.LiquidGlassAnton
+import com.yasuda.derbis.ui.theme.LiquidGlassGooEase
+import com.yasuda.derbis.ui.theme.LiquidGlassGooTrail
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -317,10 +327,11 @@ private fun GlassHomeHeader(
             androidx.compose.material3.Text(
                 text = line,
                 color = GlassInk,
+                // music-home.html `.top h1`: var(--f-d) Anton 44px / .95 line-height / .01em
                 fontSize = 44.sp,
-                fontWeight = FontWeight.Black,
-                fontFamily = FontFamily.SansSerif,
-                letterSpacing = 0.5.sp,
+                fontWeight = FontWeight.Normal,
+                fontFamily = LiquidGlassAnton,
+                letterSpacing = 0.44.sp,
                 lineHeight = 42.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -340,61 +351,85 @@ private fun GlassHomeChips(
     filter: GlassHomeFilter,
     onSelect: (GlassHomeFilter) -> Unit
 ) {
+    // music-home.html `.chiprow`: content-width chips over a white goo indicator that
+    // slides (400ms cubic-bezier(.3,1.25,.4,1)) and trails (750ms cubic-bezier(.25,1,.35,1)),
+    // revealed through the blur + alpha-threshold filter.
     val options = listOf(
         GlassHomeFilter.All to "All",
         GlassHomeFilter.Music to "Music",
         GlassHomeFilter.Podcasts to "Podcasts",
         GlassHomeFilter.Jam to "Derbis Jam"
     )
+    val widths = remember { mutableStateMapOf<GlassHomeFilter, Int>() }
+    val offsets = remember { mutableStateMapOf<GlassHomeFilter, Int>() }
+    val animated = LocalAnimationsEnabled.current
+    val specMain = if (animated) tween<Float>(durationMillis = 400, easing = LiquidGlassGooEase) else androidx.compose.animation.core.snap()
+    val specTrail = if (animated) tween<Float>(durationMillis = 750, easing = LiquidGlassGooTrail) else androidx.compose.animation.core.snap()
+    val mainX by animateFloatAsState((offsets[filter] ?: 0).toFloat(), specMain, label = "glass-chip-goo-x")
+    val mainW by animateFloatAsState((widths[filter] ?: 0).toFloat(), specMain, label = "glass-chip-goo-w")
+    val trailX by animateFloatAsState((offsets[filter] ?: 0).toFloat(), specTrail, label = "glass-chip-goo-trail-x")
+    val trailW by animateFloatAsState((widths[filter] ?: 0).toFloat(), specTrail, label = "glass-chip-goo-trail-w")
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+            .padding(horizontal = 16.dp)
     ) {
-        options.forEach { (option, label) ->
-            val selected = option == filter
-            val background by animateColorAsState(
-                targetValue = if (selected) Color.Transparent else GlassCard,
-                label = "glass-chip-bg"
-            )
-            val textColor by animateColorAsState(
-                targetValue = if (selected) Color.Black else GlassInk,
-                label = "glass-chip-fg"
-            )
-            Row(
-                modifier = Modifier
-                    .height(34.dp)
-                    .clip(RoundedCornerShape(GlassPillRadius))
-                    .then(
-                        if (selected) {
-                            Modifier.background(GlassInk)
-                        } else {
-                            Modifier
-                                .background(background)
-                                .border(1.dp, GlassLine, RoundedCornerShape(GlassPillRadius))
-                        }
-                    )
-                    .clickable { onSelect(option) }
-                    .padding(horizontal = 15.dp),
-                verticalAlignment = Alignment.CenterVertically
+        Box(Modifier.wrapContentWidth()) {
+            androidx.compose.foundation.Canvas(
+                Modifier
+                    .matchParentSize()
+                    .gooBlurThreshold(12f)
             ) {
-                if (option == GlassHomeFilter.Jam) {
-                    Icon(
-                        Icons.Rounded.Groups,
-                        contentDescription = null,
-                        tint = textColor,
-                        modifier = Modifier.size(15.dp).padding(end = 0.dp)
-                    )
-                    Spacer(Modifier.width(6.dp))
+                val radius = androidx.compose.ui.geometry.CornerRadius(size.height / 2f)
+                if (mainW > 0f) {
+                    drawRoundRect(Color.White, androidx.compose.ui.geometry.Offset(trailX, 0f), androidx.compose.ui.geometry.Size(trailW, size.height), radius)
+                    drawRoundRect(Color.White, androidx.compose.ui.geometry.Offset(mainX, 0f), androidx.compose.ui.geometry.Size(mainW, size.height), radius)
                 }
-                androidx.compose.material3.Text(
-                    text = label,
-                    color = textColor,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                options.forEach { (option, label) ->
+                    val selected = option == filter
+                    val textColor = if (selected) Color.Black else GlassInk
+                    Row(
+                        modifier = Modifier
+                            .height(34.dp)
+                            .onGloballyPositioned { coordinates ->
+                                widths[option] = coordinates.size.width
+                                offsets[option] = coordinates.positionInParent().x.roundToInt()
+                            }
+                            .clip(RoundedCornerShape(GlassPillRadius))
+                            .then(
+                                if (selected) {
+                                    Modifier
+                                } else {
+                                    Modifier
+                                        .background(GlassCard)
+                                        .border(1.dp, GlassLine, RoundedCornerShape(GlassPillRadius))
+                                }
+                            )
+                            .clickable { onSelect(option) }
+                            .padding(horizontal = 15.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (option == GlassHomeFilter.Jam) {
+                            Icon(
+                                Icons.Rounded.Groups,
+                                contentDescription = null,
+                                tint = textColor,
+                                modifier = Modifier.size(15.dp).padding(end = 0.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                        }
+                        androidx.compose.material3.Text(
+                            text = label,
+                            color = textColor,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
             }
         }
     }
