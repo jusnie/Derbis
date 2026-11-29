@@ -6,6 +6,7 @@ import com.yasuda.derbis.ui.theme.DerbisIsPrism
 import com.yasuda.derbis.ui.theme.DerbisIsTorque
 import com.yasuda.derbis.ui.theme.DerbisIsIvory
 import com.yasuda.derbis.ui.theme.DerbisIsSpotify
+import com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass
 
 import com.yasuda.derbis.ui.components.DerbisBackButton
 import androidx.compose.animation.core.AnimationSpec
@@ -711,6 +712,7 @@ private fun SkinMediaHero(
         DerbisIsIvory -> IvoryMediaHero(title, overline, subtitle, metadata, colors, viewportWidth, topBarHeight, onSubtitleClick, actions, artwork, modifier)
         DerbisIsPrism -> PrismMediaHero(title, overline, subtitle, metadata, colors, viewportWidth, topBarHeight, onSubtitleClick, actions, artwork, modifier)
         DerbisIsPixel -> PixelMediaHero(title, overline, subtitle, metadata, colors, topBarHeight, onSubtitleClick, actions, artwork, modifier)
+        DerbisIsLiquidGlass -> LiquidGlassMediaHero(title, overline, subtitle, metadata, colors, viewportWidth, topBarHeight, onSubtitleClick, actions, artwork, modifier)
         else -> return false
     }
     return true

@@ -4979,12 +4979,21 @@ private fun AlbumOverlay(
             }
             else -> {
                 val gutter = albumContentGutter(maxWidth)
+                if (DerbisIsLiquidGlass) {
+                    // LG: the artwork palette rides the drift backdrop (approved option i).
+                    LiquidGlassDriftBackdrop(
+                        Color(albumPalette.start),
+                        Color(albumPalette.end),
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
                 ArtworkBackdropWash(
                     artworkUrl = cover,
                     tint = stage.fieldTop,
                     base = stage.base,
                     modifier = Modifier.fillMaxSize()
                 )
+                }
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
@@ -5394,6 +5403,10 @@ private fun AlbumTrackRow(
     actions: AlbumTrackRowActions,
     modifier: Modifier = Modifier
 ) {
+    if (DerbisIsLiquidGlass) {
+        AlbumTrackRowLiquidGlass(index, track, albumArtist, presentation, actions, modifier)
+        return
+    }
     if (SkinAlbumTrackRow(
             index, index == count - 1, track,
             track.artist.takeIf { albumTrackShowsArtist(track.artist, albumArtist, true) }.orEmpty(),
@@ -5471,6 +5484,138 @@ private fun AlbumTrackRow(
             presentation = presentation,
             actions = actions
         )
+    }
+}
+
+/**
+ * Liquid Glass flat track row (mirrors the queue overlay's LG row): no card chrome,
+ * on-accent film when selected, explicit badge, current-row equalizer tinted on-accent.
+ * Behavior matches the classic row — same callbacks, same semantics, same a11y wiring.
+ */
+@Composable
+private fun AlbumTrackRowLiquidGlass(
+    index: Int,
+    track: Track,
+    albumArtist: String,
+    presentation: AlbumTrackRowPresentation,
+    actions: AlbumTrackRowActions,
+    modifier: Modifier = Modifier
+) {
+    val strings = LocalDerbisStrings.current
+    val spotify = DerbisIsSpotify
+    val showArtist = remember(track.artist, albumArtist, spotify) { albumTrackShowsArtist(track.artist, albumArtist, spotify) }
+    val subtitle = albumTrackSubtitle(track.artist.takeIf { showArtist }.orEmpty(), albumTrackDownloadStatus(presentation, strings))
+    val duration = albumTrackDuration(track, spotify)
+    val selectionActive = presentation.selectionActive
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 1.dp)
+            .heightIn(min = ALBUM_TRACK_ROW_HEIGHT)
+            .then(
+                when {
+                    presentation.selected -> Modifier.background(LiquidGlassOnAccentFill)
+                    presentation.isCurrent -> Modifier.background(LiquidGlassOnAccent.copy(alpha = 0.08f))
+                    else -> Modifier
+                }
+            )
+            .semantics { this.selected = presentation.selected }
+            .derbisPressable(
+                onClick = actions.onPlay,
+                pressedScale = DerbisPressScale.Row,
+                role = if (selectionActive) Role.Checkbox else Role.Button,
+                onClickLabel = if (selectionActive) strings.selectTrack else strings.play,
+                onLongClickLabel = strings.selectTrack,
+                onLongClick = actions.onLongClick
+            )
+            .padding(start = 16.dp, end = 4.dp, top = 9.dp, bottom = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        if (!spotify || presentation.isCurrent) {
+            Box(modifier = Modifier.width(ALBUM_TRACK_INDEX_WIDTH), contentAlignment = Alignment.Center) {
+                if (presentation.isCurrent) {
+                    ActiveTrackEqualizer(color = LiquidGlassOnAccent, isPlaying = presentation.isPlaying, width = 18.dp, height = 14.dp)
+                } else {
+                    Text(
+                        text = "${index + 1}",
+                        color = LiquidGlassDim,
+                        fontFamily = LiquidGlassInter,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+        }
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(
+                text = track.title,
+                color = if (presentation.isCurrent) LiquidGlassOnAccent else LiquidGlassInk,
+                fontFamily = LiquidGlassInter,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (subtitle.isNotBlank() || presentation.isDownloaded || track.explicit) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (presentation.isDownloaded) {
+                        Icon(
+                            imageVector = Icons.Rounded.DownloadDone,
+                            contentDescription = strings.offline,
+                            tint = LiquidGlassOnAccent,
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
+                    if (track.explicit) {
+                        LgExplicitBadge(size = 14.dp)
+                    }
+                    if (subtitle.isNotBlank()) {
+                        Text(
+                            text = subtitle,
+                            color = LiquidGlassDim,
+                            fontFamily = LiquidGlassInter,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+        if (duration.isNotBlank()) {
+            Text(
+                text = duration,
+                color = LiquidGlassDim,
+                fontFamily = LiquidGlassInter,
+                fontSize = 12.sp,
+                maxLines = 1
+            )
+        }
+        if (selectionActive) {
+            Icon(
+                imageVector = if (presentation.selected) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+                contentDescription = null,
+                tint = if (presentation.selected) LiquidGlassOnAccent else LiquidGlassDim,
+                modifier = Modifier.size(25.dp)
+            )
+        } else {
+            AlbumTrackMenu(
+                track = track,
+                isFavorite = presentation.isFavorite,
+                isDownloaded = presentation.isDownloaded,
+                isDownloading = presentation.isDownloading,
+                tint = LiquidGlassDim,
+                onFavorite = actions.onFavorite,
+                onDownload = actions.onDownload,
+                onAddToPlaylist = actions.onAddToPlaylist,
+                onArtist = actions.onArtist
+            )
+        }
     }
 }
 

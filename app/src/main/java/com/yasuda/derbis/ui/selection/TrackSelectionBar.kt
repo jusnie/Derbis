@@ -35,8 +35,15 @@ import com.yasuda.derbis.ui.components.DerbisExpressiveIconButton
 import com.yasuda.derbis.ui.i18n.LocalDerbisStrings
 import com.yasuda.derbis.ui.theme.DerbisGlass
 import com.yasuda.derbis.ui.theme.DerbisGlassBorder
+import com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass
 import com.yasuda.derbis.ui.theme.DerbisMuted
 import com.yasuda.derbis.ui.theme.DerbisText
+import com.yasuda.derbis.ui.theme.LiquidGlassCard
+import com.yasuda.derbis.ui.theme.LiquidGlassCardBorder
+import com.yasuda.derbis.ui.theme.LiquidGlassDim
+import com.yasuda.derbis.ui.theme.LiquidGlassInk
+import com.yasuda.derbis.ui.theme.LiquidGlassInter
+import com.yasuda.derbis.ui.theme.LiquidGlassOnAccent
 
 internal data class TrackSelectionActions(
     val onPlayNext: (() -> Unit)? = null,
@@ -55,6 +62,89 @@ internal fun TrackSelectionBar(
 ) {
     if (!state.isActive) return
     val strings = LocalDerbisStrings.current
+    if (DerbisIsLiquidGlass) {
+        Surface(
+            color = LiquidGlassCard,
+            border = BorderStroke(1.dp, LiquidGlassCardBorder),
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+            shadowElevation = 14.dp,
+            modifier = modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                SelectionAction(
+                    label = strings.close,
+                    icon = { Icon(Icons.Rounded.Close, contentDescription = null, tint = LiquidGlassDim) },
+                    onClick = state::exit,
+                    tint = LiquidGlassDim
+                )
+                Text(
+                    text = strings.formatTrackCount(state.count),
+                    color = LiquidGlassInk,
+                    fontFamily = LiquidGlassInter,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
+                SelectionAction(
+                    label = strings.selectAll,
+                    icon = { Icon(Icons.Rounded.SelectAll, contentDescription = null, tint = LiquidGlassOnAccent) },
+                    onClick = { state.toggleSelectAll(allVisibleIds) },
+                    tint = LiquidGlassOnAccent
+                )
+                Spacer(Modifier.size(2.dp))
+                actions.onPlayNext?.let {
+                    SelectionAction(
+                        label = strings.playNext,
+                        icon = { Icon(Icons.AutoMirrored.Rounded.PlaylistPlay, contentDescription = null, tint = LiquidGlassDim) },
+                        onClick = it,
+                        tint = LiquidGlassDim
+                    )
+                }
+                actions.onAddToQueue?.let {
+                    SelectionAction(
+                        label = strings.addToQueue,
+                        icon = { Icon(Icons.AutoMirrored.Rounded.QueueMusic, contentDescription = null, tint = LiquidGlassDim) },
+                        onClick = it,
+                        tint = LiquidGlassDim
+                    )
+                }
+                actions.onAddToPlaylist?.let {
+                    SelectionAction(
+                        label = strings.addToPlaylist,
+                        icon = { Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, contentDescription = null, tint = LiquidGlassDim) },
+                        onClick = it,
+                        tint = LiquidGlassDim
+                    )
+                }
+                actions.onFavorite?.let {
+                    SelectionAction(
+                        label = strings.favorite,
+                        icon = { Icon(Icons.Rounded.Favorite, contentDescription = null, tint = LiquidGlassDim) },
+                        onClick = it,
+                        tint = LiquidGlassDim
+                    )
+                }
+                actions.onDownload?.let {
+                    SelectionAction(
+                        label = strings.download,
+                        icon = { Icon(Icons.Rounded.Download, contentDescription = null, tint = LiquidGlassDim) },
+                        onClick = it,
+                        tint = LiquidGlassDim
+                    )
+                }
+            }
+        }
+        return
+    }
 
     Surface(
         color = DerbisGlass,
@@ -134,14 +224,15 @@ internal fun TrackSelectionBar(
 private fun SelectionAction(
     label: String,
     icon: @Composable () -> Unit,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    tint: androidx.compose.ui.graphics.Color = DerbisMuted
 ) {
     DerbisExpressiveIconButton(
         onClick = onClick,
         modifier = Modifier
             .size(48.dp)
             .semantics { contentDescription = label },
-        colors = IconButtonDefaults.iconButtonColors(contentColor = DerbisMuted)
+        colors = IconButtonDefaults.iconButtonColors(contentColor = tint)
     ) {
         icon()
     }
