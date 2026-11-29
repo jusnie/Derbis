@@ -80,7 +80,7 @@ import com.yasuda.derbis.ui.i18n.DerbisPrismStrings
 import com.yasuda.derbis.ui.i18n.DerbisSkinStrings
 import com.yasuda.derbis.ui.i18n.LocalDerbisStrings
 
-private fun DerbisSkin.title(): String = when (this) {
+internal fun DerbisSkin.displayName(): String = when (this) {
     DerbisSkin.Default -> "Derbis Default"
     DerbisSkin.Pixel -> PixelPalette.label
     DerbisSkin.LiquidGlass -> "Liquid Glass"
@@ -93,10 +93,9 @@ private fun DerbisSkin.title(): String = when (this) {
 }
 
 @Composable
-internal fun SkinSelector(selected: DerbisSkin, onSelect: (DerbisSkin) -> Unit) {
-    val code = LocalDerbisStrings.current.code
+internal fun skinBodyFor(skin: DerbisSkin, code: String): String {
     val copy = DerbisSkinStrings.forCode(code)
-    val body = when (selected) {
+    return when (skin) {
         DerbisSkin.Default -> copy.defaultBody
         DerbisSkin.Pixel -> copy.pixelBody
         DerbisSkin.LiquidGlass -> DerbisPrismStrings.forCode(code).body
@@ -107,11 +106,17 @@ internal fun SkinSelector(selected: DerbisSkin, onSelect: (DerbisSkin) -> Unit) 
         DerbisSkin.TidalStyle -> "Minimal dark player deck with a high-contrast, editorial playback stage."
         DerbisSkin.YouTubeMusicStyle -> DerbisPrismStrings.forCode(code).youTubeMusicBody
     }
+}
+
+@Composable
+internal fun SkinSelector(selected: DerbisSkin, onSelect: (DerbisSkin) -> Unit) {
+    val code = LocalDerbisStrings.current.code
+    val body = skinBodyFor(selected, code)
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         SkinStage(selected)
         Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                selected.title(), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black,
+                selected.displayName(), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black,
                 color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.semantics { heading() }
             )
@@ -202,7 +207,7 @@ private fun SkinCarousel(selected: DerbisSkin, onSelect: (DerbisSkin) -> Unit) {
                     .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.78f))))
                     .padding(start = 14.dp, end = 14.dp, top = 28.dp, bottom = 14.dp)
             ) {
-                Text(skin.title(), style = MaterialTheme.typography.titleSmall, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(skin.displayName(), style = MaterialTheme.typography.titleSmall, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             if (active) {
                 Box(
@@ -249,7 +254,7 @@ internal fun SkinManagedNotice(onUseDefault: (() -> Unit)? = null) {
 }
 
 @Composable
-private fun SkinPhonePreview(skin: DerbisSkin, corner: Dp, modifier: Modifier) {
+internal fun SkinPhonePreview(skin: DerbisSkin, corner: Dp, modifier: Modifier) {
     val palette = skinPreviewPalette(skin)
     Canvas(modifier) {
         val w = size.width

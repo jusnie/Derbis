@@ -2887,12 +2887,14 @@ fun DerbisApp(
                                 enabled = fusedGlassDockEnabled,
                                 compaction = compactionProvider,
                                 orbSize = fusedOrbSize,
-                                startIcon = fusedTabEntry?.selectedIcon ?: Icons.Rounded.Home,
-                                startLabel = fusedTabEntry?.label ?: currentStrings.home,
-                                onStart = { dockState.expand() },
-                                endIcon = Icons.Rounded.Search,
-                                endLabel = currentStrings.search,
-                                onEnd = { selectDockTab(DerbisTab.Search) },
+                                // .dock — the Liquid Glass scroll-hide shows Home and Settings at
+                                // the corners of the pill; other skins keep expand/Search orbs.
+                                startIcon = if (DerbisIsLiquidGlass) Icons.Rounded.Home else (fusedTabEntry?.selectedIcon ?: Icons.Rounded.Home),
+                                startLabel = if (DerbisIsLiquidGlass) currentStrings.home else (fusedTabEntry?.label ?: currentStrings.home),
+                                onStart = if (DerbisIsLiquidGlass) { { selectDockTab(DerbisTab.Home) } } else { { dockState.expand() } },
+                                endIcon = if (DerbisIsLiquidGlass) Icons.Rounded.Settings else Icons.Rounded.Search,
+                                endLabel = if (DerbisIsLiquidGlass) currentStrings.settings else currentStrings.search,
+                                onEnd = if (DerbisIsLiquidGlass) { { viewModel.openSettings() } } else { { selectDockTab(DerbisTab.Search) } },
                                 animated = state.animationsEnabled,
                                 modifier = dockModifier,
                                 mini = miniPlayerSlot,
@@ -21384,6 +21386,7 @@ private fun SettingsOverlay(
     var activeCategory by rememberSaveable { mutableStateOf<String?>(null) }
     var settingsQuery by rememberSaveable { mutableStateOf("") }
     var lgToastMessage by remember { mutableStateOf<String?>(null) }
+    var skinShowcaseOpen by remember { mutableStateOf(false) }
     val batteryContext = LocalContext.current
     val batteryLifecycleOwner = LocalLifecycleOwner.current
     var batteryCheckToken by remember { mutableStateOf(0) }
@@ -21739,8 +21742,19 @@ private fun SettingsOverlay(
                             }
                         }
                         "skins" -> {
-                            item {
-                                SettingsSkinSelection(interfaceSettings, onInterfaceSettings)
+                            if (DerbisIsLiquidGlass) {
+                                item(key = "skin-showcase", contentType = "skin-showcase") {
+                                    SettingsButton(
+                                        icon = Icons.Rounded.Style,
+                                        title = com.yasuda.derbis.ui.i18n.DerbisSkinStrings.forCode(strings.code).title,
+                                        subtitle = interfaceSettings.skin.displayName(),
+                                        onClick = { skinShowcaseOpen = true }
+                                    )
+                                }
+                            } else {
+                                item {
+                                    SettingsSkinSelection(interfaceSettings, onInterfaceSettings)
+                                }
                             }
                         }
                         "design" -> {
@@ -23034,6 +23048,20 @@ private fun SettingsOverlay(
             }
             // Outside the list on purpose: a dialog hosted by a lazy item would close itself the
             // moment that row scrolled away.
+            if (skinShowcaseOpen && DerbisIsLiquidGlass) {
+                com.yasuda.derbis.ui.theme.DerbisSkinShowcaseOverlay(
+                    applied = interfaceSettings.skin,
+                    onApply = { skin ->
+                        onInterfaceSettings(
+                            interfaceSettings.copy(
+                                skin = skin,
+                                liquidGlassEnabled = skin == DerbisSkin.LiquidGlass || interfaceSettings.liquidGlassEnabled
+                            )
+                        )
+                    },
+                    onClose = { skinShowcaseOpen = false }
+                )
+            }
             if (showNotchCustomize) {
                 NotchCustomizeSheet(
                     settings = interfaceSettings.derbisNotch,
