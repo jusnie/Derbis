@@ -1262,16 +1262,32 @@ private fun DerbisNowPlayingContent(
                     canvas = AppleMusicCanvas(state.motionArtwork, motionEnabled && !lyricsFlip.lyricsSettled, state.interfaceSettings.canvasQuality, livingArtwork)
                 )
             } else if (appleMusicPlayer) {
-                AppleMusicPlayerScene(
-                    track, deckSlots, artworkCap, state.isPlaying,
-                    metadata = { metadataBlock(track) }, transport = transportBlock, modifier = deckModifier,
-                    canvas = appleMusicCanvas,
-                    video = state.isVideoMode,
-                    activeLyric = currentLyricLine ?: state.activeLyric,
-                    lyricPositionProvider = { appleMusicLyricsClock.positionMs },
-                    lyricLines = state.lyrics,
-                    onAudioOutput = viewModel::openMixLab
-                )
+                if (DerbisIsLiquidGlass && !state.isVideoMode && maxWidth <= maxHeight) {
+                    // The Liquid Glass skin's full-bleed Now Playing: the ported reference
+                    // document (palette-drift field, glass chrome, word-timed lyric rail,
+                    // hold-to-reveal droplet lens, press FX), not the Apple Music 13 deck.
+                    LiquidGlassPlayerScene(
+                        track = track,
+                        state = state,
+                        viewModel = viewModel,
+                        collapse = collapseActions.collapse,
+                        activeLyric = currentLyricLine ?: state.activeLyric,
+                        lyricPositionMs = appleMusicLyricsClock.positionMs,
+                        lyricPositionProvider = { appleMusicLyricsClock.positionMs },
+                        modifier = deckModifier
+                    )
+                } else {
+                    AppleMusicPlayerScene(
+                        track, deckSlots, artworkCap, state.isPlaying,
+                        metadata = { metadataBlock(track) }, transport = transportBlock, modifier = deckModifier,
+                        canvas = appleMusicCanvas,
+                        video = state.isVideoMode,
+                        activeLyric = currentLyricLine ?: state.activeLyric,
+                        lyricPositionProvider = { appleMusicLyricsClock.positionMs },
+                        lyricLines = state.lyrics,
+                        onAudioOutput = viewModel::openMixLab
+                    )
+                }
             } else {
                 PrismPlayerScene(
                     track, deckSlots, artworkCap, metadata = { metadataBlock(track) }, transport = transportBlock, modifier = deckModifier, playing = state.isPlaying,
