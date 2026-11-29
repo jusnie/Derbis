@@ -39,6 +39,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
@@ -109,8 +110,16 @@ import kotlin.math.cos
 import kotlin.math.pow
 import kotlin.math.sin
 
-private val LgGlassFill = Color.White.copy(alpha = 0.20f)
-private val LgGlassBorder = Color.White.copy(alpha = 0.28f)
+/** Deep aubergine glass base with a specular sheen — legible on any aurora hue; the old
+ *  white @ .20 fill vanished on the bright peach end of the backdrop. One chrome recipe for
+ *  every circle button in the player. */
+private val LgGlassFill = Color(0xFF221A2B).copy(alpha = 0.55f)
+private val LgGlassBorder = Color.White.copy(alpha = 0.34f)
+private val LgGlassSheen = Brush.verticalGradient(
+    0f to Color.White.copy(alpha = 0.28f),
+    0.35f to Color.White.copy(alpha = 0.07f),
+    1f to Color.White.copy(alpha = 0.02f)
+)
 private val LgFg = Color.White
 private val LgFg2 = Color.White.copy(alpha = 0.62f)
 private val LgTrack = Color.White.copy(alpha = 0.22f)
@@ -283,9 +292,16 @@ private fun LgGlassCircleButton(
     content: @Composable () -> Unit
 ) {
     val interaction = androidx.compose.foundation.interaction.MutableInteractionSource()
+    val pressed by interaction.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed) 0.90f else 1f,
+        animationSpec = tween(140),
+        label = "lg-chrome-press"
+    )
     var center by remember { mutableStateOf(Offset.Zero) }
     Box(
         modifier = modifier
+            .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
             .size(size)
             .semantics { this.contentDescription = contentDescription }
             .onGloballyPositioned { coords ->
@@ -293,8 +309,16 @@ private fun LgGlassCircleButton(
                 center = Offset(b.left + b.width / 2f, b.top + b.height / 2f)
             }
             .clip(CircleShape)
-            .background(if (selected) Color.White else LgGlassFill)
-            .then(if (selected) Modifier else Modifier.border(1.dp, LgGlassBorder, CircleShape))
+            .then(
+                if (selected) {
+                    Modifier.background(Color.White)
+                } else {
+                    Modifier
+                        .background(LgGlassFill)
+                        .background(LgGlassSheen)
+                        .border(1.dp, LgGlassBorder, CircleShape)
+                }
+            )
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -863,8 +887,8 @@ private fun LgEllipsisMenu(
                     transformOrigin = androidx.compose.ui.graphics.TransformOrigin(1f, 0f)
                 }
                 .clip(RoundedCornerShape(28.dp))
-                .background(Color(150, 150, 150).copy(alpha = 0.88f))
-                .border(1.dp, Color.White.copy(alpha = 0.30f), RoundedCornerShape(28.dp))
+                .background(Color(0xFF231B2C).copy(alpha = 0.92f))
+                .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(28.dp))
                 .padding(vertical = 8.dp, horizontal = 6.dp)
         ) {
             LgMenuItem(
@@ -1144,22 +1168,20 @@ internal fun LiquidGlassPlayerScene(
                         )
                     }
                 }
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .border(2.dp, Color.White, CircleShape)
-                        .clickable(role = Role.Button) {
-                            viewModel.toggleFavorite(track)
-                            val pt = centerOf("lAdd", midStage)
-                            if (!isFavorite) {
-                                val gold = Color(0xFFFFD166)
-                                fx.burst(pt.x, pt.y, count = 14, distance = 52f, colors = listOf(LgAccent, Color.White, gold), size = 7f, durationMs = 750)
-                                fx.ring(pt.x, pt.y, r0 = 20f, r1 = 46f, LgAccent, width = 3f, durationMs = 520)
-                            }
+                LgGlassCircleButton(
+                    onClick = {
+                        viewModel.toggleFavorite(track)
+                        val pt = centerOf("lAdd", midStage)
+                        if (!isFavorite) {
+                            val gold = Color(0xFFFFD166)
+                            fx.burst(pt.x, pt.y, count = 14, distance = 52f, colors = listOf(LgAccent, Color.White, gold), size = 7f, durationMs = 750)
+                            fx.ring(pt.x, pt.y, r0 = 20f, r1 = 46f, LgAccent, width = 3f, durationMs = 520)
                         }
-                        .onGloballyPositioned { centers["lAdd"] = it.boundsInRoot().center },
-                    contentAlignment = Alignment.Center
+                    },
+                    contentDescription = strings.favorite,
+                    size = 44.dp,
+                    selected = isFavorite,
+                    modifier = Modifier.onGloballyPositioned { centers["lAdd"] = it.boundsInRoot().center }
                 ) {
                     androidx.compose.foundation.Canvas(modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = if (isFavorite) 135f else 0f }) {
                         val s = size.width / 24f
@@ -1168,7 +1190,7 @@ internal fun LiquidGlassPlayerScene(
                         path.moveTo(4.5f * s, 12f * s); path.lineTo(19.5f * s, 12f * s)
                         drawPath(
                             path,
-                            color = Color.White,
+                            color = if (isFavorite) Color(0xFF111111) else Color.White,
                             style = Stroke(width = 2.2f * s, cap = androidx.compose.ui.graphics.StrokeCap.Round)
                         )
                     }
@@ -1302,7 +1324,16 @@ internal fun LiquidGlassPlayerScene(
                             modifier = Modifier
                                 .size(40.dp)
                                 .clip(CircleShape)
-                                .background(if (isFavorite) LgAccent else Color.White.copy(alpha = 0.18f))
+                                .then(
+                                    if (isFavorite) {
+                                        Modifier.background(LgAccent)
+                                    } else {
+                                        Modifier
+                                            .background(LgGlassFill)
+                                            .background(LgGlassSheen)
+                                            .border(1.dp, LgGlassBorder, CircleShape)
+                                    }
+                                )
                                 .clickable(role = Role.Button) {
                                     viewModel.toggleFavorite(track)
                                     if (!isFavorite) {
@@ -1350,7 +1381,7 @@ internal fun LiquidGlassPlayerScene(
                     contentDescription = strings.shuffle,
                     modifier = Modifier.onGloballyPositioned { centers["shuffle"] = it.boundsInRoot().center }
                 ) {
-                    LgShuffleIcon(if (state.shuffleEnabled) LgAccent else Color.White.copy(alpha = 0.92f), 26.dp)
+                    LgShuffleIcon(Color.White, 24.dp)
                 }
                 // prev
                 Box(
@@ -1432,7 +1463,7 @@ internal fun LiquidGlassPlayerScene(
                     contentDescription = strings.repeat,
                     modifier = Modifier.onGloballyPositioned { centers["repeat"] = it.boundsInRoot().center }
                 ) {
-                    LgRepeatIcon(if (repeatOn) LgAccent else Color.White.copy(alpha = 0.92f), 26.dp)
+                    LgRepeatIcon(Color.White, 24.dp)
                 }
             }
 
@@ -1442,45 +1473,42 @@ internal fun LiquidGlassPlayerScene(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .graphicsLayer { alpha = if (lyricsAvailable) 1f else 0.3f }
-                        .semantics { contentDescription = strings.lyrics }
-                        .clickable(role = Role.Button, enabled = lyricsAvailable) {
-                            lyrOn = !lyrOn
-                            if (lyrOn) {
-                                val pt = centerOf("lyrics", midStage)
-                                fx.notes(pt.x, pt.y - 8f)
-                            }
+                LgGlassCircleButton(
+                    onClick = {
+                        if (!lyricsAvailable) return@LgGlassCircleButton
+                        lyrOn = !lyrOn
+                        if (lyrOn) {
+                            val pt = centerOf("lyrics", midStage)
+                            fx.notes(pt.x, pt.y - 8f)
                         }
-                        .onGloballyPositioned { centers["lyrics"] = it.boundsInRoot().center },
-                    contentAlignment = Alignment.Center
-                ) {
-                    LgLyricsIcon(if (lyrOn) Color.White else Color.White.copy(alpha = 0.78f), 26.dp)
-                }
-                Box(
+                    },
+                    contentDescription = strings.lyrics,
+                    size = 44.dp,
+                    selected = lyrOn,
                     modifier = Modifier
-                        .size(44.dp)
-                        .semantics { contentDescription = strings.mixLab }
-                        .clickable(role = Role.Button) {
-                            viewModel.openMixLab()
-                            val pt = centerOf("output", midStage)
-                            fx.waves(pt.x, pt.y + 3f, LgAccent)
-                        }
-                        .onGloballyPositioned { centers["output"] = it.boundsInRoot().center },
-                    contentAlignment = Alignment.Center
+                        .graphicsLayer { alpha = if (lyricsAvailable) 1f else 0.4f }
+                        .onGloballyPositioned { centers["lyrics"] = it.boundsInRoot().center }
                 ) {
-                    LgHeadphonesIcon(LgAccent, 26.dp)
+                    LgLyricsIcon(if (lyrOn) Color(0xFF111111) else Color.White, 24.dp)
                 }
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .semantics { contentDescription = strings.queue }
-                        .clickable(role = Role.Button) { viewModel.openQueue() },
-                    contentAlignment = Alignment.Center
+                LgGlassCircleButton(
+                    onClick = {
+                        viewModel.openMixLab()
+                        val pt = centerOf("output", midStage)
+                        fx.waves(pt.x, pt.y + 3f, LgAccent)
+                    },
+                    contentDescription = strings.mixLab,
+                    size = 44.dp,
+                    modifier = Modifier.onGloballyPositioned { centers["output"] = it.boundsInRoot().center }
                 ) {
-                    LgQueueIcon(Color.White.copy(alpha = 0.78f), 26.dp)
+                    LgHeadphonesIcon(Color.White, 24.dp)
+                }
+                LgGlassCircleButton(
+                    onClick = { viewModel.openQueue() },
+                    contentDescription = strings.queue,
+                    size = 44.dp
+                ) {
+                    LgQueueIcon(Color.White, 24.dp)
                 }
             }
         }
@@ -1517,22 +1545,25 @@ private fun LgSmallControl(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
-    Column(
+    Box(
         modifier = modifier
-            .size(48.dp)
+            .size(52.dp)
             .clip(CircleShape)
+            .then(
+                if (active) {
+                    Modifier.background(LgAccent)
+                } else {
+                    Modifier
+                        .background(LgGlassFill)
+                        .background(LgGlassSheen)
+                        .border(1.dp, LgGlassBorder, CircleShape)
+                }
+            )
             .clickable(role = Role.Button) { onClick() }
             .semantics { this.contentDescription = contentDescription },
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(3.dp)
+        contentAlignment = Alignment.Center
     ) {
-        Box(contentAlignment = Alignment.Center) { content() }
-        Box(
-            modifier = Modifier
-                .size(4.dp)
-                .clip(CircleShape)
-                .background(if (active) LgAccent else Color.Transparent)
-        )
+        content()
     }
 }
 // ---- reference SVG glyphs: ported 1:1 from the SRC document's inline SVGs ----
