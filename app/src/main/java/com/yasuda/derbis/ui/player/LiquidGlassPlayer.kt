@@ -59,6 +59,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInRoot
 import kotlinx.coroutines.launch
@@ -983,6 +984,60 @@ internal fun LiquidGlassPlayerScene(
                 accent = LgAccent,
                 modifier = Modifier.fillMaxSize().zIndex(1f)
             )
+        }
+
+        // ---- artwork cover ----
+        // The reference mock leaves the stage empty (aurora only); the app shows the cover,
+        // which is what the player needs. Rendered BELOW the invisible gesture layer (zIndex
+        // 0.5f) so press-and-hold on the cover still wakes the droplet lens, exactly the
+        // interaction of the reference's empty artzone.
+        if (!lyrOn && !menuOpen) {
+            val coverScale = remember { Animatable(0.92f) }
+            LaunchedEffect(track.id) {
+                coverScale.snapTo(0.92f)
+                coverScale.animateTo(1f, tween(340, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+            }
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .statusBarsPadding()
+                    .padding(top = 104.dp)
+                    .fillMaxWidth()
+                    .zIndex(0.5f),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(0.72f)
+                        .widthIn(max = 312.dp)
+                        .aspectRatio(1f)
+                        .graphicsLayer { scaleX = coverScale.value; scaleY = coverScale.value }
+                        .shadow(
+                            elevation = 30.dp,
+                            shape = RoundedCornerShape(28.dp),
+                            clip = false,
+                            ambientColor = Color.Black.copy(alpha = 0.50f),
+                            spotColor = Color.Black.copy(alpha = 0.70f)
+                        )
+                        .clip(RoundedCornerShape(28.dp))
+                ) {
+                    SeamlessArtworkImage(
+                        url = preferredPlayerArtworkUrl(track),
+                        modifier = Modifier.fillMaxSize(),
+                        contentDescription = track.title,
+                        fallback = {
+                            com.yasuda.derbis.ui.InstantArtworkPlaceholder(
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                    )
+                    Box(
+                        Modifier
+                            .matchParentSize()
+                            .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(28.dp))
+                    )
+                }
+            }
         }
 
         // ---- top bar ----
