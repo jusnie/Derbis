@@ -73,10 +73,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.aspectRatio
+import com.yasuda.derbis.ui.theme.liquidGlassSurface
+import com.yasuda.derbis.ui.theme.liquidGlassStx
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
@@ -97,9 +99,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 private val GlassInk = Color(0xFFF5F5F7)
 private val GlassDim = Color(0xFFA1A1AA)
-private val GlassCard = Color.White.copy(alpha = 0.055f)
-private val GlassCardStrong = Color.White.copy(alpha = 0.09f)
-private val GlassLine = Color.White.copy(alpha = 0.13f)
+// Artwork loading placeholder only — every visible glass surface uses the
+// shared LiquidGlassReference recipe (film + 1px rim + dispersion).
+private val GlassArtworkPlaceholder = Color.White.copy(alpha = 0.09f)
 private val GlassPillRadius = 999.dp
 
 private enum class GlassHomeFilter { All, Music, Podcasts, Jam }
@@ -314,9 +316,7 @@ private fun GlassHomeHeader(
             Box(
                 modifier = Modifier
                     .size(46.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(GlassCardStrong, RoundedCornerShape(14.dp))
-                    .border(1.dp, GlassLine, RoundedCornerShape(14.dp))
+                    .liquidGlassSurface(CircleShape, 6.dp, 0.22f)
                     .clickable(onClick = onSettings),
                 contentAlignment = Alignment.Center
             ) {
@@ -400,14 +400,11 @@ private fun GlassHomeChips(
                                 widths[option] = coordinates.size.width
                                 offsets[option] = coordinates.positionInParent().x.roundToInt()
                             }
-                            .clip(RoundedCornerShape(GlassPillRadius))
                             .then(
                                 if (selected) {
-                                    Modifier
+                                    Modifier.clip(RoundedCornerShape(GlassPillRadius))
                                 } else {
-                                    Modifier
-                                        .background(GlassCard)
-                                        .border(1.dp, GlassLine, RoundedCornerShape(GlassPillRadius))
+                                    Modifier.liquidGlassStx(RoundedCornerShape(GlassPillRadius))
                                 }
                             )
                             .clickable { onSelect(option) }
@@ -461,7 +458,7 @@ private fun GlassArtwork(
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(corner))
-            .background(GlassCardStrong)
+            .background(GlassArtworkPlaceholder)
     ) {
         if (url.isNotBlank()) {
             AsyncImage(
@@ -493,9 +490,7 @@ private fun GlassQuickPickGrid(
                         modifier = Modifier
                             .weight(1f)
                             .height(56.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(GlassCard)
-                            .border(1.dp, GlassLine, RoundedCornerShape(16.dp))
+                            .liquidGlassSurface(RoundedCornerShape(16.dp), 6.dp, 0.22f)
                             .combinedClickable(onClick = { onPlay(track) }, onLongClick = { onTrackActions(track) })
                             .padding(6.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -540,12 +535,18 @@ private fun GlassAlbumRail(
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         albums.forEach { album ->
-            Column(modifier = Modifier.width(152.dp).clickable { onOpen(album) }) {
+            Column(
+                modifier = Modifier
+                    .width(152.dp)
+                    .liquidGlassSurface(RoundedCornerShape(20.dp), 6.dp, 0.22f)
+                    .clickable { onOpen(album) }
+                    .padding(start = 8.dp, top = 8.dp, end = 8.dp, bottom = 12.dp)
+            ) {
                 GlassArtwork(
                     url = album.thumbnailUrl,
                     contentDescription = album.title,
-                    modifier = Modifier.fillMaxWidth().height(152.dp),
-                    corner = 18.dp
+                    modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+                    corner = 14.dp
                 )
                 Spacer(Modifier.height(10.dp))
                 androidx.compose.material3.Text(
@@ -586,14 +587,16 @@ private fun GlassReleaseRail(
             Column(
                 modifier = Modifier
                     .width(152.dp)
+                    .liquidGlassSurface(RoundedCornerShape(20.dp), 6.dp, 0.22f)
                     .combinedClickable(onClick = { onPlay(track) }, onLongClick = { onTrackActions(track) })
+                    .padding(start = 8.dp, top = 8.dp, end = 8.dp, bottom = 12.dp)
             ) {
                 Box {
                     GlassArtwork(
                         url = track.thumbnailUrl,
                         contentDescription = track.title,
-                        modifier = Modifier.fillMaxWidth().height(152.dp),
-                        corner = 18.dp
+                        modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+                        corner = 14.dp
                     )
                     TextGlassBadge(text = "New", modifier = Modifier.padding(8.dp).align(Alignment.TopStart))
                 }
@@ -646,9 +649,7 @@ private fun GlassRecentList(
     Column(
         modifier = Modifier
             .padding(horizontal = 16.dp)
-            .clip(RoundedCornerShape(22.dp))
-            .background(GlassCard)
-            .border(1.dp, GlassLine, RoundedCornerShape(22.dp))
+            .liquidGlassSurface(RoundedCornerShape(22.dp), 6.dp, 0.22f)
             .padding(6.dp)
     ) {
         tracks.forEach { track ->
@@ -716,7 +717,9 @@ private fun GlassArtistCircleRow(
                 GlassArtwork(
                     url = artist.thumbnailUrl,
                     contentDescription = artist.name,
-                    modifier = Modifier.size(76.dp),
+                    modifier = Modifier
+                        .size(76.dp)
+                        .border(2.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(999.dp)),
                     corner = 999.dp
                 )
                 Spacer(Modifier.height(7.dp))
@@ -743,9 +746,7 @@ private fun GlassJamPreview(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
-                .background(GlassCardStrong)
-                .border(1.dp, GlassLine, RoundedCornerShape(24.dp))
+                .liquidGlassSurface(RoundedCornerShape(24.dp), 10.dp, 0.25f)
                 .padding(18.dp)
         ) {
             if (!active) {
@@ -846,9 +847,7 @@ private fun GlassSecondaryButton(
     Box(
         modifier = modifier
             .height(48.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(GlassCard)
-            .border(1.dp, GlassLine, RoundedCornerShape(16.dp))
+            .liquidGlassSurface(RoundedCornerShape(16.dp), 6.dp, 0.22f)
             .clickable(onClick = onClick)
             .padding(horizontal = 18.dp),
         contentAlignment = Alignment.Center
@@ -868,9 +867,7 @@ private fun GlassEmptyNote(text: String) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .clip(RoundedCornerShape(22.dp))
-            .background(GlassCard)
-            .border(1.dp, GlassLine, RoundedCornerShape(22.dp))
+            .liquidGlassSurface(RoundedCornerShape(22.dp), 6.dp, 0.22f)
             .padding(28.dp),
         contentAlignment = Alignment.Center
     ) {
