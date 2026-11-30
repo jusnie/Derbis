@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOutCubic
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.animateFloat
@@ -146,7 +147,7 @@ internal fun ArtworkMeltBackdrop(
     val phase by transition.animateFloat(
         initialValue = 0f,
         targetValue = (2.0 * PI).toFloat(),
-        animationSpec = tween(28_000, easing = LinearEasing),
+        animationSpec = infiniteRepeatable(tween(28_000, easing = LinearEasing)),
         label = "melt-drift-phase"
     )
     val drift = if (animationsEnabled) phase else 0f
@@ -870,7 +871,7 @@ internal fun MeltOutputIcon(
         val p by transition.animateFloat(
             initialValue = 0f,
             targetValue = 1f,
-            animationSpec = tween(1_400, easing = LinearEasing),
+            animationSpec = infiniteRepeatable(tween(1_400, easing = LinearEasing)),
             label = "melt-output-phase"
         )
         MeltOutputIconCanvas(kind, playing = true, phase = p, tint, size, modifier)
