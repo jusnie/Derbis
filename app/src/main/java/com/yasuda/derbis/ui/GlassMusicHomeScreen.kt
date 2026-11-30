@@ -785,6 +785,7 @@ private fun GlassJamPreview(
     onOpenJam: () -> Unit,
     onCopyCode: (String) -> Unit
 ) {
+    val strings = LocalDerbisStrings.current
     Column(modifier = Modifier.padding(horizontal = 16.dp)) {
         val active = jam.isActive
         Column(

@@ -444,6 +444,8 @@ class LibraryViewModel(root: DerbisViewModel) : DerbisScreenViewModel(root, ::li
             browseId = browseId
         )
     )
+    // Same signature as DerbisViewModel.toggleFollowArtistFor — pure pass-through.
+    fun toggleFollowArtistFor(browseId: String, name: String, thumbnailUrl: String) = root.toggleFollowArtistFor(browseId, name, thumbnailUrl)
     fun openPlayerScreen() = root.openPlayerScreen()
     fun openYoutubeCommentsFor(track: Track) = root.openYoutubeCommentsFor(track)
     fun openPlaylist(playlistId: String) = root.openPlaylist(playlistId)
