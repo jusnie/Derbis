@@ -425,8 +425,6 @@ internal fun LibraryAlbumRow(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
 /** Follow/Following pill for artist rows (Library) — same labels as the artist profile. */
 @Composable
 private fun FollowPill(
@@ -452,6 +450,8 @@ private fun FollowPill(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
 internal fun LibraryArtistRow(
     artist: LibraryArtist,
     selected: Boolean,

@@ -1055,7 +1055,7 @@ class DerbisViewModel(application: Application) : AndroidViewModel(application) 
     // stored preference rather than replacing it (the stored value is the user's choice).
     private fun effectiveAnimationsEnabled(stored: Boolean): Boolean =
         stored &&
-            !com.yasuda.derbis.ui.theme.systemAnimationsDisabled(application.applicationContext.contentResolver) &&
+            !com.yasuda.derbis.ui.theme.systemAnimationsDisabled(getApplication().applicationContext.contentResolver) &&
             !adaptivePlaybackPolicy.current(videoMode = false).lowRam
     private val queueEngine = PersistentQueueEngine.get(application.applicationContext)
     private val localLibrary = LocalLibraryRepository.get(application.applicationContext)
