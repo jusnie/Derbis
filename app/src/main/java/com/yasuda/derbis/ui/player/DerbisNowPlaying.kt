@@ -598,17 +598,22 @@ private fun DerbisNowPlayingContent(
             DefaultBackdropFocus
         }
 
-        PlayerVisualHost(
-            artworkUrl = artworkUrl,
-            ambience = backdropAmbience,
-            animationsEnabled = animated,
-            isPlaying = state.isPlaying,
-            fixedColors = fixedAccents != null,
-            backdropFocus = backdropFocus,
-            modifier = Modifier.fillMaxSize().then(
-                if (stageBackdrop != null) Modifier.layerBackdrop(stageBackdrop) else Modifier
+        // The immersive stage matches the iOS .fill reference: pure black canvas with sharp art,
+        // no artwork-tinted drift underneath — skip the ambience host for it. Everyone else keeps
+        // the violet field.
+        if (!immersiveArtworkDeck) {
+            PlayerVisualHost(
+                artworkUrl = artworkUrl,
+                ambience = backdropAmbience,
+                animationsEnabled = animated,
+                isPlaying = state.isPlaying,
+                fixedColors = fixedAccents != null,
+                backdropFocus = backdropFocus,
+                modifier = Modifier.fillMaxSize().then(
+                    if (stageBackdrop != null) Modifier.layerBackdrop(stageBackdrop) else Modifier
+                )
             )
-        )
+        }
 
         val headerButtonFill = surfaces.controlQuiet
         val headerButtonBorder = surfaces.segmentOutline
@@ -1634,36 +1639,32 @@ private fun DerbisNowPlayingContent(
                     .align(Alignment.TopCenter)
             ) {
                 if (immersiveArtworkDeck) {
+                    // iOS Liquid Glass .fill reference player (NowPlayingView.backdropLayer):
+                    // black canvas, sharp artwork full-bleed across the top ~66% of the frame at
+                    // 0.94 opacity, then a black veil that dips to near-clear and ramps back to
+                    // solid black by 0.80 — controls sit on black, never on a tint.
                     SeamlessArtworkImage(
                         url = artworkUrl,
                         contentDescription = null,
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .fillMaxHeight(0.66f)
+                            .graphicsLayer { alpha = 0.94f }
                     ) {
                         InstantArtworkPlaceholder(modifier = Modifier.fillMaxSize())
                     }
-                    // Top scrim: keeps the status bar and header glass legible over light art.
+                    // iOS .fill veil stops, verbatim.
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
                             .background(
                                 Brush.verticalGradient(
-                                    0.00f to Color.Black.copy(alpha = 0.55f),
-                                    0.14f to Color.Black.copy(alpha = 0.22f),
-                                    0.28f to Color.Transparent
-                                )
-                            )
-                    )
-                    // Bottom melt: art dissolves into the tinted backdrop for the controls.
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(
-                                Brush.verticalGradient(
-                                    0.40f to Color.Transparent,
-                                    0.62f to Color.Black.copy(alpha = 0.38f),
-                                    0.76f to Color.Black.copy(alpha = 0.66f),
-                                    0.88f to Color.Black.copy(alpha = 0.82f),
-                                    1.00f to Color.Black.copy(alpha = 0.88f)
+                                    0.00f to Color.Black.copy(alpha = 0.42f),
+                                    0.25f to Color.Black.copy(alpha = 0.04f),
+                                    0.50f to Color.Black.copy(alpha = 0.32f),
+                                    0.66f to Color.Black.copy(alpha = 0.92f),
+                                    0.80f to Color.Black,
+                                    1.00f to Color.Black
                                 )
                             )
                     )
