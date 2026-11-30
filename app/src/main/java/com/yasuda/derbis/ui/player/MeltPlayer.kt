@@ -8,6 +8,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.animateFloat
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -467,9 +468,10 @@ private fun MeltHeartButton(
     LaunchedEffect(pulse) {
         if (pulse == 0 || !animationsEnabled) return@LaunchedEffect
         beat.snapTo(0.5f)
-        beat.animateTo(1.4f, tween(durationMillis = 225, easing = EaseOutCubic))
-        beat.animateTo(0.9f, tween(durationMillis = 187, easing = EaseOutCubic))
-        beat.animateTo(1.0f, tween(durationMillis = 263, easing = EaseOutCubic))
+        // v2 heartBeat .75s cubic-bezier(.3,1.6,.45,1): .5 → 1.4 (40%) → .9 (65%) → 1
+        beat.animateTo(1.4f, tween(durationMillis = 300, easing = MeltBackEase16))
+        beat.animateTo(0.9f, tween(durationMillis = 188, easing = MeltBackEase16))
+        beat.animateTo(1.0f, tween(durationMillis = 262, easing = MeltBackEase16))
     }
     val heartPath = remember {
         parse("M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6-8 11-8 11z")
@@ -523,6 +525,20 @@ private val MeltPlayQuads = floatArrayOf(
 /** Back-overshoot ease identical to the mock's back(x) with c = 1.9. */
 private val MeltBackEase = androidx.compose.animation.core.Easing { x ->
     val c = 1.9f
+    val t = x - 1f
+    1f + (c + 1f) * t * t * t + c * t * t
+}
+
+/** v2 press pops use cubic-bezier(.3,1.5,.45,1) ≈ back c = 1.5. */
+private val MeltBackEase15 = androidx.compose.animation.core.Easing { x ->
+    val c = 1.5f
+    val t = x - 1f
+    1f + (c + 1f) * t * t * t + c * t * t
+}
+
+/** v2 heartBeat uses cubic-bezier(.3,1.6,.45,1) ≈ back c = 1.6. */
+private val MeltBackEase16 = androidx.compose.animation.core.Easing { x ->
+    val c = 1.6f
     val t = x - 1f
     1f + (c + 1f) * t * t * t + c * t * t
 }
@@ -791,7 +807,8 @@ internal fun MeltDock(
                 kind = meltOutputKindOf(deviceLabel),
                 playing = playing,
                 tint = idle,
-                size = 26.dp
+                size = 26.dp,
+                swapKey = deviceLabel
             )
             deviceLabel?.takeIf { it.isNotBlank() }?.let { name ->
                 Text(
@@ -858,59 +875,155 @@ internal fun meltOutputKindOf(label: String?): MeltOutputKind {
     return MeltOutputKind.Speaker
 }
 
+/* ---------- v2 animated-output curves (mock "animated output icons", 1:1) ---------- */
+
+private fun meltSmooth(t: Float) = t * t * (3f - 2f * t)
+
+/** v2 phW / aWave: lo at 0%/100%, hi at 40% (smoothstepped). */
+private fun meltPulse40(u: Float, lo: Float, hi: Float): Float {
+    val s = if (u < 0.4f) meltSmooth(u / 0.4f) else meltSmooth((1f - u) / 0.6f)
+    return lo + (hi - lo) * s
+}
+
+/** v2 aWave: scale .85 → 1.05 at 40%. */
+private fun meltWaveScale(u: Float): Float =
+    if (u < 0.4f) 0.85f + 0.20f * meltSmooth(u / 0.4f) else 1.05f - 0.20f * meltSmooth((u - 0.4f) / 0.6f)
+
+/** v2 aCone: 1 → .9 → 1 (applied to scaleX). */
+private fun meltConeScaleX(u: Float) = 1f - 0.1f * sin(PI * u).toFloat()
+
+/** v2 aBt: opacity 1 → .35 → 1. */
+private fun meltBtAlpha(u: Float) = 1f - 0.65f * sin(PI * u).toFloat()
+
+/** v2 aBud: rotation 0 → 6° → 0 about the bud top. */
+private fun meltBudRot(u: Float) = 6f * sin(PI * u).toFloat()
+
+/** v2 aNote: opacity 0 → 1 (25%) → 0; travel translate(0,2) → (3,-7), ease-out. */
+private fun meltNoteAlpha(u: Float) = if (u < 0.25f) u / 0.25f else 1f - (u - 0.25f) / 0.75f
+private fun meltNoteEase(u: Float) = 1f - (1f - u) * (1f - u)
+
+/** v2 phB body shake: 0 →(25%) −.5px →(75%) +.5px → 0 (24-unit px). */
+private fun meltBodyShake(u: Float): Float = when {
+    u < 0.25f -> -0.5f * meltSmooth(u / 0.25f)
+    u < 0.75f -> -0.5f + meltSmooth((u - 0.25f) / 0.5f)
+    else -> 0.5f * (1f - meltSmooth((u - 0.75f) / 0.25f))
+}
+
+private class MeltOutputPhases(
+    val t500: Float,
+    val t700: Float,
+    val t1400: Float,
+    val t1600: Float,
+    val t1800: Float,
+    val t2200: Float
+)
+
+@Composable
+private fun rememberMeltOutputPhases(): MeltOutputPhases {
+    val transition = rememberInfiniteTransition(label = "melt-output")
+    val t500 by transition.animateFloat(
+        initialValue = 0f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(500, easing = LinearEasing)),
+        label = "melt-output-body"
+    )
+    val t700 by transition.animateFloat(
+        initialValue = 0f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(700, easing = LinearEasing)),
+        label = "melt-output-cone"
+    )
+    val t1400 by transition.animateFloat(
+        initialValue = 0f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1400, easing = LinearEasing)),
+        label = "melt-output-wave"
+    )
+    val t1600 by transition.animateFloat(
+        initialValue = 0f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1600, easing = LinearEasing)),
+        label = "melt-output-bt"
+    )
+    val t1800 by transition.animateFloat(
+        initialValue = 0f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1800, easing = LinearEasing)),
+        label = "melt-output-bud"
+    )
+    val t2200 by transition.animateFloat(
+        initialValue = 0f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(2200, easing = LinearEasing)),
+        label = "melt-output-note"
+    )
+    return MeltOutputPhases(t500, t700, t1400, t1600, t1800, t2200)
+}
+
 @Composable
 internal fun MeltOutputIcon(
     kind: MeltOutputKind,
     playing: Boolean,
     tint: Color,
     size: Dp,
+    swapKey: Any? = null,
     modifier: Modifier = Modifier
 ) {
-    // Idle icons render statically; while playing a cheap 1.4 s sine drives the wave/cone pulse.
-    // The infinite transition lives in its own branch group so it is disposed when paused.
-    if (playing) {
-        val transition = rememberInfiniteTransition(label = "melt-output")
-        val p by transition.animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(tween(1_400, easing = LinearEasing)),
-            label = "melt-output-phase"
-        )
-        MeltOutputIconCanvas(kind, playing = true, phase = p, tint, iconSize = size, modifier = modifier)
-    } else {
-        MeltOutputIconCanvas(kind, playing = false, phase = 0.5f, tint, iconSize = size, modifier = modifier)
+    // v2 #outIco.swap: the glyph pops in (scale .4 rotate −20) whenever the route changes.
+    val swapScale = remember { Animatable(1f) }
+    val swapRotation = remember { Animatable(0f) }
+    var firstSwap by remember { mutableStateOf(true) }
+    LaunchedEffect(swapKey) {
+        if (firstSwap) {
+            firstSwap = false
+            return@LaunchedEffect
+        }
+        swapScale.snapTo(0.4f)
+        swapRotation.snapTo(-20f)
+        launch { swapScale.animateTo(1f, tween(550, easing = MeltBackEase15)) }
+        launch { swapRotation.animateTo(0f, tween(550, easing = MeltBackEase15)) }
+    }
+    // Idle renders static; while playing the v2 per-glyph loops run (phW/phB, aWave, aCone, aBud, aBt, aNote).
+    val phases = if (playing) rememberMeltOutputPhases() else null
+    Box(
+        modifier = modifier.size(size).graphicsLayer {
+            scaleX = swapScale.value
+            scaleY = swapScale.value
+            rotationZ = swapRotation.value
+        },
+        contentAlignment = Alignment.Center
+    ) {
+        MeltOutputIconCanvas(kind, phases, tint, iconSize = size)
     }
 }
 
 @Composable
 private fun MeltOutputIconCanvas(
     kind: MeltOutputKind,
-    playing: Boolean,
-    phase: Float,
+    phases: MeltOutputPhases?,
     tint: Color,
     iconSize: Dp,
     modifier: Modifier = Modifier
 ) {
-    val wave = if (playing) 0.35f + 0.65f * (1f - kotlin.math.abs(2f * phase - 1f)) else 0.3f
-    val coneScale = if (playing) 0.9f + 0.1f * sin((phase * 2f * PI).toFloat()) else 1f
     Canvas(modifier = modifier.size(iconSize)) {
         val s = size.minDimension / 24f
         withTransform({ scale(s, s, Offset.Zero) }) {
             val stroke = Stroke(1.8f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            val dim = tint.copy(alpha = 0.35f + 0.65f * wave)
             when (kind) {
                 MeltOutputKind.Speaker -> {
-                    drawRoundRect(
-                        color = tint,
-                        topLeft = Offset(7f, 2.5f),
-                        size = Size(10f, 19f),
-                        cornerRadius = CornerRadius(2.6f, 2.6f),
-                        style = Stroke(1.8f)
-                    )
-                    drawLine(tint, Offset(10.5f, 5.6f), Offset(13.5f, 5.6f), 1.6f, StrokeCap.Round)
-                    drawLine(tint, Offset(11f, 18.6f), Offset(13f, 18.6f), 1.6f, StrokeCap.Round)
-                    drawOutputWaveArc(dim, right = true)
-                    drawOutputWaveArc(dim, right = false)
+                    // v2: body trembles (phB), waves pulse opacity (phW) with the outer pair delayed .25s.
+                    val shake = phases?.let { meltBodyShake(it.t500) } ?: 0f
+                    val aInner = phases?.let { meltPulse40(it.t1400, 0.2f, 1f) } ?: 0.3f
+                    val aOuter = phases?.let { meltPulse40((it.t1400 + 0.75f) % 1f, 0.2f, 1f) } ?: 0.3f
+                    withTransform({ translate(shake, 0f) }) {
+                        drawRoundRect(
+                            color = tint,
+                            topLeft = Offset(7f, 2.5f),
+                            size = Size(10f, 19f),
+                            cornerRadius = CornerRadius(2.6f, 2.6f),
+                            style = Stroke(1.8f)
+                        )
+                        drawLine(tint, Offset(10.5f, 5.6f), Offset(13.5f, 5.6f), 1.6f, StrokeCap.Round)
+                        drawLine(tint, Offset(11f, 18.6f), Offset(13f, 18.6f), 1.6f, StrokeCap.Round)
+                    }
+                    drawPath(parse("M19.4 9.6a3.4 3.4 0 0 1 0 4.8"), tint.copy(alpha = aInner), style = stroke)
+                    drawPath(parse("M4.6 9.6a3.4 3.4 0 0 0 0 4.8"), tint.copy(alpha = aInner), style = stroke)
+                    drawPath(parse("M21.6 7.6a6.4 6.4 0 0 1 0 8.8"), tint.copy(alpha = aOuter), style = stroke)
+                    drawPath(parse("M2.4 7.6a6.4 6.4 0 0 0 0 8.8"), tint.copy(alpha = aOuter), style = stroke)
                 }
                 MeltOutputKind.Bluetooth -> {
                     drawPath(parse("M3.5 17v-4a8.5 8.5 0 0 1 14.6-5.9"), tint, style = stroke)
@@ -921,11 +1034,22 @@ private fun MeltOutputIconCanvas(
                         cornerRadius = CornerRadius(1.8f, 1.8f),
                         style = Stroke(1.8f)
                     )
-                    drawPath(parse("M14.6 14.2l5.2 4.2-2.6 2.2v-8.8l2.6 2.2-5.2 4.2"), dim, style = stroke)
+                    // v2 aBt: the rune blinks 1 → .35 → 1 over 1.6s.
+                    val rune = phases?.let { tint.copy(alpha = meltBtAlpha(it.t1600)) } ?: tint
+                    drawPath(parse("M14.6 14.2l5.2 4.2-2.6 2.2v-8.8l2.6 2.2-5.2 4.2"), rune, style = stroke)
                 }
                 MeltOutputKind.Buds -> {
-                    drawPath(parse("M8 4.5a3.2 3.2 0 0 0-3.2 3.2c0 1.8 1.4 3 2.4 3.3v8.2a1.2 1.2 0 0 0 2.4 0V7.4A3 3 0 0 0 8 4.5Z"), tint, style = stroke)
-                    drawPath(parse("M16 4.5a3.2 3.2 0 0 1 3.2 3.2c0 1.8-1.4 3-2.4 3.3v8.2a1.2 1.2 0 0 1-2.4 0V7.4A3 3 0 0 1 16 4.5Z"), dim, style = stroke)
+                    // v2 aBud: each bud sways ±6° about its top; the right one is half a period behind.
+                    val bud1 = parse("M8 4.5a3.2 3.2 0 0 0-3.2 3.2c0 1.8 1.4 3 2.4 3.3v8.2a1.2 1.2 0 0 0 2.4 0V7.4A3 3 0 0 0 8 4.5Z")
+                    val bud2 = parse("M16 4.5a3.2 3.2 0 0 1 3.2 3.2c0 1.8-1.4 3-2.4 3.3v8.2a1.2 1.2 0 0 1-2.4 0V7.4A3 3 0 0 1 16 4.5Z")
+                    val a1 = phases?.let { meltBudRot(it.t1800) } ?: 0f
+                    val a2 = phases?.let { meltBudRot((it.t1800 + 0.5f) % 1f) } ?: 0f
+                    withTransform({ translate(8f, 4.5f); rotate(a1, Offset.Zero); translate(-8f, -4.5f) }) {
+                        drawPath(bud1, tint, style = stroke)
+                    }
+                    withTransform({ translate(16f, 4.5f); rotate(a2, Offset.Zero); translate(-16f, -4.5f) }) {
+                        drawPath(bud2, tint, style = stroke)
+                    }
                 }
                 MeltOutputKind.Wired -> {
                     drawPath(parse("M4 16v-3a8 8 0 0 1 16 0v3"), tint, style = stroke)
@@ -943,12 +1067,15 @@ private fun MeltOutputIconCanvas(
                         cornerRadius = CornerRadius(1.8f, 1.8f),
                         style = Stroke(1.8f)
                     )
-                    drawPath(parse("M11 12.5v-3l2-.5"), dim, style = stroke)
-                    drawPath(parse("M13 15v-3l2-.5"), dim, style = stroke)
+                    // v2 aNote: little notes float up and fade, second one half a period behind.
+                    if (phases != null) {
+                        val u1 = phases.t2200
+                        val u2 = (u1 + 0.5f) % 1f
+                        drawWiredNote(parse("M11 12.5v-3l2-.5"), u1, tint)
+                        drawWiredNote(parse("M13 15v-3l2-.5"), u2, tint)
+                    }
                 }
                 MeltOutputKind.Car -> {
-                    drawPath(parse("M10 4.2a3 3 0 0 1 4 0"), dim, style = stroke)
-                    drawPath(parse("M8.4 2.6a5.4 5.4 0 0 1 7.2 0"), dim, style = stroke)
                     drawPath(parse("M6.2 12 7.8 8.4A2 2 0 0 1 9.6 7.2h4.8a2 2 0 0 1 1.8 1.2l1.6 3.6"), tint, style = stroke)
                     drawRoundRect(
                         color = tint,
@@ -957,8 +1084,27 @@ private fun MeltOutputIconCanvas(
                         cornerRadius = CornerRadius(2f, 2f),
                         style = Stroke(1.8f)
                     )
-                    drawCircle(tint, radius = 0.7f, center = Offset(7.5f, 14.8f))
-                    drawCircle(tint, radius = 0.7f, center = Offset(16.5f, 14.8f))
+                    drawLine(tint, Offset(6f, 17.5f), Offset(6f, 19.5f), 1.8f, StrokeCap.Round)
+                    drawLine(tint, Offset(18f, 17.5f), Offset(18f, 19.5f), 1.8f, StrokeCap.Round)
+                    drawCircle(tint, radius = 0.6f, center = Offset(7.5f, 14.8f))
+                    drawCircle(tint, radius = 0.6f, center = Offset(16.5f, 14.8f))
+                    // v2 aWave: roof arcs breathe (opacity .25→1, scale .85→1.05), outer one .18s behind.
+                    if (phases != null) {
+                        val u2 = (phases.t1400 + (1f - 0.1286f)) % 1f // .18 s of a 1.4 s loop ≈ 12.86%
+                        withTransform({
+                            translate(10f, 3.45f); scale(meltWaveScale(phases.t1400), meltWaveScale(phases.t1400), Offset.Zero); translate(-10f, -3.45f)
+                        }) {
+                            drawPath(parse("M10 4.2a3 3 0 0 1 4 0"), tint.copy(alpha = meltPulse40(phases.t1400, 0.25f, 1f)), style = stroke)
+                        }
+                        withTransform({
+                            translate(8.4f, 1.55f); scale(meltWaveScale(u2), meltWaveScale(u2), Offset.Zero); translate(-8.4f, -1.55f)
+                        }) {
+                            drawPath(parse("M8.4 2.6a5.4 5.4 0 0 1 7.2 0"), tint.copy(alpha = meltPulse40(u2, 0.25f, 1f)), style = stroke)
+                        }
+                    } else {
+                        drawPath(parse("M10 4.2a3 3 0 0 1 4 0"), tint.copy(alpha = 0.3f), style = stroke)
+                        drawPath(parse("M8.4 2.6a5.4 5.4 0 0 1 7.2 0"), tint.copy(alpha = 0.3f), style = stroke)
+                    }
                 }
                 MeltOutputKind.BtSpeaker -> {
                     drawRoundRect(
@@ -968,11 +1114,12 @@ private fun MeltOutputIconCanvas(
                         cornerRadius = CornerRadius(3f, 3f),
                         style = Stroke(1.8f)
                     )
-                    // Woofer breathes while playing.
+                    // v2 aCone (.7s): the woofer breathes to .9 about its right edge.
+                    val cone = phases?.let { meltConeScaleX(it.t700) } ?: 1f
                     withTransform({
-                        translate(12f, 14.5f)
-                        scale(coneScale, 1f, Offset.Zero)
-                        translate(-12f, -14.5f)
+                        translate(15.4f, 14.5f)
+                        scale(cone, 1f, Offset.Zero)
+                        translate(-15.4f, -14.5f)
                     }) {
                         drawCircle(tint, radius = 3.4f, center = Offset(12f, 14.5f), style = Stroke(1.8f))
                     }
@@ -983,17 +1130,17 @@ private fun MeltOutputIconCanvas(
     }
 }
 
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawOutputWaveArc(
-    color: Color,
-    right: Boolean
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawWiredNote(
+    path: Path,
+    u: Float,
+    tint: Color
 ) {
+    val alpha = meltNoteAlpha(u)
+    if (alpha <= 0.01f) return
+    val e = meltNoteEase(u)
     val stroke = Stroke(1.8f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-    if (right) {
-        drawPath(parse("M19.4 9.6a3.4 3.4 0 0 1 0 4.8"), color, style = stroke)
-        drawPath(parse("M21.6 7.6a6.4 6.4 0 0 1 0 8.8"), color.copy(alpha = color.alpha * 0.7f), style = stroke)
-    } else {
-        drawPath(parse("M4.6 9.6a3.4 3.4 0 0 0 0 4.8"), color, style = stroke)
-        drawPath(parse("M2.4 7.6a6.4 6.4 0 0 0 0 8.8"), color.copy(alpha = color.alpha * 0.7f), style = stroke)
+    withTransform({ translate(3f * e, 2f - 9f * e) }) {
+        drawPath(path, tint.copy(alpha = alpha), style = stroke)
     }
 }
 
