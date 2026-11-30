@@ -500,7 +500,10 @@ private fun DerbisNowPlayingContent(
         // The immersive portrait stage (Derbis layout, stacked pane, ordinary tracks) runs the
         // sharp cover edge-to-edge behind the controls, so there is no square hero for the
         // lyrics face to flip — suppress the flip there; lyrics stay one tap away as usual.
-        val immersiveArtworkDeck = track != null && !liveRadio && !state.isVideoMode &&
+        // Video-mode tracks with no playable video surface fall back to the same artwork card;
+        // they get the immersive stage too. A real visible video keeps its own 16:9 stage.
+        val videoSurfaceVisible = state.isVideoMode && track?.videoUrl?.isNotBlank() == true && videoSurfaceContent != null
+        val immersiveArtworkDeck = track != null && !liveRadio && !videoSurfaceVisible &&
             artworkUrl.isNotBlank() &&
             deckLayout == PlayerDeckLayout.Derbis &&
             playerPane != DerbisPlayerPane.SideBySide
