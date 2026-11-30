@@ -505,6 +505,15 @@ private fun DerbisNowPlayingContent(
             artworkUrl.isNotBlank() &&
             deckLayout == PlayerDeckLayout.Derbis &&
             playerPane != DerbisPlayerPane.SideBySide
+        // The artwork-melt stage records its own backdrop too — the same rule Liquid Glass
+        // uses above. The sharp cover and its drifting palette are what the press-and-hold
+        // droplet magnifies (the reference's pre-rendered uBg), not the page behind the
+        // player. Creation is free until something samples the layer; it is only recorded
+        // when the melt branch attaches it below, and the Efficient glass tier skips it.
+        val meltBackdrop = rememberDerbisAppBackdrop(
+            enabled = immersiveArtworkDeck && LocalDerbisGlassTier.current != GlassLensTier.Efficient,
+            background = Color.Black
+        )
         val lyricsFlipAvailable = track != null && !liveRadio && !state.isVideoMode && !immersiveArtworkDeck && deckLayout.showsLyricsFace()
         LaunchedEffect(lyricsFlipAvailable) {
             snapshotFlow { latestMorphActive() }.collect { active ->
@@ -1723,31 +1732,36 @@ private fun DerbisNowPlayingContent(
                     // Artwork-melt player (preview/now-playing-player.html): the sharp cover sits on a
                     // slow-drifting palette taken from the artwork itself and fades into it — the
                     // controls never sit on a flat brand colour. (The Liquid Glass skin keeps the
-                    // iOS .fill veil; this path is the artwork-melt design.)
-                    ArtworkMeltBackdrop(
-                        artworkUrl = artworkUrl,
-                        primary = backdropPrimaryTarget,
-                        secondary = backdropSecondaryTarget,
-                        animationsEnabled = animated,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                    // Long-press the artwork to wake the lyric droplet (mock artzone hold).
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .fillMaxHeight(0.66f)
-                            .artworkHoldLens(
-                                onCenter = { center -> immersiveLensCenter = center },
-                                onReveal = { hapticFeedback.perform(DerbisHapticAction.Confirm) }
+                    // iOS .fill veil; this path is the artwork-melt design.) The melt records into
+                    // its own optical layer so the hold droplet refracts the cover, like Liquid Glass.
+                    CompositionLocalProvider(LocalDerbisPlayerBackdrop provides meltBackdrop) {
+                        ArtworkMeltBackdrop(
+                            artworkUrl = artworkUrl,
+                            primary = backdropPrimaryTarget,
+                            secondary = backdropSecondaryTarget,
+                            animationsEnabled = animated,
+                            modifier = Modifier.fillMaxSize().then(
+                                meltBackdrop?.let { Modifier.layerBackdrop(it) } ?: Modifier
                             )
-                    )
-                    ArtworkLyricLensOverlay(
-                        center = immersiveLensCenter,
-                        lines = state.lyrics,
-                        positionProvider = { appleMusicLyricsClock.positionMs },
-                        fallbackPositionMs = lyricsOffsetPosition(state.positionMs, lyricsEffectiveOffsetMs),
-                        accent = primaryTarget
-                    )
+                        )
+                        // Long-press the artwork to wake the lyric droplet (mock artzone hold).
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .fillMaxHeight(0.66f)
+                                .artworkHoldLens(
+                                    onCenter = { center -> immersiveLensCenter = center },
+                                    onReveal = { hapticFeedback.perform(DerbisHapticAction.Confirm) }
+                                )
+                        )
+                        ArtworkLyricLensOverlay(
+                            center = immersiveLensCenter,
+                            lines = state.lyrics,
+                            positionProvider = { appleMusicLyricsClock.positionMs },
+                            fallbackPositionMs = lyricsOffsetPosition(state.positionMs, lyricsEffectiveOffsetMs),
+                            accent = primaryTarget
+                        )
+                    }
                 }
                 Column(
                     modifier = Modifier
