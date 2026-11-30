@@ -500,10 +500,13 @@ private fun DerbisNowPlayingContent(
         // lyrics face to flip — suppress the flip there; lyrics stay one tap away as usual.
         // Video-mode tracks with no playable video surface fall back to the same artwork card;
         // they get the immersive stage too. A real visible video keeps its own 16:9 stage.
+        // The Apple Music 13 layout joins it: the Apple Music style skin and the forced
+        // Apple Music 13 mode both render this stage — the approved player-UI target
+        // (preview/music-app-native) — instead of the old reference portrait deck.
         val videoSurfaceVisible = state.isVideoMode && track?.videoUrl?.isNotBlank() == true && videoSurfaceContent != null
         val immersiveArtworkDeck = track != null && !liveRadio && !videoSurfaceVisible &&
             artworkUrl.isNotBlank() &&
-            deckLayout == PlayerDeckLayout.Derbis &&
+            (deckLayout == PlayerDeckLayout.Derbis || deckLayout == PlayerDeckLayout.AppleMusic13) &&
             playerPane != DerbisPlayerPane.SideBySide
         // The artwork-melt stage records its own backdrop too — the same rule Liquid Glass
         // uses above. The sharp cover and its drifting palette are what the press-and-hold
@@ -1362,7 +1365,16 @@ private fun DerbisNowPlayingContent(
             onOpenLyrics = viewModel::openLyrics
         )
 
-        if (((DerbisIsPrism && !DerbisIsTidal && !DerbisIsLiquidGlass) || appleMusicDeck) && track != null && (!state.isVideoMode || appleMusicPlayer) && !liveRadio && (playerPane != DerbisPlayerPane.SideBySide || appleMusicPlayer)) {
+        // Scene arms are reserved for the decks that own their own chrome: YouTube Music,
+        // the Liquid Glass skin (kept exactly as agreed — full .fill portrait scene and its
+        // video/landscape fallback), and the rest of Prism (Torque, Spotify, Ivory…).
+        // The Apple Music 13 deck (Apple Music style skin, or the forced Apple Music 13 mode
+        // on the default skin) deliberately falls through to the artwork-melt immersive stage
+        // below — the approved player-UI target (preview/music-app-native).
+        val sceneArmWanted = DerbisIsYouTubeMusic ||
+            (appleMusicDeck && DerbisIsLiquidGlass) ||
+            (DerbisIsPrism && !DerbisIsTidal && !DerbisIsLiquidGlass && !appleMusicPlayer)
+        if (sceneArmWanted && track != null && (!state.isVideoMode || appleMusicPlayer) && !liveRadio && (playerPane != DerbisPlayerPane.SideBySide || appleMusicPlayer)) {
             if (DerbisIsYouTubeMusic) {
                 YouTubeMusicPlayerScene(
                     track, deckSlots, artworkCap, state.isPlaying,
