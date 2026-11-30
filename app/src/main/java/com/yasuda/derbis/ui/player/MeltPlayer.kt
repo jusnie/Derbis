@@ -198,21 +198,23 @@ internal fun ArtworkMeltBackdrop(
                     )
                 )
             }
-            // The cover itself, a square artwork at the top that fades down into the palette.
+            // The cover itself, a full-width 4:5 artwork at the top that fades down into the
+            // palette (v2 reference: native 720/900 aspect, lighter mask — opaque to 84%,
+            // half-tone at 93%, gone by 100% — so more artwork shows than the old 1:1 crop).
             SeamlessArtworkImage(
                 url = artworkUrl,
                 contentDescription = null,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .aspectRatio(1f)
+                    .aspectRatio(0.8f)
                     .drawWithContent {
                         drawContent()
-                        // Mock mask-image: opaque to 58%, half-tone at 82%, gone by 100%.
+                        // Mock v2 mask-image: opaque to 84%, half-tone at 93%, gone by 100%.
                         drawRect(
                             brush = Brush.verticalGradient(
                                 0.00f to Color.Black,
-                                0.58f to Color.Black,
-                                0.82f to Color.Black.copy(alpha = 0.55f),
+                                0.84f to Color.Black,
+                                0.93f to Color.Black.copy(alpha = 0.5f),
                                 1.00f to Color.Black.copy(alpha = 0f)
                             ),
                             blendMode = BlendMode.DstIn
