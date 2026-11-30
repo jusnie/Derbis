@@ -113,6 +113,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
@@ -147,6 +148,7 @@ import com.yasuda.derbis.feature.radio.RadioStation
 import com.yasuda.derbis.ui.DerbisLayoutMode
 import com.yasuda.derbis.ui.DerbisPlayerPane
 import com.yasuda.derbis.ui.MotionBackdropPalette
+import com.yasuda.derbis.ui.artwork.SeamlessArtworkImage
 import com.yasuda.derbis.ui.artwork.ArtworkPreviewOverlay
 import com.yasuda.derbis.ui.artwork.livingArtworkColors
 import com.yasuda.derbis.ui.artwork.rememberArtworkPalette
@@ -494,7 +496,14 @@ private fun DerbisNowPlayingContent(
         }
         val deckMode = if (liveRadio) PlayerVisualMode.Artwork else resolvePlayerDeckVisualMode(visualMode, deckLayout)
         val deckOwnsStageGestures = deckLayout != PlayerDeckLayout.Derbis
-        val lyricsFlipAvailable = track != null && !liveRadio && !state.isVideoMode && deckLayout.showsLyricsFace()
+        // The immersive portrait stage (Derbis layout, stacked pane, ordinary tracks) runs the
+        // sharp cover edge-to-edge behind the controls, so there is no square hero for the
+        // lyrics face to flip — suppress the flip there; lyrics stay one tap away as usual.
+        val immersiveArtworkDeck = track != null && !liveRadio && !state.isVideoMode &&
+            artworkUrl.isNotBlank() &&
+            deckLayout == PlayerDeckLayout.Derbis &&
+            playerPane != DerbisPlayerPane.SideBySide
+        val lyricsFlipAvailable = track != null && !liveRadio && !state.isVideoMode && !immersiveArtworkDeck && deckLayout.showsLyricsFace()
         LaunchedEffect(lyricsFlipAvailable) {
             snapshotFlow { latestMorphActive() }.collect { active ->
                 if (!lyricsFlipAvailable || active) lyricsFlip.snapTo(PlayerLyricsFace.Player)
@@ -1612,51 +1621,103 @@ private fun DerbisNowPlayingContent(
                 }
             }
         } else {
-            Column(
+            // Immersive stage (chill mode): the sharp cover runs edge-to-edge behind the
+            // whole pane and melts into the artwork-tinted field, so the header, type and
+            // transport float over the art instead of under a square card.
+            Box(
                 modifier = rootModifier
                     .widthIn(max = detailMaxWidth)
                     .align(Alignment.TopCenter)
-                    .derbisSafeTopPadding()
-                    .navigationBarsPadding()
-                    .then(if (fitsViewport) Modifier else Modifier.verticalScroll(rememberScrollState()))
-                    .padding(
-                        start = gutter,
-                        end = gutter,
-                        top = DerbisPlayerDesign.SpaceXs,
-                        bottom = if (compactPlayer) DerbisPlayerDesign.SpaceMd else DerbisPlayerDesign.SpaceXl
-                    ),
-                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                headerBlock()
-                if (track == null) {
+                if (immersiveArtworkDeck) {
+                    SeamlessArtworkImage(
+                        url = artworkUrl,
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        InstantArtworkPlaceholder(modifier = Modifier.fillMaxSize())
+                    }
+                    // Top scrim: keeps the status bar and header glass legible over light art.
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 48.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = strings.emptyPlayer,
-                            color = surfaces.contentMuted,
-                            fontSize = 14.sp
-                        )
-                    }
-                } else {
-                    val stageSpacing = if (compactPlayer) DerbisPlayerDesign.SpaceMd else DerbisPlayerDesign.SpaceXl
-                    stageBlock(
-                        track,
-                        if (fitsViewport) {
-                            Modifier
-                                .weight(1f)
-                                .padding(top = stageSpacing - DerbisPlayerDesign.SpaceXs, bottom = stageSpacing)
-                        } else {
-                            Modifier
-                                .height(scrollingArtworkHeight)
-                                .padding(vertical = DerbisPlayerDesign.SpaceMd)
-                        },
-                        null
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    0.00f to Color.Black.copy(alpha = 0.55f),
+                                    0.14f to Color.Black.copy(alpha = 0.22f),
+                                    0.28f to Color.Transparent
+                                )
+                            )
                     )
-                    controlsBlock(track)
+                    // Bottom melt: art dissolves into the tinted backdrop for the controls.
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    0.40f to Color.Transparent,
+                                    0.62f to Color.Black.copy(alpha = 0.38f),
+                                    0.76f to Color.Black.copy(alpha = 0.66f),
+                                    0.88f to Color.Black.copy(alpha = 0.82f),
+                                    1.00f to Color.Black.copy(alpha = 0.88f)
+                                )
+                            )
+                    )
+                }
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .derbisSafeTopPadding()
+                        .navigationBarsPadding()
+                        .then(if (fitsViewport) Modifier else Modifier.verticalScroll(rememberScrollState()))
+                        .padding(
+                            start = gutter,
+                            end = gutter,
+                            top = DerbisPlayerDesign.SpaceXs,
+                            bottom = if (compactPlayer) DerbisPlayerDesign.SpaceMd else DerbisPlayerDesign.SpaceXl
+                        ),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    headerBlock()
+                    if (track == null) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 48.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = strings.emptyPlayer,
+                                color = surfaces.contentMuted,
+                                fontSize = 14.sp
+                            )
+                        }
+                    } else if (immersiveArtworkDeck) {
+                        // No square hero: art already lives behind everything; hold the controls
+                        // low like the reference so the fold of the art stays visible.
+                        if (fitsViewport) {
+                            Spacer(modifier = Modifier.weight(1f))
+                        } else {
+                            Spacer(modifier = Modifier.height(scrollingArtworkHeight))
+                        }
+                        controlsBlock(track)
+                    } else {
+                        val stageSpacing = if (compactPlayer) DerbisPlayerDesign.SpaceMd else DerbisPlayerDesign.SpaceXl
+                        stageBlock(
+                            track,
+                            if (fitsViewport) {
+                                Modifier
+                                    .weight(1f)
+                                    .padding(top = stageSpacing - DerbisPlayerDesign.SpaceXs, bottom = stageSpacing)
+                            } else {
+                                Modifier
+                                    .height(scrollingArtworkHeight)
+                                    .padding(vertical = DerbisPlayerDesign.SpaceMd)
+                            },
+                            null
+                        )
+                        controlsBlock(track)
+                    }
                 }
             }
         }
