@@ -148,6 +148,7 @@ import com.yasuda.derbis.feature.radio.RadioStation
 import com.yasuda.derbis.ui.DerbisLayoutMode
 import com.yasuda.derbis.ui.DerbisPlayerPane
 import com.yasuda.derbis.ui.MotionBackdropPalette
+import com.yasuda.derbis.ui.InstantArtworkPlaceholder
 import com.yasuda.derbis.ui.artwork.SeamlessArtworkImage
 import com.yasuda.derbis.ui.artwork.ArtworkPreviewOverlay
 import com.yasuda.derbis.ui.artwork.livingArtworkColors
