@@ -7,7 +7,15 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
@@ -21,16 +29,13 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.Headphones
-import androidx.compose.material.icons.rounded.PhoneAndroid
-import androidx.compose.material.icons.rounded.Usb
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -67,6 +72,7 @@ private val AudioRouteCardShape = RoundedCornerShape(20.dp)
 internal fun AudioRouteCenterSheet(
     surfaces: PlayerSurfaceTokens,
     animated: Boolean,
+    playing: Boolean,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -86,19 +92,31 @@ internal fun AudioRouteCenterSheet(
                 .verticalScroll(rememberScrollState())
                 .padding(start = 18.dp, end = 18.dp, bottom = 28.dp)
         ) {
-            Text(
-                text = copy.outputTitle,
-                color = surfaces.content,
-                fontSize = 23.sp,
-                fontWeight = FontWeight.Black,
-                modifier = Modifier.semantics { heading() }
-            )
-            Text(
-                text = copy.outputSubtitle,
-                color = surfaces.contentMuted,
-                fontSize = 13.sp,
-                modifier = Modifier.padding(top = 4.dp, bottom = 18.dp)
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = copy.outputTitle,
+                        color = surfaces.content,
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        modifier = Modifier.semantics { heading() }
+                    )
+                    Text(
+                        text = listOfNotNull(copy.currentOutput, output.active?.displayName)
+                            .joinToString(" "),
+                        color = surfaces.contentMuted,
+                        fontSize = 13.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
+                AudioRouteCloseButton(contentDescription = "Close", onClick = onDismiss)
+            }
+            Spacer(modifier = Modifier.height(18.dp))
 
             output.active?.let { active ->
                 AudioRouteSectionLabel(copy.currentOutput, surfaces)
@@ -111,6 +129,7 @@ internal fun AudioRouteCenterSheet(
                     surfaces = surfaces,
                     expanded = expanded,
                     animated = animated,
+                    playing = playing,
                     onClick = { expanded = !expanded }
                 )
             }
@@ -238,6 +257,7 @@ private fun AudioRouteCard(
     modifier: Modifier = Modifier,
     expanded: Boolean? = null,
     animated: Boolean = false,
+    playing: Boolean = false,
     onClick: () -> Unit = {}
 ) {
     val category = routeCategory(route, copy)
@@ -262,6 +282,7 @@ private fun AudioRouteCard(
             pending = pending,
             expanded = expanded,
             animated = animated,
+            playing = playing,
             surfaces = surfaces
         )
     }
@@ -282,6 +303,19 @@ private fun audioRouteSelectionModifier(
         }
 }
 
+private fun audioRouteKind(route: DerbisAudioOutputRoute): MeltOutputKind = when {
+    route.speaker -> MeltOutputKind.Speaker
+    route.wired -> MeltOutputKind.Wired
+    route.bluetooth -> when (val k = meltOutputKindOf(route.displayName)) {
+        MeltOutputKind.Buds, MeltOutputKind.Car, MeltOutputKind.BtSpeaker -> k
+        else -> MeltOutputKind.Bluetooth
+    }
+    else -> when (val k = meltOutputKindOf(route.displayName)) {
+        MeltOutputKind.Buds, MeltOutputKind.Car -> k
+        else -> MeltOutputKind.BtSpeaker
+    }
+}
+
 @Composable
 private fun AudioRouteCardContent(
     route: DerbisAudioOutputRoute,
@@ -291,18 +325,30 @@ private fun AudioRouteCardContent(
     pending: Boolean,
     expanded: Boolean?,
     animated: Boolean,
+    playing: Boolean,
     surfaces: PlayerSurfaceTokens
 ) {
+    val strings = LocalDerbisStrings.current
     Row(
         modifier = Modifier.padding(horizontal = 15.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            imageVector = audioRouteIcon(route),
-            contentDescription = null,
-            tint = if (selected) surfaces.activeContent else surfaces.contentMuted,
-            modifier = Modifier.size(22.dp)
-        )
+        // Device-kind glyph in its own frosted circle — the mock's output rows.
+        Box(
+            modifier = Modifier
+                .size(if (expanded != null) 46.dp else 40.dp)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.14f))
+                .border(1.dp, Color.White.copy(alpha = 0.22f), CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            MeltOutputIcon(
+                kind = audioRouteKind(route),
+                playing = playing,
+                tint = Color.White,
+                size = if (expanded != null) 24.dp else 22.dp
+            )
+        }
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -311,31 +357,61 @@ private fun AudioRouteCardContent(
             Text(
                 text = route.displayName.ifBlank { category },
                 color = surfaces.content,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold,
+                fontSize = if (expanded != null) 17.sp else 15.5.sp,
+                fontWeight = if (expanded != null) FontWeight.Bold else FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Text(
-                text = details,
-                color = surfaces.contentMuted,
-                fontSize = 11.sp,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
+            if (expanded != null) {
+                // Live status line for the playing route — green pulse dot + route class.
+                Row(
+                    modifier = Modifier.padding(top = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    if (route.bluetooth || route.wired || route.speaker) {
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF34D399))
+                        )
+                    }
+                    Text(
+                        text = when {
+                            route.bluetooth -> "${strings.connected} · ${category}"
+                            else -> category
+                        },
+                        color = surfaces.contentMuted,
+                        fontSize = 12.5.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Text(
+                    text = details,
+                    color = surfaces.contentFaint,
+                    fontSize = 11.sp,
+                    lineHeight = 15.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 3.dp)
+                )
+            } else {
+                Text(
+                    text = details,
+                    color = surfaces.contentMuted,
+                    fontSize = 12.5.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
         AudioRouteCardIndicator(pending, selected, surfaces)
         if (expanded != null) {
             AudioRouteExpansionIndicator(expanded, animated, surfaces)
         }
     }
-}
-
-private fun audioRouteIcon(route: DerbisAudioOutputRoute) = when {
-    route.bluetooth || route.wired -> Icons.Rounded.Headphones
-    route.external -> Icons.Rounded.Usb
-    route.speaker -> Icons.Rounded.PhoneAndroid
-    else -> Icons.AutoMirrored.Rounded.VolumeUp
 }
 
 @Composable
@@ -409,4 +485,25 @@ private fun routeCategory(route: DerbisAudioOutputRoute, copy: DerbisSystemPlaye
     route.external -> copy.external
     route.speaker -> copy.speaker
     else -> copy.systemManaged
+}
+
+@Composable
+private fun AudioRouteCloseButton(contentDescription: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(38.dp)
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.14f))
+            .border(1.dp, Color.White.copy(alpha = 0.22f), CircleShape)
+            .clickable(role = Role.Button, onClickLabel = contentDescription) { onClick() }
+            .semantics { this.contentDescription = contentDescription },
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.size(18.dp)) {
+            val s = this.size.minDimension / 24f
+            fun pt(x: Float, y: Float) = androidx.compose.ui.geometry.Offset(x * s, y * s)
+            drawLine(Color.White, pt(6f, 6f), pt(18f, 18f), 2.4f * s, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+            drawLine(Color.White, pt(18f, 6f), pt(6f, 18f), 2.4f * s, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        }
+    }
 }

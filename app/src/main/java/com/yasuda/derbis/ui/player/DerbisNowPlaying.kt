@@ -148,8 +148,6 @@ import com.yasuda.derbis.feature.radio.RadioStation
 import com.yasuda.derbis.ui.DerbisLayoutMode
 import com.yasuda.derbis.ui.DerbisPlayerPane
 import com.yasuda.derbis.ui.MotionBackdropPalette
-import com.yasuda.derbis.ui.InstantArtworkPlaceholder
-import com.yasuda.derbis.ui.artwork.SeamlessArtworkImage
 import com.yasuda.derbis.ui.artwork.ArtworkPreviewOverlay
 import com.yasuda.derbis.ui.artwork.livingArtworkColors
 import com.yasuda.derbis.ui.artwork.rememberArtworkPalette
@@ -581,6 +579,8 @@ private fun DerbisNowPlayingContent(
 
         val artworkPreviewAvailable = !liveRadio && !state.isVideoMode && artworkUrl.isNotBlank() && deckMode == PlayerVisualMode.Artwork
         var showArtworkPreview by remember(track?.id, state.isVideoMode) { mutableStateOf(false) }
+        // Hold-to-reveal droplet for the immersive artwork stage (artwork melt player).
+        var immersiveLensCenter by remember(track?.id) { mutableStateOf<Offset?>(null) }
         var videoFullscreen by remember(track?.id, state.isVideoMode) { mutableStateOf(false) }
         val videoTransform = remember(track?.id, state.isVideoMode) {
             mutableStateOf(PlayerVideoTransform.None)
@@ -718,7 +718,20 @@ private fun DerbisNowPlayingContent(
                 }
             }
         }
-        val headerBlock: @Composable () -> Unit = { headerRow(headerCentered) }
+        val headerBlock: @Composable () -> Unit = {
+            if (immersiveArtworkDeck && track != null) {
+                MeltTopBar(
+                    eyebrow = strings.playingFrom,
+                    source = track.album.ifBlank { track.artist },
+                    collapseLabel = strings.collapsePlayer,
+                    moreLabel = strings.more,
+                    onCollapse = collapseActions.collapse,
+                    onMore = { showActions = true }
+                )
+            } else {
+                headerRow(headerCentered)
+            }
+        }
 
         val stageGestureBlock: @Composable (Track, Modifier) -> Unit = { activeTrack, gestureModifier ->
             val videoGesturesEnabled = state.isVideoMode && activeTrack.videoUrl.isNotBlank()
@@ -1159,9 +1172,77 @@ private fun DerbisNowPlayingContent(
             }
         }
 
+        // The melt player's preview line under the artist row shows the same clocked line as the
+        // lyrics page, so the two can never drift apart.
+        val meltLyricLine = if (state.lyricsSynced && state.lyrics.isNotEmpty()) {
+            lyricsEngine.currentLine(appleMusicLyricsClock.positionMs, state.lyrics)
+        } else {
+            state.activeLyric
+        }
+        val meltLyricPreview = meltLyricLine?.text?.takeIf { it.isNotBlank() }
+
         val controlsBlock: @Composable ColumnScope.(Track) -> Unit = { activeTrack ->
-            metadataBlock(activeTrack)
-            controlsTailBlock(activeTrack)
+            if (immersiveArtworkDeck) {
+                Spacer(modifier = Modifier.height(if (compactPlayer) DerbisPlayerDesign.SpaceXs else DerbisPlayerDesign.SpaceSm))
+                MeltMetadataRow(
+                    title = activeTrack.title,
+                    artist = activeTrack.artist,
+                    explicit = activeTrack.explicit,
+                    activeLyric = meltLyricPreview,
+                    isFavorite = activeTrack.id in state.favoriteIds,
+                    favoritesLabel = strings.favoritesPlain,
+                    openLyrics = viewModel::openLyrics,
+                    onToggleFavorite = {
+                        viewModel.toggleFavorite(activeTrack)
+                        hapticFeedback.perform(DerbisHapticAction.Confirm)
+                    },
+                    animationsEnabled = animated
+                )
+                Spacer(modifier = Modifier.height(if (compactPlayer) DerbisPlayerDesign.SpaceXs else DerbisPlayerDesign.SpaceSm))
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    LgSeekbar(
+                        positionMs = state.positionMs,
+                        durationMs = state.durationMs,
+                        onSeek = viewModel::seekTo
+                    )
+                }
+                errorContent?.invoke()
+                Spacer(modifier = Modifier.height(if (compactPlayer) DerbisPlayerDesign.SpaceMd else DerbisPlayerDesign.SpaceLg))
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    MeltTransportControls(
+                        isPlaying = state.isPlaying,
+                        shuffleOn = state.shuffleEnabled,
+                        repeatMode = state.repeatMode,
+                        accent = heroTone,
+                        labels = playerControlLabels,
+                        onShuffle = viewModel::toggleShuffle,
+                        onPrevious = viewModel::previous,
+                        onTogglePlay = viewModel::togglePlay,
+                        onNext = viewModel::next,
+                        onRepeat = viewModel::toggleRepeat,
+                        animationsEnabled = animated
+                    )
+                }
+                Spacer(modifier = Modifier.height(if (compactPlayer) DerbisPlayerDesign.SpaceMd else DerbisPlayerDesign.SpaceLg + DerbisPlayerDesign.SpaceXs))
+                MeltDock(
+                    lyricsActive = state.showLyrics,
+                    queueActive = state.showQueue,
+                    // Speaker keeps no label (mock .o-lbl:empty); external routes show the system name.
+                    deviceLabel = lyricsAudioRoute?.takeIf { it.external || it.wired || it.bluetooth }
+                        ?.displayName?.takeIf { it.isNotBlank() },
+                    lyricsLabel = strings.lyrics,
+                    queueLabel = strings.queue,
+                    outputLabel = strings.phoneSpeaker,
+                    onLyrics = viewModel::openLyrics,
+                    onOutput = { showAudioRouteCenter = true },
+                    onQueue = viewModel::openQueue,
+                    accent = heroTone,
+                    playing = state.isPlaying
+                )
+            } else {
+                metadataBlock(activeTrack)
+                controlsTailBlock(activeTrack)
+            }
         }
 
         val rootModifier = Modifier
@@ -1639,34 +1720,33 @@ private fun DerbisNowPlayingContent(
                     .align(Alignment.TopCenter)
             ) {
                 if (immersiveArtworkDeck) {
-                    // iOS Liquid Glass .fill reference player (NowPlayingView.backdropLayer):
-                    // black canvas, sharp artwork full-bleed across the top ~66% of the frame at
-                    // 0.94 opacity, then a black veil that dips to near-clear and ramps back to
-                    // solid black by 0.80 — controls sit on black, never on a tint.
-                    SeamlessArtworkImage(
-                        url = artworkUrl,
-                        contentDescription = null,
+                    // Artwork-melt player (preview/now-playing-player.html): the sharp cover sits on a
+                    // slow-drifting palette taken from the artwork itself and fades into it — the
+                    // controls never sit on a flat brand colour. (The Liquid Glass skin keeps the
+                    // iOS .fill veil; this path is the artwork-melt design.)
+                    ArtworkMeltBackdrop(
+                        artworkUrl = artworkUrl,
+                        primary = backdropPrimaryTarget,
+                        secondary = backdropSecondaryTarget,
+                        animationsEnabled = animated,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    // Long-press the artwork to wake the lyric droplet (mock artzone hold).
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .fillMaxHeight(0.66f)
-                            .graphicsLayer { alpha = 0.94f }
-                    ) {
-                        InstantArtworkPlaceholder(modifier = Modifier.fillMaxSize())
-                    }
-                    // iOS .fill veil stops, verbatim.
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(
-                                Brush.verticalGradient(
-                                    0.00f to Color.Black.copy(alpha = 0.42f),
-                                    0.25f to Color.Black.copy(alpha = 0.04f),
-                                    0.50f to Color.Black.copy(alpha = 0.32f),
-                                    0.66f to Color.Black.copy(alpha = 0.92f),
-                                    0.80f to Color.Black,
-                                    1.00f to Color.Black
-                                )
+                            .artworkHoldLens(
+                                onCenter = { center -> immersiveLensCenter = center },
+                                onReveal = { hapticFeedback.perform(DerbisHapticAction.Confirm) }
                             )
+                    )
+                    ArtworkLyricLensOverlay(
+                        center = immersiveLensCenter,
+                        lines = state.lyrics,
+                        positionProvider = { appleMusicLyricsClock.positionMs },
+                        fallbackPositionMs = lyricsOffsetPosition(state.positionMs, lyricsEffectiveOffsetMs),
+                        accent = primaryTarget
                     )
                 }
                 Column(
@@ -1984,6 +2064,7 @@ private fun DerbisNowPlayingContent(
             AudioRouteCenterSheet(
                 surfaces = surfaces,
                 animated = animated,
+                playing = state.isPlaying,
                 onDismiss = { showAudioRouteCenter = false }
             )
         }

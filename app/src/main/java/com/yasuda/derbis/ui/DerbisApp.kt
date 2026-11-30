@@ -7791,8 +7791,8 @@ private fun QueueOverlay(
                 CoverImage(
                     track,
                     Modifier
-                        .size(58.dp)
-                        .clip(RoundedCornerShape(6.dp))
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(12.dp))
                         .alpha(if (wasPlayed) 0.42f else 1f)
                 )
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -7840,6 +7840,13 @@ private fun QueueOverlay(
                         modifier = Modifier.size(25.dp)
                     )
                 } else {
+                    Text(
+                        formatQueueDuration(track.durationMs),
+                        color = Color.White.copy(alpha = 0.55f),
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.width(34.dp)
+                    )
                     val reorderModifier = buildReorderModifier(index)
                     // Keep queue actions, including remove, behind the one ⋮ overflow button
                     // (and swipe) so every queue row remains visually focused on the track.
@@ -7952,21 +7959,93 @@ private fun QueueOverlay(
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp)
             ) {
-                currentTrack?.let { playingTrack ->
-                    QueueReferenceCurrentTrack(
-                        track = playingTrack,
-                        isFavorite = playingTrack.id in state.favoriteIds,
-                        onToggleFavorite = { onToggleFavorite(playingTrack) },
-                        onMore = {
-                            onTrackActions(
-                                QueueRemovalTarget(
-                                    track = playingTrack,
-                                    spaceId = state.activeQueueSpaceId,
-                                    removable = currentQueueEntry?.queueIndex != state.queueCurrentIndex
-                                )
+                // Queue title row — the mock's "Queue" + playing-from subtitle + close button.
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 2.dp, bottom = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            strings.queue,
+                            color = Color.White,
+                            fontSize = 30.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = (-0.4).sp
+                        )
+                        currentTrack?.album?.takeIf { it.isNotBlank() }?.let { album ->
+                            Text(
+                                "${strings.playingFrom} $album",
+                                color = Color.White.copy(alpha = 0.62f),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
+                    }
+                    QueueGlassCloseButton(
+                        contentDescription = strings.close,
+                        onClick = onClose
                     )
+                }
+                // Endless listening card (mock) — wired to the real endless-radio engine.
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(Color.White.copy(alpha = 0.10f))
+                        .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(22.dp))
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(
+                            strings.continuousRadio,
+                            color = Color.White,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            strings.continuousRadioSubtitle,
+                            color = Color.White.copy(alpha = 0.68f),
+                            fontSize = 12.5.sp,
+                            lineHeight = 17.sp
+                        )
+                    }
+                    QueueEndlessToggle(
+                        checked = state.radioEnabled,
+                        onToggle = onToggleRadio
+                    )
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                currentTrack?.let { playingTrack ->
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(Color.White.copy(alpha = 0.10f))
+                            .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(22.dp))
+                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                    ) {
+                        QueueReferenceCurrentTrack(
+                            track = playingTrack,
+                            isFavorite = playingTrack.id in state.favoriteIds,
+                            playing = state.isPlaying,
+                            onToggleFavorite = { onToggleFavorite(playingTrack) },
+                            onMore = {
+                                onTrackActions(
+                                    QueueRemovalTarget(
+                                        track = playingTrack,
+                                        spaceId = state.activeQueueSpaceId,
+                                        removable = currentQueueEntry?.queueIndex != state.queueCurrentIndex
+                                    )
+                                )
+                            }
+                        )
+                    }
                 }
                 QueueReferenceModeControls(
                     shuffleEnabled = state.shuffleEnabled,
@@ -7975,18 +8054,6 @@ private fun QueueOverlay(
                     onShuffle = onToggleShuffle,
                     onRepeat = onToggleRepeat
                 )
-                queueFocusTrack?.let { focus ->
-                    QueueReferenceHeading(
-                        label = strings.nowPlaying,
-                        title = focus.title,
-                        endlessLabel = strings.continuousRadio,
-                        endlessEnabled = state.radioEnabled,
-                        undoAvailable = state.queueUndoAvailable,
-                        onToggleEndless = onToggleRadio,
-                        onOpenJam = onOpenJam,
-                        onUndo = onUndo
-                    )
-                }
             }
 
             // This is the only scrolling region. The bottom cluster is a sibling below it, so no
@@ -7999,6 +8066,17 @@ private fun QueueOverlay(
                     contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(0.dp)
                 ) {
+                    if (upcomingEntries.isNotEmpty()) {
+                        item(contentType = "queue-section-header") {
+                            QueueSectionHeader(
+                                label = strings.playNext.uppercase(),
+                                clearLabel = strings.clear,
+                                onClear = { onRemoveSelected(upcomingEntries.map { entry -> entry.queueIndex }) },
+                                onUndo = if (state.queueUndoAvailable) onUndo else null,
+                                onOpenJam = onOpenJam
+                            )
+                        }
+                    }
                     if (upcomingEntries.isEmpty()) {
                         item(contentType = "queue-empty") {
                             Text(
@@ -8145,6 +8223,7 @@ private fun QueueReferenceArtworkBackdrop(
 private fun QueueReferenceCurrentTrack(
     track: Track,
     isFavorite: Boolean,
+    playing: Boolean,
     onToggleFavorite: () -> Unit,
     onMore: () -> Unit
 ) {
@@ -8153,11 +8232,17 @@ private fun QueueReferenceCurrentTrack(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        CoverImage(track, Modifier.size(58.dp).clip(RoundedCornerShape(4.dp)))
+        CoverImage(track, Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)))
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(track.title, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(track.title, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(track.artist, color = Color.White.copy(alpha = 0.70f), fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+        DerbisPlayingIndicator(
+            playing = playing,
+            color = Color(0xFFA284FA),
+            size = 18.dp,
+            contentDescription = null
+        )
         QueueReferenceHeaderAction(if (isFavorite) Icons.Rounded.Star else Icons.Rounded.StarBorder, "Favorite", onToggleFavorite)
         QueueReferenceHeaderAction(Icons.Rounded.MoreVert, "More", onMore)
     }
@@ -8199,73 +8284,6 @@ private fun QueueReferenceModeButton(icon: ImageVector, label: String, active: B
         contentAlignment = Alignment.Center
     ) {
         Icon(icon, label, tint = if (active) Color(0xFF12242A) else Color.White, modifier = Modifier.size(20.dp))
-    }
-}
-
-@Composable
-private fun QueueReferenceHeading(
-    label: String,
-    title: String,
-    endlessLabel: String,
-    endlessEnabled: Boolean,
-    undoAvailable: Boolean,
-    onToggleEndless: () -> Unit,
-    onOpenJam: (() -> Unit)? = null,
-    onUndo: () -> Unit
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(label, color = Color.White.copy(alpha = 0.64f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            Text(title, color = Color.White, fontSize = 23.sp, lineHeight = 28.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        if (onOpenJam != null) {
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = Color.White.copy(alpha = 0.12f),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.20f)),
-                onClick = onOpenJam,
-                modifier = Modifier.padding(end = 10.dp)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    Icon(
-                        com.yasuda.derbis.ui.components.ModernListenTogetherVector,
-                        contentDescription = "Listen Together",
-                        tint = Color.White,
-                        modifier = Modifier.size(15.dp)
-                    )
-                    Text(
-                        "Listen Together",
-                        color = Color.White,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-        }
-        if (undoAvailable) {
-            IconButton(onClick = onUndo) { Icon(Icons.AutoMirrored.Rounded.Undo, contentDescription = null, tint = Color.White) }
-        }
-        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(endlessLabel, color = Color.White.copy(alpha = 0.70f), fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-            Switch(
-                checked = endlessEnabled,
-                onCheckedChange = { onToggleEndless() },
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = Color(0xFF08212A),
-                    checkedTrackColor = Color.White.copy(alpha = 0.86f),
-                    uncheckedThumbColor = Color.White.copy(alpha = 0.72f),
-                    uncheckedTrackColor = Color.Black.copy(alpha = 0.35f),
-                    uncheckedBorderColor = Color.White.copy(alpha = 0.30f)
-                )
-            )
-        }
     }
 }
 
@@ -31447,3 +31465,121 @@ private fun artistBiographyBackground(accentBrush: Brush): Modifier =
     Modifier.clip(if (DerbisSkinManagesLayout) RoundedCornerShape(SkinChrome.outerCorner) else ArtistBiographyShape)
         .background(DerbisPanel)
         .then(if (DerbisSkinManagesLayout) Modifier else Modifier.background(accentBrush))
+
+/* ============================== Queue (mock) primitives ============================== */
+
+internal fun formatQueueDuration(durationMs: Long): String {
+    if (durationMs <= 0L) return ""
+    val totalSeconds = durationMs / 1000L
+    val minutes = totalSeconds / 60L
+    val seconds = totalSeconds % 60L
+    return "$minutes:${seconds.toString().padStart(2, '0')}"
+}
+
+@Composable
+private fun QueueGlassCloseButton(contentDescription: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(38.dp)
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.14f))
+            .border(1.dp, Color.White.copy(alpha = 0.22f), CircleShape)
+            .clickable(role = Role.Button, onClickLabel = contentDescription) { onClick() }
+            .semantics { this.contentDescription = contentDescription },
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.size(18.dp)) {
+            val s = size.minDimension / 24f
+            fun pt(x: Float, y: Float) = Offset(x * s, y * s)
+            drawLine(Color.White, pt(6f, 6f), pt(18f, 18f), 2.4f * s, cap = StrokeCap.Round)
+            drawLine(Color.White, pt(18f, 6f), pt(6f, 18f), 2.4f * s, cap = StrokeCap.Round)
+        }
+    }
+}
+
+@Composable
+private fun QueueEndlessToggle(
+    checked: Boolean,
+    onToggle: () -> Unit
+) {
+    val accent = Color(0xFFA284FA)
+    val knob by animateDpAsState(
+        targetValue = if (checked) 23.dp else 3.dp,
+        animationSpec = spring(dampingRatio = 0.65f, stiffness = 500f),
+        label = "endless-toggle-knob"
+    )
+    Box(
+        modifier = Modifier
+            .width(52.dp)
+            .height(32.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(if (checked) accent else Color.White.copy(alpha = 0.28f))
+            .clickable(role = Role.Switch) { onToggle() },
+        contentAlignment = Alignment.CenterStart
+    ) {
+        Box(
+            modifier = Modifier
+                .offset(x = knob)
+                .size(26.dp)
+                .clip(CircleShape)
+                .background(Color.White)
+        )
+    }
+}
+
+@Composable
+private fun QueueSectionHeader(
+    label: String,
+    clearLabel: String,
+    onClear: () -> Unit,
+    onUndo: (() -> Unit)?,
+    onOpenJam: (() -> Unit)?,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(start = 4.dp, end = 2.dp, top = 12.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            label,
+            color = Color.White.copy(alpha = 0.55f),
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 0.8.sp
+        )
+        Spacer(modifier = Modifier.weight(1f))
+        if (onUndo != null) {
+            IconButton(onClick = onUndo, modifier = Modifier.size(34.dp)) {
+                Icon(
+                    Icons.AutoMirrored.Rounded.Undo,
+                    contentDescription = null,
+                    tint = Color.White.copy(alpha = 0.85f),
+                    modifier = Modifier.size(19.dp)
+                )
+            }
+        }
+        if (onOpenJam != null) {
+            IconButton(onClick = onOpenJam, modifier = Modifier.size(34.dp)) {
+                Icon(
+                    com.yasuda.derbis.ui.components.ModernListenTogetherVector,
+                    contentDescription = null,
+                    tint = Color.White.copy(alpha = 0.85f),
+                    modifier = Modifier.size(17.dp)
+                )
+            }
+        }
+        TextButton(
+            onClick = onClear,
+            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
+        ) {
+            Text(
+                clearLabel,
+                color = Color(0xFFA284FA),
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}
