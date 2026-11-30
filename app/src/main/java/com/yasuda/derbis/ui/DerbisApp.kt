@@ -10147,6 +10147,26 @@ private fun AppleMusic13FullscreenLyrics(
                                         fontWeight = FontWeight.ExtraBold,
                                         fontFamily = AppleMusic13SfProFallbackFont
                                     )
+                                } else if (state.lyricsSynced) {
+                                    // Word-synced mode (preview/now-playing-player.html): each word
+                                    // eases pending → active → completed on the same clock that
+                                    // drives the lyric page scroll, using provider timings when
+                                    // available or sung-syllable estimates otherwise.
+                                    KaraokeWordTimedText(
+                                        lineText = line.text,
+                                        words = wordHighlightTimings(line),
+                                        positionProvider = lyricPositionProvider,
+                                        isActive = liveLyricActive,
+                                        fontSize = 31.sp,
+                                        lineHeight = 38.sp,
+                                        textAlign = TextAlign.Start,
+                                        inactiveColor = Color.White.copy(alpha = 0.52f),
+                                        completedColor = Color.White,
+                                        activeColor = Color.White,
+                                        pendingColor = Color.White.copy(alpha = 0.52f),
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontFamily = AppleMusic13SfProFallbackFont
+                                    )
                                 } else {
                                     Text(
                                         text = line.text,
