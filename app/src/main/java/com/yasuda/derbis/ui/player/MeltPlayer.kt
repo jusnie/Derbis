@@ -120,7 +120,7 @@ internal fun ArtworkMeltBackdrop(
     val white = Color.White
     val black = Color.Black
     val grad = remember(primary, secondary) {
-        listOf(
+        arrayOf(
             0.00f to meltMix(primary, white, 0.82f),
             0.30f to meltMix(primary, white, 0.60f),
             0.48f to meltMix(primary, white, 0.18f),
@@ -170,7 +170,7 @@ internal fun ArtworkMeltBackdrop(
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val w = size.width
                 val h = size.height
-                drawRect(brush = Brush.verticalGradient(grad))
+                drawRect(brush = Brush.verticalGradient(colorStops = grad))
                 for (blob in blobs) {
                     withTransform({
                         translate(blob.cx * w, blob.cy * h)
@@ -874,9 +874,9 @@ internal fun MeltOutputIcon(
             animationSpec = infiniteRepeatable(tween(1_400, easing = LinearEasing)),
             label = "melt-output-phase"
         )
-        MeltOutputIconCanvas(kind, playing = true, phase = p, tint, size, modifier)
+        MeltOutputIconCanvas(kind, playing = true, phase = p, tint, iconSize = size, modifier = modifier)
     } else {
-        MeltOutputIconCanvas(kind, playing = false, phase = 0.5f, tint, size, modifier)
+        MeltOutputIconCanvas(kind, playing = false, phase = 0.5f, tint, iconSize = size, modifier = modifier)
     }
 }
 
@@ -886,12 +886,12 @@ private fun MeltOutputIconCanvas(
     playing: Boolean,
     phase: Float,
     tint: Color,
-    size: Dp,
+    iconSize: Dp,
     modifier: Modifier = Modifier
 ) {
     val wave = if (playing) 0.35f + 0.65f * (1f - kotlin.math.abs(2f * phase - 1f)) else 0.3f
     val coneScale = if (playing) 0.9f + 0.1f * sin((phase * 2f * PI).toFloat()) else 1f
-    Canvas(modifier = modifier.size(size)) {
+    Canvas(modifier = modifier.size(iconSize)) {
         val s = size.minDimension / 24f
         withTransform({ scale(s, s, Offset.Zero) }) {
             val stroke = Stroke(1.8f, cap = StrokeCap.Round, join = StrokeJoin.Round)
