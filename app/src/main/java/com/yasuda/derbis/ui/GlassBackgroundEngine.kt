@@ -57,11 +57,12 @@ private fun hsv(hue: Float, saturation: Float, value: Float): Color =
 internal fun resolveGlassAccents(settings: DerbisInterfaceSettings, fallbackAccent: Color): GlassAccentPair {
     val hue = settings.glassAccentHue
     if (hue >= 0) {
+        // iOS parity: secondary = hue + 28, saturation .65, brightness max(.12, lightness*.45)
         val primary = hsv(hue.toFloat(), 0.72f, (settings.glassAccentLightness.coerceIn(0, 100) / 100f))
         val secondary = hsv(
-            hue.toFloat() + 25f,
-            0.75f,
-            max(0.14f, settings.glassAccentLightness * 0.42f / 100f)
+            hue.toFloat() + 28f,
+            0.65f,
+            max(0.12f, settings.glassAccentLightness * 0.45f / 100f)
         )
         return GlassAccentPair(primary, secondary)
     }
@@ -105,8 +106,8 @@ internal fun GlassBackgroundEngine(
 ) {
     val accents = resolveGlassAccents(settings, accent)
     val intensity = (settings.glassBackgroundIntensity.coerceIn(20, 100) / 100f)
-    // --dim = (100 - brightness)/100 exactly (default 72 → 0.28)
-    val veil = (100 - settings.glassBackgroundBrightness.coerceIn(15, 100)) / 100f
+    // iOS parity (GlassBackgroundView.veil): (100 - brightness)/100 * 0.85 (default 72 → 0.238)
+    val veil = (100 - settings.glassBackgroundBrightness.coerceIn(15, 100)) / 100f * 0.85f
 
     Box(modifier = modifier.fillMaxSize().background(Color.Black)) {
         when (settings.glassBackgroundMode) {
@@ -261,7 +262,7 @@ private fun ArtworkBlurLayer(
     // body[data-bg=blur] .blur { opacity: var(--int) }; .blur canvas drifts on
     // `dr1` (16s ease-in-out alternate): scale(1.35) -> scale(1.6) + translate(±4%,±3%) rotate(6deg).
     val drift = rememberBackgroundDrift(16000, settings.glassBackgroundMotion)
-    Box(Modifier.fillMaxSize().clipToBounds().alpha(intensity)) {
+    Box(Modifier.fillMaxSize().clipToBounds()) {
         if (!artworkUrl.isNullOrBlank()) {
             val request = androidx.compose.runtime.remember(artworkUrl) {
                 ImageRequest.Builder(context)
@@ -270,10 +271,15 @@ private fun ArtworkBlurLayer(
                     .build()
             }
             val scale = 1.35f + 0.25f * drift
+            // iOS artworkBlur art: .saturation(1.15) .opacity(0.35 + 0.55 * intensity)
+            val saturation = androidx.compose.runtime.remember(intensity) {
+                androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(1.15f) }
+            }
             AsyncImage(
                 model = request,
                 contentDescription = null,
                 contentScale = Crop,
+                colorFilter = androidx.compose.ui.graphics.ColorFilter.colorMatrix(saturation),
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
@@ -283,13 +289,14 @@ private fun ArtworkBlurLayer(
                         translationX = size.width * 0.08f * drift - size.width * 0.04f
                         translationY = size.height * 0.06f * drift - size.height * 0.03f
                         rotationZ = 6f * drift
+                        alpha = 0.35f + 0.55f * intensity
                     }
                     .blur(blurDp)
             )
         } else {
             // No artwork playing: the mock's procedural canvas field — a diagonal
             // accent→a2 gradient with a soft white highlight and an accent bloom.
-            androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
+            androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize().alpha(intensity)) {
                 drawRect(
                     brush = Brush.linearGradient(
                         colors = listOf(accents.primary, accents.secondary),
@@ -303,7 +310,7 @@ private fun ArtworkBlurLayer(
         }
         // Accent tint to keep the palette coherent with the rest of the design.
         androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
-            drawGlassRadial(accents.primary, center = Offset(size.width * 0.2f, size.height * 0.12f), radius = max(size.width, size.height) * 0.7f, alpha = 0.28f)
+            drawGlassRadial(accents.primary, center = Offset(size.width * 0.2f, size.height * 0.12f), radius = max(size.width, size.height) * 0.7f, alpha = 0.28f * intensity)
         }
     }
 }
@@ -335,7 +342,7 @@ private fun CustomImageLayer(
     }
     // .img drifts on `dr2` (20s ease-in-out alternate): scale(1.15) -> scale(1.32) + translate(±2%,±1.5%).
     val drift = rememberBackgroundDrift(20000, settings.glassBackgroundMotion)
-    Box(Modifier.fillMaxSize().clipToBounds().alpha(intensity)) {
+    Box(Modifier.fillMaxSize().clipToBounds()) {
         val bitmap = image
         if (bitmap != null) {
             androidx.compose.foundation.Canvas(
@@ -348,7 +355,7 @@ private fun CustomImageLayer(
                         translationY = size.height * 0.03f * (drift - 0.5f)
                     }
                     .blur(blurDp)
-                    .alpha(0.85f)
+                    .alpha(0.45f + 0.45f * intensity)
             ) {
                 // Cover-crop: scale so the bitmap fills the frame, then center.
                 val srcW = bitmap.width.toFloat().coerceAtLeast(1f)

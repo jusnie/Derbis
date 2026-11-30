@@ -3,7 +3,11 @@ package com.yasuda.derbis.ui.player
 // Native Compose port of the Liquid Glass reference Now Playing document
 // (preview/liquid-glass/music-home.html, the SRC payload decoded from the port spec).
 // The reference document's structure is honoured one-for-one where Compose can express it:
-//  - #bg palette-drift backdrop (pre-rendered gradient + blob scene, slow transform drift)
+//  - #bg — the iOS NowPlayingView .fill backdrop, ported verbatim: black canvas, sharp
+//    artwork full-bleed across the top 66% (0.94 alpha, lyrics mode drops to a 30dp-blurred
+//    0.26 veil), black gradient ramping to solid black by .80. The palette-drift field
+//    remains for the pages that use LiquidGlassDriftBackdrop (home, library), which still
+//    follow the HTML mock.
 //  - 58dp glass circle chrome (chevron collapse, ellipsis more) with real glass material
 //  - .source eyebrow + album label, marquee title, explicit badge, red like, E badge rows
 //  - 7dp progress bar with white fill, tabular elapsed / -remaining times, drag to seek
@@ -11,9 +15,8 @@ package com.yasuda.derbis.ui.player
 //    dot-under active affordance and the equaliser-style press FX (ring, burst, streaks,
 //    notes, waves) on a Canvas particle layer
 //  - footer dock (lyrics quotes / red headphones audio output / up-next list)
-//  - animated artwork: real canvas via MotionArtworkLayer (same fetch path as the Apple
-//    Music deck); static cover stays when no verified canvas matches, or when animations,
-//    Lite Mode or motion artwork are off
+//  - the stage is the .fill backdrop itself: no hero card (the iOS reference backdrop
+//    reserves the upper frame as an empty, gesture-owning stage over the artwork)
 //  - lyrics rail: blurred inactive lines, word-timed highlight on the active line, tap to
 //    seek, translate and sing toggles, hideable rail. Translate flips the real
 //    lyricsTranslationEnabled preference; translation rows render once the fetch lands.
@@ -105,7 +108,6 @@ import com.yasuda.derbis.domain.LyricsTranslationState
 import com.yasuda.derbis.domain.RepeatMode
 import com.yasuda.derbis.domain.Track
 import com.yasuda.derbis.ui.KaraokeWordTimedText
-import com.yasuda.derbis.ui.MotionArtworkLayer
 import com.yasuda.derbis.ui.MotionArtworkPresentation
 import com.yasuda.derbis.ui.components.formatSeekbarMillis
 import com.yasuda.derbis.ui.lyrics.wordHighlightTimings
@@ -979,7 +981,6 @@ internal fun LiquidGlassPlayerScene(
     modifier: Modifier = Modifier
 ) {
     val strings = com.yasuda.derbis.ui.i18n.LocalDerbisStrings.current
-    val (accentA, accentB) = remember(track.accentStart, track.accentEnd) { trackAccent(track) }
     var menuOpen by remember { mutableStateOf(false) }
     var lyrOn by remember { mutableStateOf(false) }
     // Translate and sing are not local decoration: they flip the same real preferences the
@@ -1023,8 +1024,6 @@ internal fun LiquidGlassPlayerScene(
     val playPulse = remember { Animatable(1f) }
     val scope = rememberCoroutineScope()
     val isFavorite = track.id in state.favoriteIds
-    val motionEnabled = state.animationsEnabled && !state.interfaceSettings.liteMode &&
-        !state.isVideoMode && state.interfaceSettings.motionArtworkEnabled
 
     fun centerOf(key: String, fallback: Offset): Offset = centers[key] ?: fallback
 
@@ -1032,8 +1031,39 @@ internal fun LiquidGlassPlayerScene(
         val rootSize = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
         val midStage = Offset(rootSize.width / 2f, rootSize.height * 0.62f)
 
-        // #bg — the palette-drift field (visual only).
-        LiquidGlassDriftBackdrop(accentA, accentB, Modifier.fillMaxSize().zIndex(0f))
+        // #bg — the iOS NowPlayingView .fill backdrop, ported verbatim: black canvas,
+        // sharp artwork full-bleed across the top 66% of the frame (0.94 alpha, blurred and
+        // dimmed to 0.26 in lyrics mode), black veil dipping to 0.04 at .25 and ramping to
+        // solid black by .80. The artzone and lyrics rail float over the art, controls sit
+        // on black — the reference the iOS app ships with.
+        Box(Modifier.fillMaxSize().background(Color.Black).zIndex(0f)) {
+            SeamlessArtworkImage(
+                url = preferredPlayerArtworkUrl(track),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .fillMaxHeight(0.66f)
+                    .graphicsLayer { alpha = if (lyrOn) 0.26f else 0.94f }
+                    .then(if (lyrOn) Modifier.blur(30.dp) else Modifier),
+                contentDescription = track.title,
+                fallback = {
+                    com.yasuda.derbis.ui.InstantArtworkPlaceholder(
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            )
+            Box(
+                Modifier.fillMaxSize().background(
+                    Brush.verticalGradient(
+                        0.00f to Color.Black.copy(alpha = 0.42f),
+                        0.25f to Color.Black.copy(alpha = if (lyrOn) 0.60f else 0.04f),
+                        0.50f to Color.Black.copy(alpha = if (lyrOn) 0.78f else 0.32f),
+                        0.66f to Color.Black.copy(alpha = 0.92f),
+                        0.80f to Color.Black,
+                        1.00f to Color.Black
+                    )
+                )
+            )
+        }
 
         // The artzone: invisible gesture surface over the upper stage; press-and-hold wakes the
         // water droplet lens (the app's AGSL optics), exactly the interaction of the reference.
@@ -1057,69 +1087,6 @@ internal fun LiquidGlassPlayerScene(
                 accent = LgAccent,
                 modifier = Modifier.fillMaxSize().zIndex(1f)
             )
-        }
-
-        // ---- artwork cover ----
-        // The reference mock leaves the stage empty (aurora only); the app shows the cover,
-        // which is what the player needs. Rendered BELOW the invisible gesture layer (zIndex
-        // 0.5f) so press-and-hold on the cover still wakes the droplet lens, exactly the
-        // interaction of the reference's empty artzone.
-        if (!lyrOn && !menuOpen) {
-            val coverScale = remember { Animatable(0.92f) }
-            LaunchedEffect(track.id) {
-                coverScale.snapTo(0.92f)
-                coverScale.animateTo(1f, tween(340, easing = androidx.compose.animation.core.FastOutSlowInEasing))
-            }
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .statusBarsPadding()
-                    .padding(top = 104.dp)
-                    .fillMaxWidth()
-                    .zIndex(0.5f),
-                contentAlignment = Alignment.Center
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(0.72f)
-                        .widthIn(max = 312.dp)
-                        .aspectRatio(1f)
-                        .graphicsLayer { scaleX = coverScale.value; scaleY = coverScale.value }
-                        .shadow(
-                            elevation = 30.dp,
-                            shape = RoundedCornerShape(28.dp),
-                            clip = false,
-                            ambientColor = Color.Black.copy(alpha = 0.50f),
-                            spotColor = Color.Black.copy(alpha = 0.70f)
-                        )
-                        .clip(RoundedCornerShape(28.dp))
-                ) {
-                    MotionArtworkLayer(
-                        artwork = state.motionArtwork,
-                        enabled = motionEnabled,
-                        cornerRadius = 28.dp,
-                        presentation = MotionArtworkPresentation.Card,
-                        quality = state.interfaceSettings.canvasQuality,
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        SeamlessArtworkImage(
-                            url = preferredPlayerArtworkUrl(track),
-                            modifier = Modifier.fillMaxSize(),
-                            contentDescription = track.title,
-                            fallback = {
-                                com.yasuda.derbis.ui.InstantArtworkPlaceholder(
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                            }
-                        )
-                    }
-                    Box(
-                        Modifier
-                            .matchParentSize()
-                            .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(28.dp))
-                    )
-                }
-            }
         }
 
         // ---- top bar ----
