@@ -122,16 +122,7 @@ import kotlin.math.cos
 import kotlin.math.pow
 import kotlin.math.sin
 
-/** Deep aubergine glass base with a specular sheen — legible on any aurora hue; the old
- *  white @ .20 fill vanished on the bright peach end of the backdrop. One chrome recipe for
- *  every circle button in the player. */
-private val LgGlassFill = Color(0xFF221A2B).copy(alpha = 0.55f)
-private val LgGlassBorder = Color.White.copy(alpha = 0.34f)
-private val LgGlassSheen = Brush.verticalGradient(
-    0f to Color.White.copy(alpha = 0.28f),
-    0.35f to Color.White.copy(alpha = 0.07f),
-    1f to Color.White.copy(alpha = 0.02f)
-)
+/** Chrome removed by design owner: deep-aubergine glass fill/sheen are gone. Glyphs render bare. */
 private val LgFg = Color.White
 private val LgFg2 = Color.White.copy(alpha = 0.62f)
 private val LgTrack = Color.White.copy(alpha = 0.22f)
@@ -306,7 +297,9 @@ private fun LgGlassCircleButton(
     size: Dp = 58.dp,
     selected: Boolean = false,
     onClickWithCenter: ((Offset) -> Unit)? = null,
-    /** Mock mapping: 58dp chrome = .glass-btn (.92); the 44dp footer dock buttons are the reference's bare .ctrl icons (.88). */
+    /** Mock mapping: 58dp chrome = .glass-btn (.92); the 44dp footer dock buttons are the reference's bare .ctrl icons (.88).
+     *  NOTE: the SRC pairs these with the dark glass .like/.lbtn/.glass-btn circle; the design owner
+     *  removed the circle chrome — glyphs stay bare, tap target and press scale unchanged. */
     pressScale: Float = 0.92f,
     content: @Composable () -> Unit
 ) {
@@ -327,17 +320,6 @@ private fun LgGlassCircleButton(
                 val b = coords.boundsInRoot()
                 center = Offset(b.left + b.width / 2f, b.top + b.height / 2f)
             }
-            .clip(CircleShape)
-            .then(
-                if (selected) {
-                    Modifier.background(Color.White)
-                } else {
-                    Modifier
-                        .background(LgGlassFill)
-                        .background(LgGlassSheen)
-                        .border(1.dp, LgGlassBorder, CircleShape)
-                }
-            )
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -1230,7 +1212,7 @@ internal fun LiquidGlassPlayerScene(
                         path.moveTo(4.5f * s, 12f * s); path.lineTo(19.5f * s, 12f * s)
                         drawPath(
                             path,
-                            color = if (isFavorite) Color(0xFF111111) else Color.White,
+                            color = if (isFavorite) LgAccent else Color.White,
                             style = Stroke(width = 2.2f * s, cap = androidx.compose.ui.graphics.StrokeCap.Round)
                         )
                     }
@@ -1263,7 +1245,7 @@ internal fun LiquidGlassPlayerScene(
                 selected = translateOn,
                 modifier = Modifier.align(Alignment.CenterStart).zIndex(3f).padding(start = 24.dp)
             ) {
-                LgTranslateIcon(if (translateOn) Color(0xFF111111) else Color.White, 28.dp)
+                LgTranslateIcon(if (translateOn) LgAccent else Color.White, 28.dp)
             }
             LgGlassCircleButton(
                 onClick = {
@@ -1283,7 +1265,7 @@ internal fun LiquidGlassPlayerScene(
                     .padding(end = 24.dp)
                     .onGloballyPositioned { centers["lSing"] = it.boundsInRoot().center }
             ) {
-                LgSingIcon(if (singOn) Color(0xFF111111) else Color.White, 28.dp)
+                LgSingIcon(if (singOn) LgAccent else Color.White, 28.dp)
             }
         }
 
@@ -1368,17 +1350,6 @@ internal fun LiquidGlassPlayerScene(
                             modifier = Modifier
                                 .graphicsLayer { scaleX = likePressScale; scaleY = likePressScale }
                                 .size(40.dp)
-                                .clip(CircleShape)
-                                .then(
-                                    if (isFavorite) {
-                                        Modifier.background(LgAccent)
-                                    } else {
-                                        Modifier
-                                            .background(LgGlassFill)
-                                            .background(LgGlassSheen)
-                                            .border(1.dp, LgGlassBorder, CircleShape)
-                                    }
-                                )
                                 .clickable(interactionSource = likeInteraction, indication = null, role = Role.Button) {
                                     viewModel.toggleFavorite(track)
                                     if (!isFavorite) {
@@ -1391,7 +1362,7 @@ internal fun LiquidGlassPlayerScene(
                                 .onGloballyPositioned { centers["like"] = it.boundsInRoot().center },
                             contentAlignment = Alignment.Center
                         ) {
-                            LgCheckIcon(Color.White, 20.dp)
+                            LgCheckIcon(if (isFavorite) LgAccent else Color.White, 20.dp)
                         }
                     }
                 }
@@ -1550,7 +1521,7 @@ internal fun LiquidGlassPlayerScene(
                         .graphicsLayer { alpha = if (lyricsAvailable) 1f else 0.4f }
                         .onGloballyPositioned { centers["lyrics"] = it.boundsInRoot().center }
                 ) {
-                    LgLyricsIcon(if (lyrOn) Color(0xFF111111) else Color.White, 24.dp)
+                    LgLyricsIcon(if (lyrOn) LgAccent else Color.White, 24.dp)
                 }
                 LgGlassCircleButton(
                     pressScale = 0.88f,
@@ -1608,26 +1579,29 @@ private fun LgSmallControl(
     val interaction = lgInteraction()
     val pressed by interaction.collectIsPressedAsState()
     val pressScale by animateFloatAsState(if (pressed) 0.88f else 1f, tween(150), label = "lg-small-press")
+    // No circle chrome (design owner call). Active state = accent 4dp dot under the glyph,
+    // matching the SRC's .ctrl.on::after accent dot.
     Box(
         modifier = modifier
             .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
             .size(52.dp)
-            .clip(CircleShape)
-            .then(
-                if (active) {
-                    Modifier.background(LgAccent)
-                } else {
-                    Modifier
-                        .background(LgGlassFill)
-                        .background(LgGlassSheen)
-                        .border(1.dp, LgGlassBorder, CircleShape)
-                }
-            )
             .clickable(interactionSource = interaction, indication = null, role = Role.Button) { onClick() }
             .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center
     ) {
-        content()
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            content()
+            Spacer(modifier = Modifier.height(3.dp))
+            Box(
+                modifier = Modifier
+                    .size(4.dp)
+                    .clip(CircleShape)
+                    .background(if (active) LgAccent else Color.Transparent)
+            )
+        }
     }
 }
 // ---- reference SVG glyphs: ported 1:1 from the SRC document's inline SVGs ----
