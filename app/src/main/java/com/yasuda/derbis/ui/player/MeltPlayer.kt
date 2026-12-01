@@ -360,8 +360,16 @@ private fun MeltGlassRoundButton(
         modifier = modifier
             .size(size)
             .clip(CircleShape)
-            .background(Color.White.copy(alpha = 0.28f))
-            .border(1.dp, Color.White.copy(alpha = 0.5f), CircleShape)
+            // Mock `.glass-btn`: 20% white fill + 1px @ 28% border + soft inner top highlight.
+            .background(
+                Brush.verticalGradient(
+                    0f to Color.White.copy(alpha = 0.30f),
+                    0.45f to Color.White.copy(alpha = 0.20f),
+                    1f to Color.White.copy(alpha = 0.16f)
+                ),
+                CircleShape
+            )
+            .border(1.dp, Color.White.copy(alpha = 0.28f), CircleShape)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
