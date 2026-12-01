@@ -1366,13 +1366,12 @@ private fun DerbisNowPlayingContent(
             onOpenLyrics = viewModel::openLyrics
         )
 
-        // Scene arms are reserved for the decks that own their own chrome: YouTube Music and
-        // Apple Music 13 forced on a layout-agnostic skin (which renders the surviving
-        // LiquidGlassPlayerScene). The Liquid Glass skin deliberately does NOT arm: by user
-        // request it renders the artwork-melt immersive stage below, same as the default
-        // player. The rest of Prism falls through to the melt stage too.
+        // Scene arms are reserved for decks that own their own chrome: the YouTube Music skin,
+        // and Prism on a layout-agnostic skin. The Apple Music 13 deck (and the Apple Music
+        // style skin) deliberately falls through now — by owner request it renders the
+        // artwork-melt immersive stage like the Liquid Glass skin does, not the reference
+        // LiquidGlassPlayerScene portrait. The Liquid Glass skin already did not arm.
         val sceneArmWanted = DerbisIsYouTubeMusic ||
-            (appleMusicDeck && !DerbisIsLiquidGlass) ||
             (DerbisIsPrism && !DerbisIsTidal && !DerbisIsLiquidGlass && !appleMusicPlayer)
         if (sceneArmWanted && track != null && (!state.isVideoMode || appleMusicPlayer) && !liveRadio && (playerPane != DerbisPlayerPane.SideBySide || appleMusicPlayer)) {
             if (DerbisIsYouTubeMusic) {
@@ -1383,11 +1382,10 @@ private fun DerbisNowPlayingContent(
                 )
             } else if (appleMusicPlayer) {
                 if (appleMusicDeck && !state.isVideoMode && maxWidth <= maxHeight) {
-                    // The full-bleed reference Now Playing (palette-drift field, glass chrome,
-                    // word-timed lyric rail, hold-to-reveal droplet lens, press FX). Used by the
-                    // Liquid Glass skin and — identical — by Apple Music 13 selected on a
-                    // layout-agnostic skin, which otherwise falls through to the artwork-melt
-                    // stage. (Melt-stage crash root-caused: MeltPlayPauseMorph quad stride.)
+                    // NOTE (2026-12-01, owner decision): Apple Music 13 now falls through to the
+                    // artwork-melt immersive stage instead of this reference scene — this slot is
+                    // unreachable since the sceneArmWanted AM13 clause was removed. Kept (not
+                    // deleted) only until the melt stage is verified on device; delete then.
                     LiquidGlassPlayerScene(
                         track = track,
                         state = state,

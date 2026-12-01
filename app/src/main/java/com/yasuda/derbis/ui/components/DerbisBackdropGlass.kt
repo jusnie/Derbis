@@ -16,7 +16,9 @@
 package com.yasuda.derbis.ui.components
 
 import android.os.Build
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -228,6 +230,56 @@ fun Modifier.derbisBackdropGlass(
         // everything else on the surface, the same way the iOS rim catches the top edge.
         Modifier.border(1.dp, sheen, shape)
     )
+}
+
+/**
+ * White blur glass for the player's icon buttons — the reference's `.glass-btn`:
+ * backdrop-filter:blur(14px) saturate(160%), 28% white film, hairline @ .5, soft top highlight.
+ * Samples the *player's* recorded backdrop ([LocalDerbisPlayerBackdrop]), not the page, so the
+ * frost refracts the cover and the melt, never the app chrome behind the deck.
+ *
+ * Availability gate mirrors the other glass surfaces: API 31+, non-Efficient tier, glass engine
+ * enabled. When unavailable the caller gets a translucent white circle WITHOUT blur — the
+ * approximation, deliberately not silent.
+ */
+@Composable
+fun Modifier.derbisPlayerFrostCircle(): Modifier {
+    val backdrop = LocalDerbisPlayerBackdrop.current
+        ?.takeUnless { DerbisGlassSafety.disabled }
+    if (backdrop == null) {
+        return this
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.28f))
+            .border(1.dp, Color.White.copy(alpha = 0.5f), CircleShape)
+    }
+    val density = LocalDensity.current
+    val tier = LocalDerbisGlassTier.current
+    val scale = if (tier == GlassLensTier.Efficient) 0.25f else DERBIS_GLASS_RESOLUTION_SCALE
+    val blurPx = with(density) { 14.dp.toPx() } * scale
+    return drawBackdrop(
+        backdrop = backdrop,
+        shape = { CircleShape },
+        effects = {
+            // mock: saturate(160%) + blur(14px), no lens
+            colorControls(saturation = 1.6f)
+            blur(blurPx)
+        },
+        highlight = null,
+        shadow = null,
+        onDrawSurface = {
+            // 28% white film …
+            drawRect(Color.White.copy(alpha = 0.28f))
+            // … and the mock's inset top highlight (inset 0 1px 1px rgba(255,255,255,.6))
+            drawRect(
+                Brush.verticalGradient(
+                    0f to Color.White.copy(alpha = 0.55f),
+                    0.3f to Color.White.copy(alpha = 0.12f),
+                    0.62f to Color.Transparent
+                )
+            )
+        },
+        backdropScale = scale
+    ).then(Modifier.border(1.dp, Color.White.copy(alpha = 0.5f), CircleShape))
 }
 
 /**

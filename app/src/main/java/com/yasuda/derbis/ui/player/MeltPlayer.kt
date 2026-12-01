@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.sp
 import com.yasuda.derbis.domain.RepeatMode
 import com.yasuda.derbis.ui.InstantArtworkPlaceholder
 import com.yasuda.derbis.ui.components.derbisMarquee
+import com.yasuda.derbis.ui.components.derbisPlayerFrostCircle
 import com.yasuda.derbis.ui.artwork.SeamlessArtworkImage
 import kotlin.math.PI
 import kotlin.math.sin
@@ -343,11 +344,12 @@ private fun MeltGlassRoundButton(
     content: @Composable () -> Unit
 ) {
     val interaction = remember { MutableInteractionSource() }
-    // Bare glyph button — no circle chrome. The mock reg pairs .glass-btn with a circle,
-    // but the design owner wants the circle gone; the tap target stays at btn dp for a11y.
+    // Bare-glyph fallback removed: back to the reference .glass-btn look — white blur glass
+    // circle (real player-backdrop sample; translucent fallback on unsupported devices).
     Box(
         modifier = modifier
             .size(size)
+            .derbisPlayerFrostCircle()
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -492,6 +494,13 @@ private fun MeltHeartButton(
     Box(
         modifier = Modifier
             .size(40.dp)
+            .then(
+                if (isFavorite) {
+                    Modifier.clip(CircleShape).background(MeltHeartRed)
+                } else {
+                    Modifier.derbisPlayerFrostCircle()
+                }
+            )
             .graphicsLayer { scaleX = beat.value; scaleY = beat.value }
             .clickable(
                 role = Role.Button,
@@ -742,25 +751,22 @@ private fun MeltSmallToggle(
     onClick: () -> Unit,
     content: @Composable () -> Unit
 ) {
-    Column(
+    Box(
         modifier = Modifier
-            .size(40.dp, 52.dp)
+            .size(48.dp)
+            .then(
+                if (active) {
+                    Modifier.clip(CircleShape).background(accent)
+                } else {
+                    Modifier.derbisPlayerFrostCircle()
+                }
+            )
             .clickable(role = Role.Button, onClickLabel = label) { onClick() }
             .semantics { contentDescription = label },
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        contentAlignment = Alignment.Center
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            content()
-            if (pulse > 0) MeltTapRing(pulse = pulse, color = accent, maxRadius = 34.dp)
-        }
-        Spacer(modifier = Modifier.height(2.dp))
-        Box(
-            modifier = Modifier
-                .size(4.dp)
-                .clip(CircleShape)
-                .background(if (active) accent else Color.Transparent)
-        )
+        content()
+        if (pulse > 0) MeltTapRing(pulse = pulse, color = accent, maxRadius = 42.dp)
     }
 }
 
@@ -817,13 +823,20 @@ internal fun MeltDock(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            MeltOutputIcon(
-                kind = meltOutputKindOf(deviceLabel),
-                playing = playing,
-                tint = idle,
-                size = 26.dp,
-                swapKey = deviceLabel
-            )
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .derbisPlayerFrostCircle(),
+                contentAlignment = Alignment.Center
+            ) {
+                MeltOutputIcon(
+                    kind = meltOutputKindOf(deviceLabel),
+                    playing = playing,
+                    tint = idle,
+                    size = 26.dp,
+                    swapKey = deviceLabel
+                )
+            }
             deviceLabel?.takeIf { it.isNotBlank() }?.let { name ->
                 Text(
                     text = name,
@@ -867,6 +880,7 @@ private fun MeltDockButton(
     Box(
         modifier = Modifier
             .size(44.dp)
+            .derbisPlayerFrostCircle()
             .clickable(role = Role.Button, onClickLabel = label) { onClick() }
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center
