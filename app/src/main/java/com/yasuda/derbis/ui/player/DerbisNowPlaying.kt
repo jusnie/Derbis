@@ -1387,7 +1387,7 @@ private fun DerbisNowPlayingContent(
                     // word-timed lyric rail, hold-to-reveal droplet lens, press FX). Used by the
                     // Liquid Glass skin and — identical — by Apple Music 13 selected on a
                     // layout-agnostic skin, which otherwise falls through to the artwork-melt
-                    // stage (never run on device). Crash root cause not yet identified.
+                    // stage. (Melt-stage crash root-caused: MeltPlayPauseMorph quad stride.)
                     LiquidGlassPlayerScene(
                         track = track,
                         state = state,
