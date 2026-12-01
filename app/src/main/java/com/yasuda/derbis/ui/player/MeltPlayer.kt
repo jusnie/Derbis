@@ -73,6 +73,7 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.yasuda.derbis.data.DerbisArtworkCache
 import com.yasuda.derbis.ui.artwork.SeamlessArtworkImage
+import com.yasuda.derbis.ui.artwork.rememberMeltBackdropTargets
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.ContentScale
@@ -181,14 +182,21 @@ internal fun ArtworkMeltBackdrop(
 ) {
     val white = Color.White
     val black = Color.Black
-    val grad = remember(primary, secondary) {
+    val meltTargets by rememberMeltBackdropTargets(
+        artworkUrl = artworkUrl,
+        fallbackPrimary = primary,
+        fallbackSecondary = secondary
+    )
+    val blendPrimary = meltTargets.primary
+    val blendSecondary = meltTargets.secondary
+    val grad = remember(blendPrimary, blendSecondary) {
         arrayOf(
-            0.00f to meltMix(primary, white, 0.82f),
-            0.30f to meltMix(primary, white, 0.60f),
-            0.48f to meltMix(primary, white, 0.18f),
-            0.62f to meltMix(secondary, primary, 0.35f),
-            0.78f to meltMix(secondary, black, 0.25f),
-            1.00f to meltMix(secondary, black, 0.40f)
+            0.00f to meltMix(blendPrimary, white, 0.82f),
+            0.30f to meltMix(blendPrimary, white, 0.60f),
+            0.48f to meltMix(blendPrimary, white, 0.18f),
+            0.62f to meltMix(blendSecondary, blendPrimary, 0.35f),
+            0.78f to meltMix(blendSecondary, black, 0.25f),
+            1.00f to meltMix(blendSecondary, black, 0.40f)
         )
     }
     // Blank-art fallback keeps the translucent colour veil (text has to stay legible). Artwork
@@ -203,18 +211,18 @@ internal fun ArtworkMeltBackdrop(
             1.00f to grad[5].second.copy(alpha = 0.70f)
         )
     }
-    val blobs = remember(primary, secondary) {
+    val blobs = remember(blendPrimary, blendSecondary) {
         listOf(
-            MeltBlob(0.92f, 0.30f, 0.30f, 0.40f, meltMix(secondary, primary, 0.30f), 0.35f, 0.78f),
-            MeltBlob(0.66f, 0.40f, 0.20f, 0.14f, meltMix(primary, black, 0.42f), 0.40f, 0.75f),
-            MeltBlob(0.30f, 0.38f, 0.22f, 0.16f, meltMix(primary, white, 0.30f), 0.45f, 0.75f),
-            MeltBlob(0.28f, 0.58f, 0.30f, 0.14f, meltMix(primary, white, 0.78f), 0.35f, 0.75f),
-            MeltBlob(0.84f, 0.62f, 0.18f, 0.10f, meltMix(primary, white, 0.90f), 0.30f, 0.70f),
-            MeltBlob(0.82f, 0.48f, 0.35f, 0.22f, meltMix(primary, white, 0.52f), 0.40f, 0.70f)
+            MeltBlob(0.92f, 0.30f, 0.30f, 0.40f, meltMix(blendSecondary, blendPrimary, 0.30f), 0.35f, 0.78f),
+            MeltBlob(0.66f, 0.40f, 0.20f, 0.14f, meltMix(blendPrimary, black, 0.42f), 0.40f, 0.75f),
+            MeltBlob(0.30f, 0.38f, 0.22f, 0.16f, meltMix(blendPrimary, white, 0.30f), 0.45f, 0.75f),
+            MeltBlob(0.28f, 0.58f, 0.30f, 0.14f, meltMix(blendPrimary, white, 0.78f), 0.35f, 0.75f),
+            MeltBlob(0.84f, 0.62f, 0.18f, 0.10f, meltMix(blendPrimary, white, 0.90f), 0.30f, 0.70f),
+            MeltBlob(0.82f, 0.48f, 0.35f, 0.22f, meltMix(blendPrimary, white, 0.52f), 0.40f, 0.70f)
         )
     }
-    val shadeTop = remember(secondary) { meltDeep(meltMix(secondary, black, 0.35f), 0.45f) }
-    val shadeBottom = remember(secondary) { meltDeep(meltMix(secondary, black, 0.20f), 0.30f) }
+    val shadeTop = remember(blendSecondary) { meltDeep(meltMix(blendSecondary, black, 0.35f), 0.45f) }
+    val shadeBottom = remember(blendSecondary) { meltDeep(meltMix(blendSecondary, black, 0.20f), 0.30f) }
 
     // Slow 28 s sine drift, one composited transform — same as the mock.
     val transition = rememberInfiniteTransition(label = "melt-drift")
