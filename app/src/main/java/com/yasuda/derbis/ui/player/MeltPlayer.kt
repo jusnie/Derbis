@@ -560,7 +560,8 @@ private fun MeltPlayPauseMorph(
         val sy = size.height / 48f
         val path = Path()
         for (quad in 0..1) {
-            val o = quad * 16
+            // Both quads are packed into 16-float arrays (8 floats per quad) — stride 8.
+            val o = quad * 8
             fun px(i: Int) = MeltPauseQuads[o + i] + (MeltPlayQuads[o + i] - MeltPauseQuads[o + i]) * t
             path.moveTo(px(0) * sx, px(1) * sy)
             path.lineTo(px(2) * sx, px(3) * sy)
