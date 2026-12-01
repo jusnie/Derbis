@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -131,14 +132,21 @@ internal fun ArtworkMeltBackdrop(
             1.00f to meltMix(secondary, black, 0.40f)
         )
     }
+    // The colour field is a *veil* over the full-bleed artwork mirror, not an opaque fill:
+    // upper veil is translucent so the cover bleeds through everywhere (the mock's melt),
+    // lower veil ramps up so the text zone stays legible.
+    val veil = remember(grad) {
+        val veilAlpha = floatArrayOf(0.70f, 0.70f, 0.78f, 0.86f, 0.93f, 0.96f)
+        grad.mapIndexed { index, stop -> stop.first to stop.second.copy(alpha = veilAlpha[index]) }.toTypedArray()
+    }
     val blobs = remember(primary, secondary) {
         listOf(
-            MeltBlob(0.92f, 0.30f, 0.30f, 0.40f, meltMix(secondary, primary, 0.30f), 0.30f, 0.70f),
-            MeltBlob(0.66f, 0.40f, 0.20f, 0.14f, meltMix(primary, black, 0.25f), 0.40f, 0.75f),
-            MeltBlob(0.30f, 0.38f, 0.22f, 0.16f, meltMix(primary, white, 0.15f), 0.45f, 0.75f),
-            MeltBlob(0.28f, 0.58f, 0.30f, 0.14f, meltMix(primary, white, 0.70f), 0.35f, 0.75f),
-            MeltBlob(0.84f, 0.62f, 0.18f, 0.10f, meltMix(primary, white, 0.85f), 0.30f, 0.70f),
-            MeltBlob(0.82f, 0.48f, 0.35f, 0.22f, meltMix(primary, white, 0.40f), 0.40f, 0.70f)
+            MeltBlob(0.92f, 0.30f, 0.30f, 0.40f, meltMix(secondary, primary, 0.30f), 0.35f, 0.78f),
+            MeltBlob(0.66f, 0.40f, 0.20f, 0.14f, meltMix(primary, black, 0.42f), 0.40f, 0.75f),
+            MeltBlob(0.30f, 0.38f, 0.22f, 0.16f, meltMix(primary, white, 0.30f), 0.45f, 0.75f),
+            MeltBlob(0.28f, 0.58f, 0.30f, 0.14f, meltMix(primary, white, 0.78f), 0.35f, 0.75f),
+            MeltBlob(0.84f, 0.62f, 0.18f, 0.10f, meltMix(primary, white, 0.90f), 0.30f, 0.70f),
+            MeltBlob(0.82f, 0.48f, 0.35f, 0.22f, meltMix(primary, white, 0.52f), 0.40f, 0.70f)
         )
     }
     val shadeTop = remember(secondary) { meltDeep(meltMix(secondary, black, 0.35f), 0.45f) }
@@ -169,10 +177,25 @@ internal fun ArtworkMeltBackdrop(
                     translationY = driftY
                 }
         ) {
+            // Soft full-bleed mirror of the cover behind everything — the mock's melt
+            // pre-render. The translucent colour veil + blobs sit on top so the artwork
+            // seems to dissolve rather than sitting on a flat brand-red field.
+            SeamlessArtworkImage(
+                url = artworkUrl,
+                contentDescription = null,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        alpha = 0.95f
+                        scaleX = 1.14f
+                        scaleY = 1.14f
+                    },
+                fallback = { InstantArtworkPlaceholder(modifier = Modifier.fillMaxSize()) }
+            )
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val w = size.width
                 val h = size.height
-                drawRect(brush = Brush.verticalGradient(colorStops = grad))
+                drawRect(brush = Brush.verticalGradient(colorStops = veil))
                 for (blob in blobs) {
                     withTransform({
                         translate(blob.cx * w, blob.cy * h)
@@ -191,12 +214,12 @@ internal fun ArtworkMeltBackdrop(
                         )
                     }
                 }
-                // Bottom sink (mock: stops .66 SHADE[0] → 1 SHADE[1]).
+                // Bottom sink (mock: stops .66 SHADE[0] → 1 SHADE[1]) — softened so backdrop detail survives.
                 drawRect(
                     brush = Brush.verticalGradient(
                         0f to Color.Transparent,
-                        0.60f to shadeTop.copy(alpha = 0.75f),
-                        1.00f to shadeBottom.copy(alpha = 0.96f)
+                        0.50f to shadeTop.copy(alpha = 0.55f),
+                        1.00f to shadeBottom.copy(alpha = 0.90f)
                     )
                 )
             }
@@ -209,6 +232,9 @@ internal fun ArtworkMeltBackdrop(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(0.8f)
+                    // DstIn dissolve must live on its own offscreen layer — otherwise the mask
+                    // erases the backdrop beneath too and the cover edge reads as a hard cut.
+                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                     .drawWithContent {
                         drawContent()
                         // Mock v2 mask-image: opaque to 84%, half-tone at 93%, gone by 100%.

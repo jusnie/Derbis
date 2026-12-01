@@ -733,7 +733,8 @@ private fun DerbisNowPlayingContent(
         val headerBlock: @Composable () -> Unit = {
             if (immersiveArtworkDeck && track != null) {
                 MeltTopBar(
-                    eyebrow = strings.playingFrom,
+                    // Mock eyebrow: always "PLAYING FROM ALBUM" (already localized).
+                    eyebrow = strings.glassPlayingFromAlbum,
                     source = track.album.ifBlank { track.artist },
                     collapseLabel = strings.collapsePlayer,
                     moreLabel = strings.more,
