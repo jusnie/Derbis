@@ -344,8 +344,8 @@ private fun MeltGlassRoundButton(
     content: @Composable () -> Unit
 ) {
     val interaction = remember { MutableInteractionSource() }
-    // Bare-glyph fallback removed: back to the reference .glass-btn look — white blur glass
-    // circle (real player-backdrop sample; translucent fallback on unsupported devices).
+    // Reference parity: the only chrome in the v2 melt design — .glass-btn white blur glass
+    // circles on the top bar, sampled from the player's recorded backdrop.
     Box(
         modifier = modifier
             .size(size)
@@ -494,13 +494,6 @@ private fun MeltHeartButton(
     Box(
         modifier = Modifier
             .size(40.dp)
-            .then(
-                if (isFavorite) {
-                    Modifier.clip(CircleShape).background(MeltHeartRed)
-                } else {
-                    Modifier.derbisPlayerFrostCircle()
-                }
-            )
             .graphicsLayer { scaleX = beat.value; scaleY = beat.value }
             .clickable(
                 role = Role.Button,
@@ -751,22 +744,25 @@ private fun MeltSmallToggle(
     onClick: () -> Unit,
     content: @Composable () -> Unit
 ) {
-    Box(
+    Column(
         modifier = Modifier
-            .size(48.dp)
-            .then(
-                if (active) {
-                    Modifier.clip(CircleShape).background(accent)
-                } else {
-                    Modifier.derbisPlayerFrostCircle()
-                }
-            )
+            .size(40.dp, 52.dp)
             .clickable(role = Role.Button, onClickLabel = label) { onClick() }
             .semantics { contentDescription = label },
-        contentAlignment = Alignment.Center
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
     ) {
-        content()
-        if (pulse > 0) MeltTapRing(pulse = pulse, color = accent, maxRadius = 42.dp)
+        Box(contentAlignment = Alignment.Center) {
+            content()
+            if (pulse > 0) MeltTapRing(pulse = pulse, color = accent, maxRadius = 34.dp)
+        }
+        Spacer(modifier = Modifier.height(2.dp))
+        Box(
+            modifier = Modifier
+                .size(4.dp)
+                .clip(CircleShape)
+                .background(if (active) accent else Color.Transparent)
+        )
     }
 }
 
@@ -824,9 +820,7 @@ internal fun MeltDock(
             verticalArrangement = Arrangement.Center
         ) {
             Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .derbisPlayerFrostCircle(),
+                modifier = Modifier.size(44.dp),
                 contentAlignment = Alignment.Center
             ) {
                 MeltOutputIcon(
@@ -880,7 +874,6 @@ private fun MeltDockButton(
     Box(
         modifier = Modifier
             .size(44.dp)
-            .derbisPlayerFrostCircle()
             .clickable(role = Role.Button, onClickLabel = label) { onClick() }
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center
