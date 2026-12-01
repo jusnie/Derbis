@@ -1365,13 +1365,13 @@ private fun DerbisNowPlayingContent(
             onOpenLyrics = viewModel::openLyrics
         )
 
-        // Scene arms are reserved for the decks that own their own chrome: YouTube Music,
-        // and appleMusicDeck — the Liquid Glass skin (kept exactly as agreed, full .fill
-        // portrait scene and its video/landscape fallback) plus Apple Music 13 forced on a
-        // layout-agnostic skin, which renders the same scene. The rest of Prism falls through
-        // to the artwork-melt immersive stage below.
+        // Scene arms are reserved for the decks that own their own chrome: YouTube Music and
+        // Apple Music 13 forced on a layout-agnostic skin (which renders the surviving
+        // LiquidGlassPlayerScene). The Liquid Glass skin deliberately does NOT arm: by user
+        // request it renders the artwork-melt immersive stage below, same as the default
+        // player. The rest of Prism falls through to the melt stage too.
         val sceneArmWanted = DerbisIsYouTubeMusic ||
-            appleMusicDeck ||
+            (appleMusicDeck && !DerbisIsLiquidGlass) ||
             (DerbisIsPrism && !DerbisIsTidal && !DerbisIsLiquidGlass && !appleMusicPlayer)
         if (sceneArmWanted && track != null && (!state.isVideoMode || appleMusicPlayer) && !liveRadio && (playerPane != DerbisPlayerPane.SideBySide || appleMusicPlayer)) {
             if (DerbisIsYouTubeMusic) {
