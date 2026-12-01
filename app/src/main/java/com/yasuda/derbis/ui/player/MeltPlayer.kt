@@ -253,18 +253,6 @@ internal fun ArtworkMeltBackdrop(
                 }
             )
         }
-        // Top scrim so the status bar stays legible.
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(120.dp)
-                .background(
-                    Brush.verticalGradient(
-                        0f to Color.Black.copy(alpha = 0.45f),
-                        1f to Color.Transparent
-                    )
-                )
-        )
     }
 }
 
@@ -360,16 +348,19 @@ private fun MeltGlassRoundButton(
         modifier = modifier
             .size(size)
             .clip(CircleShape)
-            // Mock `.glass-btn`: 20% white fill + 1px @ 28% border + soft inner top highlight.
+            // Mock melt `.glass-btn`: 28% white fill + 1px @ 50% border + inset top
+            // highlight. NOTE: the mock pairs this with backdrop-filter:blur(14px)
+            // saturate(160%) which is NOT ported to Compose — without a backdrop blur,
+            // the fill over dark artwork cannot glow the same; kept faithful fill/border.
             .background(
                 Brush.verticalGradient(
-                    0f to Color.White.copy(alpha = 0.30f),
-                    0.45f to Color.White.copy(alpha = 0.20f),
-                    1f to Color.White.copy(alpha = 0.16f)
+                    0f to Color.White.copy(alpha = 0.40f),
+                    0.45f to Color.White.copy(alpha = 0.28f),
+                    1f to Color.White.copy(alpha = 0.24f)
                 ),
                 CircleShape
             )
-            .border(1.dp, Color.White.copy(alpha = 0.28f), CircleShape)
+            .border(1.dp, Color.White.copy(alpha = 0.5f), CircleShape)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
