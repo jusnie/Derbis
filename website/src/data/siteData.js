@@ -16,7 +16,7 @@ export const RELEASE_META = {
   packageName: "com.derbis.app",
   sizeLabel: "71.7 MB",
   androidMin: "Android 8.0+",
-  publishedLabel: "October 2026",
+  publishedLabel: "November 2026",
   sha256: "9267a5efbedcb84bbf083139506ca1b61d1e7ca84e5dac02861a89ea6e3e9e77"
 };
 
@@ -28,7 +28,7 @@ export const IOS_RELEASE_META = {
   sizeLabel: "3.3 MB",
   iosMin: "iOS 16.0+",
   archLabel: "arm64 SwiftUI",
-  publishedLabel: "October 2026",
+  publishedLabel: "November 2026",
   sha256: "0c717142e103895c8e9c7841dec96427bebf2ebd38126cdb9acfdee6c58c5417"
 };
 
@@ -394,7 +394,7 @@ export const INITIAL_RELEASES = [
     displayTag: "v1.8.0",
     name: "Derbis v1.8.0 (Android)",
     channel: "Official Android",
-    date: "Oct 30, 2026",
+    date: "Nov 21, 2026",
     latest: true,
     prerelease: false,
     downloads: null,
@@ -425,7 +425,7 @@ export const INITIAL_RELEASES = [
     displayTag: "v1.8.0-beta · iOS",
     name: "Derbis v1.8.0 Beta for iOS",
     channel: "iOS Beta",
-    date: "Oct 30, 2026",
+    date: "Nov 27, 2026",
     latest: false,
     prerelease: true,
     downloads: null,
