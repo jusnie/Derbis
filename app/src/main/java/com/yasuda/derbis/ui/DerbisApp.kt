@@ -8232,7 +8232,24 @@ private fun QueueReferenceCurrentTrack(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        CoverImage(track, Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)))
+        // v2 qPulse: the current row's art breathes — shadow 4→18dp and a 3dp white .12 ring at 50% of 2.4s.
+        val pulseTransition = rememberInfiniteTransition(label = "queue-current-art")
+        val pulsePhase by pulseTransition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(2_400, easing = LinearEasing)),
+            label = "queue-art-pulse"
+        )
+        val wave = kotlin.math.sin(Math.PI * pulsePhase).toFloat().coerceAtLeast(0f)
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .shadow((4f + 14f * wave).dp, RoundedCornerShape(12.dp), clip = false)
+                .border(BorderStroke(3.dp, Color.White.copy(alpha = 0.12f * wave)), RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(12.dp))
+        ) {
+            CoverImage(track, Modifier.fillMaxSize())
+        }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(track.title, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(track.artist, color = Color.White.copy(alpha = 0.70f), fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -8243,7 +8260,38 @@ private fun QueueReferenceCurrentTrack(
             size = 18.dp,
             contentDescription = null
         )
-        QueueReferenceHeaderAction(if (isFavorite) Icons.Rounded.Star else Icons.Rounded.StarBorder, "Favorite", onToggleFavorite)
+        // v2 starpop: the star springs in (scale .4 rotate −35 → 1.3 → 1) when the track is loved.
+        var starPulse by remember { mutableIntStateOf(0) }
+        val starScale = remember { Animatable(1f) }
+        val starRotation = remember { Animatable(0f) }
+        LaunchedEffect(starPulse) {
+            if (starPulse == 0) return@LaunchedEffect
+            starScale.snapTo(0.4f)
+            starRotation.snapTo(-35f)
+            launch {
+                starScale.animateTo(1.3f, tween(220, easing = LinearEasing))
+                starScale.animateTo(1f, tween(330, easing = MiniBackEase15))
+            }
+            launch {
+                starRotation.animateTo(10f, tween(220, easing = LinearEasing))
+                starRotation.animateTo(0f, tween(330, easing = MiniBackEase15))
+            }
+        }
+        IconButton(
+            onClick = { if (!isFavorite) starPulse += 1; onToggleFavorite() },
+            modifier = Modifier.size(42.dp)
+        ) {
+            Icon(
+                if (isFavorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                contentDescription = "Favorite",
+                tint = Color.White,
+                modifier = Modifier.size(29.dp).graphicsLayer {
+                    scaleX = starScale.value
+                    scaleY = starScale.value
+                    rotationZ = starRotation.value
+                }
+            )
+        }
         QueueReferenceHeaderAction(Icons.Rounded.MoreVert, "More", onMore)
     }
 }
@@ -29569,14 +29617,12 @@ internal fun MiniPlayer(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                     if (!liveRadio) {
-                        PlayerRoundIconButton(
-                            icon = Icons.Rounded.SkipNext,
+                        MiniPlayerNextButton(
                             contentDescription = strings.next,
-                            size = 42.dp,
-                            iconSize = 24.dp,
                             tint = miniPrimaryContent,
                             background = Color.White.copy(alpha = 0.10f),
-                            borderColor = Color.Transparent,
+                            size = 42.dp,
+                            iconSize = 24.dp,
                             onClick = playbackActions.next
                         )
                     }
@@ -29600,6 +29646,65 @@ internal fun MiniPlayer(
     }
 }
 
+
+/** Mini-player skip-next with the v2 mtap pop: 30% → scale .7 / translateX −3px, back at 100%, .45s. */
+@Composable
+private fun MiniPlayerNextButton(
+    contentDescription: String?,
+    tint: Color,
+    background: Color,
+    size: Dp,
+    iconSize: Dp,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var tapPulse by remember { mutableIntStateOf(0) }
+    val dip = remember { Animatable(0f) }
+    val dipOffsetPx = with(LocalDensity.current) { 3.dp.toPx() }
+    LaunchedEffect(tapPulse) {
+        if (tapPulse == 0) return@LaunchedEffect
+        dip.snapTo(0f)
+        dip.animateTo(1f, tween(135, easing = LinearEasing))
+        dip.animateTo(0f, tween(315, easing = MiniBackEase16))
+    }
+    Box(
+        modifier = modifier
+            .sizeIn(minWidth = DerbisPlayerDesign.MinimumTouchTarget, minHeight = DerbisPlayerDesign.MinimumTouchTarget)
+            .pressable(onClick = { tapPulse += 1; onClick() }),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier.size(size).background(background, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                Icons.Rounded.SkipNext,
+                contentDescription = contentDescription,
+                tint = tint,
+                modifier = Modifier.size(iconSize).graphicsLayer {
+                    val d = dip.value
+                    scaleX = 1f - 0.3f * d
+                    scaleY = 1f - 0.3f * d
+                    translationX = -dipOffsetPx * d
+                }
+            )
+        }
+    }
+}
+
+/** v2 press pops use cubic-bezier(.3,1.5,.45,1) / (.3,1.6,.45,1) ≈ back-overshoot c = 1.5 / 1.6. */
+private val MiniBackEase15 = Easing { x ->
+    val c = 1.5f
+    val t = x - 1f
+    1f + (c + 1f) * t * t * t + c * t * t
+}
+
+private val MiniBackEase16 = Easing { x ->
+    val c = 1.6f
+    val t = x - 1f
+    1f + (c + 1f) * t * t * t + c * t * t
+}
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun MiniPlayerToggleButton(
@@ -29616,11 +29721,25 @@ internal fun MiniPlayerToggleButton(
     val morphShape = rememberDerbisPlayMorphShape(playing = isPlaying, animated = animated)
     val ringTrack = Color.White.copy(alpha = 0.14f)
     val ringStroke = with(LocalDensity.current) { Stroke(width = MiniPlayerRingStroke.toPx(), cap = StrokeCap.Round) }
+    // v2 mplay: on tap the glyph pops in — scale .5 rotate(-90) opacity .3 → none, .5s back-ease.
+    var tapPulse by remember { mutableIntStateOf(0) }
+    val popScale = remember { Animatable(1f) }
+    val popRotation = remember { Animatable(0f) }
+    val popAlpha = remember { Animatable(1f) }
+    LaunchedEffect(tapPulse) {
+        if (tapPulse == 0) return@LaunchedEffect
+        popScale.snapTo(0.5f)
+        popRotation.snapTo(-90f)
+        popAlpha.snapTo(0.3f)
+        launch { popScale.animateTo(1f, tween(500, easing = MiniBackEase15)) }
+        launch { popRotation.animateTo(0f, tween(500, easing = MiniBackEase15)) }
+        launch { popAlpha.animateTo(1f, tween(500, easing = MiniBackEase15)) }
+    }
     Box(
         modifier = modifier
             .size(MiniPlayerToggleRing)
             .semantics(mergeDescendants = true) {}
-            .pressable(onClick = onToggle),
+            .pressable(onClick = { tapPulse += 1; onToggle() }),
         contentAlignment = Alignment.Center
     ) {
         when {
@@ -29660,7 +29779,12 @@ internal fun MiniPlayerToggleButton(
                 playing = isPlaying,
                 color = PlayerDarkSurface,
                 contentDescription = if (isPlaying) strings.pause else strings.play,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(20.dp).graphicsLayer {
+                    scaleX = popScale.value
+                    scaleY = popScale.value
+                    rotationZ = popRotation.value
+                    alpha = popAlpha.value
+                }
             )
         }
     }
