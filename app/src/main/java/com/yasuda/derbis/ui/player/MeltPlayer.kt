@@ -67,7 +67,6 @@ import androidx.compose.ui.unit.sp
 import com.yasuda.derbis.domain.RepeatMode
 import com.yasuda.derbis.ui.InstantArtworkPlaceholder
 import com.yasuda.derbis.ui.components.derbisMarquee
-import com.yasuda.derbis.ui.components.derbisPlayerFrostCircle
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.asImageBitmap
@@ -417,7 +416,7 @@ internal fun MeltTopBar(
                 val path = parse("M5 9l7 7 7-7")
                 drawPath(
                     path,
-                    Color.White,
+                    Color.Black,
                     style = Stroke(
                         width = size.minDimension * 0.19f,
                         cap = StrokeCap.Round,
@@ -460,7 +459,7 @@ internal fun MeltTopBar(
                 val r = size.minDimension * 0.075f
                 val cy = size.height / 2f
                 val xs = listOf(size.width * 0.18f, size.width * 0.5f, size.width * 0.82f)
-                xs.forEach { x -> drawCircle(Color.White, radius = r, center = Offset(x, cy)) }
+                xs.forEach { x -> drawCircle(Color.Black, radius = r, center = Offset(x, cy)) }
             }
         }
     }
@@ -475,12 +474,12 @@ private fun MeltGlassRoundButton(
     content: @Composable () -> Unit
 ) {
     val interaction = remember { MutableInteractionSource() }
-    // Reference parity: the only chrome in the v2 melt design — .glass-btn white blur glass
-    // circles on the top bar, sampled from the player's recorded backdrop.
+    // Owner direction: plain default white circle — no frost, no blur, no white rim.
     Box(
         modifier = modifier
             .size(size)
-            .derbisPlayerFrostCircle()
+            .clip(CircleShape)
+            .background(Color.White)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
