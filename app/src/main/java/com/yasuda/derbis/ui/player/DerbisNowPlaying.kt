@@ -1366,13 +1366,12 @@ private fun DerbisNowPlayingContent(
         )
 
         // Scene arms are reserved for the decks that own their own chrome: YouTube Music,
-        // the Liquid Glass skin (kept exactly as agreed — full .fill portrait scene and its
-        // video/landscape fallback), and the rest of Prism (Torque, Spotify, Ivory…).
-        // The Apple Music 13 deck (Apple Music style skin, or the forced Apple Music 13 mode
-        // on the default skin) deliberately falls through to the artwork-melt immersive stage
-        // below — the approved player-UI target (preview/music-app-native).
+        // and appleMusicDeck — the Liquid Glass skin (kept exactly as agreed, full .fill
+        // portrait scene and its video/landscape fallback) plus Apple Music 13 forced on a
+        // layout-agnostic skin, which renders the same scene. The rest of Prism falls through
+        // to the artwork-melt immersive stage below.
         val sceneArmWanted = DerbisIsYouTubeMusic ||
-            (appleMusicDeck && DerbisIsLiquidGlass) ||
+            appleMusicDeck ||
             (DerbisIsPrism && !DerbisIsTidal && !DerbisIsLiquidGlass && !appleMusicPlayer)
         if (sceneArmWanted && track != null && (!state.isVideoMode || appleMusicPlayer) && !liveRadio && (playerPane != DerbisPlayerPane.SideBySide || appleMusicPlayer)) {
             if (DerbisIsYouTubeMusic) {
