@@ -33,7 +33,18 @@ import kotlin.math.roundToInt
 internal data class MeltBackdropTargets(
     val primary: Color,
     val secondary: Color
-)
+) {
+    /** Owner requested that the melt ui never carry artwork hues into its wash. */
+    fun desaturated(): MeltBackdropTargets = MeltBackdropTargets(
+        primary = primary.toMeltGrey(),
+        secondary = secondary.toMeltGrey()
+    )
+}
+
+private fun Color.toMeltGrey(): Color {
+    val grey = 0.299f * red + 0.587f * green + 0.114f * blue
+    return Color(grey.coerceIn(0f, 1f), grey.coerceIn(0f, 1f), grey.coerceIn(0f, 1f), alpha)
+}
 
 @Composable
 internal fun rememberMeltBackdropTargets(
@@ -46,20 +57,20 @@ internal fun rememberMeltBackdropTargets(
         MeltBackdropTargets(fallbackPrimary, fallbackSecondary)
     }
     val state = remember(artworkUrl, fallbackPrimary, fallbackSecondary) {
-        mutableStateOf(MeltBackdropTargetCache.get(artworkUrl) ?: fallback)
+        mutableStateOf(MeltBackdropTargetCache.get(artworkUrl)?.desaturated() ?: fallback.desaturated())
     }
     val latestFallback by rememberUpdatedState(fallback)
 
     LaunchedEffect(artworkUrl) {
         if (artworkUrl.isBlank()) {
-            state.value = latestFallback
+            state.value = latestFallback.desaturated()
             return@LaunchedEffect
         }
         MeltBackdropTargetCache.get(artworkUrl)?.let { cached ->
-            state.value = cached
+            state.value = cached.desaturated()
             return@LaunchedEffect
         }
-        val extracted = extractMeltBackdropTargets(context, artworkUrl) ?: latestFallback
+        val extracted = extractMeltBackdropTargets(context, artworkUrl)?.desaturated() ?: latestFallback.desaturated()
         MeltBackdropTargetCache.put(artworkUrl, extracted)
         state.value = extracted
     }
