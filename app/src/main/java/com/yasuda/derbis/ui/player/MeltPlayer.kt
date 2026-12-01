@@ -68,12 +68,22 @@ import com.yasuda.derbis.domain.RepeatMode
 import com.yasuda.derbis.ui.InstantArtworkPlaceholder
 import com.yasuda.derbis.ui.components.derbisMarquee
 import com.yasuda.derbis.ui.components.derbisPlayerFrostCircle
-import coil3.compose.AsyncImage
+import android.graphics.Bitmap
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import coil3.SingletonImageLoader
 import coil3.request.ImageRequest
+import coil3.request.SuccessResult
+import coil3.request.allowHardware
+import coil3.request.bitmapConfig
 import coil3.request.crossfade
-import com.yasuda.derbis.data.DerbisArtworkCache
+import coil3.toBitmap
 import com.yasuda.derbis.ui.artwork.SeamlessArtworkImage
 import com.yasuda.derbis.ui.artwork.rememberMeltBackdropTargets
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.ContentScale
@@ -123,52 +133,104 @@ private fun parse(d: String): Path = PathParser().parsePathString(d).toPath()
 /* ============================== Backdrop ============================== */
 
 /**
- * Target-artwork mirror: the HTML paints the cover at ~1/16 of the screen and upscales it,
- * which is where that soft paint-like wash comes from. Decoding a tiny crop and filtering it up
- * gives the same result on every device — no RenderNode blur availability check required.
- * A flipped 55% copy fills the opposition corners the same way the HTML composite does.
+ * BitChord-style full-cover melt source: the sleeve decoded once at [MeltBlurSourcePx], box-blurred
+ * on a background thread (three passes, radius = min(w,h)/12 — a broad Gaussian at thumbnail scale),
+ * and cached by URL so nothing re-blurs while the player moves. The same artwork URL the sharp cover
+ * uses, so the small read shares that disk entry. No mirrored copy anywhere: the flip used to line
+ * up column-for-column with the art above and read as a reflection on any cover with a face or a logo.
  */
+private const val MeltBlurSourcePx = 128
+private const val MeltBlurPasses = 3
+private val MeltBlurCache = android.util.LruCache<String, Bitmap>(12)
+
 @Composable
 private fun MeltBackdropArt(artworkUrl: String, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val request = remember(context, artworkUrl) {
-        ImageRequest.Builder(context)
-            .data(DerbisArtworkCache.small(artworkUrl))
-            .size(28, 28)
-            .crossfade(450)
-            .build()
-    }
     val density = LocalDensity.current
+    var blurred by remember(artworkUrl) { mutableStateOf(MeltBlurCache.get(artworkUrl)?.asImageBitmap()) }
+    LaunchedEffect(artworkUrl) {
+        if (blurred != null) return@LaunchedEffect
+        val source = withContext(Dispatchers.IO) {
+            val request = ImageRequest.Builder(context)
+                .data(artworkUrl)
+                .size(MeltBlurSourcePx)
+                .allowHardware(false)
+                .bitmapConfig(Bitmap.Config.ARGB_8888)
+                .crossfade(false)
+                .build()
+            try {
+                (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image?.toBitmap()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                timber.log.Timber.d(error, "Melt backdrop blur source unavailable")
+                null
+            }
+        } ?: return@LaunchedEffect
+        val ready = withContext(Dispatchers.Default) { blurMeltSource(source) }
+        source.recycle()
+        MeltBlurCache.put(artworkUrl, ready)
+        blurred = ready.asImageBitmap()
+    }
     BoxWithConstraints(modifier = modifier.fillMaxSize().background(Color(0xFF181512))) {
         val heightPx = with(density) { maxHeight.toPx() }
-        AsyncImage(
-            model = request,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            filterQuality = FilterQuality.High,
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    scaleX = 1.05f
-                    scaleY = 1.05f
-                    translationY = -0.085f * heightPx
-                    alpha = 0.95f
-                }
-        )
-        AsyncImage(
-            model = request,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            filterQuality = FilterQuality.High,
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    scaleX = -1.05f
-                    scaleY = -1.05f
-                    translationY = 0.045f * heightPx
-                    alpha = 0.55f
-                }
-        )
+        val image = blurred
+        if (image != null) {
+            Image(
+                painter = BitmapPainter(image),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                filterQuality = FilterQuality.High,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        scaleX = 1.05f
+                        scaleY = 1.05f
+                        translationY = -0.085f * heightPx
+                        alpha = 0.95f
+                    }
+            )
+        }
+    }
+}
+
+private fun blurMeltSource(source: Bitmap): Bitmap {
+    val width = source.width
+    val height = source.height
+    val pixels = IntArray(width * height)
+    source.getPixels(pixels, 0, width, 0, 0, width, height)
+    val radius = (minOf(width, height) / 12).coerceAtLeast(2)
+    repeat(MeltBlurPasses) {
+        meltBlurPass(pixels, width, height, radius, horizontal = true)
+        meltBlurPass(pixels, width, height, radius, horizontal = false)
+    }
+    return Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888)
+}
+
+private fun meltBlurPass(pixels: IntArray, width: Int, height: Int, radius: Int, horizontal: Boolean) {
+    val lines = if (horizontal) height else width
+    val length = if (horizontal) width else height
+    val buffer = IntArray(length)
+    for (line in 0 until lines) {
+        for (index in 0 until length) {
+            var a = 0
+            var r = 0
+            var g = 0
+            var b = 0
+            for (offset in -radius..radius) {
+                val clamped = (index + offset).coerceIn(0, length - 1)
+                val pixel = if (horizontal) pixels[line * width + clamped] else pixels[clamped * width + line]
+                a += pixel ushr 24
+                r += (pixel shr 16) and 0xFF
+                g += (pixel shr 8) and 0xFF
+                b += pixel and 0xFF
+            }
+            val count = radius * 2 + 1
+            buffer[index] = (a / count shl 24) or (r / count shl 16) or (g / count shl 8) or b / count
+        }
+        for (index in 0 until length) {
+            if (horizontal) pixels[line * width + index] = buffer[index] else pixels[index * width + line] = buffer[index]
+        }
     }
 }
 
