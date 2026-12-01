@@ -15,6 +15,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -67,7 +68,15 @@ import com.yasuda.derbis.domain.RepeatMode
 import com.yasuda.derbis.ui.InstantArtworkPlaceholder
 import com.yasuda.derbis.ui.components.derbisMarquee
 import com.yasuda.derbis.ui.components.derbisPlayerFrostCircle
+import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.request.crossfade
+import com.yasuda.derbis.data.DerbisArtworkCache
 import com.yasuda.derbis.ui.artwork.SeamlessArtworkImage
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.FilterQuality
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -112,6 +121,56 @@ private fun parse(d: String): Path = PathParser().parsePathString(d).toPath()
 
 /* ============================== Backdrop ============================== */
 
+/**
+ * Target-artwork mirror: the HTML paints the cover at ~1/16 of the screen and upscales it,
+ * which is where that soft paint-like wash comes from. Decoding a tiny crop and filtering it up
+ * gives the same result on every device — no RenderNode blur availability check required.
+ * A flipped 55% copy fills the opposition corners the same way the HTML composite does.
+ */
+@Composable
+private fun MeltBackdropArt(artworkUrl: String, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val request = remember(context, artworkUrl) {
+        ImageRequest.Builder(context)
+            .data(DerbisArtworkCache.small(artworkUrl))
+            .size(28, 28)
+            .crossfade(450)
+            .build()
+    }
+    val density = LocalDensity.current
+    BoxWithConstraints(modifier = modifier.fillMaxSize().background(Color(0xFF181512))) {
+        val heightPx = with(density) { maxHeight.toPx() }
+        AsyncImage(
+            model = request,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            filterQuality = FilterQuality.High,
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    scaleX = 1.05f
+                    scaleY = 1.05f
+                    translationY = -0.085f * heightPx
+                    alpha = 0.95f
+                }
+        )
+        AsyncImage(
+            model = request,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            filterQuality = FilterQuality.High,
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    scaleX = -1.05f
+                    scaleY = -1.05f
+                    translationY = 0.045f * heightPx
+                    alpha = 0.55f
+                }
+        )
+    }
+}
+
 @Composable
 internal fun ArtworkMeltBackdrop(
     artworkUrl: String,
@@ -132,12 +191,17 @@ internal fun ArtworkMeltBackdrop(
             1.00f to meltMix(secondary, black, 0.40f)
         )
     }
-    // The colour field is a *veil* over the full-bleed artwork mirror, not an opaque fill:
-    // upper veil is translucent so the cover bleeds through everywhere (the mock's melt),
-    // lower veil ramps up so the text zone stays legible.
+    // Blank-art fallback keeps the translucent colour veil (text has to stay legible). Artwork
+    // draws the tiny blurred mirror + soft art wash the way `drawBackground()` does.
     val veil = remember(grad) {
-        val veilAlpha = floatArrayOf(0.70f, 0.70f, 0.78f, 0.86f, 0.93f, 0.96f)
-        grad.mapIndexed { index, stop -> stop.first to stop.second.copy(alpha = veilAlpha[index]) }.toTypedArray()
+        grad.mapIndexed { index, stop -> stop.first to stop.second.copy(alpha = listOf(0.70f, 0.70f, 0.78f, 0.86f, 0.93f, 0.96f)[index]) }.toTypedArray()
+    }
+    val artWash = remember(grad) {
+        arrayOf(
+            0.00f to grad[0].second.copy(alpha = 0.35f),
+            0.45f to grad[2].second.copy(alpha = 0.12f),
+            1.00f to grad[5].second.copy(alpha = 0.70f)
+        )
     }
     val blobs = remember(primary, secondary) {
         listOf(
@@ -177,49 +241,46 @@ internal fun ArtworkMeltBackdrop(
                     translationY = driftY
                 }
         ) {
-            // Soft full-bleed mirror of the cover behind everything — the mock's melt
-            // pre-render. The translucent colour veil + blobs sit on top so the artwork
-            // seems to dissolve rather than sitting on a flat brand-red field.
-            SeamlessArtworkImage(
-                url = artworkUrl,
-                contentDescription = null,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        alpha = 0.95f
-                        scaleX = 1.14f
-                        scaleY = 1.14f
-                    },
-                fallback = { InstantArtworkPlaceholder(modifier = Modifier.fillMaxSize()) }
-            )
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val w = size.width
-                val h = size.height
-                drawRect(brush = Brush.verticalGradient(colorStops = veil))
-                for (blob in blobs) {
-                    withTransform({
-                        translate(blob.cx * w, blob.cy * h)
-                        scale(blob.rx * w, blob.ry * h, Offset.Zero)
-                    }) {
-                        drawCircle(
-                            brush = Brush.radialGradient(
-                                colorStops = arrayOf(
-                                    0f to blob.color,
-                                    blob.solidStop to blob.color,
-                                    blob.fadeStop to blob.color.copy(alpha = 0f),
-                                    1f to blob.color.copy(alpha = 0f)
-                                )
-                            ),
-                            radius = 1f
-                        )
+            if (artworkUrl.isBlank()) {
+                // Fallback only (no art to sample): the mock paints this gradient + blobs scene.
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    drawRect(brush = Brush.verticalGradient(colorStops = veil))
+                    val w = size.width
+                    val h = size.height
+                    for (blob in blobs) {
+                        withTransform({
+                            translate(blob.cx * w, blob.cy * h)
+                            scale(blob.rx * w, blob.ry * h, Offset.Zero)
+                        }) {
+                            drawCircle(
+                                brush = Brush.radialGradient(
+                                    colorStops = arrayOf(
+                                        0f to blob.color,
+                                        blob.solidStop to blob.color,
+                                        blob.fadeStop to blob.color.copy(alpha = 0f),
+                                        1f to blob.color.copy(alpha = 0f)
+                                    )
+                                ),
+                                radius = 1f
+                            )
+                        }
                     }
                 }
-                // Bottom sink (mock: stops .66 SHADE[0] → 1 SHADE[1]) — softened so backdrop detail survives.
+            } else {
+                // Artwork-driven background, same as `drawBackground()` in the reference: the
+                // tiny upscaled mirror reads soft everywhere; wash happens before the shade pass.
+                MeltBackdropArt(artworkUrl = artworkUrl)
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    drawRect(brush = Brush.verticalGradient(colorStops = artWash))
+                }
+            }
+            Canvas(modifier = Modifier.fillMaxSize()) {
                 drawRect(
                     brush = Brush.verticalGradient(
-                        0f to Color.Transparent,
-                        0.50f to shadeTop.copy(alpha = 0.55f),
-                        1.00f to shadeBottom.copy(alpha = 0.90f)
+                        0.00f to Color.Black.copy(alpha = 0.05f),
+                        0.40f to Color.Transparent,
+                        0.66f to shadeTop.copy(alpha = 0.75f),
+                        1.00f to shadeBottom.copy(alpha = 0.96f)
                     )
                 )
             }
