@@ -1382,10 +1382,11 @@ private fun DerbisNowPlayingContent(
                     canvas = AppleMusicCanvas(state.motionArtwork, motionEnabled && !lyricsFlip.lyricsSettled, state.interfaceSettings.canvasQuality, livingArtwork)
                 )
             } else if (appleMusicPlayer) {
-                if (DerbisIsLiquidGlass && !state.isVideoMode && maxWidth <= maxHeight) {
-                    // The Liquid Glass skin's full-bleed Now Playing: the ported reference
-                    // document (palette-drift field, glass chrome, word-timed lyric rail,
-                    // hold-to-reveal droplet lens, press FX), not the Apple Music 13 deck.
+                if (appleMusicDeck && !state.isVideoMode && maxWidth <= maxHeight) {
+                    // The full-bleed reference Now Playing (palette-drift field, glass chrome,
+                    // word-timed lyric rail, hold-to-reveal droplet lens, press FX). Used by the
+                    // Liquid Glass skin and — identical — by Apple Music 13 selected on a
+                    // layout-agnostic skin; the AppleMusicPlayerScene deck crashes there.
                     LiquidGlassPlayerScene(
                         track = track,
                         state = state,
