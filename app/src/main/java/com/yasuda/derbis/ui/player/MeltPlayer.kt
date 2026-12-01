@@ -11,7 +11,6 @@ import androidx.compose.animation.core.animateFloat
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -344,23 +343,11 @@ private fun MeltGlassRoundButton(
     content: @Composable () -> Unit
 ) {
     val interaction = remember { MutableInteractionSource() }
+    // Bare glyph button — no circle chrome. The mock reg pairs .glass-btn with a circle,
+    // but the design owner wants the circle gone; the tap target stays at btn dp for a11y.
     Box(
         modifier = modifier
             .size(size)
-            .clip(CircleShape)
-            // Mock melt `.glass-btn`: 28% white fill + 1px @ 50% border + inset top
-            // highlight. NOTE: the mock pairs this with backdrop-filter:blur(14px)
-            // saturate(160%) which is NOT ported to Compose — without a backdrop blur,
-            // the fill over dark artwork cannot glow the same; kept faithful fill/border.
-            .background(
-                Brush.verticalGradient(
-                    0f to Color.White.copy(alpha = 0.40f),
-                    0.45f to Color.White.copy(alpha = 0.28f),
-                    1f to Color.White.copy(alpha = 0.24f)
-                ),
-                CircleShape
-            )
-            .border(1.dp, Color.White.copy(alpha = 0.5f), CircleShape)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
