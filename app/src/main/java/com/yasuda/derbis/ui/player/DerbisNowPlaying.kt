@@ -1386,7 +1386,8 @@ private fun DerbisNowPlayingContent(
                     // The full-bleed reference Now Playing (palette-drift field, glass chrome,
                     // word-timed lyric rail, hold-to-reveal droplet lens, press FX). Used by the
                     // Liquid Glass skin and — identical — by Apple Music 13 selected on a
-                    // layout-agnostic skin; the AppleMusicPlayerScene deck crashes there.
+                    // layout-agnostic skin, which otherwise falls through to the artwork-melt
+                    // stage (never run on device). Crash root cause not yet identified.
                     LiquidGlassPlayerScene(
                         track = track,
                         state = state,
