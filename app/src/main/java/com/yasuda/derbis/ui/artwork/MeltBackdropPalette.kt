@@ -16,6 +16,7 @@ import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.request.bitmapConfig
+import coil3.request.crossfade
 import coil3.toBitmap
 import com.yasuda.derbis.data.DerbisArtworkCache
 import kotlinx.coroutines.CancellationException
