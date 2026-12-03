@@ -49,7 +49,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import com.yasuda.derbis.ui.icons.Check
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -80,9 +80,9 @@ import com.yasuda.derbis.ui.i18n.DerbisPrismStrings
 import com.yasuda.derbis.ui.i18n.DerbisSkinStrings
 import com.yasuda.derbis.ui.i18n.LocalDerbisStrings
 
-private fun DerbisSkin.title(): String = when (this) {
+internal fun DerbisSkin.displayName(): String = when (this) {
     DerbisSkin.Default -> "Derbis Default"
-    DerbisSkin.Nocturne78 -> Nocturne78Palette.label
+    DerbisSkin.Pixel -> PixelPalette.label
     DerbisSkin.LiquidGlass -> "Liquid Glass"
     DerbisSkin.Torque -> "Torque"
     DerbisSkin.Ivory -> "Ivory"
@@ -93,12 +93,11 @@ private fun DerbisSkin.title(): String = when (this) {
 }
 
 @Composable
-internal fun SkinSelector(selected: DerbisSkin, onSelect: (DerbisSkin) -> Unit) {
-    val code = LocalDerbisStrings.current.code
+internal fun skinBodyFor(skin: DerbisSkin, code: String): String {
     val copy = DerbisSkinStrings.forCode(code)
-    val body = when (selected) {
+    return when (skin) {
         DerbisSkin.Default -> copy.defaultBody
-        DerbisSkin.Nocturne78 -> copy.nocturneBody
+        DerbisSkin.Pixel -> copy.pixelBody
         DerbisSkin.LiquidGlass -> DerbisPrismStrings.forCode(code).body
         DerbisSkin.Torque -> DerbisPrismStrings.forCode(code).torqueBody
         DerbisSkin.Ivory -> DerbisPrismStrings.forCode(code).ivoryBody
@@ -107,11 +106,17 @@ internal fun SkinSelector(selected: DerbisSkin, onSelect: (DerbisSkin) -> Unit) 
         DerbisSkin.TidalStyle -> "Minimal dark player deck with a high-contrast, editorial playback stage."
         DerbisSkin.YouTubeMusicStyle -> DerbisPrismStrings.forCode(code).youTubeMusicBody
     }
+}
+
+@Composable
+internal fun SkinSelector(selected: DerbisSkin, onSelect: (DerbisSkin) -> Unit) {
+    val code = LocalDerbisStrings.current.code
+    val body = skinBodyFor(selected, code)
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         SkinStage(selected)
         Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                selected.title(), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black,
+                selected.displayName(), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black,
                 color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.semantics { heading() }
             )
@@ -202,7 +207,7 @@ private fun SkinCarousel(selected: DerbisSkin, onSelect: (DerbisSkin) -> Unit) {
                     .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.78f))))
                     .padding(start = 14.dp, end = 14.dp, top = 28.dp, bottom = 14.dp)
             ) {
-                Text(skin.title(), style = MaterialTheme.typography.titleSmall, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(skin.displayName(), style = MaterialTheme.typography.titleSmall, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             if (active) {
                 Box(
@@ -221,7 +226,7 @@ private const val SKIN_STAGE_SPIN_MS = 36_000
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 private fun skinStagePolygon(skin: DerbisSkin): RoundedPolygon = when (skin) {
     DerbisSkin.Default -> MaterialShapes.Cookie9Sided
-    DerbisSkin.Nocturne78 -> MaterialShapes.Sunny
+    DerbisSkin.Pixel -> MaterialShapes.Sunny
     DerbisSkin.LiquidGlass -> MaterialShapes.Clover4Leaf
     DerbisSkin.Torque -> MaterialShapes.SoftBurst
     DerbisSkin.Ivory -> MaterialShapes.Flower
@@ -249,7 +254,7 @@ internal fun SkinManagedNotice(onUseDefault: (() -> Unit)? = null) {
 }
 
 @Composable
-private fun SkinPhonePreview(skin: DerbisSkin, corner: Dp, modifier: Modifier) {
+internal fun SkinPhonePreview(skin: DerbisSkin, corner: Dp, modifier: Modifier) {
     val palette = skinPreviewPalette(skin)
     Canvas(modifier) {
         val w = size.width
@@ -270,16 +275,16 @@ private fun SkinPhonePreview(skin: DerbisSkin, corner: Dp, modifier: Modifier) {
 }
 
 private fun DrawScope.playerPreview(skin: DerbisSkin, palette: DerbisPalette, w: Float, h: Float) {
-    val nocturne = skin == DerbisSkin.Nocturne78
+    val pixel = skin == DerbisSkin.Pixel
     val liquidGlass = skin == DerbisSkin.LiquidGlass
     val pad = w * 0.12f
     val line = w - pad * 2
     val art = minOf(line, h * 0.44f)
     val artTop = h * 0.08f
-    val artRadius = CornerRadius(if (nocturne) 0f else if (liquidGlass) 18.dp.toPx() else 10.dp.toPx())
+    val artRadius = CornerRadius(if (pixel) 0f else if (liquidGlass) 18.dp.toPx() else 10.dp.toPx())
     val artBrush = skinPreviewArtBrush(skin, palette)
     drawRoundRect(artBrush, Offset((w - art) / 2, artTop), Size(art, art), artRadius)
-    if (nocturne) drawCircle(palette.cyan, art * 0.18f, Offset(w / 2, artTop + art / 2), style = Stroke(1.5.dp.toPx()))
+    if (pixel) drawCircle(palette.cyan, art * 0.18f, Offset(w / 2, artTop + art / 2), style = Stroke(1.5.dp.toPx()))
     val textTop = artTop + art + h * 0.05f
     previewLine(palette.text, pad, textTop, line * 0.7f, 3.dp.toPx())
     previewLine(palette.muted, pad, textTop + h * 0.04f, line * 0.45f, 2.dp.toPx())
@@ -293,7 +298,7 @@ private fun DrawScope.playerPreview(skin: DerbisSkin, palette: DerbisPalette, w:
     previewPlayButton(skin, palette, Offset(w / 2, seekY + h * 0.035f + playRadius), playRadius)
     val navTop = h * 0.9f
     val navWidth = w - pad * 1.2f
-    drawRoundRect(if (liquidGlass) Color.White.copy(alpha = 0.16f) else palette.panel, Offset(pad * 0.6f, navTop), Size(navWidth, h * 0.065f), CornerRadius(if (nocturne) 2.dp.toPx() else h * 0.033f))
+    drawRoundRect(if (liquidGlass) Color.White.copy(alpha = 0.16f) else palette.panel, Offset(pad * 0.6f, navTop), Size(navWidth, h * 0.065f), CornerRadius(if (pixel) 2.dp.toPx() else h * 0.033f))
     repeat(4) { index ->
         val x = pad * 0.6f + navWidth * (index + 0.5f) / 4f
         drawCircle(if (index == 0) palette.cyan else palette.muted.copy(alpha = 0.6f), 1.8.dp.toPx(), Offset(x, navTop + h * 0.0325f))
@@ -305,7 +310,7 @@ private fun DrawScope.previewLine(color: Color, x: Float, y: Float, length: Floa
 
 private fun DrawScope.previewPlayButton(skin: DerbisSkin, palette: DerbisPalette, center: Offset, radius: Float) {
     when (skin) {
-        DerbisSkin.Nocturne78 -> drawRoundRect(palette.panelSoft, center - Offset(radius, radius), Size(radius * 2, radius * 2), CornerRadius(2.dp.toPx()))
+        DerbisSkin.Pixel -> drawRoundRect(palette.panelSoft, center - Offset(radius, radius), Size(radius * 2, radius * 2), CornerRadius(2.dp.toPx()))
         DerbisSkin.LiquidGlass -> {
             drawCircle(Color.White.copy(alpha = 0.28f), radius, center)
             drawCircle(Color.White.copy(alpha = 0.72f), radius, center, style = Stroke(1.dp.toPx()))
@@ -328,7 +333,7 @@ private fun DrawScope.previewPlayButton(skin: DerbisSkin, palette: DerbisPalette
         close()
     }
     val glyphColor = when (skin) {
-        DerbisSkin.Nocturne78 -> palette.cyan
+        DerbisSkin.Pixel -> palette.cyan
         DerbisSkin.LiquidGlass -> Color.White
         DerbisSkin.Default -> palette.black
         DerbisSkin.Torque -> palette.text
@@ -338,7 +343,7 @@ private fun DrawScope.previewPlayButton(skin: DerbisSkin, palette: DerbisPalette
         DerbisSkin.TidalStyle -> palette.cyan
         DerbisSkin.YouTubeMusicStyle -> Color.White
     }
-    drawPath(glyph, glyphColor, style = if (skin == DerbisSkin.Nocturne78) Stroke(1.2.dp.toPx()) else Fill)
+    drawPath(glyph, glyphColor, style = if (skin == DerbisSkin.Pixel) Stroke(1.2.dp.toPx()) else Fill)
 }
 
 private fun DrawScope.torqueBand(palette: DerbisPalette, w: Float, h: Float) {
@@ -478,7 +483,7 @@ private fun DrawScope.appleMusicPreview(palette: DerbisPalette, w: Float, h: Flo
 }
 
 private fun skinPreviewPalette(skin: DerbisSkin): DerbisPalette = when (skin) {
-    DerbisSkin.Nocturne78 -> Nocturne78Palette
+    DerbisSkin.Pixel -> PixelPalette
     DerbisSkin.LiquidGlass -> prismPalette()
     DerbisSkin.Torque -> torquePalette()
     DerbisSkin.Ivory -> ivoryPalette()
@@ -490,7 +495,7 @@ private fun skinPreviewPalette(skin: DerbisSkin): DerbisPalette = when (skin) {
 }
 
 private fun skinPreviewArtBrush(skin: DerbisSkin, palette: DerbisPalette): Brush = when (skin) {
-    DerbisSkin.Nocturne78 -> Brush.linearGradient(listOf(palette.panelSoft, palette.panel))
+    DerbisSkin.Pixel -> Brush.linearGradient(listOf(palette.panelSoft, palette.panel))
     DerbisSkin.LiquidGlass -> Brush.linearGradient(listOf(palette.panelSoft, palette.blue.copy(alpha = 0.72f)))
     DerbisSkin.Default -> Brush.linearGradient(listOf(palette.cyan, palette.violet))
     DerbisSkin.Torque -> Brush.linearGradient(listOf(palette.panelSoft, palette.panel))
@@ -505,6 +510,6 @@ private fun DrawScope.drawSkinPreviewWash(skin: DerbisSkin, palette: DerbisPalet
     when (skin) {
         DerbisSkin.LiquidGlass -> drawRoundRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.16f), palette.black), endY = size.height * 0.6f), cornerRadius = frame)
         DerbisSkin.Default -> drawRoundRect(Brush.verticalGradient(listOf(palette.violet.copy(alpha = 0.28f), palette.black), endY = size.height * 0.7f), cornerRadius = frame)
-        DerbisSkin.Nocturne78, DerbisSkin.Torque, DerbisSkin.Ivory, DerbisSkin.SpotifyStyle, DerbisSkin.AppleMusicStyle, DerbisSkin.TidalStyle, DerbisSkin.YouTubeMusicStyle -> Unit
+        DerbisSkin.Pixel, DerbisSkin.Torque, DerbisSkin.Ivory, DerbisSkin.SpotifyStyle, DerbisSkin.AppleMusicStyle, DerbisSkin.TidalStyle, DerbisSkin.YouTubeMusicStyle -> Unit
     }
 }

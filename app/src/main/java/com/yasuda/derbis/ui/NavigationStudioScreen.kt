@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
@@ -31,10 +30,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import com.yasuda.derbis.ui.icons.Check
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DragIndicator
-import com.yasuda.derbis.ui.icons.Lock
-import com.yasuda.derbis.ui.icons.RestartAlt
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -72,6 +71,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.yasuda.derbis.domain.DerbisNavigationStudioSettings
 import com.yasuda.derbis.domain.DerbisTab
@@ -101,6 +101,7 @@ import com.yasuda.derbis.ui.theme.DerbisInk
 import com.yasuda.derbis.ui.theme.DerbisMuted
 import com.yasuda.derbis.ui.theme.DerbisText
 import com.yasuda.derbis.ui.theme.LocalDerbisHaptics
+import com.yasuda.derbis.ui.theme.liquidGlassSettingsBackdrop
 
 private val NavStudioCardShape = RoundedCornerShape(24.dp)
 private val NavStudioStageShape = RoundedCornerShape(32.dp)
@@ -190,11 +191,23 @@ internal fun NavigationStudioOverlay(
         return true
     }
 
+    // Liquid Glass: the navigation studio sits on the opaque .dsp backdrop, never on home.
+    val lg = com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass
+    val lgSeed = LocalNavArtworkSeed.current
+    val lgBackdrop = if (lg) {
+        Modifier.liquidGlassSettingsBackdrop(
+            lgSeed?.primary ?: com.yasuda.derbis.ui.theme.LiquidGlassAccentFallback,
+            lgSeed?.secondary ?: com.yasuda.derbis.ui.theme.LiquidGlassAccentFallback2,
+            expanded = true
+        )
+    } else {
+        Modifier.background(DerbisInk)
+    }
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(DerbisInk)
-            .statusBarsPadding()
+            .then(lgBackdrop)
+            .derbisSafeTopPadding()
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             Row(
@@ -211,7 +224,12 @@ internal fun NavigationStudioOverlay(
                 ) {
                     Text(
                         text = copy[NavStudioText.Title],
-                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Black),
+                        style = if (lg) {
+                            // .sk-t h1: Inter 34/700, -.02em tracking, 1.05 leading.
+                            MaterialTheme.typography.headlineLarge.copy(fontSize = 34.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.68).sp)
+                        } else {
+                            MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Black)
+                        },
                         color = DerbisText,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -760,7 +778,6 @@ private fun NavStudioStage(
     modifier: Modifier
 ) {
     val scheme = MaterialTheme.colorScheme
-    val glass = rememberGlassBackdropState(enabled = false)
     Column(
         modifier = modifier
             .clip(NavStudioStageShape)
@@ -783,7 +800,7 @@ private fun NavStudioStage(
                 )
             }
         }
-        NavStylePreview(style = style, tuning = tuning, selected = selected, onSelect = onSelect, glass = glass)
+        NavStylePreview(style = style, tuning = tuning, selected = selected, onSelect = onSelect)
     }
 }
 
@@ -793,12 +810,11 @@ private fun NavStylePreview(
     tuning: NavTuning,
     selected: DerbisTab,
     onSelect: (DerbisTab) -> Unit,
-    glass: GlassBackdropState,
     modifier: Modifier = Modifier
 ) {
     val artworkSeed = LocalNavArtworkSeed.current ?: NavArtworkDemoSeed
     CompositionLocalProvider(LocalNavArtworkSeed provides artworkSeed) {
-        NavStylePreviewBar(style, tuning, selected, onSelect, glass, modifier)
+        NavStylePreviewBar(style, tuning, selected, onSelect, modifier)
     }
 }
 
@@ -808,12 +824,11 @@ private fun NavStylePreviewBar(
     tuning: NavTuning,
     selected: DerbisTab,
     onSelect: (DerbisTab) -> Unit,
-    glass: GlassBackdropState,
     modifier: Modifier
 ) {
     Box(modifier = modifier) {
         if (style == NavStyle.Original) {
-            DerbisAdaptiveDockSurface(glass = glass, modifier = Modifier.fillMaxWidth()) {
+            DerbisAdaptiveDockSurface(modifier = Modifier.fillMaxWidth()) {
                 BottomTabs(selected = selected, compaction = { 0f }, onSelect = onSelect)
             }
         } else {
@@ -824,7 +839,7 @@ private fun NavStylePreviewBar(
                     null
                 }
             }
-            StyledDockSurface(style = style, tuning = tuning, glass = null, modifier = Modifier.fillMaxWidth()) {
+            StyledDockSurface(style = style, tuning = tuning, modifier = Modifier.fillMaxWidth()) {
                 if (previewLink != null) ConnectedDockPreviewSlab(tuning)
                 StyledBottomTabs(
                     style = style,
@@ -832,7 +847,6 @@ private fun NavStylePreviewBar(
                     selected = selected,
                     compaction = { 0f },
                     onSelect = onSelect,
-                    glass = null,
                     applySystemInset = false,
                     link = previewLink
                 )
@@ -854,7 +868,6 @@ private fun NavStyleCard(
     val isDefault = style == NavStyle.Original
     val selectedLabel = copy[NavStudioText.Selected]
     val defaultLabel = copy[NavStudioText.DefaultBadge]
-    val glass = rememberGlassBackdropState(enabled = false)
     Column(
         modifier = Modifier
             .width(184.dp)
@@ -890,7 +903,7 @@ private fun NavStyleCard(
                         transformOrigin = TransformOrigin(0.5f, 1f)
                     }
             ) {
-                NavStylePreview(style = style, tuning = tuning, selected = DerbisTab.Home, onSelect = {}, glass = glass)
+                NavStylePreview(style = style, tuning = tuning, selected = DerbisTab.Home, onSelect = {})
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {

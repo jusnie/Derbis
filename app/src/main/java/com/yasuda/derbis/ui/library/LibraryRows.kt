@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,20 +25,20 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
-import com.yasuda.derbis.ui.icons.CheckCircle
-import com.yasuda.derbis.ui.icons.Delete
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.SwapHoriz
-import com.yasuda.derbis.ui.icons.Download
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.DownloadDone
-import com.yasuda.derbis.ui.icons.Edit
-import com.yasuda.derbis.ui.icons.Favorite
-import com.yasuda.derbis.ui.icons.FavoriteBorder
-import com.yasuda.derbis.ui.icons.GraphicEq
-import com.yasuda.derbis.ui.icons.LibraryMusic
-import com.yasuda.derbis.ui.icons.MoreVert
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.OfflinePin
-import com.yasuda.derbis.ui.icons.PlayArrow
-import com.yasuda.derbis.ui.icons.RadioButtonUnchecked
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -56,10 +58,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.yasuda.derbis.domain.Playlist
@@ -77,6 +81,14 @@ import com.yasuda.derbis.ui.theme.DerbisPanelSoft
 import com.yasuda.derbis.ui.theme.DerbisPink
 import com.yasuda.derbis.ui.theme.DerbisText
 import com.yasuda.derbis.ui.theme.DerbisType
+import com.yasuda.derbis.ui.components.DerbisPressScale
+import com.yasuda.derbis.ui.components.derbisPressable
+import com.yasuda.derbis.ui.player.LgExplicitBadge
+import com.yasuda.derbis.ui.theme.LiquidGlassDim
+import com.yasuda.derbis.ui.theme.LiquidGlassInk
+import com.yasuda.derbis.ui.theme.LiquidGlassInter
+import com.yasuda.derbis.ui.theme.LiquidGlassOnAccent
+import com.yasuda.derbis.ui.theme.LiquidGlassOnAccentFill
 
 internal val LibraryRowShape = DerbisCardDesign.EditorialShape
 internal val LibraryArtworkShape = DerbisCardDesign.ThumbShape
@@ -413,6 +425,31 @@ internal fun LibraryAlbumRow(
     }
 }
 
+/** Follow/Following pill for artist rows (Library) — same labels as the artist profile. */
+@Composable
+private fun FollowPill(
+    isFollowed: Boolean,
+    onClick: () -> Unit
+) {
+    val strings = LocalDerbisStrings.current
+    val shape = RoundedCornerShape(999.dp)
+    Surface(
+        shape = shape,
+        color = if (isFollowed) DerbisCyan.copy(alpha = 0.16f) else Color.Transparent,
+        border = BorderStroke(1.dp, if (isFollowed) DerbisCyan.copy(alpha = 0.6f) else DerbisMuted.copy(alpha = 0.45f)),
+        modifier = Modifier.clickable(onClick = onClick, role = androidx.compose.ui.semantics.Role.Button)
+    ) {
+        Text(
+            text = if (isFollowed) strings.followingArtist else strings.followArtist,
+            color = if (isFollowed) DerbisCyan else DerbisText,
+            fontSize = 12.sp,
+            fontWeight = if (isFollowed) FontWeight.SemiBold else FontWeight.Medium,
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+        )
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun LibraryArtistRow(
@@ -421,7 +458,9 @@ internal fun LibraryArtistRow(
     selectionActive: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
-    onPlay: () -> Unit
+    onPlay: () -> Unit,
+    isFollowed: Boolean = false,
+    onFollow: (() -> Unit)? = null
 ) {
     val strings = LocalDerbisStrings.current
     Surface(
@@ -456,9 +495,15 @@ internal fun LibraryArtistRow(
                     contentDescription = null,
                     tint = if (selected) DerbisCyan else DerbisMuted.copy(alpha = 0.35f)
                 )
-            } else if (artist.tracks.isNotEmpty()) {
-                IconButton(onClick = onPlay) {
-                    Icon(Icons.Rounded.PlayArrow, contentDescription = strings.play, tint = DerbisCyan)
+            } else {
+                if (onFollow != null) {
+                    FollowPill(isFollowed = isFollowed, onClick = onFollow)
+                    Spacer(Modifier.width(6.dp))
+                }
+                if (artist.tracks.isNotEmpty()) {
+                    IconButton(onClick = onPlay) {
+                        Icon(Icons.Rounded.PlayArrow, contentDescription = strings.play, tint = DerbisCyan)
+                    }
                 }
             }
         }
@@ -625,7 +670,9 @@ internal fun LibraryArtistGridRow(
     selectedKeys: Set<String>,
     selectionActive: Boolean,
     onOpen: (LibraryArtist) -> Unit,
-    onSelect: (LibraryArtist) -> Unit
+    onSelect: (LibraryArtist) -> Unit,
+    isFollowed: (LibraryArtist) -> Boolean = { false },
+    onFollow: ((LibraryArtist) -> Unit)? = null
 ) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         artists.forEach { artist ->
@@ -635,6 +682,8 @@ internal fun LibraryArtistGridRow(
                 selectionActive = selectionActive,
                 onClick = { onOpen(artist) },
                 onLongClick = { onSelect(artist) },
+                isFollowed = isFollowed(artist),
+                onFollow = onFollow?.let { follow -> { follow(artist) } },
                 modifier = Modifier.weight(1f)
             )
         }
@@ -650,6 +699,8 @@ private fun LibraryArtistGridCard(
     selectionActive: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
+    isFollowed: Boolean = false,
+    onFollow: (() -> Unit)? = null,
     modifier: Modifier
 ) {
     val strings = LocalDerbisStrings.current
@@ -677,6 +728,10 @@ private fun LibraryArtistGridCard(
             overflow = TextOverflow.Ellipsis
         )
         Text(strings.formatTrackCount(artist.tracks.size), color = DerbisMuted, style = DerbisType.caption)
+        if (!selectionActive && onFollow != null) {
+            Spacer(Modifier.height(6.dp))
+            FollowPill(isFollowed = isFollowed, onClick = onFollow)
+        }
     }
 }
 
@@ -729,6 +784,239 @@ internal fun LibraryArtwork(
                 tint = colors.onSurfaceVariant,
                 modifier = Modifier.size(28.dp)
             )
+        }
+    }
+}
+
+/**
+ * Liquid Glass flat playlist/library track row (mirrors the Step-7 queue rows and the
+ * Step-8a album LG rows): no cyan film, on-accent film when selected, explicit badge,
+ * current-row artwork scrim + GraphicEq in on-accent. Behavior is identical to
+ * [LibraryTrackRow] — same callbacks, same semantics, same a11y wiring; destructive
+ * entries keep DerbisPink. Used only when the Liquid Glass skin is active; the classic
+ * row is unchanged for every other skin and for the non-LG path.
+ */
+@Composable
+internal fun PlaylistTrackRowLiquidGlass(
+    track: Track,
+    selected: Boolean,
+    selectionActive: Boolean,
+    isCurrent: Boolean,
+    isPlaying: Boolean,
+    isFavorite: Boolean,
+    isDownloaded: Boolean,
+    downloadProgress: Int?,
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)?,
+    onFavorite: () -> Unit,
+    onDownload: () -> Unit,
+    onQueue: (() -> Unit)? = null,
+    onAddToPlaylist: (() -> Unit)? = null,
+    onRemoveFromPlaylist: (() -> Unit)? = null,
+    onChangeMatch: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    val strings = LocalDerbisStrings.current
+    var menuExpanded by remember { mutableStateOf(false) }
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 1.dp)
+            .heightIn(min = DerbisCardDesign.RowHeight)
+            .then(
+                when {
+                    selected -> Modifier.background(LiquidGlassOnAccentFill)
+                    isCurrent -> Modifier.background(LiquidGlassOnAccent.copy(alpha = 0.08f))
+                    else -> Modifier
+                }
+            )
+            .semantics { this.selected = selected }
+            .derbisPressable(
+                onClick = onClick,
+                pressedScale = DerbisPressScale.Row,
+                role = if (selectionActive) Role.Checkbox else Role.Button,
+                onClickLabel = if (selectionActive) strings.selectTrack else strings.play,
+                onLongClickLabel = strings.selectTrack,
+                onLongClick = onLongClick
+            )
+            .padding(start = 16.dp, end = 4.dp, top = 9.dp, bottom = 9.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            LibraryArtwork(
+                url = track.largeThumbnailUrl.ifBlank { track.thumbnailUrl },
+                title = track.title,
+                modifier = Modifier.size(DerbisCardDesign.RowThumb).clip(RoundedCornerShape(10.dp)),
+                shape = RoundedCornerShape(10.dp),
+                // LG selection is expressed by the row film; no cyan border around the thumb.
+                selected = false
+            )
+            if (isPlaying) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color.Black.copy(alpha = 0.45f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Rounded.GraphicEq,
+                        contentDescription = strings.playing,
+                        tint = LiquidGlassOnAccent,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.width(DerbisCardDesign.RowTextGap))
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DerbisCardDesign.RowLineGap)) {
+            Text(
+                text = track.title,
+                color = if (isCurrent) LiquidGlassOnAccent else LiquidGlassInk,
+                fontFamily = LiquidGlassInter,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            val subtitle = libraryTrackSubtitle(track, null)
+            if (subtitle.isNotBlank() || isDownloaded || isFavorite || track.explicit) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (isFavorite) {
+                        Icon(
+                            imageVector = Icons.Rounded.Favorite,
+                            contentDescription = strings.favoritesPlain,
+                            tint = DerbisPink,
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
+                    if (isDownloaded) {
+                        Icon(
+                            imageVector = Icons.Rounded.DownloadDone,
+                            contentDescription = strings.downloaded,
+                            tint = LiquidGlassOnAccent,
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
+                    if (track.explicit) {
+                        LgExplicitBadge(size = 14.dp)
+                    }
+                    if (subtitle.isNotBlank()) {
+                        Text(
+                            text = subtitle,
+                            color = LiquidGlassDim,
+                            fontFamily = LiquidGlassInter,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+            if (downloadProgress != null) {
+                DerbisWavyProgress(
+                    progress = downloadProgress.coerceIn(0, 100) / 100f,
+                    color = LiquidGlassOnAccent,
+                    trackColor = Color.White.copy(alpha = 0.12f),
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
+                )
+            }
+        }
+        if (selectionActive) {
+            Icon(
+                if (selected) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+                contentDescription = null,
+                tint = if (selected) LiquidGlassOnAccent else LiquidGlassDim,
+                modifier = Modifier.padding(horizontal = 12.dp).size(25.dp)
+            )
+        } else {
+            Box {
+                IconButton(onClick = { menuExpanded = true }) {
+                    Icon(Icons.Rounded.MoreVert, contentDescription = strings.songOptions, tint = LiquidGlassDim)
+                }
+                DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                    DropdownMenuItem(
+                        text = { Text(strings.play) },
+                        leadingIcon = { Icon(Icons.Rounded.PlayArrow, contentDescription = null) },
+                        onClick = {
+                            menuExpanded = false
+                            onClick()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(if (isFavorite) strings.removeFromFavorites else strings.addToFavorites) },
+                        leadingIcon = {
+                            Icon(
+                                if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                                contentDescription = null,
+                                tint = if (isFavorite) DerbisPink else LocalContentColor.current
+                            )
+                        },
+                        onClick = {
+                            menuExpanded = false
+                            onFavorite()
+                        }
+                    )
+                    if (onQueue != null) {
+                        DropdownMenuItem(
+                            text = { Text(strings.addToQueue) },
+                            leadingIcon = { Icon(Icons.AutoMirrored.Rounded.QueueMusic, contentDescription = null) },
+                            onClick = {
+                                menuExpanded = false
+                                onQueue()
+                            }
+                        )
+                    }
+                    if (onAddToPlaylist != null) {
+                        DropdownMenuItem(
+                            text = { Text(strings.addToPlaylist) },
+                            leadingIcon = { Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, contentDescription = null) },
+                            onClick = {
+                                menuExpanded = false
+                                onAddToPlaylist()
+                            }
+                        )
+                    }
+                    if (!isDownloaded && downloadProgress == null) {
+                        DropdownMenuItem(
+                            text = { Text(strings.download) },
+                            leadingIcon = { Icon(Icons.Rounded.Download, contentDescription = null) },
+                            onClick = {
+                                menuExpanded = false
+                                onDownload()
+                            }
+                        )
+                    }
+                    if (onChangeMatch != null) {
+                        DropdownMenuItem(
+                            text = { Text(com.yasuda.derbis.ui.i18n.playlistImportHubCopy(strings.code)["changeMatch"], color = LocalContentColor.current) },
+                            leadingIcon = {
+                                Icon(Icons.Rounded.SwapHoriz, contentDescription = null, tint = LiquidGlassOnAccent)
+                            },
+                            onClick = {
+                                menuExpanded = false
+                                onChangeMatch()
+                            }
+                        )
+                    }
+                    if (onRemoveFromPlaylist != null) {
+                        DropdownMenuItem(
+                            text = { Text(strings.removeFromPlaylist, color = DerbisPink) },
+                            leadingIcon = {
+                                Icon(Icons.Rounded.Delete, contentDescription = null, tint = DerbisPink)
+                            },
+                            onClick = {
+                                menuExpanded = false
+                                onRemoveFromPlaylist()
+                            }
+                        )
+                    }
+                }
+            }
         }
     }
 }

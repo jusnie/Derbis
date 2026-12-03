@@ -4,7 +4,7 @@ package com.yasuda.derbis.ui.lyrics.studio
 
 import com.yasuda.derbis.domain.LyricsRendererMode
 import com.yasuda.derbis.ui.lyrics.spicy.SpicyStudioLivePreview
-import com.yasuda.derbis.ui.icons.MusicNote
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Whatshot
 
 import com.yasuda.derbis.ui.components.DerbisBackButton
@@ -32,7 +32,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import com.yasuda.derbis.ui.derbisSafeTopPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -43,14 +43,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.FormatAlignLeft
 import androidx.compose.material.icons.automirrored.rounded.FormatAlignRight
-import com.yasuda.derbis.ui.icons.AutoAwesome
-import com.yasuda.derbis.ui.icons.Check
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.FormatAlignCenter
-import com.yasuda.derbis.ui.icons.GraphicEq
-import com.yasuda.derbis.ui.icons.Palette
-import com.yasuda.derbis.ui.icons.RestartAlt
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.TextFields
-import com.yasuda.derbis.ui.icons.Visibility
+import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
@@ -127,6 +127,7 @@ import com.yasuda.derbis.ui.theme.DerbisTypeRhythm
 import com.yasuda.derbis.ui.theme.DerbisViolet
 import com.yasuda.derbis.ui.theme.derbisFontFamilyFor
 import kotlinx.coroutines.delay
+import com.yasuda.derbis.ui.theme.liquidGlassSettingsBackdrop
 
 @Composable
 internal fun LyricsStudioOverlay(
@@ -143,15 +144,27 @@ internal fun LyricsStudioOverlay(
     val strings = LocalDerbisStrings.current
     var showResetDialog by remember { mutableStateOf(false) }
 
+    // Liquid Glass: the lyrics studio sits on the opaque .dsp backdrop, never on home.
+    val lg = com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass
+    val lgSeed = com.yasuda.derbis.ui.LocalNavArtworkSeed.current
+    val lgBackdrop = if (lg) {
+        Modifier.liquidGlassSettingsBackdrop(
+            lgSeed?.primary ?: com.yasuda.derbis.ui.theme.LiquidGlassAccentFallback,
+            lgSeed?.secondary ?: com.yasuda.derbis.ui.theme.LiquidGlassAccentFallback2,
+            expanded = true
+        )
+    } else {
+        Modifier.background(DerbisInk)
+    }
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(DerbisInk)
+            .then(lgBackdrop)
     ) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding(),
+                .derbisSafeTopPadding(),
             contentPadding = PaddingValues(
                 start = DerbisPlayerDesign.GutterCompact,
                 end = DerbisPlayerDesign.GutterCompact,
@@ -175,9 +188,10 @@ internal fun LyricsStudioOverlay(
                         Text(
                             text = strings.lyricsStudio,
                             color = DerbisText,
-                            fontSize = 26.sp,
-                            lineHeight = DerbisTypeRhythm.lineHeight(26f),
-                            fontWeight = FontWeight.Black
+                            fontSize = if (lg) 34.sp else 26.sp,
+                            lineHeight = if (lg) 36.sp else DerbisTypeRhythm.lineHeight(26f),
+                            fontWeight = if (lg) FontWeight.Bold else FontWeight.Black,
+                            letterSpacing = if (lg) (-0.68).sp else 0.sp
                         )
                         Text(
                             text = "Choose between Default (Apple Music 13) and Spicy lyrics",

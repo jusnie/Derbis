@@ -61,6 +61,13 @@ object DerbisMotion {
         val Standard: Easing = CubicBezierEasing(0.3f, 0f, 0.1f, 1f)
         val Decelerate: Easing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
         val Accelerate: Easing = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
+
+        /** Mock tap easing: cubic-bezier(.25,1.6,.45,1) — over-shooting spring from the HTML reference. */
+        val MockPress: Easing = CubicBezierEasing(0.25f, 1.6f, 0.45f, 1f)
+
+        /** Mock mini-player tap easings: mtap .45s / mplay .5s (cubic-bezier(.3,1.6,.45,1) / (.3,1.5,.45,1)). */
+        val MockMtap: Easing = CubicBezierEasing(0.3f, 1.6f, 0.45f, 1f)
+        val MockMplay: Easing = CubicBezierEasing(0.3f, 1.5f, 0.45f, 1f)
     }
 
     object Scale {
@@ -108,6 +115,12 @@ object DerbisMotion {
     val playerCollapse = DerbisSpring(Springs.PlayerCollapseDamping, Springs.PlayerCollapseStiffness)
     val settle = DerbisSpring(Springs.SettleDamping, Springs.SettleStiffness)
     val snappy = DerbisSpring(Springs.SnappyDamping, Springs.SnappyStiffness)
+    /** Mock `.tile/.card/.row/.chip` press: .3s MockPress. */
+    val mockPress300: TweenSpec<Float> = tween(300, easing = Easings.MockPress)
+
+    /** Mock `.round` press: .4s MockPress. */
+    val mockPress400: TweenSpec<Float> = tween(400, easing = Easings.MockPress)
+
     val expressive = DerbisSpring(Springs.ExpressiveDamping, Springs.ExpressiveStiffness)
     val reorder = DerbisSpring(Springs.ReorderDamping, Springs.ReorderStiffness)
     val spatial = DerbisSpring(Springs.SpatialDamping, Springs.SpatialStiffness)

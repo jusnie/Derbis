@@ -39,7 +39,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import com.yasuda.derbis.ui.icons.Close
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -290,7 +290,6 @@ private fun AmbientPortraitContent(
             AmbientArtwork(
                 artworkUrl = state.artworkUrl,
                 motionArtwork = state.motionArtwork,
-                isPlaying = state.isPlaying,
                 showCanvas = settings.showCanvas,
                 motionAllowed = motionAllowed,
                 quality = state.canvasQuality,
@@ -378,7 +377,6 @@ private fun AmbientLandscapeContent(
                 AmbientArtwork(
                     artworkUrl = state.artworkUrl,
                     motionArtwork = state.motionArtwork,
-                    isPlaying = state.isPlaying,
                     showCanvas = settings.showCanvas,
                     motionAllowed = motionAllowed,
                     quality = state.canvasQuality,
@@ -605,7 +603,9 @@ private fun AmbientClock(color: Color, compact: Boolean, centered: Boolean = tru
     }
     val time = remember(minuteToken, context) { ambientClockLabel(context) }
     val battery = remember(minuteToken, context) { ambientBatteryInfo(context) }
-    val size = if (compact) 34f else 64f
+    // .aod .ck: Anton 96px over a near-black standby canvas (LG skin only).
+    val liquidGlass = com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass
+    val size = if (compact) 34f else if (liquidGlass) 96f else 64f
     Column(
         horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start,
         modifier = if (centered) Modifier.fillMaxWidth() else Modifier
@@ -614,9 +614,10 @@ private fun AmbientClock(color: Color, compact: Boolean, centered: Boolean = tru
             text = time,
             color = color,
             fontSize = size.sp,
-            lineHeight = DerbisTypeRhythm.lineHeight(size),
-            fontWeight = FontWeight.Light,
-            letterSpacing = 1.sp,
+            lineHeight = if (liquidGlass) size.sp else DerbisTypeRhythm.lineHeight(size),
+            fontWeight = if (liquidGlass) FontWeight.Normal else FontWeight.Light,
+            fontFamily = if (liquidGlass) com.yasuda.derbis.ui.theme.LiquidGlassAnton else null,
+            letterSpacing = if (liquidGlass) 2.sp else 1.sp,
             textAlign = if (centered) TextAlign.Center else TextAlign.Start
         )
         if (battery.percentage != null) {
@@ -649,7 +650,6 @@ private fun AmbientClock(color: Color, compact: Boolean, centered: Boolean = tru
 private fun AmbientArtwork(
     artworkUrl: String,
     motionArtwork: MotionArtwork?,
-    isPlaying: Boolean,
     showCanvas: Boolean,
     motionAllowed: Boolean,
     quality: DerbisCanvasQuality,
@@ -668,7 +668,6 @@ private fun AmbientArtwork(
         MotionArtworkLayer(
             artwork = motionArtwork.takeIf { showCanvas && motionAllowed },
             enabled = motionAllowed && showCanvas,
-            isPlaying = isPlaying,
             cornerRadius = if (elevated) 24.dp else 18.dp,
             presentation = MotionArtworkPresentation.Card,
             quality = quality,
