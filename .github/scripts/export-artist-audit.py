@@ -20,7 +20,7 @@ if unit_results:
 patterns = (
     'artist-audit/*.png', 'artist-audit-source.txt', 'instrumentation.txt',
     'direct-capture.txt', 'crashes.txt', 'portrait.txt', 'unit-errors.txt',
-    'unit-results.txt', 'ios-build-errors.txt', 'source-portrait.jpg',
+    'unit-results.txt', 'ios-build-errors.txt', 'source-portrait.jpg', 'source-portrait-apple.jpg',
 )
 files = [path for pattern in patterns for path in root.glob(pattern)]
 for path in files:

@@ -24,6 +24,7 @@ jobs:
         run: |
           mkdir -p audit-output
           curl --fail --location --max-time 30 'https://lh3.googleusercontent.com/IFlc3sf6sHV3TAZ_5vhyHQiKb9D4AdSlDkiTSgsRiicnzLASXwVr1n22EEg6Vtd2XBlyJslm8xlYiA=w1200-h500-p-l90-rj' -o audit-output/source-portrait.jpg || true
+          curl --fail --location --max-time 30 'https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/6b/ca/47/6bca47fd-8a58-0652-8de8-475394e8159d/pr_source.png/1200x1200bb.png' -o audit-output/source-portrait-apple.jpg || true
       - name: Generate simulator project
         run: |
           if ! command -v xcodegen >/dev/null 2>&1; then brew install xcodegen; fi

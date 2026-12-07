@@ -4,13 +4,18 @@ from pathlib import Path
 import shutil
 import subprocess
 import time
+import traceback
 
 output = Path('audit-output')
 (output / 'artist-audit').mkdir(parents=True, exist_ok=True)
 
 
 def sim(*args, timeout=90):
-    return subprocess.check_output(['xcrun', 'simctl', *args], text=True, timeout=timeout).strip()
+    result = subprocess.run(['xcrun', 'simctl', *args], stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT, text=True, timeout=timeout)
+    if result.returncode:
+        raise RuntimeError(f'simctl {args!r} exited {result.returncode}: {result.stdout[-6000:]}')
+    return result.stdout.strip()
 
 
 devices = json.loads(sim('list', 'devices', 'available', '-j'))['devices']
@@ -44,6 +49,9 @@ try:
         f'Actual iOS simulator: {device["name"]}\nProduction GlassArtistView, live catalog.\nStatus: {status}\n')
     if status != 'ready':
         raise RuntimeError(f'Live artist screen not ready: {status}')
+except Exception:
+    (output / 'direct-capture.txt').write_text(traceback.format_exc()[-16000:])
+    raise
 finally:
     if container:
         source = container / 'artist-audit-source.txt'
