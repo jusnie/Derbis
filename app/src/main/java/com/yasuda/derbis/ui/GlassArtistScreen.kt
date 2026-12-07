@@ -559,12 +559,11 @@ internal fun LiquidGlassArtistOverlay(
     val artistBio = artist.bio.ifBlank { artist.biography?.description.orEmpty() }
     val followed = (artist.browseId.isNotBlank() && artist.browseId in state.followedArtistKeys) ||
         artist.name.trim().lowercase() in state.followedArtistKeys
-    val heroArtwork = artist.thumbnailUrl.ifBlank { artist.bannerUrl }
+    val heroArtwork = rememberNativeArtistPortrait(artist)
     // Preserve the provider's working URL. Server-side square rewriting can fail
     // for artist banners; ContentScale.Crop already performs the local hero crop.
     val fittedHero = heroArtwork
-    val fallbackHero = artist.biography?.originalImageUrl.orEmpty()
-        .ifBlank { artist.biography?.thumbnailUrl.orEmpty() }
+    val fallbackHero = artist.thumbnailUrl.takeIf { it != heroArtwork }.orEmpty()
         .ifBlank { artist.bannerUrl.takeIf { it != heroArtwork }.orEmpty() }
     val heroNameLines = remember(artist.name) { splitDisplayName(artist.name) }
     val onToggleSave: () -> Unit = {

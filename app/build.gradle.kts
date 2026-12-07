@@ -240,6 +240,18 @@ android {
 
     sourceSets.getByName("androidTest").assets.directories.add("$projectDir/schemas")
 
+    // The visual-audit contract task intentionally compiles only its copied test.
+    // --tests filters execution, not compilation; unrelated existing tests currently
+    // reference removed APIs. Ordinary test/build source sets remain untouched.
+    if (providers.gradleProperty("derbisArtistContractTestsOnly").orNull == "true") {
+        require(providers.gradleProperty("derbisVisualAudit").orNull == "true")
+        sourceSets.getByName("test").apply {
+            java.directories.clear()
+            kotlin.directories.clear()
+            kotlin.directories.add(layout.buildDirectory.dir("artist-audit-tests").get().asFile.absolutePath)
+        }
+    }
+
     sourceSets.getByName("main").kotlin.directories.add(
         if (isFdroidBuild) "src/fdroid/java" else "src/upstream/java"
     )

@@ -72,8 +72,10 @@ jobs:
           script: bash .github/scripts/capture-artist.sh
       - name: Run artist unit contracts after capture
         run: |
+          mkdir -p app/build/artist-audit-tests
+          cp app/src/test/java/com/yasuda/derbis/ui/NativeArtistProfileTest.kt app/build/artist-audit-tests/
           set +e
-          ./gradlew :app:testDebugUnitTest --tests 'com.yasuda.derbis.ui.NativeArtistProfileTest' --no-daemon --console=plain -PderbisUpdateTrack=test -PderbisVisualAudit=true > audit-unit.log 2>&1
+          ./gradlew :app:testDebugUnitTest --tests 'com.yasuda.derbis.ui.NativeArtistProfileTest' --no-daemon --console=plain -PderbisUpdateTrack=test -PderbisVisualAudit=true -PderbisArtistContractTestsOnly=true > audit-unit.log 2>&1
           status=$?
           tail -n 100 audit-unit.log
           grep -E -A 5 '(^e: |FAILED|What went wrong|^> |Exception|error:)' audit-unit.log | head -c 20000 > audit-output/unit-errors.txt

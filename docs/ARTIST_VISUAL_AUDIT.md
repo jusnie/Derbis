@@ -108,3 +108,30 @@ readiness failure, records source metadata and uses the same Git-blob transport.
 It does not navigate the complete app or test playback, and currently captures
 only the initial iOS view (no gesture automation). This workflow never packages
 an IPA or publishes a release. Initial build/capture result is pending.
+
+## Follow-up evidence
+
+Android run `47832421471` captured both populated views again and confirmed Coil
+successfully decoded the provider header. Native status-bar icon contrast is
+corrected, but the hero still looked empty. A hosted fetch of the exact live
+source URL (`47835198446`) established the image itself is entirely black. This
+was a **source-artwork problem**, not proof of a Compose rendering failure.
+
+The next revision reuses existing identity-checked Spotify/Apple portrait
+repositories (already used by Explore), with bounded lookups and the original
+YouTube image as fallback. No Wikipedia image policy is changed, and no handoff
+portrait is injected. The audit now waits for portrait-source resolution and
+also taps another album before scrolling. Results pending.
+
+Unit compilation failed before executing the artist contracts because unrelated
+existing tests reference removed APIs (CanonicalTrackMatcher, Samples surface,
+AOD and TrackStoryModel). The next audit uses an explicit audit-only property to
+compile just a copy of NativeArtistProfileTest from its unchanged canonical test
+source. Ordinary test source sets and the broader suite are not changed or
+claimed passing.
+
+The initial iOS runs found full-app compiler blockers. Fixes preserve iOS 16
+onChange compatibility, repair Artistpedia's view-builder expression and String
+helper, biography cache/static-member typing, font classification and forwarding
+of the existing viewport height to the Now Playing lens helper. These are compile
+repairs, not a Home/Now Playing redesign. No iOS screenshot exists yet.

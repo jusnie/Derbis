@@ -10,7 +10,19 @@ from pathlib import Path
 from urllib.request import Request, urlopen
 
 root = Path('audit-output')
-files = list(root.glob('artist-audit/*.png')) + list(root.glob('artist-audit-source.txt')) + list(root.glob('instrumentation.txt')) + list(root.glob('direct-capture.txt')) + list(root.glob('crashes.txt')) + list(root.glob('portrait.txt')) + list(root.glob('unit-errors.txt')) + list(root.glob('ios-build-errors.txt')) + list(root.glob('source-portrait.jpg'))
+import xml.etree.ElementTree as ET
+unit_results = []
+for path in Path('app/build/test-results/testDebugUnitTest').glob('TEST-*.xml'):
+    suite = ET.parse(path).getroot()
+    unit_results.append({key: suite.get(key) for key in ('name', 'tests', 'failures', 'errors', 'skipped')})
+if unit_results:
+    (root / 'unit-results.txt').write_text(json.dumps(unit_results, indent=2))
+patterns = (
+    'artist-audit/*.png', 'artist-audit-source.txt', 'instrumentation.txt',
+    'direct-capture.txt', 'crashes.txt', 'portrait.txt', 'unit-errors.txt',
+    'unit-results.txt', 'ios-build-errors.txt', 'source-portrait.jpg',
+)
+files = [path for pattern in patterns for path in root.glob(pattern)]
 for path in files:
     data = path.read_bytes()
     if len(data) > 4 * 1024 * 1024:

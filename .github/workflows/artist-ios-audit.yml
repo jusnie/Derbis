@@ -7,13 +7,12 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: artist-ios-audit-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   ios:
-    if: ${{ startsWith(github.event.head_commit.message, '[artist-ios-audit]') }}
+    if: ${{ contains(github.event.head_commit.message, '[artist-ios-audit]') }}
+    concurrency:
+      group: artist-ios-audit-${{ github.ref }}
+      cancel-in-progress: true
     runs-on: macos-latest
     timeout-minutes: 25
     permissions:

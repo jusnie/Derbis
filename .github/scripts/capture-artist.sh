@@ -23,11 +23,32 @@ for attempt in $(seq 1 90); do
   sleep 2
 done
 printf '%s\n' "Direct adb launch, production artist composable, live catalog." "Status: $status" > audit-output/direct-capture.txt
+# Wait for bounded catalog portrait lookup as well as album data; a decoded
+# YouTube header can be a completely black banner, not a real portrait.
+if [[ "$status" == ready ]]; then
+  for attempt in $(seq 1 25); do
+    if timeout 5s adb logcat -d -s ArtistPortrait | grep -q 'Portrait resolution complete'; then break; fi
+    sleep 2
+  done
+fi
 # Capture even on failure, but never report a populated-screen pass on failure.
 sleep 8
 timeout 15s adb exec-out screencap -p > audit-output/artist-audit/01-artist-top.png
 if [[ "$status" != ready ]]; then
   echo "::error::Artist page not ready: $status"
+  exit 1
+fi
+adb shell input tap 790 1350
+sleep 2
+for attempt in $(seq 1 60); do
+  selected_status=$(timeout 5s adb shell run-as "$package" cat files/artist-audit-status.txt 2>/dev/null | tr -d '\r' || true)
+  [[ "$selected_status" == ready || "$selected_status" == error:* ]] && break
+  sleep 2
+done
+sleep 3
+timeout 15s adb exec-out screencap -p > audit-output/artist-audit/03-artist-carousel.png
+if [[ "$selected_status" != ready ]]; then
+  echo "::error::Selected release not ready: $selected_status"
   exit 1
 fi
 adb shell input swipe 540 1850 540 600 500
