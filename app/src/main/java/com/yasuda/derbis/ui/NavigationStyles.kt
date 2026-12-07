@@ -138,7 +138,6 @@ private val NavDarkVariant = Color(0xFFCAC4D0)
 private const val NavIconContrast = 3f
 private const val NavTextContrast = 4.5f
 
-internal val LocalNavDockExtraClearance = compositionLocalOf { 0.dp }
 
 internal fun navDockExtraClearance(style: NavStyle, tuning: NavTuning): Dp {
     if (style == NavStyle.Original) return 0.dp

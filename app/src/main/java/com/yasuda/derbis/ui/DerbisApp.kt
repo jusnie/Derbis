@@ -915,7 +915,6 @@ import com.yasuda.derbis.ui.theme.DerbisTypeRhythm
 import com.yasuda.derbis.ui.theme.DerbisCardDesign
 import com.yasuda.derbis.ui.theme.DerbisType
 
-internal val LocalAnimationsEnabled = compositionLocalOf { true }
 
 private val BiographyWhitespacePattern = Regex("""\s+""")
 private val CommentCountBadgePattern = Regex("""\d[\d\s.,]*(?:[KMBkmb])?""")
@@ -959,11 +958,7 @@ private val HOME_VIDEO_CARD_MAX_WIDTH = 420.dp
 private val HOME_ALBUM_CARD_WIDTH = 154.dp
 private val HOME_ARTIST_CARD_WIDTH = 148.dp
 private val HOME_ARTIST_ARTWORK_SIZE = 140.dp
-private val DerbisTabBarHeight = 76.dp
-private val DerbisTabBarCompactHeight = 54.dp
-private val DerbisMiniPlayerHeight = 77.dp
 private const val DerbisLandscapeDockMiniWeight = 1.1f
-private val DerbisBottomContentGap = 16.dp
 private val DerbisTabIndicatorTop = 11.dp
 private val DerbisTabIndicatorHeight = 36.dp
 private val DerbisTabIndicatorShape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 15.dp, bottomEnd = 15.dp)
@@ -4217,56 +4212,6 @@ private fun downloadHudBottomPadding(state: DerbisUiState, dockSideBySide: Boole
         state.currentTrack != null && !dockSideBySide -> 154.dp
         else -> 96.dp
     }
-}
-
-@Composable
-private fun tabBarBottomContentInset(miniPlayerVisible: Boolean, animationsEnabled: Boolean): Dp {
-    val navigationBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val navigationHeight = when {
-        DerbisIsPixel -> (LocalPixelNavigationHeight.current?.value ?: 64.dp) + 1.dp
-        DerbisIsPrism -> LocalPixelNavigationHeight.current?.value ?: 80.dp
-        else -> DerbisTabBarCompactHeight
-    }
-    val collapsed = navigationHeight + navigationBarInset + DerbisBottomContentGap + LocalNavDockExtraClearance.current
-    val miniPlayerExtra = if (DerbisIsPrism) {
-        84.dp
-    } else if (DerbisIsPixel) {
-        98.dp
-    } else if (derbisWindowIsCompactLandscape()) {
-        (DerbisMiniPlayerHeight - DerbisTabBarHeight).coerceAtLeast(0.dp)
-    } else {
-        DerbisMiniPlayerHeight
-    }
-    return animatedBottomContentInset(
-        collapsed = collapsed,
-        expanded = collapsed + miniPlayerExtra,
-        miniPlayerVisible = miniPlayerVisible,
-        animationsEnabled = animationsEnabled
-    )
-}
-
-@Composable
-internal fun derbisTabContentBottomPadding(miniPlayerVisible: Boolean): Dp =
-    tabBarBottomContentInset(miniPlayerVisible, LocalAnimationsEnabled.current) + 16.dp
-
-@Composable
-private fun animatedBottomContentInset(
-    collapsed: Dp,
-    expanded: Dp,
-    miniPlayerVisible: Boolean,
-    animationsEnabled: Boolean
-): Dp {
-    val effectiveAnimationsEnabled = animationsEnabled && LocalAnimationsEnabled.current
-    val inset by animateDpAsState(
-        targetValue = if (miniPlayerVisible) expanded else collapsed,
-        animationSpec = if (effectiveAnimationsEnabled) {
-            tween(durationMillis = 260, easing = FastOutSlowInEasing)
-        } else {
-            snap()
-        },
-        label = "bottomContentInset"
-    )
-    return inset
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

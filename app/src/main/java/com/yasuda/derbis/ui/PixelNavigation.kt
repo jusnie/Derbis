@@ -33,7 +33,6 @@ import com.yasuda.derbis.ui.theme.PixelPalette
 import com.yasuda.derbis.ui.theme.PixelifyFont
 import java.util.Locale
 
-internal val LocalPixelNavigationHeight = compositionLocalOf<MutableState<Dp>?> { null }
 
 @Composable
 internal fun PixelBottomTabs(tuning: NavTuning, selected: DerbisTab, onSelect: (DerbisTab) -> Unit, applySystemInset: Boolean) {
