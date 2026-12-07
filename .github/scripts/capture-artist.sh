@@ -7,6 +7,7 @@ mkdir -p audit-output/artist-audit
 collect() {
   timeout 15s adb pull /sdcard/Android/data/$package/files/artist-audit-source.txt audit-output/ || true
   timeout 15s adb logcat -d -s AndroidRuntime > audit-output/crashes.txt || true
+  timeout 15s adb logcat -d -s ArtistPortrait > audit-output/portrait.txt || true
 }
 trap collect EXIT
 adb shell wm size 1080x2340

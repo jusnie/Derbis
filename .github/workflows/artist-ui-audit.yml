@@ -72,7 +72,13 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -memory 2048
           script: bash .github/scripts/capture-artist.sh
       - name: Run artist unit contracts after capture
-        run: ./gradlew :app:testDebugUnitTest --tests 'com.yasuda.derbis.ui.NativeArtistProfileTest' --no-daemon --console=plain -PderbisUpdateTrack=test -PderbisVisualAudit=true
+        run: |
+          set +e
+          ./gradlew :app:testDebugUnitTest --tests 'com.yasuda.derbis.ui.NativeArtistProfileTest' --no-daemon --console=plain -PderbisUpdateTrack=test -PderbisVisualAudit=true > audit-unit.log 2>&1
+          status=$?
+          tail -n 100 audit-unit.log
+          grep -E -A 5 '(^e: |FAILED|What went wrong|^> |Exception|error:)' audit-unit.log | head -c 20000 > audit-output/unit-errors.txt
+          exit "$status"
       # Artifact storage redirects are unavailable to the audit sandbox. Export the small
       # captures as Git blobs too, without creating commits or changing any branch tree.
       # SHA notices let the agent retrieve the exact bytes via api.github.com.

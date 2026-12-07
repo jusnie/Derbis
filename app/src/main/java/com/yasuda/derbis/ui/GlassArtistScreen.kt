@@ -315,6 +315,7 @@ private fun GlassCircleButton(
 private fun LiquidGlassArtistHero(
     artistName: String,
     fittedHero: String,
+    fallbackHero: String,
     accentDeep: Color,
     heroScroll: () -> Float,
     animationsEnabled: Boolean,
@@ -323,6 +324,8 @@ private fun LiquidGlassArtistHero(
     canvasQuality: DerbisCanvasQuality
 ) {
     val density = LocalDensity.current
+    var useFallbackHero by remember(fittedHero, fallbackHero) { mutableStateOf(false) }
+    val portrait = if (useFallbackHero) fallbackHero else fittedHero
     val heroHeight = GlassHeroHeight
     val heroHeightPx = with(density) { heroHeight.toPx() }
     val anim = rememberInfiniteTransition(label = "glass-ken-burns")
@@ -365,9 +368,14 @@ private fun LiquidGlassArtistHero(
                 staticArtworkMotionEnabled = false,
                 modifier = Modifier.fillMaxSize()
             ) {
-                if (fittedHero.isNotBlank()) {
+                if (portrait.isNotBlank()) {
                     AsyncImage(
-                        model = fittedHero,
+                        model = portrait,
+                        onSuccess = { android.util.Log.d("ArtistPortrait", "Artist portrait loaded") },
+                        onError = { error ->
+                            android.util.Log.w("ArtistPortrait", "Artist portrait load failed", error.result.throwable)
+                            if (!useFallbackHero && fallbackHero.isNotBlank()) useFallbackHero = true
+                        },
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
@@ -552,9 +560,12 @@ internal fun LiquidGlassArtistOverlay(
     val followed = (artist.browseId.isNotBlank() && artist.browseId in state.followedArtistKeys) ||
         artist.name.trim().lowercase() in state.followedArtistKeys
     val heroArtwork = artist.thumbnailUrl.ifBlank { artist.bannerUrl }
-    val fittedHero = remember(heroArtwork, artist.browseId) {
-        DerbisPersonalOrbit.croppedArtworkUrl(heroArtwork, 1080, 1080)
-    }
+    // Preserve the provider's working URL. Server-side square rewriting can fail
+    // for artist banners; ContentScale.Crop already performs the local hero crop.
+    val fittedHero = heroArtwork
+    val fallbackHero = artist.biography?.originalImageUrl.orEmpty()
+        .ifBlank { artist.biography?.thumbnailUrl.orEmpty() }
+        .ifBlank { artist.bannerUrl.takeIf { it != heroArtwork }.orEmpty() }
     val heroNameLines = remember(artist.name) { splitDisplayName(artist.name) }
     val onToggleSave: () -> Unit = {
         if (displayTracks.isNotEmpty()) {
@@ -594,6 +605,7 @@ internal fun LiquidGlassArtistOverlay(
                 LiquidGlassArtistHero(
                     artistName = heroNameLines,
                     fittedHero = fittedHero,
+                    fallbackHero = fallbackHero,
                     accentDeep = accentDeep,
                     heroScroll = heroScroll,
                     animationsEnabled = animationsEnabled,
@@ -932,7 +944,7 @@ private fun androidx.compose.foundation.layout.BoxScope.LiquidGlassCarouselItem(
                 cameraDistance = cameraDistancePx
                 alpha = if (absOffset > 4f) 0f else 1f
                 shadowElevation = if (absOffset < 0.4f) 26.dp.toPx() else 6.dp.toPx()
-                shape = RoundedCornerShape(16.dp)
+                shape = RoundedCornerShape(14.dp)
                 clip = true
             }
             .semantics { selected = index == position.value.roundToInt() }
