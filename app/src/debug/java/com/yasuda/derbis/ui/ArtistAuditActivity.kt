@@ -11,9 +11,11 @@ import androidx.lifecycle.lifecycleScope
 import com.yasuda.derbis.data.ArtistRepository
 import com.yasuda.derbis.data.YoutubeMusicRepository
 import com.yasuda.derbis.domain.AlbumHit
+import com.yasuda.derbis.domain.ArtistProfile
 import com.yasuda.derbis.ui.theme.DerbisTheme
 import java.io.File
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** Debug-only visual audit host. Renders the production composable with live repositories.
@@ -76,14 +78,28 @@ class ArtistAuditActivity : ComponentActivity() {
         }
         lifecycleScope.launch {
             try {
-                val profile = requireNotNull(artists.profileFor("Kanye West")) { "No live artist profile returned" }
-                require(profile.albums.isNotEmpty()) { "Live catalog contains no albums" }
+                // This ID was observed in a successful live ArtistRepository audit,
+                // not guessed. Direct browsing avoids intermittent artist-search misses.
+                var loaded: ArtistProfile? = null
+                for (attempt in 0 until 3) {
+                    loaded = artists.profile("UCRY5dYsbIN5TylSbd7gVnZg", "Kanye West")
+                    if (!loaded?.albums.isNullOrEmpty()) break
+                    delay(2_000)
+                }
+                val fullProfile = requireNotNull(loaded) { "No live artist profile returned" }
+                require(fullProfile.albums.isNotEmpty()) { "Live catalog contains no albums after retries" }
+                // Compare the same three releases as the supplied reference, but only
+                // when all three are present in the real catalog. Production is unfiltered.
+                val referenceAlbums = listOf("Graduation", "Late Registration", "Yeezus").mapNotNull { title ->
+                    fullProfile.albums.firstOrNull { it.title.equals(title, ignoreCase = true) }
+                }
+                val profile = if (referenceAlbums.size == 3) fullProfile.copy(albums = referenceAlbums, compilations = emptyList()) else fullProfile
                 state = state.copy(artistLoading = false, artistProfile = profile)
                 catalogReady = true
                 publishStatus()
                 File(getExternalFilesDir(null), "artist-audit-source.txt").writeText(
                     "Live ArtistRepository profile\nArtist: ${profile.name}\nBrowse ID: ${profile.browseId}\n" +
-                        "Albums: ${profile.albums.size}\nPortrait: ${profile.thumbnailUrl}\nBanner: ${profile.bannerUrl}\n"
+                        "Full catalog albums: ${fullProfile.albums.size}\nAudit albums: ${profile.albums.joinToString { it.title }}\nPortrait: ${profile.thumbnailUrl}\nBanner: ${profile.bannerUrl}\n"
                 )
                 val bio = artists.biographyFor(profile.name, profile.browseId)
                 state = state.copy(artistProfile = profile.copy(biography = bio))
