@@ -3572,7 +3572,7 @@ fun DerbisApp(
 
             AnimatedVisibility(visible = state.showArtist, enter = detailEnter, exit = pageExit) {
                 LiquidGlassArtistOverlay(
-                    state = state,
+                    state = state.artistRenderState(),
                     onPlayFrom = { tracks, track -> viewModel.playFrom(tracks, track) },
                     onPlayAll = { tracks -> viewModel.playAll(tracks) },
                     onTogglePlayback = viewModel::togglePlay,

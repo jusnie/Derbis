@@ -12,7 +12,6 @@ import com.yasuda.derbis.data.ArtistRepository
 import com.yasuda.derbis.data.YoutubeMusicRepository
 import com.yasuda.derbis.domain.AlbumHit
 import com.yasuda.derbis.ui.theme.DerbisTheme
-import com.yasuda.derbis.viewmodel.DerbisUiState
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -46,8 +45,8 @@ class ArtistAuditActivity : ComponentActivity() {
         publishStatus()
         val music = YoutubeMusicRepository(applicationContext)
         val artists = ArtistRepository(music, applicationContext)
-        var state by mutableStateOf(DerbisUiState(
-            artistLoading = true, showArtist = true, artistRequestName = "Kanye West",
+        var state by mutableStateOf(ArtistRenderState(
+            artistLoading = true, artistRequestName = "Kanye West",
             animationsEnabled = false, motionArtworkEnabled = false
         ))
         setContent {

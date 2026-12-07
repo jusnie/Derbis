@@ -1,5 +1,6 @@
 package com.yasuda.derbis.ui
 
+import android.content.Intent
 import android.graphics.Bitmap
 import android.os.SystemClock
 import androidx.test.core.app.ActivityScenario
@@ -21,7 +22,9 @@ class ArtistVisualAuditTest {
             File(directory, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
             bitmap.recycle()
         }
-        ActivityScenario.launch(ArtistAuditActivity::class.java).use {
+        val intent = Intent(instrumentation.targetContext, ArtistAuditActivity::class.java)
+            .putExtra("visualAudit", true)
+        ActivityScenario.launch<ArtistAuditActivity>(intent).use {
             val deadline = SystemClock.elapsedRealtime() + 180_000
             while ((!ArtistAuditActivity.catalogReady || !ArtistAuditActivity.tracksReady) &&
                 ArtistAuditActivity.failure == null && SystemClock.elapsedRealtime() < deadline) {

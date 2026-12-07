@@ -125,7 +125,6 @@ import com.yasuda.derbis.ui.components.DerbisPlayPauseGlyph
 import com.yasuda.derbis.ui.components.DerbisPlayingIndicator
 import com.yasuda.derbis.ui.i18n.DerbisStrings
 import com.yasuda.derbis.ui.i18n.LocalDerbisStrings
-import com.yasuda.derbis.viewmodel.DerbisUiState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -423,7 +422,7 @@ private fun LiquidGlassArtistHero(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun LiquidGlassArtistOverlay(
-    state: DerbisUiState,
+    state: ArtistRenderState,
     onPlayFrom: (List<Track>, Track) -> Unit,
     onPlayAll: (List<Track>) -> Unit,
     onTogglePlayback: () -> Unit,
