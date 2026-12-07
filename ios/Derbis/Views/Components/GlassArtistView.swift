@@ -186,6 +186,9 @@ struct GlassArtistView: View {
             catalog = loaded
             isLoading = false
             selectedAlbumID = albums.isEmpty ? nil : albums[albums.count / 2].id
+#if ARTIST_VISUAL_AUDIT
+            publishArtistAuditStatus()
+#endif
         }
         .task(id: resolvedName) {
             biography = nil
@@ -214,6 +217,9 @@ struct GlassArtistView: View {
             let image = await ArtworkImageCache.shared.loadImage(for: url, pointSize: 640)
             guard !Task.isCancelled else { return }
             heroImage = image
+#if ARTIST_VISUAL_AUDIT
+            publishArtistAuditStatus()
+#endif
         }
         .task(id: selectedAlbum?.id) {
             guard let album = selectedAlbum else {
@@ -235,6 +241,9 @@ struct GlassArtistView: View {
             albumPayload = payload
             albumPayloadID = album.id
             albumLoading = false
+#if ARTIST_VISUAL_AUDIT
+            publishArtistAuditStatus()
+#endif
 
             let paletteString = payload.artworkURL ?? album.artworkURL.nilIfBlank
             if let paletteString,
@@ -248,6 +257,23 @@ struct GlassArtistView: View {
         }
         .onAppear { kenBurnsActive = true }
     }
+
+#if ARTIST_VISUAL_AUDIT
+    // Compiled only for the isolated simulator audit. No mocked catalog or images.
+    private func publishArtistAuditStatus() {
+        guard ProcessInfo.processInfo.arguments.contains("--artist-visual-audit"),
+              let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
+        let ready = !isLoading && !tracksLoading && !albums.isEmpty && !displayedTracks.isEmpty
+        let status: String
+        if ready { status = "ready" }
+        else if !isLoading && albums.isEmpty { status = "error: Live catalog has no albums" }
+        else if !isLoading && !tracksLoading && displayedTracks.isEmpty { status = "error: Live release tracks unavailable" }
+        else { status = "loading" }
+        try? status.write(to: documents.appendingPathComponent("artist-audit-status.txt"), atomically: true, encoding: .utf8)
+        let source = "Live InnerTubeService artist catalog\nArtist: \(resolvedName)\nAlbums: \(albums.count)\nSelected release: \(selectedAlbum?.title ?? "")\nTracks: \(displayedTracks.count)\nPortrait loaded: \(heroImage != nil)\n"
+        try? source.write(to: documents.appendingPathComponent("artist-audit-source.txt"), atomically: true, encoding: .utf8)
+    }
+#endif
 
     // MARK: - Background
 

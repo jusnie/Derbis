@@ -1,0 +1,55 @@
+name: Artist iOS simulator audit
+
+on:
+  push:
+    branches: [arena/b05b2e2f-derbis]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: artist-ios-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    if: ${{ startsWith(github.event.head_commit.message, '[artist-ios-audit]') }}
+    runs-on: macos-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate simulator project
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then brew install xcodegen; fi
+          cd ios
+          xcodegen generate
+      - name: Compile production SwiftUI app for simulator (no IPA or release)
+        run: |
+          mkdir -p audit-output/artist-audit
+          set +e
+          xcodebuild build -project ios/Derbis.xcodeproj -scheme Derbis \
+            -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build_derived CODE_SIGNING_ALLOWED=NO \
+            'SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) ARTIST_VISUAL_AUDIT' > ios-audit-build.log 2>&1
+          status=$?
+          grep -E -A 4 '(error:|fatal error:|BUILD FAILED)' ios-audit-build.log | head -c 20000 > audit-output/ios-build-errors.txt
+          cat audit-output/ios-build-errors.txt
+          tail -n 20 ios-audit-build.log
+          exit "$status"
+      - name: Boot simulator and capture actual artist screen
+        run: python3 .github/scripts/capture-artist-ios.py
+      - name: Expose screenshot bytes through GitHub API
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/export-artist-audit.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-artist-audit
+          retention-days: 7
+          path: |
+            audit-output/
+            ios-audit-build.log

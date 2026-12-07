@@ -14,7 +14,7 @@ struct DerbisApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView()
+            launchView
                 .environmentObject(theme)
                 .environmentObject(player)
                 .environmentObject(library)
@@ -23,6 +23,19 @@ struct DerbisApp: App {
                     handleIncomingURL(url)
                 }
         }
+    }
+
+    @ViewBuilder
+    private var launchView: some View {
+#if ARTIST_VISUAL_AUDIT
+        if ProcessInfo.processInfo.arguments.contains("--artist-visual-audit") {
+            GlassArtistView(artistName: "Kanye West")
+        } else {
+            RootView()
+        }
+#else
+        RootView()
+#endif
     }
 
     private func handleIncomingURL(_ url: URL) {

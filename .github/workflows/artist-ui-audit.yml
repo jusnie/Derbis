@@ -8,15 +8,14 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: artist-ui-audit-bounded-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   android:
     if: ${{ github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, '[audit]') }}
     permissions:
       contents: write
+    concurrency:
+      group: artist-ui-audit-bounded-${{ github.ref }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:

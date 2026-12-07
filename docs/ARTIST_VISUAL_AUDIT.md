@@ -92,3 +92,19 @@ different artist photo from the handoff, which is expected.
 
 No unit-contract pass or iOS capture has been established. No full-app navigation
 or playback E2E pass is claimed. Compilation alone is not a visual audit pass.
+
+## iOS simulator audit
+
+`[artist-ios-audit]` commits start the separate `Artist iOS simulator audit`
+workflow on macOS. It generates the existing Xcode project, builds the complete
+production SwiftUI app for simulator and launches GlassArtistView directly with
+`--artist-visual-audit`. The entry override and status writer exist only when
+compiled with `ARTIST_VISUAL_AUDIT`; ordinary builds retain RootView. It uses live
+InnerTubeService artist/album fetching, existing playback/library services and
+real artwork. No reference image or mock catalog is injected.
+
+The script requires live albums/tracks, captures real simulator pixels even on
+readiness failure, records source metadata and uses the same Git-blob transport.
+It does not navigate the complete app or test playback, and currently captures
+only the initial iOS view (no gesture automation). This workflow never packages
+an IPA or publishes a release. Initial build/capture result is pending.
