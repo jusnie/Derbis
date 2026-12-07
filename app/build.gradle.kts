@@ -276,6 +276,12 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+            if (providers.gradleProperty("derbisVisualAudit").orNull == "true") {
+                // DerbisUiState's default-argument bridge exceeds DEX invoke limits
+                // without optimization. Match the release optimizer for the audit APK.
+                isMinifyEnabled = true
+                proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro", "artist-audit-rules.pro")
+            }
         }
         release {
             isMinifyEnabled = true
