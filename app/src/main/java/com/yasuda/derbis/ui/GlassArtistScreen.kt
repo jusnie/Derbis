@@ -26,6 +26,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -212,6 +213,7 @@ private fun LiquidGlassArtistFrame(
 /** Reserve the status-bar slot even when the app's immersive scroll policy hides
  * it. Changing system-bar visibility must not move the artist's fixed controls.
  * This is intentionally local to this screen; other destinations retain their insets. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun pinnedArtistTopInset(): Dp = maxOf(
     WindowInsets.statusBarsIgnoringVisibility.asPaddingValues().calculateTopPadding(),
