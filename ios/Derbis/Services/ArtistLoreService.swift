@@ -23,7 +23,7 @@ actor ArtistLoreService {
     private let positiveTTL: TimeInterval = 30 * 24 * 60 * 60
     private let negativeTTL: TimeInterval = 24 * 60 * 60
     private let acceptedScore = 60
-    private let maxExtractCharacters = 1800
+    private static let maxExtractCharacters = 1800
     private let minExtractCharacters = 24
 
     init() {
@@ -54,10 +54,7 @@ actor ArtistLoreService {
                 if cached.negative {
                     continue
                 }
-                if let bio = cached.makeBiography() {
-                    return bio
-                }
-                continue
+                return cached.makeBiography()
             }
             let outcome = await fetchFromWikipedia(artistName: cleanName, language: language)
             switch outcome {
@@ -77,10 +74,7 @@ actor ArtistLoreService {
                 if cached.negative {
                     continue
                 }
-                if let bio = cached.makeBiography() {
-                    return bio
-                }
-                continue
+                return cached.makeBiography()
             }
             let outcome = await fetchFromWikipedia(artistName: cleanName, language: language)
             switch outcome {

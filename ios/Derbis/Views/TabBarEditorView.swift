@@ -229,7 +229,7 @@ struct TabBarEditorView: View {
             GeometryReader { proxy in
                 Color.clear
                     .onAppear { modeRingSize = proxy.size; seedRingIfNeeded() }
-                    .onChange(of: proxy.size) { _, newValue in modeRingSize = newValue; seedRingIfNeeded() }
+                    .onChange(of: proxy.size) { newValue in modeRingSize = newValue; seedRingIfNeeded() }
             }
         )
         .overlay(alignment: .topLeading) {
@@ -243,7 +243,7 @@ struct TabBarEditorView: View {
                     .allowsHitTesting(false)
             }
         }
-        .onChange(of: config.mode) { _, newMode in
+        .onChange(of: config.mode) { newMode in
             let target: CGFloat = newMode == .iconsOnly ? 0 : ringCardWidth + 12
             let currentX = modeRingFrom + (modeRingTo - modeRingFrom) * modeRingProgress
             modeRingFrom = currentX
@@ -558,7 +558,7 @@ private struct TabEditSheetView: View {
         Section("Name") {
             TextField(DerbisDockCatalog.defaultLabel(for: action), text: $name)
                 .textInputAutocapitalization(.words)
-                .onChange(of: name) { _, newValue in
+                .onChange(of: name) { newValue in
                     if newValue.count > 40 {
                         name = String(newValue.prefix(40))
                     }
@@ -620,7 +620,7 @@ private struct DerbisPreviewTabButton: View {
                 Image(systemName: symbol)
                     .font(.system(size: iconsOnly ? 20 : 17, weight: active ? .bold : .medium))
                     .derbisGlyphMotion(iconID: iconID, trigger: tapCount)
-                    .onChange(of: active) { _, newValue in if newValue { tapCount += 1 } }
+                    .onChange(of: active) { newValue in if newValue { tapCount += 1 } }
                 if !iconsOnly {
                     Text(label)
                         .font(.system(size: 9.5, weight: active ? .bold : .medium))
@@ -657,7 +657,7 @@ private struct DerbisTabRowGlyph: View {
             .font(.system(size: 18, weight: .semibold))
             .foregroundColor(color)
             .derbisGlyphMotion(iconID: iconID, trigger: fireCount)
-            .onChange(of: enabled) { _, newValue in if newValue { fireCount += 1 } }
+            .onChange(of: enabled) { newValue in if newValue { fireCount += 1 } }
             .frame(width: 38, height: 38)
             .background(Circle().fill(circleFill))
     }

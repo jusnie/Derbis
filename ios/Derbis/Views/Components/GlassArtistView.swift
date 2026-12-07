@@ -618,12 +618,8 @@ struct GlassArtistView: View {
                         .foregroundColor(Color.white.opacity(0.65))
                         .padding(.top, 6)
                     let needsClamp = bio.text.count > 260
-                    let shown: String
-                    if bioExpanded || !needsClamp {
-                        shown = bio.text
-                    } else {
-                        shown = String(bio.text.prefix(260)).trimmingCharacters(in: .whitespacesAndNewlines) + "…"
-                    }
+                    let shown = (bioExpanded || !needsClamp) ? bio.text
+                        : String(bio.text.prefix(260)).trimmingCharacters(in: .whitespacesAndNewlines) + "…"
                     Text(shown)
                         .font(theme.font(size: 13.5))
                         .lineSpacing(3)
@@ -1230,5 +1226,12 @@ private extension Array {
             index += size
         }
         return chunks
+    }
+}
+
+private extension String {
+    var nilIfBlank: String? {
+        let clean = trimmingCharacters(in: .whitespacesAndNewlines)
+        return clean.isEmpty ? nil : clean
     }
 }

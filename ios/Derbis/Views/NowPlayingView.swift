@@ -188,6 +188,7 @@ struct NowPlayingView: View {
                                     artworkStage(
                                         track: track,
                                         viewportWidth: viewportWidth,
+                                        viewportHeight: viewportHeight,
                                         maxStageHeight: stageMaxHeight
                                     )
                                     .transition(.opacity)
@@ -433,6 +434,7 @@ struct NowPlayingView: View {
                     artworkStage(
                         track: track,
                         viewportWidth: leftPaneWidth,
+                        viewportHeight: viewportHeight,
                         maxStageHeight: max(160, viewportHeight - 84)
                     )
                     Spacer(minLength: 8)
@@ -792,7 +794,7 @@ struct NowPlayingView: View {
         }
     }
 
-    private func artworkStage(track: Track, viewportWidth: CGFloat, maxStageHeight: CGFloat) -> some View {
+    private func artworkStage(track: Track, viewportWidth: CGFloat, viewportHeight: CGFloat, maxStageHeight: CGFloat) -> some View {
         let hasFooter = player.errorBanner != nil || (theme.skin == .lateNight && player.currentIndex + 1 < player.queue.count)
         let footerReserve: CGFloat = hasFooter ? 36 : 0
         let availableArtHeight = max(128, maxStageHeight - footerReserve - 4)

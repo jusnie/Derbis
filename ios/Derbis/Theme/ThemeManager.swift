@@ -502,7 +502,7 @@ final class ThemeManager: ObservableObject {
         switch fontChoice {
         case .pixelify:
             return true
-        case .sfPro, .sfRounded, .customFile:
+        case .sfPro, .sfRounded, .sfSerif, .customFile:
             return false
         case .skinDefault:
             return skin == .pixelUI

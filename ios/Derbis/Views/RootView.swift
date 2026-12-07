@@ -768,7 +768,7 @@ private struct DerbisPillDockButton: View {
                 Image(systemName: spec.symbol)
                     .font(.system(size: theme.hideTabLabels ? 18 : 15.5, weight: selected ? .bold : .semibold))
                     .derbisGlyphMotion(iconID: spec.iconID, trigger: tapCount)
-                    .onChange(of: selected) { _, newValue in if newValue { tapCount += 1 } }
+                    .onChange(of: selected) { newValue in if newValue { tapCount += 1 } }
 
                 if showsTitle {
                     Text(theme.isTorqueSkin ? spec.title.uppercased() : spec.title)

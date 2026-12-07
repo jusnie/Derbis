@@ -156,7 +156,7 @@ private struct DerbisGlyphMotionModifier: ViewModifier {
             .scaleEffect(x: pose.scaleX, y: pose.scaleY)
             .rotationEffect(.degrees(pose.rotation))
             .offset(x: pose.dx, y: pose.dy)
-            .onChange(of: trigger) { _, _ in
+            .onChange(of: trigger) { _ in
                 guard !reduceMotion else { return }
                 progress = 0
                 DispatchQueue.main.async {
@@ -220,7 +220,7 @@ private struct DerbisShakeModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .offset(x: reduceMotion ? 0 : offset(at: progress))
-            .onChange(of: trigger) { _, _ in
+            .onChange(of: trigger) { _ in
                 guard !reduceMotion else { return }
                 progress = 0
                 withAnimation(.linear(duration: 0.3)) { progress = 1 }
@@ -263,7 +263,7 @@ struct DerbisCheckCircle: View {
             draw = enabled ? 1 : 0
             bump = 1
         }
-        .onChange(of: enabled) { _, newValue in
+        .onChange(of: enabled) { newValue in
             guard seeded else { return }
             if newValue {
                 if reduceMotion {
