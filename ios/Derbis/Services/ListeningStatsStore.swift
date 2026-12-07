@@ -287,11 +287,11 @@ final class ListeningStatsStore: ObservableObject {
         out.reserveCapacity(array.count)
 
         for row in array {
-            let ms = (row["msPlayed"] as? Int64)
-                ?? (row["msPlayed"] as? Int).map(Int64.init)
-                ?? (row["ms_played"] as? Int64)
-                ?? (row["ms_played"] as? Int).map(Int64.init)
-                ?? 0
+            let camelMilliseconds: Int64? = (row["msPlayed"] as? Int64)
+                ?? (row["msPlayed"] as? Int).map { Int64($0) }
+            let snakeMilliseconds: Int64? = (row["ms_played"] as? Int64)
+                ?? (row["ms_played"] as? Int).map { Int64($0) }
+            let ms: Int64 = camelMilliseconds ?? snakeMilliseconds ?? 0
             guard ms >= 30_000 else { continue }
 
             let title = ((row["trackName"] as? String) ?? (row["master_metadata_track_name"] as? String) ?? "")

@@ -348,30 +348,21 @@ private fun LiquidGlassArtistHero(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(heroHeight)
-                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .graphicsLayer {
+                    compositingStrategy = CompositingStrategy.Offscreen
+                    translationY = heroScroll() * 0.45f
+                    alpha = (1f - heroScroll() / (heroHeightPx * 0.85f)).coerceIn(0f, 1f)
+                }
                 .drawWithContent {
                     drawContent()
                     drawRect(Brush.verticalGradient(0.65f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
                 }
-                .graphicsLayer {
-                    translationY = heroScroll() * 0.45f
-                    alpha = (1f - heroScroll() / (heroHeightPx * 0.85f)).coerceIn(0f, 1f)
-                }
         ) {
-            MotionArtworkLayer(
-                artwork = motionArtwork,
-                enabled = motionEnabled,
-                pageMode = true,
-                cornerRadius = 0.dp,
-                presentation = MotionArtworkPresentation.Cinematic,
-                quality = canvasQuality,
-                staticArtworkMotionEnabled = false,
-                modifier = Modifier.fillMaxSize()
-            ) {
+            val staticPortrait: @Composable () -> Unit = {
                 if (portrait.isNotBlank()) {
                     AsyncImage(
                         model = portrait,
-                        onSuccess = { android.util.Log.d("ArtistPortrait", "Artist portrait loaded") },
+                        onSuccess = { android.util.Log.d("ArtistPortrait", "Artist portrait loaded: $portrait") },
                         onError = { error ->
                             android.util.Log.w("ArtistPortrait", "Artist portrait load failed", error.result.throwable)
                             if (!useFallbackHero && fallbackHero.isNotBlank()) useFallbackHero = true
@@ -397,6 +388,17 @@ private fun LiquidGlassArtistHero(
                             .background(Brush.verticalGradient(listOf(accentDeep, Color(GlassScreenBackground))))
                     )
                 }
+            }
+            // The static hero should not depend on video handoff/bed opacity state.
+            if (motionEnabled && motionArtwork != null) {
+                MotionArtworkLayer(
+                    artwork = motionArtwork, enabled = true, pageMode = true,
+                    cornerRadius = 0.dp, presentation = MotionArtworkPresentation.Cinematic,
+                    quality = canvasQuality, staticArtworkMotionEnabled = false,
+                    modifier = Modifier.fillMaxSize(), staticArtwork = staticPortrait
+                )
+            } else {
+                staticPortrait()
             }
             Box(Modifier.fillMaxSize().background(accentDeep.copy(alpha = 0.25f)))
 
