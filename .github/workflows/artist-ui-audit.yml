@@ -68,29 +68,9 @@ jobs:
           profile: pixel_2
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -memory 2048
-          script: |
-            adb shell wm size 1080x2340
-            adb shell wm density 420
-            adb shell settings put system font_scale 1.0
-            set +e
-            ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.yasuda.derbis.ui.ArtistVisualAuditTest --no-daemon --console=plain -PderbisUpdateTrack=test -PderbisVisualAudit=true
-            status=$?
-            mkdir -p audit-output
-            adb pull /sdcard/Android/data/com.derbis.app.debug/files/artist-audit audit-output/ || true
-            adb pull /sdcard/Android/data/com.derbis.app.debug/files/artist-audit-source.txt audit-output/ || true
-            adb logcat -d -s AndroidRuntime > audit-output/crashes.txt || true
-            exit "$status"
+          script: bash .github/scripts/capture-artist.sh
       - name: Run artist unit contracts after capture
         run: ./gradlew :app:testDebugUnitTest --tests 'com.yasuda.derbis.ui.NativeArtistProfileTest' --no-daemon --console=plain -PderbisUpdateTrack=test -PderbisVisualAudit=true
-      - name: Collect screenshots and diagnostics
-        if: always()
-        run: |
-          mkdir -p audit-output
-          if command -v adb >/dev/null; then
-            adb pull /sdcard/Android/data/com.derbis.app.debug/files/artist-audit audit-output/ || true
-            adb pull /sdcard/Android/data/com.derbis.app.debug/files/artist-audit-source.txt audit-output/ || true
-            adb logcat -d -s AndroidRuntime > audit-output/crashes.txt || true
-          fi
       # Artifact storage redirects are unavailable to the audit sandbox. Export the small
       # captures as Git blobs too, without creating commits or changing any branch tree.
       # SHA notices let the agent retrieve the exact bytes via api.github.com.
