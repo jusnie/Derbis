@@ -59,6 +59,19 @@ internal fun PlayerVisualMode.deckLayout(): PlayerDeckLayout = when (this) {
 internal fun PlayerVisualMode.usesAppleMusicPlayerStyle(): Boolean =
     this == PlayerVisualMode.AppleMusic13
 
+internal fun resolvePlayerVisualMode(
+    mode: PlayerVisualMode,
+    pixel: Boolean,
+    sharedMusicSkin: Boolean,
+    prism: Boolean,
+    tidal: Boolean
+): PlayerVisualMode = when {
+    pixel -> PlayerVisualMode.Flow
+    sharedMusicSkin -> PlayerVisualMode.AppleMusic13
+    prism && !tidal -> PlayerVisualMode.Artwork
+    else -> mode
+}
+
 internal fun PlayerDeckLayout.showsLyricsFace(): Boolean =
     this != PlayerDeckLayout.Pulse
 

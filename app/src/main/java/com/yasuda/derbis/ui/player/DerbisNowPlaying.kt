@@ -228,17 +228,21 @@ fun DerbisNowPlaying(
     playlistDialogContent: (@Composable () -> Unit)? = null,
     onOpenPlaylistDialog: ((Track) -> Unit)? = null
 ) {
-    // Apple Music 13 is its own deck and must not pull any other style into this scope,
-    // otherwise two different choices would resolve to the same Apple Music scene.
-    // The Liquid Glass skin presents the same full-bleed reference player with real glass
-    // chrome (the Taurus/Derbis optical material), so it opts into the same scope.
-    val appleMusic13 = DerbisIsLiquidGlass ||
-        (!DerbisSkinManagesLayout && state.interfaceSettings.playerVisualMode.usesAppleMusicPlayerStyle())
+    val sharedMusicSkin = DerbisIsLiquidGlass || DerbisIsAppleMusic
+    val selectedVisualMode = resolvePlayerVisualMode(
+        mode = state.interfaceSettings.playerVisualMode,
+        pixel = DerbisIsPixel,
+        sharedMusicSkin = sharedMusicSkin,
+        prism = DerbisIsPrism,
+        tidal = DerbisIsTidal
+    )
+    val appleMusic13 = sharedMusicSkin ||
+        (!DerbisSkinManagesLayout && selectedVisualMode.usesAppleMusicPlayerStyle())
     AppleMusicPlayerStyleScope(appleMusic13) {
         DerbisNowPlayingContent(
             viewModel, state, morphAnchors, morphActive, collapseActions, modifier, motionSuspended,
             videoSurfaceContent, gestureLayerContent, engagementContent,
-            similarSongsContent, errorContent, playlistDialogContent, onOpenPlaylistDialog
+            similarSongsContent, errorContent, playlistDialogContent, onOpenPlaylistDialog, selectedVisualMode, appleMusic13
         )
     }
 }
@@ -258,7 +262,9 @@ private fun DerbisNowPlayingContent(
     similarSongsContent: (@Composable (Track) -> Unit)?,
     errorContent: (@Composable () -> Unit)?,
     playlistDialogContent: (@Composable () -> Unit)?,
-    onOpenPlaylistDialog: ((Track) -> Unit)?
+    onOpenPlaylistDialog: ((Track) -> Unit)?,
+    selectedVisualMode: PlayerVisualMode,
+    appleMusicDeck: Boolean
 ) {
     val strings = LocalDerbisStrings.current
     val track = state.currentTrack
@@ -272,16 +278,8 @@ private fun DerbisNowPlayingContent(
     val rightToLeft = LocalLayoutDirection.current == LayoutDirection.Rtl
     val artworkUrl = track?.let(::preferredPlayerArtworkUrl).orEmpty()
     val pixel = DerbisIsPixel
-    // TIDAL Style supplies the palette, while the original Tidal Music deck owns its layout.
-    // Pixel locks its Now Playing stage to the Flow deck with 0dp pixel geometry.
-    // Reference parity: the Liquid Glass skin owns the full-bleed Apple Music 13 player,
-    // rendered with the real Taurus/Derbis glass material (forced via forceGlassOverBackdrop
-    // on iOS, and the shared resolvedDerbisGlass engine on Android when the glass system is
-    // active). The Flow deck is therefore no longer reachable from the glass skin.
-    val selectedVisualMode = if (pixel) PlayerVisualMode.Flow else if (DerbisIsLiquidGlass) PlayerVisualMode.AppleMusic13 else if (DerbisIsPrism && !DerbisIsTidal) PlayerVisualMode.Artwork else state.interfaceSettings.playerVisualMode
     val appleMusicPalette = LocalAppleMusicPlayerPalette.current
-    val appleMusicDeck = DerbisIsLiquidGlass || (!DerbisSkinManagesLayout && selectedVisualMode.usesAppleMusicPlayerStyle())
-    val appleMusicPlayer = DerbisIsAppleMusic || appleMusicDeck
+    val appleMusicPlayer = appleMusicDeck
     val visualMode = selectedVisualMode
     val animated = state.animationsEnabled
     val lyricsAudioRoute = rememberLyricsAudioOutputRoute()
@@ -452,12 +450,8 @@ private fun DerbisNowPlayingContent(
         label = "artwork-offset"
     )
 
-    // The Liquid Glass skin records the deck's own backdrop — the cover, blurred and
-    // drifting under everything — into its own optical layer, separate from the page.
-    // The press-and-hold droplet magnifies that recording, which is why the page's
-    // backdrop is not a substitute here.
     val stageBackdrop = rememberDerbisAppBackdrop(
-        enabled = DerbisIsLiquidGlass && LocalDerbisGlassTier.current != GlassLensTier.Efficient,
+        enabled = appleMusicDeck && LocalDerbisGlassTier.current != GlassLensTier.Efficient,
         background = Color.Black
     )
 
@@ -481,10 +475,7 @@ private fun DerbisNowPlayingContent(
             !state.isVideoMode &&
             playerPane != DerbisPlayerPane.SideBySide
         val deckLayout = when {
-            // The Liquid Glass skin owns the full-bleed reference deck (the Apple Music 13
-            // portrait scene), chrome rendered with the shared optical glass material.
-            DerbisIsLiquidGlass -> PlayerDeckLayout.AppleMusic13
-            DerbisSkinManagesLayout && !pixel -> PlayerDeckLayout.Derbis
+            DerbisSkinManagesLayout && !pixel && !appleMusicDeck -> PlayerDeckLayout.Derbis
             else -> resolvePlayerDeckLayout(
                 mode = visualMode,
                 isVideoMode = state.isVideoMode,
@@ -579,7 +570,9 @@ private fun DerbisNowPlayingContent(
         }
         val compactPlayer = layoutMode == DerbisLayoutMode.Compact && (maxWidth < 380.dp || maxHeight < 720.dp)
         val fitsViewport = maxHeight >= MinimumFittedPlayerHeight || playerPane == DerbisPlayerPane.SideBySide
-        val gutter = if (state.isVideoMode) {
+        val gutter = if (immersiveArtworkDeck) {
+            28.dp
+        } else if (state.isVideoMode) {
             DerbisPlayerDesign.SpaceMd
         } else {
             derbisFoldAwareGutterDp(layoutMode, compactPlayer).dp
@@ -1211,16 +1204,19 @@ private fun DerbisNowPlayingContent(
                     },
                     animationsEnabled = animated
                 )
-                Spacer(modifier = Modifier.height(if (compactPlayer) DerbisPlayerDesign.SpaceXs else DerbisPlayerDesign.SpaceSm))
+                Spacer(modifier = Modifier.height(22.dp))
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                     LgSeekbar(
                         positionMs = state.positionMs,
                         durationMs = state.durationMs,
-                        onSeek = viewModel::seekTo
+                        onSeek = viewModel::seekTo,
+                        trackHeight = 9.dp,
+                        timeLabelSize = 15.sp,
+                        timeLabelTopPadding = 8.dp
                     )
                 }
                 errorContent?.invoke()
-                Spacer(modifier = Modifier.height(if (compactPlayer) DerbisPlayerDesign.SpaceMd else DerbisPlayerDesign.SpaceLg))
+                Spacer(modifier = Modifier.height(30.dp))
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                     MeltTransportControls(
                         isPlaying = state.isPlaying,
@@ -1236,7 +1232,7 @@ private fun DerbisNowPlayingContent(
                         animationsEnabled = animated
                     )
                 }
-                Spacer(modifier = Modifier.height(if (compactPlayer) DerbisPlayerDesign.SpaceMd else DerbisPlayerDesign.SpaceLg + DerbisPlayerDesign.SpaceXs))
+                Spacer(modifier = Modifier.height(38.dp))
                 MeltDock(
                     lyricsActive = state.showLyrics,
                     queueActive = state.showQueue,
@@ -1305,10 +1301,8 @@ private fun DerbisNowPlayingContent(
             queue = deckQueue,
             dock = dockBlock,
             dockActions = dockActionsFor,
-            // The Liquid Glass player keeps its stage clean: no written-by line over the cover.
-            // Credits stay one tap away in the player actions sheet, so nothing is lost.
             creditsEyebrow = creditWriters
-                ?.takeIf { it.second.isNotEmpty() && !DerbisIsLiquidGlass }
+                ?.takeIf { it.second.isNotEmpty() && !appleMusicPlayer }
                 ?.let { (id, writers) ->
                     PlayerCreditsEyebrow(
                         trackId = id,
@@ -1785,7 +1779,7 @@ private fun DerbisNowPlayingContent(
                             start = gutter,
                             end = gutter,
                             top = DerbisPlayerDesign.SpaceXs,
-                            bottom = if (compactPlayer) DerbisPlayerDesign.SpaceMd else DerbisPlayerDesign.SpaceXl
+                            bottom = if (immersiveArtworkDeck) 34.dp else if (compactPlayer) DerbisPlayerDesign.SpaceMd else DerbisPlayerDesign.SpaceXl
                         ),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {

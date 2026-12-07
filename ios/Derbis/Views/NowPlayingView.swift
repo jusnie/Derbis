@@ -55,12 +55,8 @@ struct NowPlayingView: View {
         theme.backdropStyle == .fill && !theme.isLightSkin
     }
 
-    /// The full-bleed Apple Music reference player: edge-to-edge artwork, white ink on black,
-    /// glass chrome, bare-glyph dock.
-    /// Used by the Fill backdrop, immersive motion canvas, and now by the Liquid Glass skin itself,
-    /// which is rendered with the real Taurus/Derbis optical glass material.
     private var isReferenceBackdrop: Bool {
-        isImmersiveCanvas || isFillBackdrop || theme.skin == .liquidGlass
+        isImmersiveCanvas || isFillBackdrop || theme.effectivePlayerDeck == .appleMusic13
     }
 
     // Press-and-hold refraction lens: a snapshot of the deck's own backdrop, captured
@@ -536,10 +532,7 @@ struct NowPlayingView: View {
                     .frame(width: bleedWidth, height: bleedHeight)
                     .clipped()
             } else {
-                // The Liquid Glass skin is the full-bleed reference player; its backdrop is the
-                // full-bleed artwork fill regardless of the stored backdrop preference. Other
-                // skins keep their own backdrop choice untouched.
-                let resolvedBackdropStyle = (theme.skin == .liquidGlass) ? PlayerBackdropStyle.fill : theme.backdropStyle
+                let resolvedBackdropStyle = theme.effectivePlayerDeck == .appleMusic13 ? PlayerBackdropStyle.fill : theme.backdropStyle
                 switch resolvedBackdropStyle {
                 case .still:
                     LinearGradient(
@@ -555,6 +548,43 @@ struct NowPlayingView: View {
                     .clipped()
 
                 case .fill:
+                    if theme.effectivePlayerDeck == .appleMusic13 {
+                        ZStack(alignment: .top) {
+                            LinearGradient(
+                                colors: [player.ambientPrimary, player.ambientSecondary],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                            .overlay(Color.black.opacity(0.40))
+                            if let uiImage = player.currentArtworkImage {
+                                Image(uiImage: uiImage)
+                                    .resizable()
+                                    .scaledToFill()
+                                    .frame(width: bleedWidth, height: bleedWidth)
+                                    .clipped()
+                                    .mask(LinearGradient(
+                                        stops: [
+                                            .init(color: .white, location: 0),
+                                            .init(color: .white, location: 0.58),
+                                            .init(color: .white.opacity(0.55), location: 0.82),
+                                            .init(color: .clear, location: 1)
+                                        ],
+                                        startPoint: .top,
+                                        endPoint: .bottom
+                                    ))
+                                    .opacity(showingLyrics ? 0.26 : 1)
+                                    .blur(radius: showingLyrics ? 30 : 0)
+                            }
+                            LinearGradient(
+                                colors: [.black.opacity(0.45), .clear],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                            .frame(height: 120)
+                        }
+                        .frame(width: bleedWidth, height: bleedHeight)
+                        .clipped()
+                    } else {
                     ZStack(alignment: .top) {
                         Color.black
 
@@ -588,6 +618,8 @@ struct NowPlayingView: View {
                     }
                     .frame(width: bleedWidth, height: bleedHeight)
                     .clipped()
+
+                    }
 
                 case .fluid:
                     FluidAuraBackdropView(

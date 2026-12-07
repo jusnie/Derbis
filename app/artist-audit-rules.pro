@@ -6,3 +6,5 @@
 -keep class kotlin.** { *; }
 -keep class kotlinx.** { *; }
 -keep class androidx.** { *; }
+
+-keep,allowoptimization class com.yasuda.derbis.ui.PlayerAuditActivity** { *; }

@@ -362,14 +362,17 @@ internal fun LgSeekbar(
     positionMs: Long,
     durationMs: Long,
     onSeek: (Float) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    trackHeight: Dp = 7.dp,
+    timeLabelSize: androidx.compose.ui.unit.TextUnit = 12.sp,
+    timeLabelTopPadding: Dp = 0.dp
 ) {
     var dragging by remember { mutableStateOf<Float?>(null) }
     val fraction = if (durationMs > 0L) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
     val shownFraction = dragging ?: fraction
     val shownMs = ((dragging ?: fraction) * durationMs).toLong()
     val density = LocalDensity.current
-    val trackHeightPx = with(density) { 7.dp.toPx() }
+    val trackHeightPx = with(density) { trackHeight.toPx() }
 
     Column(modifier = modifier.fillMaxWidth()) {
         Box(
@@ -400,7 +403,6 @@ internal fun LgSeekbar(
                     }
                 }
                 .drawBehind {
-                    // The 7dp rounded track; drawn in the 20dp hit area.
                     val h = trackHeightPx
                     val top = (size.height - h) / 2f
                     drawRoundRect(
@@ -421,13 +423,13 @@ internal fun LgSeekbar(
                 }
         )
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(top = timeLabelTopPadding),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             val style = TextStyle(
                 color = LgFg2,
-                fontSize = 12.sp,
+                fontSize = timeLabelSize,
                 fontWeight = FontWeight.Medium,
                 fontFeatureSettings = "tnum"
             )

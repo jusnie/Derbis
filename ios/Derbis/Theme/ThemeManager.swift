@@ -457,7 +457,7 @@ final class ThemeManager: ObservableObject {
         if skin == .pixelUI && playerDeck == .flow {
             return .pixel
         }
-        if skin == .appleMusic13 && playerDeck == .flow {
+        if skin == .liquidGlass || skin == .appleMusic13 {
             return .appleMusic13
         }
         return playerDeck
