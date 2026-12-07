@@ -33,13 +33,12 @@ jobs:
           "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" \
             "platform-tools" "platforms;android-37.0" "build-tools;36.0.0" \
             "ndk;28.2.13676358" "cmake;3.22.1"
-      - name: Compile debug app and instrumentation; run artist unit contracts
+      - name: Compile debug app and instrumentation
         run: |
           chmod +x gradlew
           set +e
-          ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest \
-            --tests 'com.yasuda.derbis.ui.NativeArtistProfileTest' \
-            --no-daemon --stacktrace --console=plain -PderbisUpdateTrack=test 2>&1 | tee audit-build.log
+          ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest \
+            --no-daemon --stacktrace --console=plain -PderbisUpdateTrack=test -PderbisVisualAudit=true 2>&1 | tee audit-build.log
           status=${PIPESTATUS[0]}
           if [[ "$status" -ne 0 ]]; then
             python3 - <<'PYERROR'
@@ -74,20 +73,22 @@ jobs:
             adb shell wm density 420
             adb shell settings put system font_scale 1.0
             set +e
-            ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.yasuda.derbis.ui.ArtistVisualAuditTest --no-daemon --console=plain -PderbisUpdateTrack=test
+            ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.yasuda.derbis.ui.ArtistVisualAuditTest --no-daemon --console=plain -PderbisUpdateTrack=test -PderbisVisualAudit=true
             status=$?
             mkdir -p audit-output
-            adb pull /sdcard/Android/data/com.derbis.app/files/artist-audit audit-output/ || true
-            adb pull /sdcard/Android/data/com.derbis.app/files/artist-audit-source.txt audit-output/ || true
+            adb pull /sdcard/Android/data/com.derbis.app.debug/files/artist-audit audit-output/ || true
+            adb pull /sdcard/Android/data/com.derbis.app.debug/files/artist-audit-source.txt audit-output/ || true
             adb logcat -d -s AndroidRuntime > audit-output/crashes.txt || true
             exit "$status"
+      - name: Run artist unit contracts after capture
+        run: ./gradlew :app:testDebugUnitTest --tests 'com.yasuda.derbis.ui.NativeArtistProfileTest' --no-daemon --console=plain -PderbisUpdateTrack=test -PderbisVisualAudit=true
       - name: Collect screenshots and diagnostics
         if: always()
         run: |
           mkdir -p audit-output
           if command -v adb >/dev/null; then
-            adb pull /sdcard/Android/data/com.derbis.app/files/artist-audit audit-output/ || true
-            adb pull /sdcard/Android/data/com.derbis.app/files/artist-audit-source.txt audit-output/ || true
+            adb pull /sdcard/Android/data/com.derbis.app.debug/files/artist-audit audit-output/ || true
+            adb pull /sdcard/Android/data/com.derbis.app.debug/files/artist-audit-source.txt audit-output/ || true
             adb logcat -d -s AndroidRuntime > audit-output/crashes.txt || true
           fi
       # Artifact storage redirects are unavailable to the audit sandbox. Export the small

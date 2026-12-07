@@ -453,3 +453,13 @@ dependencies {
     androidTestImplementation(libs.androidx.room.testing)
     baselineProfile(project(":baselineprofile"))
 }
+
+// The monolithic app entry file exceeds the JVM constant-pool limit when debug
+// source strings and Compose tracing are emitted. Visual audits need neither;
+// keep this opt-in so normal developer/release compiler settings are unchanged.
+composeCompiler {
+    if (providers.gradleProperty("derbisVisualAudit").orNull == "true") {
+        includeSourceInformation.set(false)
+        includeTraceMarkers.set(false)
+    }
+}
