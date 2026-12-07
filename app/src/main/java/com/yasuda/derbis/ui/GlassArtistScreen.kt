@@ -552,7 +552,7 @@ internal fun LiquidGlassArtistOverlay(
     val artistBio = artist.bio.ifBlank { artist.biography?.description.orEmpty() }
     val followed = (artist.browseId.isNotBlank() && artist.browseId in state.followedArtistKeys) ||
         artist.name.trim().lowercase() in state.followedArtistKeys
-    val heroArtwork = artist.bannerUrl.ifBlank { artist.thumbnailUrl }
+    val heroArtwork = artist.thumbnailUrl.ifBlank { artist.bannerUrl }
     val fittedHero = remember(heroArtwork, artist.browseId) {
         DerbisPersonalOrbit.croppedArtworkUrl(heroArtwork, 1080, 1080)
     }

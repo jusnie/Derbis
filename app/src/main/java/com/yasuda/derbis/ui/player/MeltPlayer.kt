@@ -71,7 +71,6 @@ import com.yasuda.derbis.ui.components.playerGlass
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.painter.BitmapPainter
 import coil3.SingletonImageLoader
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
@@ -177,7 +176,7 @@ private fun MeltBackdropArt(artworkUrl: String, modifier: Modifier = Modifier) {
         val image = blurred
         if (image != null) {
             Image(
-                painter = BitmapPainter(image),
+                bitmap = image,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 filterQuality = FilterQuality.High,
