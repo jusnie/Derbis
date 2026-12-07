@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
-        <!-- Instrumentation-only host; not exported and absent from release builds. -->
-        <activity android:name="com.yasuda.derbis.ui.ArtistAuditActivity" android:exported="false" />
+        <!-- Exported only for opt-in visual-audit APKs; absent from release builds. -->
+        <activity android:name="com.yasuda.derbis.ui.ArtistAuditActivity" android:exported="${artistAuditExported}" />
     </application>
 </manifest>

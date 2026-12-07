@@ -276,6 +276,7 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+            manifestPlaceholders["artistAuditExported"] = (providers.gradleProperty("derbisVisualAudit").orNull == "true").toString()
             if (providers.gradleProperty("derbisVisualAudit").orNull == "true") {
                 // DerbisUiState's default-argument bridge exceeds DEX invoke limits
                 // without optimization. Match the release optimizer for the audit APK.

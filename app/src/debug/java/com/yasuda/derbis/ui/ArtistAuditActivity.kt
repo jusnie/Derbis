@@ -14,6 +14,7 @@ import com.yasuda.derbis.domain.AlbumHit
 import com.yasuda.derbis.ui.theme.DerbisTheme
 import com.yasuda.derbis.viewmodel.DerbisUiState
 import java.io.File
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /** Debug-only visual audit host. Renders the production composable with live repositories.
@@ -26,12 +27,23 @@ class ArtistAuditActivity : ComponentActivity() {
         @Volatile var failure: String? = null
     }
 
+    private fun publishStatus() {
+        val status = failure?.let { "error: $it" }
+            ?: if (catalogReady && tracksReady) "ready" else "loading"
+        File(filesDir, "artist-audit-status.txt").writeText(status)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (!intent.getBooleanExtra("visualAudit", false)) {
+            finish()
+            return
+        }
         enableEdgeToEdge()
         catalogReady = false
         tracksReady = false
         failure = null
+        publishStatus()
         val music = YoutubeMusicRepository(applicationContext)
         val artists = ArtistRepository(music, applicationContext)
         var state by mutableStateOf(DerbisUiState(
@@ -48,12 +60,15 @@ class ArtistAuditActivity : ComponentActivity() {
                     onSetSleepTimer = {}, onShareProfile = {}, onDownloadAlbum = {},
                     onLoadReleaseTracks = { release, name ->
                         tracksReady = false
+                        publishStatus()
                         val tracks = music.albumDetail(AlbumHit(
                             title = release.title, artist = name, year = release.year,
                             thumbnailUrl = release.thumbnailUrl, query = "${release.title} $name album",
                             browseId = release.browseId
                         ), "en").tracks
                         tracksReady = tracks.isNotEmpty()
+                        if (tracks.isEmpty()) failure = "Live release tracks unavailable: ${release.title}"
+                        publishStatus()
                         tracks
                     },
                     onClose = { finish() }
@@ -66,15 +81,19 @@ class ArtistAuditActivity : ComponentActivity() {
                 require(profile.albums.isNotEmpty()) { "Live catalog contains no albums" }
                 state = state.copy(artistLoading = false, artistProfile = profile)
                 catalogReady = true
+                publishStatus()
                 File(getExternalFilesDir(null), "artist-audit-source.txt").writeText(
                     "Live ArtistRepository profile\nArtist: ${profile.name}\nBrowse ID: ${profile.browseId}\n" +
                         "Albums: ${profile.albums.size}\nPortrait: ${profile.thumbnailUrl}\nBanner: ${profile.bannerUrl}\n"
                 )
                 val bio = artists.biographyFor(profile.name, profile.browseId)
                 state = state.copy(artistProfile = profile.copy(biography = bio))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (error: Exception) {
                 failure = error.toString()
                 state = state.copy(artistLoading = false, artistError = failure)
+                publishStatus()
             }
         }
     }

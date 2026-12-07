@@ -26,6 +26,8 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
       - name: Install Android build prerequisites
         run: |
           set -euo pipefail
@@ -33,11 +35,11 @@ jobs:
           "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" \
             "platform-tools" "platforms;android-37.0" "build-tools;36.0.0" \
             "ndk;28.2.13676358" "cmake;3.22.1"
-      - name: Compile debug app and instrumentation
+      - name: Compile direct-capture audit APK
         run: |
           chmod +x gradlew
           set +e
-          ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest \
+          ./gradlew :app:assembleDebug \
             --no-daemon --stacktrace --console=plain -PderbisUpdateTrack=test -PderbisVisualAudit=true 2>&1 | tee audit-build.log
           status=${PIPESTATUS[0]}
           if [[ "$status" -ne 0 ]]; then
