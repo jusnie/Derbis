@@ -4,6 +4,7 @@ import com.yasuda.derbis.domain.PlayerVisualMode
 import com.yasuda.derbis.ui.DerbisPlayerPane
 import java.nio.file.Files
 import java.nio.file.Path
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -58,6 +59,19 @@ class SharedMusicPlayerPolicyTest {
         assertTrue(source.contains(".aspectRatio(1f)"))
         assertTrue(source.contains("0.58f to Color.Black"))
         assertTrue(source.contains("0.82f to Color.Black.copy(alpha = 0.55f)"))
+    }
+
+    @Test
+    fun `shared player preserves artwork hues and uses its own frosted header material`() {
+        val root = sequenceOf(
+            Path.of("app/src/main/java/com/yasuda/derbis/ui"),
+            Path.of("src/main/java/com/yasuda/derbis/ui")
+        ).first(Files::exists)
+        val palette = Files.readString(root.resolve("artwork/MeltBackdropPalette.kt"))
+        val player = Files.readString(root.resolve("player/MeltPlayer.kt"))
+        assertFalse(palette.contains(".desaturated()"))
+        assertTrue(player.contains(".derbisPlayerFrostCircle()"))
+        assertTrue(player.contains("val scale = size.minDimension / 24f"))
     }
 
     @Test

@@ -15,7 +15,7 @@ class AppleMusic13PlayerPresentationContractTest {
     fun `portrait deck uses a static stretched cover and independent action row`() {
         assertTrue(playerSource.contains("private fun AppleMusic13StretchedArtwork"))
         assertTrue(playerSource.contains(".fillMaxHeight(AppleMusic13StretchedArtworkHeight)"))
-        assertTrue(playerSource.contains("private fun AppleMusic13ActionDock"))
+        assertTrue(playerSource.contains("private fun AppleMusic13ReferenceDock"))
         assertFalse(playerSource.contains("AppleMusic13SourceActionDock"))
     }
 

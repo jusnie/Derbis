@@ -67,7 +67,7 @@ import androidx.compose.ui.unit.sp
 import com.yasuda.derbis.domain.RepeatMode
 import com.yasuda.derbis.ui.InstantArtworkPlaceholder
 import com.yasuda.derbis.ui.components.derbisMarquee
-import com.yasuda.derbis.ui.components.playerGlass
+import com.yasuda.derbis.ui.components.derbisPlayerFrostCircle
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.asImageBitmap
@@ -379,6 +379,11 @@ internal fun ArtworkMeltBackdrop(
                 }
             )
         }
+        Box(
+            Modifier.fillMaxWidth().height(120.dp).background(
+                Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.45f), Color.Transparent))
+            )
+        )
     }
 }
 
@@ -410,15 +415,14 @@ internal fun MeltTopBar(
         ) {
             Canvas(modifier = Modifier.size(btn * 0.4f)) {
                 val path = parse("M5 9l7 7 7-7")
-                drawPath(
-                    path,
-                    Color.White,
-                    style = Stroke(
-                        width = size.minDimension * 0.19f,
-                        cap = StrokeCap.Round,
-                        join = StrokeJoin.Round
+                val scale = size.minDimension / 24f
+                withTransform({ scale(scale, scale, Offset.Zero) }) {
+                    drawPath(
+                        path,
+                        Color.White,
+                        style = Stroke(width = 2.2f, cap = StrokeCap.Round, join = StrokeJoin.Round)
                     )
-                )
+                }
             }
         }
         Column(
@@ -470,12 +474,10 @@ private fun MeltGlassRoundButton(
     content: @Composable () -> Unit
 ) {
     val interaction = remember { MutableInteractionSource() }
-    // Owner direction: real player glass — the same Taurus material as the dock/header
-    // buttons — not a frosted pane and not a solid white disc.
     Box(
         modifier = modifier
             .size(size)
-            .playerGlass(CircleShape, gradientBorder = true)
+            .derbisPlayerFrostCircle()
             .clickable(
                 interactionSource = interaction,
                 indication = null,

@@ -727,7 +727,7 @@ private fun DerbisNowPlayingContent(
             if (immersiveArtworkDeck && track != null) {
                 MeltTopBar(
                     // Mock eyebrow: always "PLAYING FROM ALBUM" (already localized).
-                    eyebrow = strings.glassPlayingFromAlbum,
+                    eyebrow = if (track.album.isBlank()) strings.playingFrom else strings.glassPlayingFromAlbum,
                     source = track.album.ifBlank { track.artist },
                     collapseLabel = strings.collapsePlayer,
                     moreLabel = strings.more,
@@ -1783,7 +1783,9 @@ private fun DerbisNowPlayingContent(
                         ),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    headerBlock()
+                    CompositionLocalProvider(LocalDerbisPlayerBackdrop provides (if (immersiveArtworkDeck) meltBackdrop else stageBackdrop)) {
+                        headerBlock()
+                    }
                     if (track == null) {
                         Box(
                             modifier = Modifier

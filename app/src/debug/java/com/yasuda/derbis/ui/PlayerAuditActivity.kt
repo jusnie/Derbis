@@ -44,11 +44,16 @@ class PlayerAuditActivity : ComponentActivity() {
         var state by mutableStateOf<DerbisUiState?>(null)
         lifecycleScope.launch {
             try {
-                val results = YoutubeMusicRepository(applicationContext).search("Blank Space Taylor Swift 1989 Taylor's Version", limit = 8, languageCode = "en")
-                val track = results.firstOrNull {
-                    it.artist.contains("Taylor Swift", ignoreCase = true) && it.title.contains("Blank Space", ignoreCase = true)
-                } ?: error("Live Taylor Swift track unavailable")
+                val music = YoutubeMusicRepository(applicationContext)
+                val album = music.searchAlbumsPage("1989 (Taylor's Version) Taylor Swift", languageCode = "en").items.firstOrNull {
+                    it.title.contains("1989") && it.artist.contains("Taylor Swift", ignoreCase = true)
+                } ?: error("Live Taylor Swift album unavailable")
+                val detail = music.albumDetail(album, "en")
+                val track = detail.tracks.firstOrNull {
+                    it.title.contains("Blank Space", ignoreCase = true)
+                } ?: error("Blank Space absent from live album")
                 require(preferredPlayerArtworkUrl(track).isNotBlank()) { "No live artwork" }
+                require(track.durationMs > 0) { "No live track duration" }
                 val initial = root.state.value
                 state = initial.copy(
                     currentTrack = track,
