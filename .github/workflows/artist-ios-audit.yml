@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   ios:
-    if: ${{ contains(github.event.head_commit.message, '[artist-ios-audit]') }}
+    if: ${{ contains(github.event.head_commit.message, '[artist-ios-audit]') || contains(github.event.head_commit.message, '[artist-ios-build]') }}
     concurrency:
       group: artist-ios-audit-${{ github.ref }}
       cancel-in-progress: true
@@ -44,6 +44,7 @@ jobs:
           tail -n 20 ios-audit-build.log
           exit "$status"
       - name: Boot simulator and capture actual artist screen
+        if: ${{ contains(github.event.head_commit.message, '[artist-ios-audit]') }}
         run: python3 .github/scripts/capture-artist-ios.py
       - name: Expose screenshot bytes through GitHub API
         if: always()
