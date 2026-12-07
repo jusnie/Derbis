@@ -36,7 +36,7 @@ class PlayerAuditActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
-        val status = File(filesDir, "player-audit-status.txt")
+        val status = File(getExternalFilesDir(null), "player-audit-status.txt")
         status.writeText("loading")
         val skin = if (intent.getStringExtra("skin") == "apple") DerbisSkin.AppleMusicStyle else DerbisSkin.LiquidGlass
         val root = ViewModelProvider(this)[DerbisViewModel::class.java]

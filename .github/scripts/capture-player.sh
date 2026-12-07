@@ -16,8 +16,12 @@ for skin in glass apple; do
   adb shell am start -W -n "$package/com.yasuda.derbis.ui.PlayerAuditActivity" --ez visualAudit true --es skin "$skin"
   status=loading
   for attempt in $(seq 1 70); do
-    status=$(timeout 5s adb shell run-as "$package" cat files/player-audit-status.txt 2>/dev/null | tr -d '\r' || true)
+    status=$(timeout 5s adb shell cat "/sdcard/Android/data/$package/files/player-audit-status.txt" 2>/dev/null | tr -d '\r' || true)
     [[ "$status" == ready || "$status" == error:* ]] && break
+    if timeout 5s adb logcat -d -s AndroidRuntime | grep -q "FATAL EXCEPTION"; then
+      status="error: native process crashed"
+      break
+    fi
     sleep 2
   done
   sleep 15
