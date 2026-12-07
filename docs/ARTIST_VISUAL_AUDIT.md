@@ -185,7 +185,14 @@ without a scroll-triggered dark bar, so no iOS behavior change was needed.
 
 The native audit now records the Back/Options accessibility bounds before and
 after scrolling and asserts they are identical, exporting `chrome-bounds.json`.
-The assertion helper has local positive/moved/missing-target tests; actual native
-bounds and fresh no-scrim screenshots are pending the next hosted run. This
-positional check alone does not assert visual opacity; screenshots are inspected
-separately.
+The assertion helper has local positive/moved/missing-target tests. Hosted Android
+run [47864099924](https://github.com/jusnie/Derbis/actions/runs/47864099924)
+passed compilation, native capture, the fixed-position assertion and the isolated
+artist unit contracts on revision `7248995`. Back remained at
+`[32,84][158,210]` and Options at `[922,84][1048,210]` before/after scrolling.
+The fresh top and scrolled screenshots were visually inspected: the white-glass
+circles remain fixed and no full-width dark scroll bar is present. Evidence is
+under `.report/artist-audit/pinned-controls/`; the local screenshot viewer uses
+these new captures. The bounds check tests position, not opacity; the no-scrim
+observation comes from screenshot inspection. This remains a direct native
+artist-host audit, not full navigation/playback E2E or an iOS runtime test.
