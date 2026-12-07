@@ -1,6 +1,7 @@
 package com.yasuda.derbis.ui.i18n
 
 internal val artistGlassKeys = setOf(
+    "artistAiTitle", "artistAiUnavailable", "artistAiOpen",
     "artistpediaTitle",
     "artistpediaSubtitle",
     "artistpediaBioTitle",
@@ -1267,4 +1268,12 @@ private val artistGlassBundles = mapOf(
 internal fun artistGlassLocalizationCodes(): Set<String> = artistGlassBundles.keys
 
 internal fun artistGlassLocalizationEntries(code: String): Map<String, String> =
-    localizedBundleOrEnglish(artistGlassBundles, code)
+    localizedBundleOrEnglish(artistGlassBundles, code) + mapOf(
+        "artistAiTitle" to "Derbis AI",
+        "artistAiUnavailable" to "AI artist insights are not connected yet. No AI-generated biography is available.",
+        "artistAiOpen" to "Open Derbis AI"
+    )
+
+internal val DerbisStrings.artistAiTitle: String get() = value("artistAiTitle")
+internal val DerbisStrings.artistAiUnavailable: String get() = value("artistAiUnavailable")
+internal val DerbisStrings.artistAiOpen: String get() = value("artistAiOpen")

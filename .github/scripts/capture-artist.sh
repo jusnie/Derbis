@@ -54,3 +54,17 @@ fi
 adb shell input swipe 540 1850 540 600 500
 sleep 2
 timeout 15s adb exec-out screencap -p > audit-output/artist-audit/02-artist-tracks.png
+# Verify the replacement section on the real screen, not a recreated preview.
+ai_visible=false
+for attempt in $(seq 1 8); do
+  timeout 15s adb shell uiautomator dump /sdcard/artist-window.xml >/dev/null 2>&1 || true
+  ui=$(timeout 5s adb shell cat /sdcard/artist-window.xml 2>/dev/null || true)
+  if [[ "$ui" == *'text="Derbis AI"'* ]]; then ai_visible=true; break; fi
+  adb shell input swipe 540 1850 540 500 650
+  sleep 1
+done
+timeout 15s adb exec-out screencap -p > audit-output/artist-audit/04-derbis-ai.png
+if [[ "$ai_visible" != true ]]; then
+  echo "::error::Derbis AI replacement was not found in the native screen"
+  exit 1
+fi

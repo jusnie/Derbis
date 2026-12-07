@@ -1,6 +1,6 @@
 /* Native artist profile based on the supplied ArtistProfileScreen design.
  * Legacy internal symbols are retained to keep existing catalog/action seams stable.
- * Real catalog and Wikipedia data only; no bundled demo artists or artwork.
+ * Real catalog data only; no bundled demo artists, artwork or fabricated AI answers.
  */
 package com.yasuda.derbis.ui
 
@@ -68,6 +68,7 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -123,6 +124,11 @@ import com.yasuda.derbis.domain.Track
 import com.yasuda.derbis.ui.artwork.rememberArtworkPalette
 import com.yasuda.derbis.ui.components.DerbisPlayPauseGlyph
 import com.yasuda.derbis.ui.components.DerbisPlayingIndicator
+import com.yasuda.derbis.ui.components.rememberDerbisAppBackdrop
+import com.yasuda.derbis.ui.components.backdrop.backdrops.layerBackdrop
+import com.yasuda.derbis.ui.i18n.artistAiTitle
+import com.yasuda.derbis.ui.i18n.artistAiUnavailable
+import com.yasuda.derbis.ui.i18n.artistAiOpen
 import com.yasuda.derbis.ui.i18n.DerbisStrings
 import com.yasuda.derbis.ui.i18n.LocalDerbisStrings
 import kotlinx.coroutines.CancellationException
@@ -296,9 +302,7 @@ private fun GlassCircleButton(
     Box(
         modifier = Modifier
             .size(48.dp)
-            .clip(CircleShape)
-            .background(Color(0x14FFFFFF))
-            .border(1.dp, Color(0x2EFFFFFF), CircleShape)
+            .artistWhiteGlass()
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center
@@ -494,7 +498,7 @@ internal fun LiquidGlassArtistOverlay(
         selectedRelease?.let { it.browseId.ifBlank { it.title + "|" + it.year } }.orEmpty()
 
     val listState = rememberLazyListState()
-    val sectionKeys = remember { listOf("hero", "carousel", "meta", "actions", "tracks", "pedia", "pedia-spacer") }
+    val sectionKeys = remember { listOf("hero", "carousel", "meta", "actions", "tracks", "derbis-ai", "ai-spacer") }
     val coroutineScope = rememberCoroutineScope()
     val heroHeightForScroll = with(density) { GlassHeroHeight.toPx() }
     val heroScroll: () -> Float = {
@@ -558,7 +562,6 @@ internal fun LiquidGlassArtistOverlay(
             if (artist.browseId.isNotBlank()) append("\nhttps://music.youtube.com/browse/").append(artist.browseId)
         }
     }
-    val artistBio = artist.bio.ifBlank { artist.biography?.description.orEmpty() }
     val followed = (artist.browseId.isNotBlank() && artist.browseId in state.followedArtistKeys) ||
         artist.name.trim().lowercase() in state.followedArtistKeys
     val heroArtwork = rememberNativeArtistPortrait(artist)
@@ -578,171 +581,164 @@ internal fun LiquidGlassArtistOverlay(
     var optionsOpen by remember(artist.browseId, artist.name) { mutableStateOf(false) }
     LaunchedEffect(artist.browseId, artist.name) { listState.scrollToItem(0) }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color(GlassScreenBackground))
-    ) {
-        // Selected release artwork supplies the full-screen color wash.
-        androidx.compose.animation.Crossfade(targetState = selectedRelease?.thumbnailUrl.orEmpty(), label = "artist-backdrop") { artwork ->
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(accentDeep, accent)))) {
-                if (artwork.isNotBlank() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) AsyncImage(
-                    model = artwork, contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize().blur(60.dp)
-                )
-                Box(Modifier.fillMaxSize().background(accent.copy(alpha = 0.45f)))
-                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)))
-            }
-        }
-
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = derbisTabContentBottomPadding(state.currentTrack != null)),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
-        ) {
-            item(key = "hero", contentType = "glass-hero") {
-                LiquidGlassArtistHero(
-                    artistName = heroNameLines,
-                    fittedHero = fittedHero,
-                    fallbackHero = fallbackHero,
-                    accentDeep = accentDeep,
-                    heroScroll = heroScroll,
-                    animationsEnabled = animationsEnabled,
-                    motionArtwork = if (state.selectedTab != DerbisTab.Player) state.artistMotionArtwork else null,
-                    motionEnabled = state.animationsEnabled && state.motionArtworkEnabled && state.selectedTab != DerbisTab.Player,
-                    canvasQuality = state.interfaceSettings.canvasQuality
-                )
-            }
-            item(key = "carousel", contentType = "glass-carousel") {
-                LiquidGlassReleaseCarousel(
-                    releases = releases,
-                    position = carouselPosition,
-                    animationsEnabled = animationsEnabled
-                )
-            }
-            item(key = "meta", contentType = "glass-meta") {
-                LiquidGlassMetaRow(entry = selectedEntry, artistName = artist.name)
-            }
-            item(key = "actions", contentType = "glass-actions") {
-                LiquidGlassActionsRow(
-                    enabled = displayTracks.isNotEmpty() && !tracksLoading,
-                    isPlaying = isPlaying,
-                    saved = albumSaved,
-                    strings = strings,
-                    onShuffle = { if (displayTracks.isNotEmpty()) onPlayAll(displayTracks.shuffled()) },
-                    onPlay = {
-                        if (albumActive) onTogglePlayback()
-                        else if (displayTracks.isNotEmpty()) onPlayAll(displayTracks)
-                    },
-                    onToggleSave = onToggleSave
-                )
-            }
-            item(key = "tracks", contentType = "glass-tracks") {
-                LiquidGlassTrackList(
-                    tracks = displayTracks,
-                    artworkUrl = selectedRelease?.thumbnailUrl.orEmpty(),
-                    accent = accent,
-                    currentIndex = currentIndexInAlbum,
-                    isPlaying = state.isPlaying,
-                    loading = tracksLoading,
-                    onTrackClick = { track -> onPlayFrom(displayTracks, track) }
-                )
-            }
-            item(key = "pedia", contentType = "glass-pedia") {
-                LiquidGlassArtistpedia(
-                    artist = artist,
-                    releases = releases,
-                    accent = accent,
-                    bio = artistBio,
-                    onOpenArtist = onOpenArtist,
-                    onJumpToRelease = { index ->
-                        coroutineScope.launch {
-                            carouselPosition.animateTo(
-                                index.coerceIn(0, lastReleaseIndex).toFloat(),
-                                spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow)
-                            )
-                            listState.animateScrollToItem(0)
-                        }
-                    }
-                )
-            }
-            item(key = "pedia-spacer", contentType = "glass-spacer") { Spacer(modifier = Modifier.height(24.dp)) }
-        }
-
-        LiquidGlassArtistBar(
-            title = listOfNotNull(
-                artist.name.takeIf(String::isNotBlank),
-                selectedRelease?.title?.takeIf(String::isNotBlank)
-            ).joinToString(" · "),
-            collapse = collapse,
-            onClose = onClose,
-            onOpenOptions = { optionsOpen = true },
-            modifier = Modifier.align(Alignment.TopCenter)
-        )
-
+    val artistBackdrop = rememberDerbisAppBackdrop(
+        enabled = rememberGlassBlurAllowed(), background = Color(GlassScreenBackground)
+    )
+    CompositionLocalProvider(LocalArtistGlassBackdrop provides artistBackdrop) {
         Box(
             modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 132.dp)
+                .fillMaxSize()
+                .background(Color(GlassScreenBackground))
         ) {
-            GlassToastHost(toast = toast)
-        }
+            // Selected release artwork supplies the full-screen color wash.
+            androidx.compose.animation.Crossfade(
+                targetState = selectedRelease?.thumbnailUrl.orEmpty(), label = "artist-backdrop",
+                modifier = if (artistBackdrop != null) Modifier.layerBackdrop(artistBackdrop) else Modifier
+            ) { artwork ->
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(accentDeep, accent)))) {
+                    if (artwork.isNotBlank() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) AsyncImage(
+                        model = artwork, contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize().blur(60.dp)
+                    )
+                    Box(Modifier.fillMaxSize().background(accent.copy(alpha = 0.45f)))
+                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)))
+                }
+            }
 
-        if (optionsOpen) {
-            ModalBottomSheet(
-                onDismissRequest = { optionsOpen = false },
-                sheetState = rememberBottomSheetState(
-                    initialValue = SheetValue.Hidden,
-                    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
-                ),
-                containerColor = Color(0xFF1C1C22),
-                tonalElevation = 0.dp,
-                dragHandle = {
-                    Box(
-                        modifier = Modifier
-                            .padding(vertical = 8.dp)
-                            .width(38.dp)
-                            .height(5.dp)
-                            .clip(RoundedCornerShape(3.dp))
-                            .background(Color(0x4DFFFFFF))
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = derbisTabContentBottomPadding(state.currentTrack != null)),
+                verticalArrangement = Arrangement.spacedBy(20.dp)
+            ) {
+                item(key = "hero", contentType = "glass-hero") {
+                    LiquidGlassArtistHero(
+                        artistName = heroNameLines,
+                        fittedHero = fittedHero,
+                        fallbackHero = fallbackHero,
+                        accentDeep = accentDeep,
+                        heroScroll = heroScroll,
+                        animationsEnabled = animationsEnabled,
+                        motionArtwork = if (state.selectedTab != DerbisTab.Player) state.artistMotionArtwork else null,
+                        motionEnabled = state.animationsEnabled && state.motionArtworkEnabled && state.selectedTab != DerbisTab.Player,
+                        canvasQuality = state.interfaceSettings.canvasQuality
                     )
                 }
+                item(key = "carousel", contentType = "glass-carousel") {
+                    LiquidGlassReleaseCarousel(
+                        releases = releases,
+                        position = carouselPosition,
+                        animationsEnabled = animationsEnabled
+                    )
+                }
+                item(key = "meta", contentType = "glass-meta") {
+                    LiquidGlassMetaRow(entry = selectedEntry, artistName = artist.name)
+                }
+                item(key = "actions", contentType = "glass-actions") {
+                    LiquidGlassActionsRow(
+                        enabled = displayTracks.isNotEmpty() && !tracksLoading,
+                        isPlaying = isPlaying,
+                        saved = albumSaved,
+                        strings = strings,
+                        onShuffle = { if (displayTracks.isNotEmpty()) onPlayAll(displayTracks.shuffled()) },
+                        onPlay = {
+                            if (albumActive) onTogglePlayback()
+                            else if (displayTracks.isNotEmpty()) onPlayAll(displayTracks)
+                        },
+                        onToggleSave = onToggleSave
+                    )
+                }
+                item(key = "tracks", contentType = "glass-tracks") {
+                    LiquidGlassTrackList(
+                        tracks = displayTracks,
+                        artworkUrl = selectedRelease?.thumbnailUrl.orEmpty(),
+                        accent = accent,
+                        currentIndex = currentIndexInAlbum,
+                        isPlaying = state.isPlaying,
+                        loading = tracksLoading,
+                        onTrackClick = { track -> onPlayFrom(displayTracks, track) }
+                    )
+                }
+                item(key = "derbis-ai", contentType = "artist-ai") {
+                    DerbisArtistAiSection()
+                }
+                item(key = "ai-spacer", contentType = "glass-spacer") { Spacer(modifier = Modifier.height(24.dp)) }
+            }
+
+            LiquidGlassArtistBar(
+                title = listOfNotNull(
+                    artist.name.takeIf(String::isNotBlank),
+                    selectedRelease?.title?.takeIf(String::isNotBlank)
+                ).joinToString(" · "),
+                collapse = collapse,
+                onClose = onClose,
+                onOpenOptions = { optionsOpen = true },
+                modifier = Modifier.align(Alignment.TopCenter)
+            )
+
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 132.dp)
             ) {
-                GlassArtistOptionsSheet(
-                    artist = artist,
-                    selectedRelease = selectedRelease,
-                    selectedReleaseType = selectedEntry?.typeLabel.orEmpty(),
-                    albumTracks = displayTracks,
-                    followed = followed,
-                    accent = accent,
-                    sleepMinutes = state.sleepTimerMinutes,
-                    onDismiss = { optionsOpen = false },
-                    onToggleFollow = onToggleFollow,
-                    onAddAlbumToQueue = {
-                        if (displayTracks.isNotEmpty()) {
-                            onAddTracksToQueue(displayTracks)
-                            showToast(strings.formatArtistAddedToQueue(displayTracks.size))
-                        }
-                    },
-                    onDownloadAlbum = { selectedRelease?.let(onDownloadAlbum) },
-                    onStartRadio = {
-                        (displayTracks.firstOrNull() ?: artist.topSongs.firstOrNull())?.let(onStartRadio)
-                    },
-                    onShareProfile = { onShareProfile(shareText) },
-                    onOpenArtistpedia = {
-                        optionsOpen = false
-                        coroutineScope.launch { listState.animateScrollToItem(sectionKeys.indexOf("pedia")) }
-                    },
-                    onCycleSleepTimer = {
-                        val order = listOf(0, 15, 30, 60)
-                        val current = state.sleepTimerMinutes
-                        val next = order.firstOrNull { it > current } ?: 0
-                        onSetSleepTimer(next)
-                        showToast(if (next == 0) strings.artistSleepTimerOff else strings.formatArtistSleepInMinutes(next))
+                GlassToastHost(toast = toast)
+            }
+
+            if (optionsOpen) {
+                ModalBottomSheet(
+                    onDismissRequest = { optionsOpen = false },
+                    sheetState = rememberBottomSheetState(
+                        initialValue = SheetValue.Hidden,
+                        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
+                    ),
+                    containerColor = Color(0xFF1C1C22),
+                    tonalElevation = 0.dp,
+                    dragHandle = {
+                        Box(
+                            modifier = Modifier
+                                .padding(vertical = 8.dp)
+                                .width(38.dp)
+                                .height(5.dp)
+                                .clip(RoundedCornerShape(3.dp))
+                                .background(Color(0x4DFFFFFF))
+                        )
                     }
-                )
+                ) {
+                    GlassArtistOptionsSheet(
+                        artist = artist,
+                        selectedRelease = selectedRelease,
+                        selectedReleaseType = selectedEntry?.typeLabel.orEmpty(),
+                        albumTracks = displayTracks,
+                        followed = followed,
+                        accent = Color.White,
+                        sleepMinutes = state.sleepTimerMinutes,
+                        onDismiss = { optionsOpen = false },
+                        onToggleFollow = onToggleFollow,
+                        onAddAlbumToQueue = {
+                            if (displayTracks.isNotEmpty()) {
+                                onAddTracksToQueue(displayTracks)
+                                showToast(strings.formatArtistAddedToQueue(displayTracks.size))
+                            }
+                        },
+                        onDownloadAlbum = { selectedRelease?.let(onDownloadAlbum) },
+                        onStartRadio = {
+                            (displayTracks.firstOrNull() ?: artist.topSongs.firstOrNull())?.let(onStartRadio)
+                        },
+                        onShareProfile = { onShareProfile(shareText) },
+                        onOpenArtistAi = {
+                            optionsOpen = false
+                            coroutineScope.launch { listState.animateScrollToItem(sectionKeys.indexOf("derbis-ai")) }
+                        },
+                        onCycleSleepTimer = {
+                            val order = listOf(0, 15, 30, 60)
+                            val current = state.sleepTimerMinutes
+                            val next = order.firstOrNull { it > current } ?: 0
+                            onSetSleepTimer(next)
+                            showToast(if (next == 0) strings.artistSleepTimerOff else strings.formatArtistSleepInMinutes(next))
+                        }
+                    )
+                }
             }
         }
     }
@@ -1005,9 +1001,7 @@ private fun LiquidGlassActionsRow(
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         @Composable
         fun RowScope.Action(label: String, icon: @Composable () -> Unit, strong: Boolean = false, action: () -> Unit) {
-            Row(Modifier.weight(1f).height(48.dp).clip(CircleShape)
-                .background(Brush.linearGradient(listOf(Color.White.copy(alpha = if (strong) 0.4f else 0.18f), Color.White.copy(alpha = if (strong) 0.24f else 0.06f))))
-                .border(1.dp, Color.White.copy(alpha = 0.3f), CircleShape)
+            Row(Modifier.weight(1f).height(48.dp).artistWhiteGlass(prominent = strong)
                 .clickable(enabled = enabled, role = Role.Button, onClick = action).padding(horizontal = 6.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                 icon()
@@ -1089,260 +1083,25 @@ private fun SkeletonTrackRow(delayMillis: Int) {
     }
 }
 
-/** Hairline section label used inside Artistpedia. */
+/** Derbis AI has no configured generation service yet. Do not rebrand Wikipedia
+ * or catalog facts as an AI response. Keep the unavailable state explicit. */
 @Composable
-private fun ArtistpediaLabel(text: String) {
-    Text(
-        text = text.uppercase(),
-        color = Color(GlassInkDim),
-        fontSize = 10.5.sp,
-        fontWeight = FontWeight.ExtraBold,
-        letterSpacing = 1.8.sp,
-        modifier = Modifier.padding(top = 18.dp, bottom = 8.dp)
-    )
-}
-
-/**
- * Artistpedia — real data only. Sections hide themselves when their source data is missing;
- * nothing here is invented or extrapolated beyond the profile and the release list.
- */
-@Composable
-private fun LiquidGlassArtistpedia(
-    artist: ArtistProfile,
-    releases: List<LiquidGlassReleaseEntry>,
-    accent: Color,
-    bio: String,
-    onOpenArtist: (ArtistHit) -> Unit,
-    onJumpToRelease: (Int) -> Unit
-) {
-    if (bio.isBlank() && releases.isEmpty() && artist.monthlyListeners.isBlank() && artist.subscribers.isBlank() && artist.relatedArtists.isEmpty()) return
-    val uriHandler = LocalUriHandler.current
+private fun DerbisArtistAiSection() {
     val strings = LocalDerbisStrings.current
-    var bioExpanded by remember(artist.browseId, artist.name) { mutableStateOf(false) }
-    val bioPreviewLimit = 260
-    val needsClamp = bio.length > bioPreviewLimit
-    val shownBio = if (bioExpanded || !needsClamp) bio else bio.take(bioPreviewLimit).trimEnd() + "…"
-
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 22.dp, end = 22.dp, top = 26.dp)
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 26.dp)
+            .clip(RoundedCornerShape(22.dp)).background(Color(0x14FFFFFF))
+            .border(1.dp, Color(0x40FFFFFF), RoundedCornerShape(22.dp)).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Text(
-            text = strings.artistpediaTitle.uppercase(),
-            color = accent,
-            fontSize = 10.5.sp,
-            fontWeight = FontWeight.ExtraBold,
-            letterSpacing = 2.4.sp
-        )
-        Text(
-            text = strings.artistpediaTitle,
-            color = Color(GlassInk),
-            fontSize = 30.sp,
-            fontWeight = FontWeight.Black,
-            letterSpacing = (-0.4).sp,
-            modifier = Modifier.padding(top = 2.dp)
-        )
-        Text(
-            text = strings.artistpediaSubtitle,
-            color = Color(GlassInkDim),
-            fontSize = 12.5.sp,
-            modifier = Modifier.padding(top = 3.dp)
-        )
-
-        if (bio.isNotBlank()) {
-            ArtistpediaLabel(strings.artistpediaBioTitle)
-            Text(
-                text = shownBio,
-                color = Color(0xE0F5F5F7),
-                fontSize = 13.5.sp,
-                lineHeight = 20.5.sp
-            )
-            artist.biography?.sourceLabel?.takeIf { it.isNotBlank() }?.let { source ->
-                Text(
-                    text = "· $source",
-                    color = Color(GlassInkDim),
-                    fontSize = 11.sp,
-                    modifier = Modifier.padding(top = 6.dp).clickable {
-                        artist.biography?.sourceUrl?.takeIf { it.startsWith("https://") }?.let(uriHandler::openUri)
-                    }
-                )
-            }
-            if (needsClamp) {
-                Text(
-                    text = if (bioExpanded) strings.showLess else strings.showMore,
-                    color = accent,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier
-                        .padding(top = 6.dp)
-                        .clickable(role = Role.Button) { bioExpanded = !bioExpanded }
-                )
-            }
-        }
-
-        val knownYears = releases.withIndex().mapNotNull { (i, entry) ->
-            artistReleaseYear(entry.release.year)?.let { year -> i to year }
-        }
-        val debut = knownYears.firstOrNull()?.second
-        val latest = knownYears.lastOrNull()?.second
-        val facts = buildList {
-            if (artist.monthlyListeners.isNotBlank()) add(strings.artistpediaListeners to artist.monthlyListeners)
-            if (artist.subscribers.isNotBlank()) add(strings.artistpediaSubscribers to artist.subscribers)
-            debut?.let { add(strings.artistpediaDebut to it.toString()) }
-            latest?.let { add(strings.artistpediaLatestRelease to it.toString()) }
-            if (releases.isNotEmpty()) add(strings.artistpediaReleases to releases.size.toString())
-        }
-        if (facts.isNotEmpty()) {
-            ArtistpediaLabel(strings.artistpediaFactsTitle)
-            facts.chunked(2).forEach { rowFacts ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 5.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    rowFacts.forEach { (label, value) ->
-                        ArtistpediaFactCard(label = label, value = value, modifier = Modifier.weight(1f))
-                    }
-                    if (rowFacts.size == 1) {
-                        Spacer(modifier = Modifier.weight(1f))
-                    }
-                }
-            }
-        }
-
-        if (knownYears.size >= 2) {
-            val timeline = mutableListOf<Pair<Int, Int>>()
-            timeline += knownYears.first()
-            val middle = knownYears.drop(1).dropLast(1)
-            val step = if (middle.size <= 2) 1 else middle.size / 2
-            middle.filterIndexed { index, _ -> index % step == 0 }.take(2).forEach { timeline += it }
-            timeline += knownYears.last()
-            ArtistpediaLabel(strings.artistpediaTimelineTitle)
-            timeline.forEach { (releaseIndex, year) ->
-                ArtistpediaTimelineRow(
-                    year = year,
-                    entry = releases[releaseIndex],
-                    isDebut = releaseIndex == knownYears.first().first,
-                    accent = accent,
-                    onClick = { onJumpToRelease(releaseIndex) }
-                )
-            }
-        }
-        if (artist.relatedArtists.isNotEmpty()) {
-            ArtistpediaLabel(strings.similarArtists)
-            artist.relatedArtists.forEach { related ->
-                Row(
-                    Modifier.fillMaxWidth().clickable(role = Role.Button) { onOpenArtist(related) }
-                        .padding(vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    AsyncImage(model = related.thumbnailUrl, contentDescription = null,
-                        contentScale = ContentScale.Crop, modifier = Modifier.size(44.dp).clip(CircleShape))
-                    Text(related.name, Modifier.weight(1f), color = Color.White)
-                    Icon(Icons.Rounded.ChevronRight, null, tint = Color.White.copy(alpha = 0.6f))
-                }
-            }
-        }
-
+        Text(strings.artistAiTitle, color = Color.White, fontSize = 28.sp,
+            fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
+        Text(strings.artistAiUnavailable, color = Color.White.copy(alpha = 0.75f),
+            fontSize = 14.sp, lineHeight = 21.sp)
     }
 }
 
-@Composable
-private fun ArtistpediaFactCard(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(18.dp))
-            .background(Color(0x0FFFFFFF))
-            .border(1.dp, Color(0x17FFFFFF), RoundedCornerShape(18.dp))
-            .padding(horizontal = 16.dp, vertical = 13.dp)
-    ) {
-        Text(
-            text = label.uppercase(),
-            color = Color(GlassInkDim),
-            fontSize = 9.5.sp,
-            fontWeight = FontWeight.ExtraBold,
-            letterSpacing = 1.2.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Text(
-            text = value,
-            color = Color(GlassInk),
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Black,
-            modifier = Modifier.padding(top = 4.dp),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
-}
-
-@Composable
-private fun ArtistpediaTimelineRow(
-    year: Int,
-    entry: LiquidGlassReleaseEntry,
-    isDebut: Boolean,
-    accent: Color,
-    onClick: () -> Unit
-) {
-    val strings = LocalDerbisStrings.current
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 7.dp)
-    ) {
-        Text(
-            text = year.toString(),
-            color = accent,
-            fontSize = 19.sp,
-            fontWeight = FontWeight.Black,
-            modifier = Modifier.width(74.dp)
-        )
-        Column(modifier = Modifier.weight(1f)) {
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(accent.copy(alpha = 0.14f))
-                    .padding(horizontal = 7.dp, vertical = 2.dp)
-            ) {
-                Text(
-                    text = if (isDebut) strings.artistTimelineDebut else strings.artistTimelineEra,
-                    color = accent,
-                    fontSize = 9.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 1.4.sp
-                )
-            }
-            Text(
-                text = entry.release.title,
-                color = Color(GlassInk),
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 4.dp)
-            )
-        }
-        Icon(
-            imageVector = Icons.Rounded.ChevronRight,
-            contentDescription = null,
-            tint = Color(GlassInkDim),
-            modifier = Modifier.size(18.dp)
-        )
-    }
-}
-
-/** 3-dot bottom sheet: follow, queue, download, radio, share, Artistpedia, sleep-timer cycle. */
+/** 3-dot bottom sheet: follow, queue, download, radio, share, Derbis AI, sleep-timer cycle. */
 @Composable
 private fun GlassArtistOptionsSheet(
     artist: ArtistProfile,
@@ -1358,7 +1117,7 @@ private fun GlassArtistOptionsSheet(
     onDownloadAlbum: () -> Unit,
     onStartRadio: () -> Unit,
     onShareProfile: () -> Unit,
-    onOpenArtistpedia: () -> Unit,
+    onOpenArtistAi: () -> Unit,
     onCycleSleepTimer: () -> Unit
 ) {
     val strings = LocalDerbisStrings.current
@@ -1463,9 +1222,9 @@ private fun GlassArtistOptionsSheet(
         ArtistOptionsDivider()
         ArtistOptionsRow(
             icon = { tint -> Icon(imageVector = Icons.Rounded.Info, contentDescription = null, tint = tint) },
-            title = strings.artistOptionsArtistpedia,
-            subtitle = strings.artistpediaSubtitle,
-            onClick = onOpenArtistpedia
+            title = strings.artistAiOpen,
+            subtitle = strings.artistAiUnavailable,
+            onClick = onOpenArtistAi
         )
         ArtistOptionsDivider()
         ArtistOptionsRow(

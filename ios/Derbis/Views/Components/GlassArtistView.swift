@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 // Native artist profile from the supplied SwiftUI handoff, using Derbis catalog,
-// playback, library and Wikipedia services. Legacy type name kept for project membership.
+// playback and library services. Legacy type name kept for project membership.
 struct GlassArtistView: View {
     let artistName: String
 
@@ -14,8 +14,6 @@ struct GlassArtistView: View {
 
     @State private var catalog: ArtistCatalogPayload?
     @State private var isLoading: Bool = true
-    @State private var biography: ArtistCatalogBiography?
-    @State private var bioExpanded: Bool = false
     @State private var activeArtistName: String = ""
     @State private var heroImage: UIImage?
     @State private var heroCanvas: MotionCanvasAsset?
@@ -109,12 +107,6 @@ struct GlassArtistView: View {
         return "\(resolvedName) — listening on Derbis\nhttps://music.youtube.com/search?q=\(query)"
     }
 
-    private var datedAlbums: [(year: Int, album: AlbumSummaryCard)] {
-        albums.compactMap { album in
-            Int(album.year).map { (year: $0, album: album) }
-        }
-    }
-
     private var sleepMinutesRemaining: Int? {
         player.sleepTimerRemainingSec.map { Int((Double($0) / 60).rounded(.up)) }
     }
@@ -138,8 +130,8 @@ struct GlassArtistView: View {
                         tracksSection
                             .id("tracks")
 
-                        artistpediaSection
-                            .id("pedia")
+                        derbisAiSection
+                            .id("derbis-ai")
 
                         Spacer().frame(height: 132)
                     }
@@ -189,17 +181,6 @@ struct GlassArtistView: View {
 #if ARTIST_VISUAL_AUDIT
             publishArtistAuditStatus()
 #endif
-        }
-        .task(id: resolvedName) {
-            biography = nil
-            bioExpanded = false
-            let resolved = await ArtistLoreService.shared.resolve(
-                artistName: resolvedName,
-                browseId: "",
-                languageCode: Locale.current.language.languageCode?.identifier ?? "en"
-            )
-            guard !Task.isCancelled else { return }
-            biography = resolved
         }
         .task(id: canvasSeedTrack?.id) {
             heroCanvas = nil
@@ -309,7 +290,7 @@ struct GlassArtistView: View {
                         .font(.system(size: 17, weight: .semibold))
                         .foregroundColor(.white)
                         .frame(width: 44, height: 44)
-                        .derbisGlassCircle(size: 44)
+                        .modifier(ArtistWhiteGlass(shape: Circle()))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Back")
@@ -334,7 +315,7 @@ struct GlassArtistView: View {
                         .font(.system(size: 17, weight: .semibold))
                         .foregroundColor(.white)
                         .frame(width: 44, height: 44)
-                        .derbisGlassCircle(size: 44)
+                        .modifier(ArtistWhiteGlass(shape: Circle()))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Options")
@@ -529,8 +510,7 @@ struct GlassArtistView: View {
                 .lineLimit(1).minimumScaleFactor(0.75)
                 .foregroundColor(.white)
                 .frame(maxWidth: .infinity, minHeight: 48)
-                .background(LinearGradient(colors: [.white.opacity(strong ? 0.4 : 0.18), .white.opacity(strong ? 0.24 : 0.06)], startPoint: .topLeading, endPoint: .bottomTrailing), in: Capsule())
-                .overlay(Capsule().stroke(.white.opacity(0.3), lineWidth: 1))
+                .modifier(ArtistWhiteGlass(shape: Capsule(), prominent: strong))
         }.buttonStyle(.plain)
     }
 
@@ -588,214 +568,27 @@ struct GlassArtistView: View {
         .padding(.horizontal, 12)
     }
 
-    // MARK: - Artistpedia (real data only)
+    // MARK: - Derbis AI
 
-    @ViewBuilder
-    private var artistpediaSection: some View {
-        let facts = artistFacts
-        let timeline = timelineAlbums
-        let related = catalog?.relatedArtists ?? []
-        if biography != nil || !facts.isEmpty || !timeline.isEmpty || !related.isEmpty {
-            VStack(alignment: .leading, spacing: 14) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("ARTISTPEDIA")
-                        .font(.system(size: 10.5, weight: .black))
-                        .tracking(2.4)
-                        .foregroundColor(accent)
-                    Text("Artistpedia")
-                        .font(.system(size: 30, weight: .black))
-                        .foregroundColor(.white)
-                        .accessibilityAddTraits(.isHeader)
-                    Text("Real numbers from this artist — nothing invented.")
-                        .font(theme.font(size: 12.5))
-                        .foregroundColor(Color.white.opacity(0.65))
-                }
-
-                if let bio = biography, !bio.text.isEmpty {
-                    Text("BIOGRAPHY")
-                        .font(.system(size: 10.5, weight: .black))
-                        .tracking(1.8)
-                        .foregroundColor(Color.white.opacity(0.65))
-                        .padding(.top, 6)
-                    let needsClamp = bio.text.count > 260
-                    let shown = (bioExpanded || !needsClamp) ? bio.text
-                        : String(bio.text.prefix(260)).trimmingCharacters(in: .whitespacesAndNewlines) + "…"
-                    Text(shown)
-                        .font(theme.font(size: 13.5))
-                        .lineSpacing(3)
-                        .foregroundColor(.white.opacity(0.9))
-                        .fixedSize(horizontal: false, vertical: true)
-                    if needsClamp {
-                        Button(bioExpanded ? "Show less" : "Show more") {
-                            withAnimation(.easeInOut(duration: 0.2)) {
-                                bioExpanded.toggle()
-                            }
-                        }
-                        .font(theme.font(size: 12, weight: .bold))
-                        .foregroundColor(accent)
-                    }
-                    if let source = URL(string: bio.sourceURL) {
-                        Link(destination: source) {
-                            Text("· Source: \(bio.sourceLabel.isEmpty ? "Wikipedia" : bio.sourceLabel)")
-                                .font(theme.font(size: 11))
-                                .foregroundColor(Color.white.opacity(0.65))
-                        }
-                    } else {
-                        Text("· \(bio.sourceLabel.isEmpty ? "Wikipedia" : bio.sourceLabel)")
-                            .font(theme.font(size: 11))
-                            .foregroundColor(Color.white.opacity(0.65))
-                    }
-                }
-
-                if !facts.isEmpty {
-                    Text("BY THE NUMBERS")
-                        .font(.system(size: 10.5, weight: .black))
-                        .tracking(1.8)
-                        .foregroundColor(Color.white.opacity(0.65))
-                        .padding(.top, 6)
-                    ForEach(Array(facts.chunked(into: 2).enumerated()), id: \.offset) { _, rowFacts in
-                        HStack(spacing: 10) {
-                            ForEach(Array(rowFacts.enumerated()), id: \.offset) { _, fact in
-                                FactCard(label: fact.label, value: fact.value)
-                            }
-                            if rowFacts.count == 1 {
-                                FactCard(label: "", value: "").hidden()
-                            }
-                        }
-                    }
-                }
-
-                if !timeline.isEmpty {
-                    Text("TIMELINE")
-                        .font(.system(size: 10.5, weight: .black))
-                        .tracking(1.8)
-                        .foregroundColor(Color.white.opacity(0.65))
-                        .padding(.top, 6)
-                    ForEach(timeline, id: \.album.id) { item in
-                        Button {
-                            HapticsAndGesturesService.shared.playSelectionTick()
-                            selectedAlbumID = item.album.id
-                            scrollTarget = "top"
-                        } label: {
-                            HStack(spacing: 12) {
-                                Text(String(item.year))
-                                    .font(.system(size: 19, weight: .black))
-                                    .foregroundColor(accent)
-                                    .frame(width: 66, alignment: .leading)
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text(item.isDebut ? "DEBUT" : "ERA")
-                                        .font(.system(size: 9, weight: .black))
-                                        .tracking(1.4)
-                                        .foregroundColor(accent)
-                                        .padding(.horizontal, 7)
-                                        .padding(.vertical, 2.5)
-                                        .background(
-                                            RoundedRectangle(cornerRadius: 6)
-                                                .fill(accent.opacity(0.14))
-                                        )
-                                    Text(item.album.title)
-                                        .font(theme.font(size: 13, weight: .semibold))
-                                        .foregroundColor(.white)
-                                        .lineLimit(1)
-                                }
-                                Spacer(minLength: 0)
-                                Image(systemName: "chevron.right")
-                                    .font(.system(size: 15, weight: .semibold))
-                                    .foregroundColor(Color.white.opacity(0.65))
-                            }
-                            .padding(.vertical, 7)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-
-                if !related.isEmpty {
-                    Text("FANS ALSO SPIN")
-                        .font(.system(size: 10.5, weight: .black))
-                        .tracking(1.8)
-                        .foregroundColor(Color.white.opacity(0.65))
-                        .padding(.top, 6)
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            ForEach(related, id: \.self) { name in
-                                Button {
-                                    HapticsAndGesturesService.shared.playSelectionTick()
-                                    activeArtistName = name
-                                    catalog = nil
-                                    biography = nil
-                                    albumPayload = nil
-                                    albumLoading = false
-                                    selectedAlbumID = nil
-                                    releaseAccent = nil
-                                    heroImage = nil
-                                    scrollTarget = "top"
-                                } label: {
-                                    HStack(spacing: 6) {
-                                        Image(systemName: "person.wave.2.fill")
-                                            .font(.system(size: 11.5, weight: .semibold))
-                                            .foregroundColor(accent)
-                                        Text(name)
-                                            .font(theme.font(size: 13, weight: .semibold))
-                                            .foregroundColor(.white)
-                                    }
-                                    .padding(.horizontal, 14)
-                                    .padding(.vertical, 9)
-                                    .derbisGlassCapsule()
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                        .padding(.vertical, 2)
-                    }
-                }
-            }
-            .padding(.horizontal, 20)
-            .padding(.top, 28)
+    // No AI generation backend is configured. Never label catalog/Wikipedia text
+    // as generated AI insights; show an honest unavailable state instead.
+    private var derbisAiSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Derbis AI")
+                .font(.system(size: 28, weight: .bold))
+                .foregroundColor(.white)
+                .accessibilityAddTraits(.isHeader)
+            Text("AI artist insights are not connected yet. No AI-generated biography is available.")
+                .font(.system(size: 14))
+                .foregroundColor(.white.opacity(0.75))
+                .fixedSize(horizontal: false, vertical: true)
         }
-    }
-
-    private var artistFacts: [(label: String, value: String)] {
-        var facts: [(label: String, value: String)] = []
-        if let listeners = catalog?.monthlyListeners.nilIfBlank {
-            facts.append(("Monthly listeners", listeners))
-        }
-        if let subscribers = catalog?.subscribers.nilIfBlank {
-            facts.append(("Subscribers", subscribers))
-        }
-        if let debut = datedAlbums.map { $0.year }.min() {
-            facts.append(("Debut", String(debut)))
-        }
-        if let latest = datedAlbums.map { $0.year }.max() {
-            facts.append(("Latest release", String(latest)))
-        }
-        if !albums.isEmpty {
-            facts.append(("Releases", String(albums.count)))
-        }
-        if !topTracks.isEmpty {
-            facts.append(("Top tracks", String(topTracks.count)))
-        }
-        return facts
-    }
-
-    private var timelineAlbums: [(year: Int, album: AlbumSummaryCard, isDebut: Bool)] {
-        let dated = datedAlbums
-        guard dated.count >= 2 else { return [] }
-        var picked: [(year: Int, album: AlbumSummaryCard, isDebut: Bool)] = [
-            (dated[0].year, dated[0].album, true)
-        ]
-        let middle = Array(dated.dropFirst().dropLast())
-        let step = middle.count <= 2 ? 1 : middle.count / 2
-        var index = 0
-        while index < middle.count && picked.count < 3 {
-            picked.append((middle[index].year, middle[index].album, false))
-            index += max(1, step)
-        }
-        let last = dated[dated.count - 1]
-        if picked.last?.album.id != last.album.id {
-            picked.append((last.year, last.album, false))
-        }
-        return picked
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(20)
+        .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 22))
+        .overlay(RoundedRectangle(cornerRadius: 22).stroke(.white.opacity(0.25), lineWidth: 1))
+        .padding(.horizontal, 22)
+        .padding(.vertical, 26)
     }
 
     // MARK: - Options sheet
@@ -870,11 +663,11 @@ struct GlassArtistView: View {
 
             OptionsRow(
                 icon: "info.circle",
-                title: "Open Artistpedia",
-                subtitle: "Real numbers, straight from the catalog"
+                title: "Open Derbis AI",
+                subtitle: "AI artist insights are not connected yet"
             ) {
                 optionsOpen = false
-                scrollTarget = "pedia"
+                scrollTarget = "derbis-ai"
             }
             OptionsDivider()
 
@@ -980,35 +773,6 @@ private struct RadialGlow: View {
         }
         .ignoresSafeArea()
         .allowsHitTesting(false)
-    }
-}
-
-private struct FactCard: View {
-    let label: String
-    let value: String
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(label.uppercased())
-                .font(.system(size: 9.5, weight: .black))
-                .tracking(1.2)
-                .foregroundColor(Color.white.opacity(0.55))
-                .lineLimit(1)
-            Text(value)
-                .font(.system(size: 20, weight: .black))
-                .foregroundColor(.white)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 13)
-        .background(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(Color.white.opacity(0.05))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .stroke(Color.white.opacity(0.09), lineWidth: 1)
-                )
-        )
     }
 }
 
@@ -1216,16 +980,33 @@ private extension Optional where Wrapped == String {
     }
 }
 
-private extension Array {
-    func chunked(into size: Int) -> [[Element]] {
-        guard size > 0, !isEmpty else { return [] }
-        var chunks: [[Element]] = []
-        var index = 0
-        while index < count {
-            chunks.append(Array(self[index..<Swift.min(index + size, count)]))
-            index += size
-        }
-        return chunks
+
+/// Native backdrop material, independent of the selected app skin or album accent.
+private struct ArtistWhiteGlass<GlassShape: InsettableShape>: ViewModifier {
+    let shape: GlassShape
+    var prominent: Bool = false
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    func body(content: Content) -> some View {
+        content
+            .background {
+                ZStack {
+                    if reduceTransparency {
+                        shape.fill(Color(white: 0.2))
+                    } else {
+                        shape.fill(.ultraThinMaterial)
+                    }
+                    shape.fill(LinearGradient(
+                        colors: [.white.opacity(prominent ? 0.38 : 0.26), .white.opacity(0.08), .white.opacity(0.16)],
+                        startPoint: .topLeading, endPoint: .bottomTrailing
+                    ))
+                }
+                .saturation(0)
+            }
+            .overlay(shape.strokeBorder(LinearGradient(
+                colors: [.white.opacity(0.8), .white.opacity(0.16), .white.opacity(0.45)],
+                startPoint: .topLeading, endPoint: .bottomTrailing
+            ), lineWidth: 1))
     }
 }
 

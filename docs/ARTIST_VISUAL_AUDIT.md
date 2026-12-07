@@ -133,3 +133,21 @@ This transport changes no branch tree or commit. Source-image probes are clearly
 named `source-portrait.jpg`; they are **not app screenshots**. Generated evidence
 stays outside Git under `.report/`. Diagnostics are collected before emulator /
 simulator shutdown, with bounded subprocess calls.
+
+## White glass / Derbis AI follow-up
+
+The next revision removes the three-release audit restriction and uses the full
+live artist catalog. Artist action pills and top circular controls now sample a
+screen-owned Android backdrop through the vendored blur/refraction renderer,
+with desaturated samples and fixed white film/rims. This is independent of skin;
+unsupported/reduced-effects/high-contrast configurations keep an explicit safe
+fallback. iOS uses native ultra-thin material and white film, respecting Reduce
+Transparency. Album-art backgrounds remain album-reactive; control/AI styling is
+neutral white.
+
+Artistpedia's biography, facts, timeline and related-artist content are removed
+from both native artist views, including the options-sheet destination. They
+are replaced by Derbis AI with an explicit not-connected state: no generation
+backend exists, and no Wikipedia/catalog text is relabeled as AI output. The
+Android audit now also finds/captures the Derbis AI section. Fresh runtime and
+screenshot verification of this revision is pending.

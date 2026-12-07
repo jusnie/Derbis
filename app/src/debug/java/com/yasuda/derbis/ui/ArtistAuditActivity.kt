@@ -92,12 +92,7 @@ class ArtistAuditActivity : ComponentActivity() {
                 }
                 val fullProfile = requireNotNull(loaded) { "No live artist profile returned" }
                 require(fullProfile.albums.isNotEmpty()) { "Live catalog contains no albums after retries" }
-                // Compare the same three releases as the supplied reference, but only
-                // when all three are present in the real catalog. Production is unfiltered.
-                val referenceAlbums = listOf("Graduation", "Late Registration", "Yeezus").mapNotNull { title ->
-                    fullProfile.albums.firstOrNull { it.title.equals(title, ignoreCase = true) }
-                }
-                val profile = if (referenceAlbums.size == 3) fullProfile.copy(albums = referenceAlbums, compilations = emptyList()) else fullProfile
+                val profile = fullProfile
                 state = state.copy(artistLoading = false, artistProfile = profile)
                 catalogReady = true
                 publishStatus()
@@ -105,8 +100,6 @@ class ArtistAuditActivity : ComponentActivity() {
                     "Live ArtistRepository profile\nArtist: ${profile.name}\nBrowse ID: ${profile.browseId}\n" +
                         "Full catalog albums: ${fullProfile.albums.size}\nAudit albums: ${profile.albums.joinToString { it.title }}\nPortrait: ${profile.thumbnailUrl}\nBanner: ${profile.bannerUrl}\n"
                 )
-                val bio = artists.biographyFor(profile.name, profile.browseId)
-                state = state.copy(artistProfile = profile.copy(biography = bio))
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
