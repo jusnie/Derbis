@@ -20,6 +20,10 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+      - name: Inspect portrait URL observed in Android live source metadata
+        run: |
+          mkdir -p audit-output
+          curl --fail --location --max-time 30 'https://lh3.googleusercontent.com/IFlc3sf6sHV3TAZ_5vhyHQiKb9D4AdSlDkiTSgsRiicnzLASXwVr1n22EEg6Vtd2XBlyJslm8xlYiA=w1200-h500-p-l90-rj' -o audit-output/source-portrait.jpg || true
       - name: Generate simulator project
         run: |
           if ! command -v xcodegen >/dev/null 2>&1; then brew install xcodegen; fi

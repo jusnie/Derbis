@@ -10,7 +10,7 @@ from pathlib import Path
 from urllib.request import Request, urlopen
 
 root = Path('audit-output')
-files = list(root.glob('artist-audit/*.png')) + list(root.glob('artist-audit-source.txt')) + list(root.glob('instrumentation.txt')) + list(root.glob('direct-capture.txt')) + list(root.glob('crashes.txt')) + list(root.glob('portrait.txt')) + list(root.glob('unit-errors.txt')) + list(root.glob('ios-build-errors.txt'))
+files = list(root.glob('artist-audit/*.png')) + list(root.glob('artist-audit-source.txt')) + list(root.glob('instrumentation.txt')) + list(root.glob('direct-capture.txt')) + list(root.glob('crashes.txt')) + list(root.glob('portrait.txt')) + list(root.glob('unit-errors.txt')) + list(root.glob('ios-build-errors.txt')) + list(root.glob('source-portrait.jpg'))
 for path in files:
     data = path.read_bytes()
     if len(data) > 4 * 1024 * 1024:

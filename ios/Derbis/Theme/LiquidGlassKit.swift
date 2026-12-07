@@ -806,8 +806,8 @@ private struct DerbisLensTabCell: View {
             Image(systemName: spec.symbol)
                 .font(.system(size: spec.title.isEmpty ? 20 : 18, weight: selected ? .bold : .medium))
                 .derbisGlyphMotion(iconID: spec.iconID, trigger: fireCount)
-                .onChange(of: selected) { _, newValue in if newValue { fireCount += 1 } }
-                .onChange(of: replayToken) { _, _ in if selected { fireCount += 1 } }
+                .onChange(of: selected) { newValue in if newValue { fireCount += 1 } }
+                .onChange(of: replayToken) { _ in if selected { fireCount += 1 } }
             if !spec.title.isEmpty {
                 Text(spec.title)
                     .font(theme.font(size: 10.5, weight: selected ? .bold : .medium))
