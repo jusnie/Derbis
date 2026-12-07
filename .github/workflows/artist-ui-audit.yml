@@ -34,9 +34,22 @@ jobs:
       - name: Compile debug app and instrumentation; run artist unit contracts
         run: |
           chmod +x gradlew
+          set +e
           ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest \
             --tests 'com.yasuda.derbis.ui.NativeArtistProfileTest' \
-            --no-daemon --stacktrace --console=plain -PderbisUpdateTrack=test
+            --no-daemon --stacktrace --console=plain -PderbisUpdateTrack=test 2>&1 | tee audit-build.log
+          status=${PIPESTATUS[0]}
+          if [[ "$status" -ne 0 ]]; then
+            python3 - <<'PYERROR'
+          from pathlib import Path
+          lines = Path('audit-build.log').read_text(errors='replace').splitlines()
+          selected = [line for line in lines if line.startswith('e: ') or 'What went wrong' in line or 'Could not' in line or 'Execution failed' in line]
+          for line in (selected[:35] + lines[-25:]):
+              line = line.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+              print('::error::' + line[:1500])
+          PYERROR
+          fi
+          exit "$status"
       - name: Enable emulator acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -78,6 +91,7 @@ jobs:
           name: android-artist-audit
           retention-days: 7
           path: |
+            audit-build.log
             audit-output/
             app/build/reports/androidTests/
             app/build/outputs/androidTest-results/
