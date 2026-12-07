@@ -13,7 +13,26 @@ Reference: `google_drive/All albums preview.png` and its supplied native Kotlin 
 Swift handoff. Real catalog photography, text, order and durations can differ
 from the reference. Missing data is not replaced with demo artists or artwork.
 
-## Latest established results
+## Latest revision: white glass / Derbis AI
+
+- Android run https://github.com/jusnie/Derbis/actions/runs/47857908347 **passed**:
+  real native capture, carousel selection, Derbis AI section visibility and all
+  four focused contracts (0 failures/errors/skips). No app crash was recorded.
+- Fresh captures were retrieved and visually inspected under
+  `.report/artist-audit/white-glass/`. Neutral white glass controls remain neutral
+  across KIDS SEE GHOSTS / ye, while album backgrounds change. Artistpedia is
+  absent; the white Derbis AI card explicitly discloses its not-connected state.
+- The three-release audit restriction is **removed**. Live metadata confirms the
+  full 16-album profile is used. Production was never restricted to three albums.
+- iOS compile-only run https://github.com/jusnie/Derbis/actions/runs/47858093506
+  **passed** for the complete simulator app with the new material/replacement.
+  Simulator boot/capture was intentionally skipped, not claimed passing.
+- The local screenshot Live Preview now serves only the updated captures in its
+  main page. The earlier reference comparison remains historical evidence.
+- Derbis AI is a clearly unavailable UI destination, **not an implemented AI
+  generation service**. No Wikipedia or catalog facts are presented as AI output.
+
+## Earlier established results (before white-glass revision)
 
 ### Android
 
@@ -79,6 +98,7 @@ arm64 capacity queue; simulator boot on Intel remains unresolved.
   default-branch workflow availability.
 - iOS: commit message contains `[artist-ios-audit]` on that branch. The separate
   simulator-only workflow never invokes the IPA/release workflow.
+  `[artist-ios-build]` runs compilation only and skips known-blocked simulator boot.
 - Job-level concurrency prevents an unrelated platform's skipped push from
   cancelling an active capture. Both jobs have explicit timeouts.
 
@@ -136,7 +156,7 @@ simulator shutdown, with bounded subprocess calls.
 
 ## White glass / Derbis AI follow-up
 
-The next revision removes the three-release audit restriction and uses the full
+This revision removes the three-release audit restriction and uses the full
 live artist catalog. Artist action pills and top circular controls now sample a
 screen-owned Android backdrop through the vendored blur/refraction renderer,
 with desaturated samples and fixed white film/rims. This is independent of skin;
@@ -149,5 +169,6 @@ Artistpedia's biography, facts, timeline and related-artist content are removed
 from both native artist views, including the options-sheet destination. They
 are replaced by Derbis AI with an explicit not-connected state: no generation
 backend exists, and no Wikipedia/catalog text is relabeled as AI output. The
-Android audit now also finds/captures the Derbis AI section. Fresh runtime and
-screenshot verification of this revision is pending.
+Android audit now also finds/captures the Derbis AI section. Fresh Android runtime
+and screenshot verification passed in run 47857908347; iOS compilation passed in
+47858093506. See the latest-revision results above.
