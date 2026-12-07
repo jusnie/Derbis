@@ -85,7 +85,6 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.drawWithContent
@@ -199,15 +198,15 @@ private fun LiquidGlassArtistFrame(
             collapse = { 1f },
             onClose = onClose,
             onOpenOptions = null,
-            modifier = Modifier.align(Alignment.TopCenter)
+            modifier = Modifier.align(Alignment.TopCenter).zIndex(2f)
         )
         content()
     }
 }
 
 /**
- * Transparent-on-top chrome that fades into glass once the hero is mostly gone, mirroring the
- * mock's `.appbar` (`--bar` 0 → 1 across the scroll range).
+ * Pinned floating controls: scrolling only reveals the title, never a full-width
+ * black scrim or a lower-opacity button state. The glass circles stay unchanged.
  */
 @Composable
 private fun LiquidGlassArtistBar(
@@ -234,18 +233,6 @@ private fun LiquidGlassArtistBar(
                         change.consume()
                     }
                 )
-            }
-            .drawBehind {
-                val shown = ((collapse() - 0.55f) / 0.40f).coerceIn(0f, 1f)
-                if (shown > 0f) {
-                    drawRect(Color(0xFF141419), alpha = shown * 0.62f)
-                    drawRect(
-                        color = Color(0x14FFFFFF),
-                        topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - 1.dp.toPx()),
-                        size = androidx.compose.ui.geometry.Size(size.width, 1.dp.toPx()),
-                        alpha = shown
-                    )
-                }
             }
             .derbisSafeTopPadding()
             .height(64.dp)
@@ -674,7 +661,7 @@ internal fun LiquidGlassArtistOverlay(
                 collapse = collapse,
                 onClose = onClose,
                 onOpenOptions = { optionsOpen = true },
-                modifier = Modifier.align(Alignment.TopCenter)
+                modifier = Modifier.align(Alignment.TopCenter).zIndex(2f)
             )
 
             Box(

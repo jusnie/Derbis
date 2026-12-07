@@ -38,6 +38,8 @@ if [[ "$status" != ready ]]; then
   echo "::error::Artist page not ready: $status"
   exit 1
 fi
+timeout 20s adb shell uiautomator dump /sdcard/artist-chrome.xml >/dev/null
+timeout 5s adb exec-out cat /sdcard/artist-chrome.xml > audit-output/chrome-before.xml
 adb shell input tap 790 1350
 sleep 2
 for attempt in $(seq 1 60); do
@@ -54,6 +56,10 @@ fi
 adb shell input swipe 540 1850 540 600 500
 sleep 2
 timeout 15s adb exec-out screencap -p > audit-output/artist-audit/02-artist-tracks.png
+# The close/options circles must remain at identical screen coordinates after scrolling.
+timeout 20s adb shell uiautomator dump /sdcard/artist-chrome.xml >/dev/null
+timeout 5s adb exec-out cat /sdcard/artist-chrome.xml > audit-output/chrome-after.xml
+python3 .github/scripts/assert-artist-chrome.py audit-output/chrome-before.xml audit-output/chrome-after.xml > audit-output/chrome-bounds.json
 # Verify the replacement section on the real screen, not a recreated preview.
 ai_visible=false
 for attempt in $(seq 1 8); do

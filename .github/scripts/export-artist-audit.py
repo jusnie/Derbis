@@ -19,7 +19,7 @@ if unit_results:
     (root / 'unit-results.txt').write_text(json.dumps(unit_results, indent=2))
 patterns = (
     'artist-audit/*.png', 'artist-audit-source.txt', 'instrumentation.txt',
-    'direct-capture.txt', 'crashes.txt', 'portrait.txt', 'unit-errors.txt',
+    'direct-capture.txt', 'crashes.txt', 'portrait.txt', 'unit-errors.txt', 'chrome-bounds.json',
     'unit-results.txt', 'ios-build-errors.txt', 'source-portrait.jpg', 'source-portrait-apple.jpg',
 )
 files = [path for pattern in patterns for path in root.glob(pattern)]

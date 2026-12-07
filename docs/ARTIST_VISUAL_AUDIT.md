@@ -172,3 +172,18 @@ backend exists, and no Wikipedia/catalog text is relabeled as AI output. The
 Android audit now also finds/captures the Derbis AI section. Fresh Android runtime
 and screenshot verification passed in run 47857908347; iOS compilation passed in
 47858093506. See the latest-revision results above.
+
+## Floating top controls (follow-up)
+
+The Android artist bar no longer draws the scroll-dependent full-width black
+scrim or bottom hairline. Its two white-glass controls remain outside LazyColumn,
+aligned to TopCenter with explicit overlay z-order; only the center title fades
+in as the hero scrolls away. iOS already keeps its top controls outside ScrollView
+without a scroll-triggered dark bar, so no iOS behavior change was needed.
+
+The native audit now records the Back/Options accessibility bounds before and
+after scrolling and asserts they are identical, exporting `chrome-bounds.json`.
+The assertion helper has local positive/moved/missing-target tests; actual native
+bounds and fresh no-scrim screenshots are pending the next hosted run. This
+positional check alone does not assert visual opacity; screenshots are inspected
+separately.
