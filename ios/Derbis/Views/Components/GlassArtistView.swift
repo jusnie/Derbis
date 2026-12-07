@@ -1,20 +1,8 @@
 import SwiftUI
 import UIKit
 
-/*
- * Liquid Glass artist page — iOS counterpart of the Android Liquid Glass artist
- * destination. Shown only for the Liquid Glass skin (call sites gate on
- * theme.usesLiquidGlass); every other skin keeps ArtistDetailSheet.
- *
- * Real data only: an ArtistCatalogPayload (top tracks, albums with release
- * years from the artist page's shelf subtitles, related artists, header
- * subscriber/listener counts) plus a Wikipedia-backed biography via
- * ArtistLoreService. Sections hide themselves when their backing data is
- * missing — nothing here is invented.
- *
- * There is deliberately no “follow artist” action: LibraryStore has no
- * followedArtist concept on iOS (likes are track-level).
- */
+// Native artist profile from the supplied SwiftUI handoff, using Derbis catalog,
+// playback, library and Wikipedia services. Legacy type name kept for project membership.
 struct GlassArtistView: View {
     let artistName: String
 
@@ -32,9 +20,11 @@ struct GlassArtistView: View {
     @State private var heroImage: UIImage?
     @State private var heroCanvas: MotionCanvasAsset?
 
+    @GestureState private var carouselDrag: CGFloat = 0
     @State private var selectedAlbumID: String?
     @State private var releaseAccent: (primary: Color, secondary: Color)?
 
+    @State private var albumPayloadID: String?
     @State private var albumPayload: AlbumCatalogPayload?
     @State private var albumLoading: Bool = false
 
@@ -63,7 +53,7 @@ struct GlassArtistView: View {
         if let selectedAlbumID, let match = albums.first(where: { $0.id == selectedAlbumID }) {
             return match
         }
-        return albums.last
+        return albums[albums.count / 2]
     }
 
     private var topTracks: [Track] { catalog?.topTracks ?? [] }
@@ -78,13 +68,13 @@ struct GlassArtistView: View {
     }
 
     private var displayedTracks: [Track] {
-        if let fetched = albumPayload?.tracks, !fetched.isEmpty { return fetched }
-        if let seeds = selectedAlbum?.seedTracks, !seeds.isEmpty { return seeds }
-        return topTracks
+        guard let album = selectedAlbum else { return topTracks }
+        if albumPayloadID == album.id, let fetched = albumPayload?.tracks { return fetched }
+        return album.seedTracks
     }
 
     private var tracksLoading: Bool {
-        albumLoading && (albumPayload?.tracks.isEmpty ?? true)
+        selectedAlbum != nil && (albumPayloadID != selectedAlbum?.id || albumLoading)
     }
 
     private var totalMinutes: Int {
@@ -135,7 +125,7 @@ struct GlassArtistView: View {
 
             ScrollViewReader { proxy in
                 ScrollView(showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: 0) {
+                    VStack(alignment: .leading, spacing: 20) {
                         heroSection
                             .id("top")
 
@@ -144,8 +134,6 @@ struct GlassArtistView: View {
                         metaSection
 
                         actionsSection
-
-                        progressHairline
 
                         tracksSection
                             .id("tracks")
@@ -164,13 +152,14 @@ struct GlassArtistView: View {
                         }
                     )
                 }
+                .ignoresSafeArea(edges: .top)
                 .coordinateSpace(name: "glassArtistScroll")
                 .onPreferenceChange(GlassArtistScrollOffsetKey.self) { value in
                     scrollOffset = value
                 }
                 .onChange(of: scrollTarget) { target in
                     guard let target else { return }
-                    withAnimation(.easeInOut(duration: 0.35)) {
+                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.35)) {
                         proxy.scrollTo(target, anchor: .top)
                     }
                     scrollTarget = nil
@@ -187,17 +176,20 @@ struct GlassArtistView: View {
         }
         .task(id: resolvedName) {
             isLoading = true
-            biography = nil
-            bioExpanded = false
+            catalog = nil
+            selectedAlbumID = nil
+            albumPayload = nil
+            albumPayloadID = nil
+            releaseAccent = nil
             let loaded = await InnerTubeService.shared.fetchArtistCatalog(artistName: resolvedName)
             guard !Task.isCancelled else { return }
             catalog = loaded
             isLoading = false
-            if selectedAlbumID == nil {
-                selectedAlbumID = albums.last?.id
-            }
+            selectedAlbumID = albums.isEmpty ? nil : albums[albums.count / 2].id
         }
         .task(id: resolvedName) {
+            biography = nil
+            bioExpanded = false
             let resolved = await ArtistLoreService.shared.resolve(
                 artistName: resolvedName,
                 browseId: "",
@@ -209,18 +201,25 @@ struct GlassArtistView: View {
         .task(id: canvasSeedTrack?.id) {
             heroCanvas = nil
             guard theme.motionCanvasEnabled, let seed = canvasSeedTrack else { return }
-            heroCanvas = await MotionCanvasService.shared.resolveMotionCanvas(for: seed, preferTall: true)
+            let canvas = await MotionCanvasService.shared.resolveMotionCanvas(for: seed, preferTall: true)
+            guard !Task.isCancelled else { return }
+            heroCanvas = canvas
         }
         .task(id: heroArtworkString) {
             guard let raw = heroArtworkString, let url = URL(string: raw) else {
                 heroImage = nil
                 return
             }
-            heroImage = await ArtworkImageCache.shared.loadImage(for: url, pointSize: 640)
+            heroImage = nil
+            let image = await ArtworkImageCache.shared.loadImage(for: url, pointSize: 640)
+            guard !Task.isCancelled else { return }
+            heroImage = image
         }
         .task(id: selectedAlbum?.id) {
             guard let album = selectedAlbum else {
                 albumPayload = nil
+                albumPayloadID = nil
+                albumLoading = false
                 releaseAccent = nil
                 return
             }
@@ -232,13 +231,16 @@ struct GlassArtistView: View {
                 artistName: album.artist.isEmpty ? resolvedName : album.artist,
                 seedTracks: album.seedTracks
             )
+            guard !Task.isCancelled else { return }
             albumPayload = payload
+            albumPayloadID = album.id
             albumLoading = false
 
             let paletteString = payload.artworkURL ?? album.artworkURL.nilIfBlank
             if let paletteString,
                let url = URL(string: paletteString),
                let image = await ArtworkImageCache.shared.loadImage(for: url, pointSize: 180) {
+                guard !Task.isCancelled else { return }
                 let dominant = ArtworkPaletteExtractor.dominantColors(from: image)
                 let vibrant = ArtworkPaletteExtractor.vibrantAccent(from: image)
                 releaseAccent = (vibrant, dominant.secondary)
@@ -250,33 +252,38 @@ struct GlassArtistView: View {
     // MARK: - Background
 
     private var background: some View {
-        ZStack {
-            Color(hex: 0x020306).ignoresSafeArea()
-            RadialGlow(color: accent, center: UnitPoint(x: 0.08, y: 0.58), radius: 560, opacity: 0.34)
-            RadialGlow(color: accentDeep, center: UnitPoint(x: 1.05, y: 0.85), radius: 480, opacity: 0.42)
+        GeometryReader { proxy in
+            ZStack {
+                accentDeep
+                if let album = selectedAlbum {
+                    TrackArtworkView(url: URL(string: album.artworkURL), size: max(proxy.size.width, proxy.size.height), cornerRadius: 0)
+                        .blur(radius: 60, opaque: true)
+                        .frame(width: proxy.size.width, height: proxy.size.height)
+                        .id(album.id)
+                        .transition(.opacity)
+                }
+                accent.opacity(0.45)
+                Color.black.opacity(0.35)
+            }
+            .frame(width: proxy.size.width, height: proxy.size.height)
+            .clipped()
         }
-        .animation(.easeInOut(duration: 0.6), value: selectedAlbumID)
+        .ignoresSafeArea()
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.4), value: selectedAlbumID)
     }
-
-    // MARK: - Top chrome
 
     private var topChrome: some View {
         VStack {
             HStack(spacing: 12) {
                 Button {
                     HapticsAndGesturesService.shared.playControlTap(style: .light)
-                    // First tap scrolls back to the top; a tap at rest closes the page.
-                    if scrollOffset < -80 {
-                        scrollTarget = "top"
-                    } else {
-                        dismiss()
-                    }
+                    dismiss()
                 } label: {
-                    Image(systemName: "chevron.left")
+                    Image(systemName: "chevron.down")
                         .font(.system(size: 17, weight: .semibold))
                         .foregroundColor(.white)
-                        .frame(width: 38, height: 38)
-                        .derbisGlassCircle(size: 38)
+                        .frame(width: 44, height: 44)
+                        .derbisGlassCircle(size: 44)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Back")
@@ -300,8 +307,8 @@ struct GlassArtistView: View {
                     Image(systemName: "ellipsis")
                         .font(.system(size: 17, weight: .semibold))
                         .foregroundColor(.white)
-                        .frame(width: 38, height: 38)
-                        .derbisGlassCircle(size: 38)
+                        .frame(width: 44, height: 44)
+                        .derbisGlassCircle(size: 44)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Options")
@@ -309,6 +316,7 @@ struct GlassArtistView: View {
             .padding(.horizontal, 14)
             .padding(.top, 6)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
     private var topTitle: String {
@@ -336,7 +344,7 @@ struct GlassArtistView: View {
                         Image(uiImage: heroImage)
                             .resizable()
                             .scaledToFill()
-                            .frame(width: proxy.size.width + 60, height: 400 + pull * 0.6)
+                            .frame(width: proxy.size.width + 60, height: 420 + pull * 0.6)
                             .scaleEffect(kenBurnsActive && !reduceMotion ? 1.07 : 1.0)
                             .animation(
                                 kenBurnsActive && !reduceMotion
@@ -351,40 +359,32 @@ struct GlassArtistView: View {
                             startPoint: .topTrailing,
                             endPoint: .bottomLeading
                         )
-                        .frame(width: proxy.size.width, height: 400 + pull)
+                        .frame(width: proxy.size.width, height: 420 + pull)
                     }
                 }
-                .frame(width: proxy.size.width, height: 400 + pull)
+                .frame(width: proxy.size.width, height: 420 + pull)
                 .clipped()
+                .overlay(accent.opacity(0.25))
+                .mask(LinearGradient(stops: [.init(color: .white, location: 0.65), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
 
                 // Canvas video (when Spotify/Apple Music has a verified loop for this artist's
                 // tracks) plays over the still; the scrim below keeps the display type legible.
                 if let motion = heroCanvas {
                     LoopingMotionVideoView(url: motion.playbackURL)
                         .id(motion.playbackURL.absoluteString)
-                        .frame(width: proxy.size.width + 60, height: 400 + pull * 0.6)
+                        .frame(width: proxy.size.width + 60, height: 420 + pull * 0.6)
                         .offset(y: -pull * 0.25)
                         .clipped()
+                        .overlay(accent.opacity(0.25))
+                        .mask(LinearGradient(stops: [.init(color: .white, location: 0.65), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
                 }
 
-                // Scrim so the display type stays legible over any artwork.
-                LinearGradient(
-                    stops: [
-                        .init(color: .black.opacity(0.42), location: 0),
-                        .init(color: .clear, location: 0.28),
-                        .init(color: Color(hex: 0x020306).opacity(0), location: 0.62),
-                        .init(color: Color(hex: 0x020306), location: 1)
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                .frame(height: 400 + pull)
-                .allowsHitTesting(false)
-
+                // Fade the portrait into the selected album backdrop.
+                Color.clear
                 VStack(alignment: .center) {
                     Spacer()
                     Text(splitDisplayName(resolvedName))
-                        .font(.system(size: 44, weight: .black))
+                        .font(.custom("AvenirNextCondensed-Heavy", size: 56))
                         .tracking(0.5)
                         .multilineTextAlignment(.center)
                         .foregroundColor(.white)
@@ -392,16 +392,16 @@ struct GlassArtistView: View {
                         .minimumScaleFactor(0.6)
                         .frame(maxWidth: .infinity)
                         .padding(.horizontal, 20)
-                        .padding(.bottom, 128)
+                        .padding(.bottom, 16)
                         .opacity(Double(1 - collapse * 1.15))
                         .offset(y: collapse * 26)
                         .accessibilityAddTraits(.isHeader)
                 }
-                .frame(height: 400 + pull)
+                .frame(height: 420 + pull)
             }
-            .frame(width: proxy.size.width, height: 400, alignment: .bottomLeading)
+            .frame(width: proxy.size.width, height: 420, alignment: .bottomLeading)
         }
-        .frame(height: 400)
+        .frame(height: 420)
         .overlay(alignment: .bottom) {
             if isLoading {
                 ProgressView()
@@ -423,239 +423,89 @@ struct GlassArtistView: View {
 
     // MARK: - Carousel
 
+    private var selectedIndex: Int { albums.firstIndex { $0.id == selectedAlbum?.id } ?? 0 }
+
     private var carouselSection: some View {
-        VStack(spacing: 4) {
-            if albums.isEmpty && !isLoading {
-                Text("No releases yet")
-                    .font(theme.font(size: 13, weight: .semibold))
-                    .foregroundColor(theme.secondaryText)
-                    .padding(.vertical, 38)
-            } else {
-                ScrollViewReader { proxy in
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 10) {
-                            ForEach(albums) { album in
-                                carouselItem(album)
-                                    .id(album.id)
-                            }
-                        }
-                        .padding(.horizontal, 56)
-                        .padding(.top, 6)
-                        .padding(.bottom, 10)
-                    }
-                    .coordinateSpace(name: "glassArtistCarousel")
-                    .frame(height: 138)
-                    .onChange(of: selectedAlbumID) { id in
-                        guard let id else { return }
-                        withAnimation(.spring(response: 0.42, dampingFraction: 0.82)) {
-                            proxy.scrollTo(id, anchor: .center)
-                        }
-                    }
+        let position = CGFloat(selectedIndex) - carouselDrag / 80
+        return ZStack {
+            if albums.isEmpty {
+                Text(isLoading ? "Loading…" : "No releases yet").foregroundColor(.white.opacity(0.65))
+            }
+            ForEach(Array(albums.enumerated()).filter { abs(CGFloat($0.offset) - position) <= 4 }, id: \.element.id) { index, album in
+                let distance = CGFloat(index) - position
+                let near = min(abs(distance), 1)
+                let x = near * 62 + max(abs(distance) - 1, 0) * 18
+                Button {
+                    HapticsAndGesturesService.shared.playSelectionTick()
+                    withAnimation(reduceMotion ? nil : .spring(response: 0.45, dampingFraction: 0.8)) { selectedAlbumID = album.id }
+                } label: {
+                    TrackArtworkView(url: URL(string: album.artworkURL), size: 130, cornerRadius: 14)
+                        .frame(width: 130, height: 130)
+                        .shadow(color: .black.opacity(0.4), radius: 8)
                 }
-                releaseDots
+                .buttonStyle(.plain)
+                .scaleEffect(1 - near * 0.2)
+                .rotation3DEffect(.degrees(Double(-max(-1, min(1, distance)) * 35)), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
+                .offset(x: distance < 0 ? -x : x)
+                .zIndex(-Double(abs(distance)))
+                .opacity(abs(distance) > 4 ? 0 : 1)
+                .accessibilityLabel(album.title)
+                .accessibilityAddTraits(selectedAlbum?.id == album.id ? .isSelected : [])
             }
         }
-        .padding(.top, 2)
-    }
-
-    private func carouselItem(_ album: AlbumSummaryCard) -> some View {
-        GeometryReader { geo in
-            let midX = geo.frame(in: .named("glassArtistCarousel")).midX
-            let screenMid = UIScreen.main.bounds.width / 2
-            let distance = max(-4.5, min(4.5, (midX - screenMid) / 96))
-            let absDistance = abs(distance)
-            let scale = max(0.52, 1 - absDistance * 0.17)
-            let yOffset = absDistance * absDistance * 9
-            let opacity = max(0.2, 1 - absDistance * 0.3)
-            let isSelected = selectedAlbum?.id == album.id
-
-            Button {
-                HapticsAndGesturesService.shared.playSelectionTick()
-                selectedAlbumID = album.id
-            } label: {
-                ZStack {
-                    TrackArtworkView(
-                        url: URL(string: album.artworkURL),
-                        size: 96,
-                        cornerRadius: 16
-                    )
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                stops: [
-                                    .init(color: .white.opacity(0.32), location: 0),
-                                    .init(color: .clear, location: 0.25),
-                                    .init(color: .clear, location: 0.75),
-                                    .init(color: .black.opacity(0.3), location: 1)
-                                ],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                        )
-                        .frame(width: 96, height: 96)
-                        .allowsHitTesting(false)
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .stroke(isSelected ? accent.opacity(0.9) : .white.opacity(0.22),
-                                lineWidth: isSelected ? 1.6 : 1)
-                        .frame(width: 96, height: 96)
-                        .allowsHitTesting(false)
+        .frame(maxWidth: .infinity, minHeight: 130)
+        .contentShape(Rectangle())
+        .gesture(DragGesture(minimumDistance: 15)
+            .updating($carouselDrag) { value, state, _ in state = value.translation.width }
+            .onEnded { value in
+                guard !albums.isEmpty else { return }
+                let target = Int((CGFloat(selectedIndex) - value.predictedEndTranslation.width / 80).rounded())
+                withAnimation(reduceMotion ? nil : .spring(response: 0.45, dampingFraction: 0.8)) {
+                    selectedAlbumID = albums[max(0, min(albums.count - 1, target))].id
                 }
-            }
-            .buttonStyle(.plain)
-            .scaleEffect(scale)
-            .offset(y: yOffset)
-            .rotation3DEffect(.degrees(-Double(distance) * 16), axis: (x: 0, y: 1, z: 0), perspective: 0.62)
-            .opacity(Double(opacity))
-            .zIndex(Double(100 - absDistance))
-            .accessibilityLabel("\(album.title)\(isSelected ? ", selected" : "")")
-        }
-        .frame(width: 96, height: 110)
-    }
-
-    private var releaseDots: some View {
-        let count = albums.count
-        let selectedIndex = albums.firstIndex(where: { $0.id == selectedAlbum?.id }) ?? 0
-        return HStack(spacing: 6) {
-            ForEach(0..<count, id: \.self) { index in
-                let active = index == selectedIndex
-                Capsule()
-                    .fill(Color.white.opacity(active ? 0.8 : 0.18))
-                    .frame(width: active ? 18 : 6, height: 6)
-                    .animation(.spring(response: 0.3, dampingFraction: 0.8), value: selectedIndex)
-            }
-        }
-        .padding(.top, 2)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Release \(selectedIndex + 1) of \(count)")
+            })
     }
 
     // MARK: - Meta + actions
 
     private var metaSection: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 4) {
             Text(selectedAlbum?.title ?? (isLoading ? "Loading…" : "No releases"))
-                .font(theme.font(size: 17, weight: .bold))
-                .foregroundColor(.white)
-                .lineLimit(1)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 24)
-
-            if let album = selectedAlbum, !album.year.isEmpty {
-                Text(album.year)
-                    .font(.system(size: 10.5, weight: .bold))
-                    .tracking(1.4)
-                    .foregroundColor(accent)
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 3.5)
-                    .background(
-                        Capsule()
-                            .fill(accent.opacity(0.14))
-                            .overlay(Capsule().stroke(accent.opacity(0.34), lineWidth: 1))
-                    )
+                .font(.title2.bold()).foregroundColor(.white).multilineTextAlignment(.center)
+            if let album = selectedAlbum {
+                Text([resolvedName, album.year].filter { !$0.isEmpty }.joined(separator: " · "))
+                    .font(.subheadline).foregroundColor(.white.opacity(0.65))
             }
         }
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, 20)
-        .padding(.top, 10)
+        .frame(maxWidth: .infinity).padding(.horizontal, 20)
     }
 
     private var actionsSection: some View {
-        HStack(spacing: 10) {
-            Button {
-                HapticsAndGesturesService.shared.playControlTap(style: .light)
-                scrollTarget = "tracks"
-            } label: {
-                HStack(spacing: 7) {
-                    Image(systemName: "music.note.list")
-                        .font(.system(size: 13, weight: .bold))
-                    Text("SONGS")
-                        .font(.system(size: 11.5, weight: .black))
-                        .tracking(1.4)
-                }
-                .foregroundColor(.white)
-                .frame(height: 48)
-                .padding(.horizontal, 22)
-                .derbisGlassCapsule()
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Scroll to songs")
-
-            Spacer(minLength: 0)
-
-            Button {
-                HapticsAndGesturesService.shared.playControlTap(style: .medium)
+        HStack(spacing: 8) {
+            profilePill("Shuffle", icon: "shuffle") {
                 let shuffled = displayedTracks.shuffled()
-                if let first = shuffled.first {
-                    player.play(track: first, in: shuffled)
-                }
-            } label: {
-                Image(systemName: "shuffle")
-                    .font(.system(size: 17, weight: .bold))
-                    .foregroundColor(.white)
-                    .frame(width: 46, height: 46)
-                    .derbisGlassCircle(size: 46)
+                if let first = shuffled.first { player.play(track: first, in: shuffled) }
             }
-            .buttonStyle(.plain)
-            .disabled(displayedTracks.isEmpty)
-            .accessibilityLabel("Shuffle")
-
-            Button {
-                HapticsAndGesturesService.shared.playControlTap(style: .medium)
-                if albumOwnsCurrent {
-                    player.togglePlayPause()
-                } else if let first = displayedTracks.first {
-                    player.play(track: first, in: displayedTracks)
-                }
-            } label: {
-                Image(systemName: isPlayingSelected ? "pause.fill" : "play.fill")
-                    .font(.system(size: 26, weight: .black))
-                    .foregroundColor(Color(hex: 0x1A1000))
-                    .frame(width: 72, height: 72)
-                    .background(
-                        Circle().fill(
-                            LinearGradient(
-                                colors: [accent, accent.opacity(0.72)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                    )
-                    .shadow(color: accent.opacity(0.55), radius: 18, y: 6)
+            profilePill(isPlayingSelected ? "Pause" : "Play All", icon: isPlayingSelected ? "pause.fill" : "play.fill", strong: true) {
+                if albumOwnsCurrent { player.togglePlayPause() }
+                else if let first = displayedTracks.first { player.play(track: first, in: displayedTracks) }
             }
-            .buttonStyle(.plain)
-            .disabled(displayedTracks.isEmpty)
-            .accessibilityLabel(isPlayingSelected ? "Pause" : "Play")
-
-            Spacer(minLength: 0)
-
-            Button {
-                HapticsAndGesturesService.shared.playControlTap(style: .light)
-                toggleLikedAll()
-            } label: {
-                HStack(spacing: 7) {
-                    Image(systemName: allDisplayedLiked ? "heart.fill" : "heart")
-                        .font(.system(size: 13, weight: .bold))
-                    Text(allDisplayedLiked ? "SAVED" : "SAVE")
-                        .font(.system(size: 11.5, weight: .black))
-                        .tracking(1.4)
-                }
-                .foregroundColor(allDisplayedLiked ? Color(hex: 0x1A1000) : .white)
-                .frame(height: 48)
-                .padding(.horizontal, 22)
-                .background(
-                    Capsule()
-                        .fill(allDisplayedLiked ? accent : Color.white.opacity(0.1))
-                        .overlay(
-                            Capsule().stroke(allDisplayedLiked ? accent : Color.white.opacity(0.14), lineWidth: 1)
-                        )
-                )
-            }
-            .buttonStyle(.plain)
-            .disabled(displayedTracks.isEmpty)
-            .accessibilityLabel(allDisplayedLiked ? "Remove all from liked" : "Save all to liked")
+            profilePill(allDisplayedLiked ? "Saved" : "Save", icon: allDisplayedLiked ? "heart.fill" : "heart") { toggleLikedAll() }
         }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 16)
+        .disabled(displayedTracks.isEmpty || tracksLoading)
+        .padding(.horizontal, 12)
+    }
+
+    private func profilePill(_ title: String, icon: String, strong: Bool = false, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: icon)
+                .font(.system(size: 13, weight: .semibold))
+                .lineLimit(1).minimumScaleFactor(0.75)
+                .foregroundColor(.white)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .background(LinearGradient(colors: [.white.opacity(strong ? 0.4 : 0.18), .white.opacity(strong ? 0.24 : 0.06)], startPoint: .topLeading, endPoint: .bottomTrailing), in: Capsule())
+                .overlay(Capsule().stroke(.white.opacity(0.3), lineWidth: 1))
+        }.buttonStyle(.plain)
     }
 
     private func toggleLikedAll() {
@@ -668,57 +518,10 @@ struct GlassArtistView: View {
         showToast(target ? "Saved to liked" : "Removed from liked")
     }
 
-    // MARK: - Progress hairline
-
-    @ViewBuilder
-    private var progressHairline: some View {
-        let duration = player.duration
-        if albumOwnsCurrent && duration > 0 {
-            VStack(spacing: 4) {
-                GeometryReader { geo in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(Color.white.opacity(0.12)).frame(height: 2.5)
-                        Capsule()
-                            .fill(accent)
-                            .frame(
-                                width: geo.size.width * CGFloat(min(1, max(0, player.currentTime / duration))),
-                                height: 2.5
-                            )
-                    }
-                }
-                .frame(height: 2.5)
-                HStack {
-                    Text(TimeFormatting.clockString(seconds: player.currentTime))
-                    Spacer()
-                    Text(TimeFormatting.clockString(seconds: duration))
-                }
-                .font(.system(size: 10, weight: .semibold, design: .monospaced))
-                .foregroundColor(theme.secondaryText)
-            }
-            .padding(.horizontal, 24)
-            .padding(.top, 2)
-            .transition(.opacity.combined(with: .move(edge: .bottom)))
-        }
-    }
-
     // MARK: - Track list
 
     private var tracksSection: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("SONGS")
-                    .font(.system(size: 19, weight: .black))
-                    .tracking(0.6)
-                    .foregroundColor(.white)
-                Spacer()
-                Text("\(displayedTracks.count) songs · \(totalMinutes) min")
-                    .font(.system(size: 11.5, weight: .semibold))
-                    .foregroundColor(theme.secondaryText)
-            }
-            .padding(.horizontal, 20)
-            .padding(.top, 12)
-            .padding(.bottom, 2)
-
             if tracksLoading {
                 ForEach(0..<5, id: \.self) { index in
                     GlassTrackSkeleton(delay: Double(index) * 0.09)
@@ -726,25 +529,37 @@ struct GlassArtistView: View {
             } else if displayedTracks.isEmpty {
                 Text("Tracks unavailable for this release.")
                     .font(theme.font(size: 13))
-                    .foregroundColor(theme.secondaryText)
+                    .foregroundColor(Color.white.opacity(0.65))
                     .padding(.horizontal, 22)
                     .padding(.vertical, 18)
             } else {
                 ForEach(Array(displayedTracks.enumerated()), id: \.element.id) { index, track in
-                    GlassArtistTrackRow(
-                        index: index,
-                        track: track,
-                        accent: accent,
-                        isCurrent: player.currentTrack?.id == track.id,
-                        isPlaying: player.isPlaying,
-                        artworkFallback: selectedAlbum.flatMap { URL(string: $0.artworkURL) }
-                    ) {
+                    Button {
                         HapticsAndGesturesService.shared.playControlTap(style: .light)
                         player.play(track: track, in: displayedTracks)
-                    }
+                    } label: {
+                        HStack(spacing: 14) {
+                            Group {
+                                if player.currentTrack?.id == track.id {
+                                    Image(systemName: player.isPlaying ? "speaker.wave.2.fill" : "pause.fill")
+                                } else {
+                                    Text("\(index + 1)")
+                                }
+                            }.frame(width: 18).foregroundColor(.white.opacity(0.6))
+                            Text(track.title).frame(maxWidth: .infinity, alignment: .leading)
+                            if track.durationSec > 0 {
+                                Text(String(format: "%d:%02d", track.durationSec / 60, track.durationSec % 60))
+                                    .font(.subheadline.monospacedDigit()).foregroundColor(.white.opacity(0.6))
+                            }
+                        }
+                        .foregroundColor(.white).padding(.horizontal, 16).frame(minHeight: 52)
+                        .contentShape(Rectangle())
+                    }.buttonStyle(.plain)
                 }
             }
         }
+        .background(Color.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 20))
+        .padding(.horizontal, 12)
     }
 
     // MARK: - Artistpedia (real data only)
@@ -767,14 +582,14 @@ struct GlassArtistView: View {
                         .accessibilityAddTraits(.isHeader)
                     Text("Real numbers from this artist — nothing invented.")
                         .font(theme.font(size: 12.5))
-                        .foregroundColor(theme.secondaryText)
+                        .foregroundColor(Color.white.opacity(0.65))
                 }
 
                 if let bio = biography, !bio.text.isEmpty {
                     Text("BIOGRAPHY")
                         .font(.system(size: 10.5, weight: .black))
                         .tracking(1.8)
-                        .foregroundColor(theme.secondaryText)
+                        .foregroundColor(Color.white.opacity(0.65))
                         .padding(.top, 6)
                     let needsClamp = bio.text.count > 260
                     let shown: String
@@ -801,12 +616,12 @@ struct GlassArtistView: View {
                         Link(destination: source) {
                             Text("· Source: \(bio.sourceLabel.isEmpty ? "Wikipedia" : bio.sourceLabel)")
                                 .font(theme.font(size: 11))
-                                .foregroundColor(theme.secondaryText)
+                                .foregroundColor(Color.white.opacity(0.65))
                         }
                     } else {
                         Text("· \(bio.sourceLabel.isEmpty ? "Wikipedia" : bio.sourceLabel)")
                             .font(theme.font(size: 11))
-                            .foregroundColor(theme.secondaryText)
+                            .foregroundColor(Color.white.opacity(0.65))
                     }
                 }
 
@@ -814,7 +629,7 @@ struct GlassArtistView: View {
                     Text("BY THE NUMBERS")
                         .font(.system(size: 10.5, weight: .black))
                         .tracking(1.8)
-                        .foregroundColor(theme.secondaryText)
+                        .foregroundColor(Color.white.opacity(0.65))
                         .padding(.top, 6)
                     ForEach(Array(facts.chunked(into: 2).enumerated()), id: \.offset) { _, rowFacts in
                         HStack(spacing: 10) {
@@ -832,7 +647,7 @@ struct GlassArtistView: View {
                     Text("TIMELINE")
                         .font(.system(size: 10.5, weight: .black))
                         .tracking(1.8)
-                        .foregroundColor(theme.secondaryText)
+                        .foregroundColor(Color.white.opacity(0.65))
                         .padding(.top, 6)
                     ForEach(timeline, id: \.album.id) { item in
                         Button {
@@ -864,7 +679,7 @@ struct GlassArtistView: View {
                                 Spacer(minLength: 0)
                                 Image(systemName: "chevron.right")
                                     .font(.system(size: 15, weight: .semibold))
-                                    .foregroundColor(theme.secondaryText)
+                                    .foregroundColor(Color.white.opacity(0.65))
                             }
                             .padding(.vertical, 7)
                             .contentShape(Rectangle())
@@ -877,7 +692,7 @@ struct GlassArtistView: View {
                     Text("FANS ALSO SPIN")
                         .font(.system(size: 10.5, weight: .black))
                         .tracking(1.8)
-                        .foregroundColor(theme.secondaryText)
+                        .foregroundColor(Color.white.opacity(0.65))
                         .padding(.top, 6)
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
@@ -984,7 +799,7 @@ struct GlassArtistView: View {
                         .lineLimit(1)
                     Text([selectedAlbum?.year.nilIfBlank, resolvedName].compactMap { $0 }.joined(separator: " · "))
                         .font(theme.font(size: 11.5, weight: .semibold))
-                        .foregroundColor(theme.secondaryText)
+                        .foregroundColor(Color.white.opacity(0.65))
                         .lineLimit(1)
                 }
                 Spacer(minLength: 0)

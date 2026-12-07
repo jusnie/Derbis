@@ -3571,14 +3571,14 @@ fun DerbisApp(
             }
 
             AnimatedVisibility(visible = state.showArtist, enter = detailEnter, exit = pageExit) {
-                val appleStorefront = remember(state.selectedChartId) { ChartsCatalog.region(state.selectedChartId).country }
-                if (DerbisIsLiquidGlass) LiquidGlassArtistOverlay(
+                LiquidGlassArtistOverlay(
                     state = state,
                     onPlayFrom = { tracks, track -> viewModel.playFrom(tracks, track) },
                     onPlayAll = { tracks -> viewModel.playAll(tracks) },
                     onTogglePlayback = viewModel::togglePlay,
                     onToggleFavorites = viewModel::toggleFavorites,
                     onToggleFollow = viewModel::toggleFollowArtist,
+                    onOpenArtist = viewModel::openArtistFromHit,
                     onAddTracksToQueue = viewModel::addTracksToQueue,
                     onOpenPlayer = viewModel::openPlayerScreen,
                     onStartRadio = viewModel::startSongRadioFrom,
@@ -3597,33 +3597,6 @@ fun DerbisApp(
                         viewModel.loadArtistReleaseTracks(release, artistName)
                     },
                     onClose = viewModel::closeArtist
-                ) else if (DerbisIsYouTubeMusic) YouTubeMusicArtistScreen(state, viewModel) { trackActionTarget = it } else ArtistOverlay(
-                    state = state,
-                    onPlay = viewModel::playArtistSong,
-                    onPlayFrom = { tracks, track -> viewModel.playFrom(tracks, track) },
-                    onPlayAll = { tracks -> viewModel.playAll(tracks) },
-                    onToggleFavorite = viewModel::toggleFavorite,
-                    onPlayTracksNext = viewModel::playTracksNext,
-                    onAddTracksToQueue = viewModel::addTracksToQueue,
-                    onToggleFavorites = viewModel::toggleFavorites,
-                    onExportTracks = { tracks -> viewModel.exportTracks(tracks, currentStrings.offline) },
-                    onAddTracksToPlaylist = viewModel::addTracksToPlaylist,
-                    onCreatePlaylistWithTracks = viewModel::createPlaylistWithTracks,
-                    onToggleFollow = viewModel::toggleFollowArtist,
-                    onToggleExclude = { browseId, name -> viewModel.toggleExcludeArtist(browseId, name) },
-                    onTogglePinToHome = { artist -> viewModel.toggleSpeedDialArtist(artist.name, artist.browseId, artist.thumbnailUrl) },
-                    onOpenArtist = viewModel::openArtistFromHit,
-                    onOpenRelease = viewModel::openArtistRelease,
-                    onOpenPlaylist = viewModel::openPlaylistHit,
-                    onTogglePlayback = viewModel::togglePlay,
-                    onOpenPlayer = viewModel::openPlayerScreen,
-                    onClose = viewModel::closeArtist,
-                    appleArtist = if (DerbisUsesAppleArtistHero) {
-                        rememberAppleArtistPage(state.artistRequestName.ifBlank { state.artistProfile?.name.orEmpty() }.ifBlank { null }, appleStorefront, currentStrings.code)
-                    } else null,
-                    onOpenAlbum = viewModel::openAlbum,
-                    onOpenApplePlaylist = { playlist -> viewModel.openApplePlaylist(playlist, appleStorefront) },
-                    onOpenArtistByName = viewModel::openArtistByName
                 )
             }
 

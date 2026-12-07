@@ -1,13 +1,6 @@
-/*
- * Liquid Glass artist page — default shell for the Liquid Glass (Prism) skin,
- * following the attached "Artist Glass Skin" mock (parallax hero, 3D album
- * carousel, accent-from-artwork, action pills, album tracklist, Artistpedia,
- * 3-dot options sheet). Wired for the Liquid Glass skin only; other skins keep
- * the existing artist overlay untouched.
- *
- * Real data only: feeds on ArtistProfile + a per-selection album catalog fetch.
- * Sections that have no backing data (bio, Subscribers, monthly listeners,
- * release years) hide themselves rather than invent values.
+/* Native artist profile based on the supplied ArtistProfileScreen design.
+ * Legacy internal symbols are retained to keep existing catalog/action seams stable.
+ * Real catalog and Wikipedia data only; no bundled demo artists or artwork.
  */
 package com.yasuda.derbis.ui
 
@@ -42,6 +35,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -85,10 +79,17 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.zIndex
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -110,6 +111,7 @@ import coil3.compose.AsyncImage
 import com.yasuda.derbis.data.ArtworkPalette
 import com.yasuda.derbis.data.ArtworkPaletteCache
 import com.yasuda.derbis.data.areAllFavoriteTracks
+import com.yasuda.derbis.domain.ArtistHit
 import com.yasuda.derbis.domain.ArtistProfile
 import com.yasuda.derbis.domain.ArtistRelease
 import com.yasuda.derbis.domain.DerbisCanvasQuality
@@ -124,6 +126,10 @@ import com.yasuda.derbis.ui.components.DerbisPlayingIndicator
 import com.yasuda.derbis.ui.i18n.DerbisStrings
 import com.yasuda.derbis.ui.i18n.LocalDerbisStrings
 import com.yasuda.derbis.viewmodel.DerbisUiState
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import android.os.Build
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -134,9 +140,8 @@ private const val GlassInk = 0xFFF5F5F7L
 private const val GlassInkDim = 0xFFA1A1AAL
 private const val GlassLine = 0x24FFFFFFL
 
-private val GlassHeroHeight = 430.dp
-private val GlassCarouselSize = 84.dp
-private val GlassCarouselSpacing = 6.dp
+private val GlassHeroHeight = 420.dp
+private val GlassCarouselSize = 130.dp
 
 internal data class LiquidGlassReleaseEntry(
     val release: ArtistRelease,
@@ -245,7 +250,7 @@ private fun LiquidGlassArtistBar(
     ) {
         GlassCircleButton(onClick = onClose, contentDescription = LocalDerbisStrings.current.back) {
             Icon(
-                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                imageVector = Icons.Rounded.KeyboardArrowDown,
                 contentDescription = null,
                 tint = Color(GlassInk),
                 modifier = Modifier.size(19.dp)
@@ -270,7 +275,7 @@ private fun LiquidGlassArtistBar(
         if (onOpenOptions != null) {
             GlassCircleButton(onClick = onOpenOptions, contentDescription = LocalDerbisStrings.current.options) {
                 Icon(
-                    imageVector = Icons.Rounded.MoreVert,
+                    imageVector = Icons.Rounded.MoreHoriz,
                     contentDescription = null,
                     tint = Color(GlassInk),
                     modifier = Modifier.size(20.dp)
@@ -291,7 +296,7 @@ private fun GlassCircleButton(
 ) {
     Box(
         modifier = Modifier
-            .size(38.dp)
+            .size(48.dp)
             .clip(CircleShape)
             .background(Color(0x14FFFFFF))
             .border(1.dp, Color(0x2EFFFFFF), CircleShape)
@@ -341,6 +346,11 @@ private fun LiquidGlassArtistHero(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(heroHeight)
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    drawRect(Brush.verticalGradient(0.65f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
+                }
                 .graphicsLayer {
                     translationY = heroScroll() * 0.45f
                     alpha = (1f - heroScroll() / (heroHeightPx * 0.85f)).coerceIn(0f, 1f)
@@ -381,26 +391,15 @@ private fun LiquidGlassArtistHero(
                     )
                 }
             }
-            // transparent → black gradient at the hero's foot (mock's `.hero::after`)
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(heroHeight)
-                    .background(
-                        Brush.verticalGradient(
-                            0f to Color(0x66000000),
-                            0.28f to Color.Transparent,
-                            0.62f to Color(GlassScreenBackground).copy(alpha = 0f),
-                            1f to Color(GlassScreenBackground)
-                        )
-                    )
-            )
+            Box(Modifier.fillMaxSize().background(accentDeep.copy(alpha = 0.25f)))
+
         }
         Text(
             text = artistName,
             color = Color(GlassInk),
-            fontSize = 46.sp,
-            lineHeight = 42.sp,
+            fontSize = 52.sp,
+            lineHeight = 50.sp,
+            fontFamily = FontFamily(androidx.compose.ui.text.font.Typeface(android.graphics.Typeface.create("sans-serif-condensed", android.graphics.Typeface.BOLD))),
             fontWeight = FontWeight.Black,
             letterSpacing = 0.5.sp,
             textAlign = TextAlign.Center,
@@ -408,7 +407,7 @@ private fun LiquidGlassArtistHero(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 128.dp, start = 20.dp, end = 20.dp)
+                .padding(bottom = 16.dp, start = 20.dp, end = 20.dp)
                 .graphicsLayer {
                     translationY = heroScroll() * 0.25f
                     alpha = (1f - heroScroll() / 220f).coerceIn(0f, 1f)
@@ -419,8 +418,7 @@ private fun LiquidGlassArtistHero(
 }
 
 /**
- * Full-page artist destination for the Liquid Glass skin. Self-contained chrome (top bar with a
- * close action and an options menu) so it can own its visual language end to end.
+ * Shared native artist destination. Catalog and action callbacks remain owned by DerbisApp.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -431,6 +429,7 @@ internal fun LiquidGlassArtistOverlay(
     onTogglePlayback: () -> Unit,
     onToggleFavorites: (List<Track>) -> Unit,
     onToggleFollow: () -> Unit,
+    onOpenArtist: (ArtistHit) -> Unit,
     onAddTracksToQueue: (List<Track>) -> Unit,
     onOpenPlayer: () -> Unit,
     onStartRadio: (Track) -> Unit,
@@ -449,13 +448,13 @@ internal fun LiquidGlassArtistOverlay(
         toast = GlassToast(nextId, text)
     }
     val profile = state.artistProfile
-    val artistName = profile?.name.orEmpty()
+    val artistName = profile?.name ?: state.artistRequestName
 
     // ---- loading state (glass chrome, page-level back button) ----------------------------
-    if (profile == null) {
+    if (profile == null || state.artistError != null) {
         LiquidGlassArtistFrame(title = artistName.ifBlank { strings.artistLabel }, onClose = onClose) {
             Box(modifier = Modifier.fillMaxSize().padding(40.dp), contentAlignment = Alignment.Center) {
-                if (state.artistError != null) {
+                if (state.artistError != null || !state.artistLoading) {
                     Text(
                         text = strings.artistProfileUnavailable,
                         color = Color(GlassInkDim),
@@ -476,15 +475,17 @@ internal fun LiquidGlassArtistOverlay(
         buildLiquidGlassReleases(artist, strings.albumPlain, strings.singlePlain)
     }
     val lastReleaseIndex = releases.lastIndex.coerceAtLeast(0)
-    val carouselPosition = remember(releases) { Animatable(releases.lastIndex.toFloat().coerceAtLeast(0f)) }
-    val selectedIndex by remember {
+    val carouselPosition = remember(artist.browseId, artist.name, releases) { Animatable((releases.size / 2).toFloat()) }
+    val selectedIndex by remember(carouselPosition, lastReleaseIndex) {
         derivedStateOf { carouselPosition.value.roundToInt().coerceIn(0, lastReleaseIndex) }
     }
     val selectedEntry = releases.getOrNull(selectedIndex)
     val selectedRelease = selectedEntry?.release
-    val selectedKey = selectedRelease?.let { it.browseId.ifBlank { it.title + "|" + it.year } }.orEmpty()
+    val selectedKey = artist.browseId.ifBlank { artist.name } + "|" +
+        selectedRelease?.let { it.browseId.ifBlank { it.title + "|" + it.year } }.orEmpty()
 
     val listState = rememberLazyListState()
+    val sectionKeys = remember { listOf("hero", "carousel", "meta", "actions", "tracks", "pedia", "pedia-spacer") }
     val coroutineScope = rememberCoroutineScope()
     val heroHeightForScroll = with(density) { GlassHeroHeight.toPx() }
     val heroScroll: () -> Float = {
@@ -519,26 +520,29 @@ internal fun LiquidGlassArtistOverlay(
     val accent = Color(releasePalette.start)
     val accentDeep = Color(releasePalette.end)
 
-    // ---- per-album track list (per-selection fetch, top-songs fallback) -------------------
+    // A selected release never borrows the artist's unrelated top songs while loading.
     var albumTracks by remember(selectedKey) { mutableStateOf<List<Track>?>(null) }
-    var albumLoading by remember(selectedKey) { mutableStateOf(false) }
     LaunchedEffect(selectedKey) {
         val release = selectedRelease ?: return@LaunchedEffect
         albumTracks = null
-        albumLoading = true
-        val loaded = runCatching { onLoadReleaseTracks(release, artist.name) }.getOrDefault(emptyList())
+        val loaded = try {
+            onLoadReleaseTracks(release, artist.name)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            emptyList()
+        }
+        currentCoroutineContext().ensureActive()
         albumTracks = loaded
-        albumLoading = false
     }
-    val displayTracks = albumTracks?.takeIf { it.isNotEmpty() } ?: artist.topSongs
-    val tracksLoading = albumLoading && albumTracks == null
+    val displayTracks = if (selectedRelease == null) artist.topSongs else albumTracks.orEmpty()
+    val tracksLoading = selectedRelease != null && albumTracks == null
 
     val currentTrackId = state.currentTrack?.id
     val albumActive = currentTrackId != null && displayTracks.any { it.id == currentTrackId }
     val currentIndexInAlbum = if (albumActive) displayTracks.indexOfFirst { it.id == currentTrackId } else -1
     val isPlaying = state.isPlaying && albumActive
     val albumSaved = remember(displayTracks, state.favorites) { areAllFavoriteTracks(state.favorites, displayTracks) }
-    val totalMinutes = remember(displayTracks) { (displayTracks.sumOf { it.durationMs } / 60000L).coerceAtLeast(1L) }
     val shareText = remember(artist.name, artist.browseId) {
         buildString {
             append(artist.name)
@@ -550,7 +554,7 @@ internal fun LiquidGlassArtistOverlay(
         artist.name.trim().lowercase() in state.followedArtistKeys
     val heroArtwork = artist.bannerUrl.ifBlank { artist.thumbnailUrl }
     val fittedHero = remember(heroArtwork, artist.browseId) {
-        DerbisPersonalOrbit.croppedArtworkUrl(heroArtwork, 1080, 430)
+        DerbisPersonalOrbit.croppedArtworkUrl(heroArtwork, 1080, 1080)
     }
     val heroNameLines = remember(artist.name) { splitDisplayName(artist.name) }
     val onToggleSave: () -> Unit = {
@@ -560,43 +564,32 @@ internal fun LiquidGlassArtistOverlay(
         }
     }
 
-    var optionsOpen by remember { mutableStateOf(false) }
+    var optionsOpen by remember(artist.browseId, artist.name) { mutableStateOf(false) }
+    LaunchedEffect(artist.browseId, artist.name) { listState.scrollToItem(0) }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(GlassScreenBackground))
     ) {
-        // accent-tinted radial glows behind everything (mock's screen background)
-        androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
-            val w = size.width
-            val h = size.height
-            drawRect(Color(GlassScreenBackground))
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(accent.copy(alpha = 0.42f), Color.Transparent),
-                    center = androidx.compose.ui.geometry.Offset(w * 0.10f, h * 0.58f),
-                    radius = w * 0.95f
-                ),
-                center = androidx.compose.ui.geometry.Offset(w * 0.10f, h * 0.58f),
-                radius = w * 0.95f
-            )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(accent.copy(alpha = 0.30f), Color.Transparent),
-                    center = androidx.compose.ui.geometry.Offset(w, h * 0.85f),
-                    radius = w * 0.75f
-                ),
-                center = androidx.compose.ui.geometry.Offset(w, h * 0.85f),
-                radius = w * 0.75f
-            )
+        // Selected release artwork supplies the full-screen color wash.
+        androidx.compose.animation.Crossfade(targetState = selectedRelease?.thumbnailUrl.orEmpty(), label = "artist-backdrop") { artwork ->
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(accentDeep, accent)))) {
+                if (artwork.isNotBlank() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) AsyncImage(
+                    model = artwork, contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize().blur(60.dp)
+                )
+                Box(Modifier.fillMaxSize().background(accent.copy(alpha = 0.45f)))
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)))
+            }
         }
 
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = derbisTabContentBottomPadding(state.currentTrack != null)),
-            verticalArrangement = Arrangement.spacedBy(0.dp)
+            verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             item(key = "hero", contentType = "glass-hero") {
                 LiquidGlassArtistHero(
@@ -618,16 +611,14 @@ internal fun LiquidGlassArtistOverlay(
                 )
             }
             item(key = "meta", contentType = "glass-meta") {
-                LiquidGlassMetaRow(entry = selectedEntry, accent = accent)
+                LiquidGlassMetaRow(entry = selectedEntry, artistName = artist.name)
             }
             item(key = "actions", contentType = "glass-actions") {
                 LiquidGlassActionsRow(
-                    accent = accent,
-                    albumActive = albumActive,
+                    enabled = displayTracks.isNotEmpty() && !tracksLoading,
                     isPlaying = isPlaying,
                     saved = albumSaved,
                     strings = strings,
-                    onSongs = { coroutineScope.launch { listState.animateScrollToItem(5) } },
                     onShuffle = { if (displayTracks.isNotEmpty()) onPlayAll(displayTracks.shuffled()) },
                     onPlay = {
                         if (albumActive) onTogglePlayback()
@@ -636,19 +627,8 @@ internal fun LiquidGlassArtistOverlay(
                     onToggleSave = onToggleSave
                 )
             }
-            item(key = "progress", contentType = "glass-progress") {
-                LiquidGlassProgressLine(
-                    albumActive = albumActive,
-                    positionMs = state.positionMs,
-                    durationMs = state.durationMs,
-                    accent = accent,
-                    onOpenPlayer = onOpenPlayer
-                )
-            }
             item(key = "tracks", contentType = "glass-tracks") {
                 LiquidGlassTrackList(
-                    sectionTitle = strings.songs,
-                    meta = strings.formatArtistTracksMeta(displayTracks.size, totalMinutes),
                     tracks = displayTracks,
                     artworkUrl = selectedRelease?.thumbnailUrl.orEmpty(),
                     accent = accent,
@@ -664,6 +644,7 @@ internal fun LiquidGlassArtistOverlay(
                     releases = releases,
                     accent = accent,
                     bio = artistBio,
+                    onOpenArtist = onOpenArtist,
                     onJumpToRelease = { index ->
                         coroutineScope.launch {
                             carouselPosition.animateTo(
@@ -684,14 +665,7 @@ internal fun LiquidGlassArtistOverlay(
                 selectedRelease?.title?.takeIf(String::isNotBlank)
             ).joinToString(" · "),
             collapse = collapse,
-            onClose = {
-                val atRest = listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset < 48
-                if (atRest) {
-                    onClose()
-                } else {
-                    coroutineScope.launch { listState.animateScrollToItem(0) }
-                }
-            },
+            onClose = onClose,
             onOpenOptions = { optionsOpen = true },
             modifier = Modifier.align(Alignment.TopCenter)
         )
@@ -747,7 +721,7 @@ internal fun LiquidGlassArtistOverlay(
                     onShareProfile = { onShareProfile(shareText) },
                     onOpenArtistpedia = {
                         optionsOpen = false
-                        coroutineScope.launch { listState.animateScrollToItem(6) }
+                        coroutineScope.launch { listState.animateScrollToItem(sectionKeys.indexOf("pedia")) }
                     },
                     onCycleSleepTimer = {
                         val order = listOf(0, 15, 30, 60)
@@ -844,7 +818,7 @@ private fun LiquidGlassReleaseCarousel(
     val scope = rememberCoroutineScope()
     val lastIndex = releases.lastIndex.coerceAtLeast(0)
     val maxPos = lastIndex.toFloat()
-    val stepPx = with(density) { (GlassCarouselSize + GlassCarouselSpacing).toPx() }
+    val stepPx = with(density) { 80.dp.toPx() }
     val strings = LocalDerbisStrings.current
 
     Column(modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp)) {
@@ -903,7 +877,8 @@ private fun LiquidGlassReleaseCarousel(
                 )
             } else {
                 val ordered = remember(releases, position.value) {
-                    releases.indices.sortedByDescending { i -> abs(i - position.value) }
+                    releases.indices.filter { abs(it - position.value) <= 4f }
+                        .sortedByDescending { i -> abs(i - position.value) }
                 }
                 ordered.forEach { index ->
                     LiquidGlassCarouselItem(
@@ -925,7 +900,7 @@ private fun LiquidGlassReleaseCarousel(
                 }
             }
         }
-        ReleaseDots(count = releases.size, position = position, modifier = Modifier.padding(top = 4.dp))
+
     }
 }
 
@@ -948,14 +923,15 @@ private fun androidx.compose.foundation.layout.BoxScope.LiquidGlassCarouselItem(
             .graphicsLayer {
                 val offset = (index - position.value).coerceIn(-4.5f, 4.5f)
                 val absOffset = abs(offset)
-                translationX = offset * stepPx
-                translationY = absOffset * absOffset * 9f
-                val scale = (1f - absOffset * 0.17f).coerceAtLeast(0.5f)
+                val near = absOffset.coerceAtMost(1f)
+                val x = near * 62.dp.toPx() + (absOffset - 1f).coerceAtLeast(0f) * 18.dp.toPx()
+                translationX = kotlin.math.sign(offset) * x
+                val scale = 1f - near * 0.2f
                 scaleX = scale
                 scaleY = scale
-                rotationY = (-offset * 16f).coerceIn(-46f, 46f)
+                rotationY = -offset.coerceIn(-1f, 1f) * 35f
                 cameraDistance = cameraDistancePx
-                alpha = (1f - absOffset * 0.30f).coerceIn(0.15f, 1f)
+                alpha = if (absOffset > 4f) 0f else 1f
                 shadowElevation = if (absOffset < 0.4f) 26.dp.toPx() else 6.dp.toPx()
                 shape = RoundedCornerShape(16.dp)
                 clip = true
@@ -984,308 +960,58 @@ private fun androidx.compose.foundation.layout.BoxScope.LiquidGlassCarouselItem(
                     )
             )
         }
-        // glass specular wash + inner stroke (mock's `.c-item::after`)
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        0f to Color(0x59FFFFFF),
-                        0.25f to Color.Transparent,
-                        0.75f to Color.Transparent,
-                        1f to Color(0x4D000000)
-                    )
-                )
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .border(1.dp, Color(0x38FFFFFF), RoundedCornerShape(16.dp))
-        )
+
     }
 }
 
 private const val MAX_Z = 100f
 
-@Composable
-private fun ReleaseDots(
-    count: Int,
-    position: Animatable<Float, AnimationVector1D>,
-    modifier: Modifier = Modifier
-) {
-    if (count <= 1) return
-    val strings = LocalDerbisStrings.current
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .semantics {
-                contentDescription = strings.formatArtistCarouselPosition(
-                    position.value.roundToInt(),
-                    count
-                )
-            },
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        repeat(count) { index ->
-            val distance = abs(index - position.value)
-            val active = (1f - distance).coerceIn(0f, 1f)
-            Box(
-                modifier = Modifier
-                    .padding(horizontal = 3.dp)
-                    .size(width = if (active > 0.5f) 18.dp else 6.dp, height = 6.dp)
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(Color.White.copy(alpha = 0.16f + active * 0.62f))
-            )
-        }
-    }
-}
-
 /** Floating caption under the carousel: selected release title, year, and track count. */
 @Composable
 private fun LiquidGlassMetaRow(
     entry: LiquidGlassReleaseEntry?,
-    accent: Color
+    artistName: String
 ) {
-    val release = entry?.release
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 2.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        if (release == null) {
-            Text(
-                text = LocalDerbisStrings.current.artistNoReleases,
-                color = Color(GlassInkDim),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold
-            )
-            return@Column
-        }
-        Text(
-            text = release.title,
-            color = Color(GlassInk),
-            fontSize = 17.sp,
-            fontWeight = FontWeight.ExtraBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(top = 4.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(9.dp))
-                    .background(accent.copy(alpha = 0.16f))
-                    .border(1.dp, accent.copy(alpha = 0.34f), RoundedCornerShape(9.dp))
-                    .padding(horizontal = 9.dp, vertical = 3.dp)
-            ) {
-                Text(
-                    text = listOfNotNull(entry.typeLabel.uppercase(), release.year.takeIf { it.isNotBlank() })
-                        .joinToString(" · "),
-                    color = accent,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 1.sp
-                )
-            }
-        }
+    val release = entry?.release ?: return
+    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(release.title, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Text(listOfNotNull(entry.typeLabel, artistName.takeIf { it.isNotBlank() }, release.year.takeIf { it.isNotBlank() }).joinToString(" · "), color = Color.White.copy(alpha = 0.65f), fontSize = 14.sp, textAlign = TextAlign.Center)
     }
 }
 
-/** Glass pill actions: jump to the track list, play/pause the whole release, toggle Save. */
+/** Equal-width Shuffle, Play All and Save pills from the supplied native design. */
 @Composable
 private fun LiquidGlassActionsRow(
-    accent: Color,
-    albumActive: Boolean,
+    enabled: Boolean,
     isPlaying: Boolean,
     saved: Boolean,
     strings: DerbisStrings,
-    onSongs: () -> Unit,
     onShuffle: () -> Unit,
     onPlay: () -> Unit,
     onToggleSave: () -> Unit
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 22.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        GlassPillButton(
-            onClick = onSongs,
-            contentDescription = strings.songs,
-            accent = null
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.QueueMusic,
-                contentDescription = null,
-                tint = Color(GlassInk),
-                modifier = Modifier.size(19.dp)
-            )
-            Text(
-                text = strings.songs.uppercase(),
-                color = Color(GlassInk),
-                fontSize = 11.5.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 1.4.sp
-            )
-        }
-        Spacer(modifier = Modifier.weight(1f))
-        Box(
-            modifier = Modifier
-                .size(46.dp)
-                .clip(CircleShape)
-                .background(Color(0x1AFFFFFF))
-                .border(1.dp, Color(0x24FFFFFF), CircleShape)
-                .clickable(role = Role.Button, onClick = onShuffle)
-                .semantics {
-                    this.contentDescription = strings.shuffle
-                    role = Role.Button
-                },
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Shuffle,
-                contentDescription = null,
-                tint = Color(GlassInk),
-                modifier = Modifier.size(19.dp)
-            )
-        }
-        Box(
-            modifier = Modifier
-                .size(72.dp)
-                .shadow(elevation = 30.dp, shape = CircleShape, ambientColor = accent, spotColor = accent)
-                .clip(CircleShape)
-                .background(Brush.linearGradient(listOf(accent, accent.copy(alpha = 0.72f))))
-                .clickable(role = Role.Button, onClick = onPlay)
-                .semantics {
-                    this.contentDescription = if (isPlaying) strings.pause else strings.play
-                    role = Role.Button
-                },
-            contentAlignment = Alignment.Center
-        ) {
-            DerbisPlayPauseGlyph(
-                playing = isPlaying,
-                color = Color(0xFF1A1000),
-                modifier = Modifier.size(30.dp)
-            )
-        }
-        Spacer(modifier = Modifier.weight(1f))
-        GlassPillButton(
-            onClick = onToggleSave,
-            contentDescription = if (saved) strings.saved else strings.save,
-            accent = if (saved) accent else null
-        ) {
-            Icon(
-                imageVector = if (saved) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                contentDescription = null,
-                tint = if (saved) Color(0xFF1A1000) else Color(GlassInk),
-                modifier = Modifier.size(19.dp)
-            )
-            Text(
-                text = if (saved) strings.saved.uppercase() else strings.save.uppercase(),
-                color = if (saved) Color(0xFF1A1000) else Color(GlassInk),
-                fontSize = 11.5.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 1.4.sp
-            )
-        }
-    }
-}
-
-@Composable
-private fun GlassPillButton(
-    onClick: () -> Unit,
-    contentDescription: String,
-    accent: Color?,
-    content: @Composable RowScope.() -> Unit
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier
-            .height(48.dp)
-            .clip(RoundedCornerShape(30.dp))
-            .then(
-                if (accent != null) {
-                    Modifier
-                        .background(accent)
-                        .border(1.dp, accent, RoundedCornerShape(30.dp))
-                } else {
-                    Modifier
-                        .background(Color(0x1AFFFFFF))
-                        .border(1.dp, Color(0x24FFFFFF), RoundedCornerShape(30.dp))
-                }
-            )
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { this.contentDescription = contentDescription }
-            .padding(horizontal = 22.dp),
-        content = content
-    )
-}
-
-/** Now-playing progress hairline, only when the album owns the current track. */
-@Composable
-private fun LiquidGlassProgressLine(
-    albumActive: Boolean,
-    positionMs: Long,
-    durationMs: Long,
-    accent: Color,
-    onOpenPlayer: () -> Unit
-) {
-    AnimatedVisibility(
-        visible = albumActive && durationMs > 0L,
-        enter = fadeIn(tween(250)) + expandVertically(tween(250)),
-        exit = fadeOut(tween(150)) + shrinkVertically(tween(150))
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(role = Role.Button, onClick = onOpenPlayer)
-                .padding(horizontal = 26.dp, vertical = 2.dp)
-        ) {
-            LinearProgressIndicator(
-                progress = { (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(2.5.dp)
-                    .clip(RoundedCornerShape(2.dp)),
-                color = accent,
-                trackColor = Color(0x1FFFFFFF)
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = formatPlaybackMs(positionMs),
-                    color = Color(GlassInkDim),
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    fontFamily = FontFamily.Monospace
-                )
-                Text(
-                    text = formatPlaybackMs(durationMs),
-                    color = Color(GlassInkDim),
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    fontFamily = FontFamily.Monospace
-                )
+    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        @Composable
+        fun RowScope.Action(label: String, icon: @Composable () -> Unit, strong: Boolean = false, action: () -> Unit) {
+            Row(Modifier.weight(1f).height(48.dp).clip(CircleShape)
+                .background(Brush.linearGradient(listOf(Color.White.copy(alpha = if (strong) 0.4f else 0.18f), Color.White.copy(alpha = if (strong) 0.24f else 0.06f))))
+                .border(1.dp, Color.White.copy(alpha = 0.3f), CircleShape)
+                .clickable(enabled = enabled, role = Role.Button, onClick = action).padding(horizontal = 6.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                icon()
+                Spacer(Modifier.width(5.dp))
+                Text(label, color = Color.White, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
+        Action(strings.shuffle, { Icon(Icons.Rounded.Shuffle, null, Modifier.size(18.dp), tint = Color.White) }, action = onShuffle)
+        Action(if (isPlaying) strings.pause else strings.playAll, { DerbisPlayPauseGlyph(playing = isPlaying, color = Color.White, modifier = Modifier.size(18.dp)) }, strong = true, action = onPlay)
+        Action(if (saved) strings.saved else strings.save, { Icon(if (saved) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, null, Modifier.size(18.dp), tint = Color.White) }, action = onToggleSave)
     }
 }
 
-/** Section list for the selected release, with per-row EQ and a now-playing progress hairline. */
+/** Compact numbered tracks for the selected release, retaining current-track state. */
 @Composable
 private fun LiquidGlassTrackList(
-    sectionTitle: String,
-    meta: String,
     tracks: List<Track>,
     artworkUrl: String,
     accent: Color,
@@ -1294,55 +1020,12 @@ private fun LiquidGlassTrackList(
     loading: Boolean,
     onTrackClick: (Track) -> Unit
 ) {
-    val strings = LocalDerbisStrings.current
-    Column(modifier = Modifier.fillMaxWidth().padding(top = 14.dp)) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 22.dp)
-                .padding(bottom = 6.dp),
-            verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(
-                text = sectionTitle.uppercase(),
-                color = Color(GlassInk),
-                fontSize = 19.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 0.6.sp
-            )
-            Text(
-                text = meta,
-                color = Color(GlassInkDim),
-                fontSize = 11.5.sp,
-                fontWeight = FontWeight.SemiBold
-            )
-        }
-        if (loading) {
-            repeat(5) { index ->
-                SkeletonTrackRow(delayMillis = index * 90)
-            }
-            return@Column
-        }
-        if (tracks.isEmpty()) {
-            Text(
-                text = strings.albumTracksUnavailable,
-                color = Color(GlassInkDim),
-                fontSize = 13.sp,
-                modifier = Modifier.padding(horizontal = 22.dp, vertical = 18.dp)
-            )
-            return@Column
-        }
-        tracks.forEachIndexed { index, track ->
-            LiquidGlassTrackRow(
-                index = index,
-                track = track,
-                fallbackArtwork = artworkUrl,
-                accent = accent,
-                active = index == currentIndex,
-                isPlaying = isPlaying,
-                onClick = { onTrackClick(track) }
-            )
+    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(20.dp))
+        .background(Color.White.copy(alpha = 0.12f))) {
+        if (loading) repeat(5) { SkeletonTrackRow(delayMillis = it * 90) }
+        else if (tracks.isEmpty()) Text(LocalDerbisStrings.current.albumTracksUnavailable, color = Color(GlassInkDim), modifier = Modifier.padding(18.dp))
+        else tracks.forEachIndexed { index, track ->
+            LiquidGlassTrackRow(index, track, artworkUrl, accent, index == currentIndex, isPlaying) { onTrackClick(track) }
         }
     }
 }
@@ -1357,83 +1040,14 @@ private fun LiquidGlassTrackRow(
     isPlaying: Boolean,
     onClick: () -> Unit
 ) {
-    val artwork = track.thumbnailUrl.ifBlank { track.largeThumbnailUrl.ifBlank { fallbackArtwork } }
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(if (active) accent.copy(alpha = 0.09f) else Color.Transparent)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(start = 14.dp, end = 18.dp, top = 7.dp, bottom = 7.dp)
-            .semantics(mergeDescendants = true) {}
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(modifier = Modifier.width(30.dp), contentAlignment = Alignment.CenterStart) {
-                if (active) {
-                    DerbisPlayingIndicator(
-                        playing = isPlaying,
-                        color = accent,
-                        size = 17.dp,
-                        width = 17.dp,
-                        height = 15.dp,
-                        barWidth = 2.dp
-                    )
-                } else {
-                    Text(
-                        text = "${index + 1}",
-                        color = Color(GlassInkDim),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        fontFamily = FontFamily.Monospace
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.width(6.dp))
-            Box(
-                modifier = Modifier
-                    .size(46.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFF1E1E26))
-            ) {
-                if (artwork.isNotBlank()) {
-                    AsyncImage(
-                        model = artwork,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = track.title,
-                    color = if (active) accent else Color(GlassInk),
-                    fontSize = 14.5.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (track.artist.isNotBlank()) {
-                    Text(
-                        text = track.artist,
-                        color = Color(GlassInkDim),
-                        fontSize = 11.5.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.width(10.dp))
-            if (track.durationMs > 0L) {
-                Text(
-                    text = formatPlaybackMs(track.durationMs),
-                    color = Color(GlassInkDim),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    fontFamily = FontFamily.Monospace
-                )
-            }
-        }
+    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp)
+        .background(if (active) accent.copy(alpha = 0.15f) else Color.Transparent)
+        .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        if (active) DerbisPlayingIndicator(playing = isPlaying, color = Color.White, size = 17.dp, width = 17.dp, height = 15.dp, barWidth = 2.dp)
+        else Text("${index + 1}", color = Color.White.copy(alpha = 0.6f))
+        Text(track.title, Modifier.weight(1f), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (track.durationMs > 0) Text(formatPlaybackMs(track.durationMs), color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp)
     }
 }
 
@@ -1486,10 +1100,13 @@ private fun LiquidGlassArtistpedia(
     releases: List<LiquidGlassReleaseEntry>,
     accent: Color,
     bio: String,
+    onOpenArtist: (ArtistHit) -> Unit,
     onJumpToRelease: (Int) -> Unit
 ) {
+    if (bio.isBlank() && releases.isEmpty() && artist.monthlyListeners.isBlank() && artist.subscribers.isBlank() && artist.relatedArtists.isEmpty()) return
+    val uriHandler = LocalUriHandler.current
     val strings = LocalDerbisStrings.current
-    var bioExpanded by remember(artist.browseId) { mutableStateOf(false) }
+    var bioExpanded by remember(artist.browseId, artist.name) { mutableStateOf(false) }
     val bioPreviewLimit = 260
     val needsClamp = bio.length > bioPreviewLimit
     val shownBio = if (bioExpanded || !needsClamp) bio else bio.take(bioPreviewLimit).trimEnd() + "…"
@@ -1534,7 +1151,9 @@ private fun LiquidGlassArtistpedia(
                     text = "· $source",
                     color = Color(GlassInkDim),
                     fontSize = 11.sp,
-                    modifier = Modifier.padding(top = 6.dp)
+                    modifier = Modifier.padding(top = 6.dp).clickable {
+                        artist.biography?.sourceUrl?.takeIf { it.startsWith("https://") }?.let(uriHandler::openUri)
+                    }
                 )
             }
             if (needsClamp) {
@@ -1599,6 +1218,23 @@ private fun LiquidGlassArtistpedia(
                 )
             }
         }
+        if (artist.relatedArtists.isNotEmpty()) {
+            ArtistpediaLabel(strings.similarArtists)
+            artist.relatedArtists.forEach { related ->
+                Row(
+                    Modifier.fillMaxWidth().clickable(role = Role.Button) { onOpenArtist(related) }
+                        .padding(vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    AsyncImage(model = related.thumbnailUrl, contentDescription = null,
+                        contentScale = ContentScale.Crop, modifier = Modifier.size(44.dp).clip(CircleShape))
+                    Text(related.name, Modifier.weight(1f), color = Color.White)
+                    Icon(Icons.Rounded.ChevronRight, null, tint = Color.White.copy(alpha = 0.6f))
+                }
+            }
+        }
+
     }
 }
 
