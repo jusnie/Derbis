@@ -32,6 +32,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -105,6 +109,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
@@ -204,6 +209,16 @@ private fun LiquidGlassArtistFrame(
     }
 }
 
+/** Reserve the status-bar slot even when the app's immersive scroll policy hides
+ * it. Changing system-bar visibility must not move the artist's fixed controls.
+ * This is intentionally local to this screen; other destinations retain their insets. */
+@Composable
+private fun pinnedArtistTopInset(): Dp = maxOf(
+    WindowInsets.statusBarsIgnoringVisibility.asPaddingValues().calculateTopPadding(),
+    WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding(),
+    8.dp
+)
+
 /**
  * Pinned floating controls: scrolling only reveals the title, never a full-width
  * black scrim or a lower-opacity button state. The glass circles stay unchanged.
@@ -234,7 +249,7 @@ private fun LiquidGlassArtistBar(
                     }
                 )
             }
-            .derbisSafeTopPadding()
+            .padding(top = pinnedArtistTopInset())
             .height(64.dp)
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -496,7 +511,7 @@ internal fun LiquidGlassArtistOverlay(
         }
     }
     val heroHeightPx = heroHeightForScroll
-    val topBarPx = with(density) { (derbisSafeTopInset() + 64.dp).toPx() }
+    val topBarPx = with(density) { (pinnedArtistTopInset() + 64.dp).toPx() }
     val collapse: () -> Float = {
         (heroScroll() / (heroHeightPx - topBarPx).coerceAtLeast(1f)).coerceIn(0f, 1f)
     }

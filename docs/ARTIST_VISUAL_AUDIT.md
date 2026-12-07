@@ -177,8 +177,10 @@ and screenshot verification passed in run 47857908347; iOS compilation passed in
 
 The Android artist bar no longer draws the scroll-dependent full-width black
 scrim or bottom hairline. Its two white-glass controls remain outside LazyColumn,
-aligned to TopCenter with explicit overlay z-order; only the center title fades
-in as the hero scrolls away. iOS already keeps its top controls outside ScrollView
+aligned to TopCenter with explicit overlay z-order. A screen-local inset reserves
+the status-bar slot even when the app's immersive scroll policy hides the system
+bar, preventing an additional vertical jump. Only the center title fades in as
+the hero scrolls away. iOS already keeps its top controls outside ScrollView
 without a scroll-triggered dark bar, so no iOS behavior change was needed.
 
 The native audit now records the Back/Options accessibility bounds before and
