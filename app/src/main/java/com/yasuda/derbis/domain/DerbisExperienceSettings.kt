@@ -244,8 +244,6 @@ enum class DerbisSkin {
     Default,
     Pixel,
     LiquidGlass,
-    Torque,
-    Ivory,
     SpotifyStyle,
     AppleMusicStyle,
     TidalStyle,
@@ -373,8 +371,6 @@ data class DerbisInterfaceSettings(
     // New installs open with the Apple Music-inspired player requested for Derbis.
     val skin: DerbisSkin = DerbisSkin.AppleMusicStyle,
     val prism: PrismSettings = PrismSettings(),
-    val torque: TorqueSettings = TorqueSettings(),
-    val ivory: IvorySettings = IvorySettings()
 ) {
     fun normalized(): DerbisInterfaceSettings = copy(
         doubleTapSeekSeconds = doubleTapSeekSeconds.coerceIn(5, 30),

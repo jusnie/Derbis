@@ -35,14 +35,6 @@ import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import com.yasuda.derbis.ui.theme.*
 
-private val TorqueMediaBand = GenericShape { size, _ ->
-    moveTo(0f, 0f)
-    lineTo(size.width, 0f)
-    lineTo(size.width, size.height * 0.62f)
-    lineTo(0f, size.height)
-    close()
-}
-
 internal fun skinMediaColors(cover: Color = Color.Unspecified): ImmersiveMediaColors? {
     if (DerbisIsLiquidGlass) {
         // The reference is dark-only; the artwork palette rides the drift backdrop,
@@ -77,7 +69,7 @@ internal fun skinMediaColors(cover: Color = Color.Unspecified): ImmersiveMediaCo
     return ImmersiveMediaColors(
         fieldTop = p.black, fieldMid = p.black, base = p.black,
         content = p.text, contentMuted = p.muted, accent = p.cyan,
-        actionStart = p.blue, actionEnd = if (DerbisIsTorque || DerbisIsIvory) p.blue else p.violet, actionContent = if (DerbisIsIvory) IvoryDesign.onInk else Color.White,
+        actionStart = p.blue, actionEnd = p.violet, actionContent = Color.White,
         secondaryFill = p.panel, hairline = p.outline
     )
 }
@@ -176,59 +168,6 @@ internal fun SpotifyMediaActionRow(
         ) {
             if (primary.loading) com.yasuda.derbis.ui.components.DerbisLoadingIndicator(color = Color.Black, modifier = Modifier.size(24.dp))
             else Icon(primary.icon, null, tint = Color.Black, modifier = Modifier.size(30.dp))
-        }
-    }
-}
-
-@Composable
-internal fun IvoryMediaHero(
-    title: String, overline: String, subtitle: String, metadata: String, colors: ImmersiveMediaColors,
-    viewportWidth: Dp, topBarHeight: Dp, onSubtitleClick: (() -> Unit)?, actions: @Composable () -> Unit,
-    artwork: @Composable BoxScope.() -> Unit, modifier: Modifier
-) {
-    val ink = IvoryDesign.ink
-    val onInk = IvoryDesign.onInk
-    val art = min(viewportWidth * 0.7f, 296.dp)
-    Column(modifier.fillMaxWidth().padding(top = topBarHeight + 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-            Box(Modifier.matchParentSize().padding(top = art * 0.62f, start = 14.dp, end = 14.dp).clip(RoundedCornerShape(36.dp)).background(ink))
-            Column(Modifier.padding(bottom = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.size(art).clip(IvoryDesign.coverShape)) { artwork() }
-                Spacer(Modifier.height(18.dp))
-                Column(Modifier.fillMaxWidth().padding(horizontal = 40.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    if (overline.isNotBlank()) Text(overline, color = IvoryDesign.rose, style = MaterialTheme.typography.labelLarge, letterSpacing = 1.4.sp, maxLines = 1)
-                    Text(title, color = onInk, fontSize = 28.sp, lineHeight = 32.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.2.sp, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
-                    MediaSubtitle(subtitle, onInk.copy(alpha = 0.78f), onSubtitleClick, align = TextAlign.Center)
-                    if (metadata.isNotBlank()) Text(metadata, color = onInk.copy(alpha = 0.55f), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-        }
-        Spacer(Modifier.height(20.dp))
-        Box(Modifier.padding(horizontal = 24.dp)) { actions() }
-        Spacer(Modifier.height(12.dp))
-    }
-}
-
-@Composable
-internal fun TorqueMediaHero(
-    title: String, overline: String, subtitle: String, metadata: String, colors: ImmersiveMediaColors,
-    viewportWidth: Dp, onSubtitleClick: (() -> Unit)?, actions: @Composable () -> Unit,
-    artwork: @Composable BoxScope.() -> Unit, modifier: Modifier
-) {
-    Column(modifier.fillMaxWidth()) {
-        Box(Modifier.fillMaxWidth().height(min(viewportWidth, 420.dp))) { artwork() }
-        Box(Modifier.fillMaxWidth().height(150.dp)) {
-            Box(Modifier.matchParentSize().clip(TorqueMediaBand).background(DerbisActivePalette.blue))
-            Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                if (overline.isNotBlank()) Text(overline.uppercase(), color = Color.White.copy(alpha = 0.85f), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp, maxLines = 1)
-                Text(title.uppercase(), color = Color.White, fontSize = 24.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
-                MediaSubtitle(subtitle, Color.White.copy(alpha = 0.92f), onSubtitleClick, align = TextAlign.Center)
-            }
-        }
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            if (metadata.isNotBlank()) Text(metadata.uppercase(), color = colors.contentMuted, fontSize = 12.sp, letterSpacing = 1.4.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            actions()
-            Spacer(Modifier.height(4.dp))
         }
     }
 }

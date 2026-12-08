@@ -1478,7 +1478,7 @@ struct NowPlayingView: View {
         let deck = theme.effectivePlayerDeck
         let usePixelButtons = (theme.isPixelSkin || deck == .pixel) && !isReferenceBackdrop
         let useSquircleMorph = deck == .flow || deck == .sleeve || deck == .frost
-        let playCorner: CGFloat = usePixelButtons ? 0 : (theme.isTorqueSkin ? 10 : (useSquircleMorph ? (player.isPlaying ? 18 : playSize * 0.5) : playSize * 0.5))
+        let playCorner: CGFloat = usePixelButtons ? 0 : ((useSquircleMorph ? (player.isPlaying ? 18 : playSize * 0.5) : playSize * 0.5))
 
         return HStack {
             Button {
@@ -2183,7 +2183,6 @@ private struct NowPlayingScrubberControl<CenterAccessory: View>: View {
         }
     }
 }
-
 
 /// The viewport's measured size, published by the player root so the press-and-hold
 /// snapshot renderer can size the backdrop bleed without reaching for UIScreen.

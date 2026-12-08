@@ -290,7 +290,7 @@ struct HomeView: View {
                             selectedMood = mood
                             Task { await reloadFeed(force: true) }
                         } label: {
-                            Text(theme.isTorqueSkin ? mood.uppercased() : mood)
+                            Text(mood)
                                 .font(theme.font(size: 12.5, weight: active ? .bold : .semibold))
                                 .foregroundColor(active ? theme.onAccentText : theme.primaryText)
                                 .padding(.horizontal, 14)
@@ -357,11 +357,8 @@ struct HomeView: View {
                                 Rectangle()
                                     .fill(theme.accent)
                                     .overlay(Rectangle().stroke(theme.border, lineWidth: 2))
-                            } else if theme.isTorqueSkin {
-                                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                    .fill(theme.accent)
                             } else {
-                                Capsule()
+Capsule()
                                     .fill(
                                         LinearGradient(
                                             colors: [theme.accent, theme.secondaryAccent],
@@ -369,7 +366,8 @@ struct HomeView: View {
                                             endPoint: .trailing
                                         )
                                     )
-                            }
+
+}
                         }
                     )
                     .padding(.top, 4)
@@ -379,7 +377,7 @@ struct HomeView: View {
 
                 if let coverTrack = pool.first {
                     Group {
-                        if theme.isPixelSkin || theme.isTorqueSkin {
+                        if theme.isPixelSkin {
                             TrackArtworkView(
                                 url: coverTrack.displayArtworkURL,
                                 size: 88,
@@ -434,7 +432,7 @@ struct HomeView: View {
 
         return VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text(theme.isTorqueSkin ? "SPEED DIAL" : "Speed dial")
+                Text("Speed dial")
                     .font(theme.font(size: 17, weight: .bold))
                     .foregroundColor(theme.primaryText)
                 Spacer()
@@ -498,7 +496,7 @@ struct HomeView: View {
 
         return VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text(theme.isTorqueSkin ? "YOUR ORBIT" : "Your orbit")
+                Text("Your orbit")
                     .font(theme.font(size: 18, weight: .bold))
                     .foregroundColor(theme.primaryText)
                 Spacer()
@@ -540,7 +538,7 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(theme.isTorqueSkin ? shelf.title.uppercased() : shelf.title)
+                    Text(shelf.title)
                         .font(theme.font(size: 19, weight: .bold))
                         .foregroundColor(theme.primaryText)
                     Text(shelf.subtitle)
@@ -609,7 +607,7 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(theme.isTorqueSkin ? shelf.title.uppercased() : shelf.title)
+                    Text(shelf.title)
                         .font(theme.font(size: 19, weight: .bold))
                         .foregroundColor(theme.primaryText)
                     Text(shelf.subtitle)

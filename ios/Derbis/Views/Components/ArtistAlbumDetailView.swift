@@ -121,7 +121,7 @@ struct ArtistDetailSheet: View {
                 TrackArtworkView(
                     url: heroURL,
                     size: 88,
-                    cornerRadius: theme.isPixelSkin ? 0 : (theme.isTorqueSkin ? 8 : 22)
+                    cornerRadius: theme.isPixelSkin ? 0 : (22)
                 )
 
                 VStack(alignment: .leading, spacing: 5) {
@@ -183,7 +183,7 @@ struct ArtistDetailSheet: View {
     private func topTracksSection(_ tracks: [Track]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text(theme.isTorqueSkin ? "TOP TRACKS" : "Top tracks")
+                Text("Top tracks")
                     .font(theme.font(size: 17, weight: .bold))
                     .foregroundColor(theme.primaryText)
                 Spacer()
@@ -213,7 +213,7 @@ struct ArtistDetailSheet: View {
 
     private func releasesSection(_ albums: [AlbumSummaryCard]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(theme.isTorqueSkin ? "RELEASES & SINGLES" : "Releases & singles")
+            Text("Releases & singles")
                 .font(theme.font(size: 17, weight: .bold))
                 .foregroundColor(theme.primaryText)
 
@@ -254,7 +254,7 @@ struct ArtistDetailSheet: View {
 
     private func relatedArtistsSection(_ names: [String]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(theme.isTorqueSkin ? "SIMILAR ARTISTS" : "Fans also spin")
+            Text("Fans also spin")
                 .font(theme.font(size: 17, weight: .bold))
                 .foregroundColor(theme.primaryText)
 

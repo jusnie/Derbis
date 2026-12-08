@@ -3,8 +3,6 @@ package com.yasuda.derbis.ui.media
 import com.yasuda.derbis.ui.theme.PixelPalette
 import com.yasuda.derbis.ui.theme.DerbisIsPixel
 import com.yasuda.derbis.ui.theme.DerbisIsPrism
-import com.yasuda.derbis.ui.theme.DerbisIsTorque
-import com.yasuda.derbis.ui.theme.DerbisIsIvory
 import com.yasuda.derbis.ui.theme.DerbisIsSpotify
 import com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass
 
@@ -705,11 +703,11 @@ private fun SkinMediaHero(
     modifier: Modifier
 ): Boolean {
     when {
-        DerbisIsTorque -> TorqueMediaHero(title, overline, subtitle, metadata, colors, viewportWidth, onSubtitleClick, actions, artwork, modifier)
+
         com.yasuda.derbis.ui.theme.DerbisIsYouTubeMusic -> YouTubeMusicMediaHero(title, overline, subtitle, metadata, colors, viewportWidth, topBarHeight, onSubtitleClick, actions, artwork, modifier)
         com.yasuda.derbis.ui.theme.DerbisIsAppleMusic -> AppleMusicMediaHero(title, overline, subtitle, metadata, colors, viewportWidth, topBarHeight, onSubtitleClick, actions, artwork, modifier)
         DerbisIsSpotify -> SpotifyMediaHero(title, overline, subtitle, metadata, colors, viewportWidth, topBarHeight, onSubtitleClick, actions, artwork, modifier)
-        DerbisIsIvory -> IvoryMediaHero(title, overline, subtitle, metadata, colors, viewportWidth, topBarHeight, onSubtitleClick, actions, artwork, modifier)
+
         DerbisIsPrism -> PrismMediaHero(title, overline, subtitle, metadata, colors, viewportWidth, topBarHeight, onSubtitleClick, actions, artwork, modifier)
         DerbisIsPixel -> PixelMediaHero(title, overline, subtitle, metadata, colors, topBarHeight, onSubtitleClick, actions, artwork, modifier)
         DerbisIsLiquidGlass -> LiquidGlassMediaHero(title, overline, subtitle, metadata, colors, viewportWidth, topBarHeight, onSubtitleClick, actions, artwork, modifier)

@@ -286,8 +286,6 @@ class DerbisPreferences internal constructor(private val store: DerbisPreference
             mutable[KEY_PRISM_APPEARANCE] = normalizedInterface.prism.appearance.name
             mutable[KEY_PRISM_PLAYER_LAYOUT] = normalizedInterface.prism.playerLayout.name
             mutable[KEY_PRISM_TRANSLUCENCY] = normalizedInterface.prism.translucency.name
-            mutable[KEY_TORQUE_ACCENT] = normalizedInterface.torque.accent.name
-            mutable[KEY_IVORY_APPEARANCE] = normalizedInterface.ivory.appearance.name
             mutable[KEY_UI_HAPTIC_FEEDBACK] = normalizedInterface.hapticFeedback
             mutable[KEY_UI_DERBIS_NOTCH] = normalizedInterface.derbisNotchEnabled
             writeDerbisNotch(mutable, normalizedInterface.derbisNotch)
@@ -502,8 +500,6 @@ class DerbisPreferences internal constructor(private val store: DerbisPreference
             it[KEY_PRISM_APPEARANCE] = normalized.prism.appearance.name
             it[KEY_PRISM_PLAYER_LAYOUT] = normalized.prism.playerLayout.name
             it[KEY_PRISM_TRANSLUCENCY] = normalized.prism.translucency.name
-            it[KEY_TORQUE_ACCENT] = normalized.torque.accent.name
-            it[KEY_IVORY_APPEARANCE] = normalized.ivory.appearance.name
             it[KEY_UI_HAPTIC_FEEDBACK] = normalized.hapticFeedback
             it[KEY_UI_DERBIS_NOTCH] = normalized.derbisNotchEnabled
             writeDerbisNotch(it, normalized.derbisNotch)
@@ -922,7 +918,6 @@ class DerbisPreferences internal constructor(private val store: DerbisPreference
         )
     }
 
-
     private fun interfaceSettingsFrom(preferences: Preferences): DerbisInterfaceSettings {
         val storedVisualMode = preferences[KEY_UI_PLAYER_VISUAL_MODE]
         val visualMode = when {
@@ -998,8 +993,6 @@ class DerbisPreferences internal constructor(private val store: DerbisPreference
                 preferences[KEY_PRISM_PLAYER_LAYOUT].orEmpty(),
                 preferences[KEY_PRISM_TRANSLUCENCY].orEmpty()
             ),
-            torque = com.yasuda.derbis.domain.TorqueSettings.from(preferences[KEY_TORQUE_ACCENT].orEmpty()),
-            ivory = com.yasuda.derbis.domain.IvorySettings.from(preferences[KEY_IVORY_APPEARANCE].orEmpty()),
             hapticFeedback = preferences[KEY_UI_HAPTIC_FEEDBACK] ?: true,
             derbisNotchEnabled = preferences[KEY_UI_DERBIS_NOTCH] ?: false,
             derbisNotch = com.yasuda.derbis.domain.DerbisNotchSettings(
@@ -1549,8 +1542,7 @@ class DerbisPreferences internal constructor(private val store: DerbisPreference
         val KEY_PRISM_APPEARANCE = stringPreferencesKey("prism_appearance")
         val KEY_PRISM_PLAYER_LAYOUT = stringPreferencesKey("prism_player_layout")
         val KEY_PRISM_TRANSLUCENCY = stringPreferencesKey("prism_translucency")
-        val KEY_TORQUE_ACCENT = stringPreferencesKey("torque_accent")
-        val KEY_IVORY_APPEARANCE = stringPreferencesKey("ivory_appearance")
+
         val KEY_UI_HAPTIC_FEEDBACK = booleanPreferencesKey("ui_haptic_feedback")
         val KEY_UI_DERBIS_NOTCH = booleanPreferencesKey("ui_derbis_notch")
         val KEY_UI_DERBIS_NOTCH_STYLE = stringPreferencesKey("ui_derbis_notch_style")

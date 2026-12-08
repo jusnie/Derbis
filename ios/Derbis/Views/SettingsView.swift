@@ -88,7 +88,7 @@ struct SettingsView: View {
                     VStack(alignment: .leading, spacing: 18) {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(theme.isTorqueSkin ? "STUDIO" : "Studio")
+                                Text("Studio")
                                     .font(theme.font(size: 26, weight: .bold))
                                     .foregroundColor(theme.primaryText)
                                 Text("Skin, deck, sound & sync")
@@ -1727,7 +1727,7 @@ struct SettingsView: View {
     }
 
     private func sectionTitle(_ text: String) -> some View {
-        Text(theme.isTorqueSkin ? text.uppercased() : text)
+        Text(text)
             .font(theme.font(size: 16, weight: .bold))
             .foregroundColor(theme.primaryText)
     }
@@ -1736,8 +1736,6 @@ struct SettingsView: View {
         switch skin {
         case .derbisDefault: return Color(hex: 0x2997FF)
         case .pixelUI: return Color(hex: 0x9E1B44)
-        case .torque: return Color(hex: 0x22D3EE)
-        case .ivory: return Color(hex: 0xC2410C)
         case .lateNight: return Color(hex: 0xF59E0B)
         case .liquidGlass: return Color(hex: 0x38BDF8)
         case .appleMusic13: return Color(hex: 0xFC3C44)

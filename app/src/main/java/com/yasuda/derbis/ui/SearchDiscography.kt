@@ -81,11 +81,8 @@ import com.yasuda.derbis.ui.theme.DerbisActivePalette
 import com.yasuda.derbis.ui.theme.DerbisCyan
 import com.yasuda.derbis.ui.theme.DerbisIsPixel
 import com.yasuda.derbis.ui.theme.DerbisIsPrism
-import com.yasuda.derbis.ui.theme.DerbisIsIvory
 import com.yasuda.derbis.ui.theme.DerbisIsSpotify
 import com.yasuda.derbis.ui.theme.SpotifyDesign
-import com.yasuda.derbis.ui.theme.IvoryDesign
-import com.yasuda.derbis.ui.theme.DerbisIsTorque
 import com.yasuda.derbis.ui.theme.DerbisMotion
 import com.yasuda.derbis.ui.theme.DerbisMuted
 import com.yasuda.derbis.ui.theme.DerbisPanel
@@ -107,13 +104,13 @@ internal data class SearchCardModel(
 
 internal data class SearchCardAction(val icon: ImageVector, val label: String, val onClick: () -> Unit)
 
-internal enum class SearchCardStyle { Expressive, Prism, Torque, Pixel, Ivory, Spotify }
+internal enum class SearchCardStyle { Expressive, Prism, Pixel, Spotify }
 
 internal val currentSearchCardStyle: SearchCardStyle
     get() = when {
-        DerbisIsTorque -> SearchCardStyle.Torque
+
         DerbisIsSpotify -> SearchCardStyle.Spotify
-        DerbisIsIvory -> SearchCardStyle.Ivory
+
         DerbisIsPrism -> SearchCardStyle.Prism
         DerbisIsPixel -> SearchCardStyle.Pixel
         else -> SearchCardStyle.Expressive
@@ -238,7 +235,7 @@ private fun SearchDiscographyShelf.label(featuredOn: String, albums: String, sin
 
 @Composable
 private fun searchSkinLabel(text: String): String =
-    if (DerbisIsTorque || DerbisIsPixel) text.uppercase(LocalLocale.current.platformLocale) else text
+    if (DerbisIsPixel) text.uppercase(LocalLocale.current.platformLocale) else text
 
 @Composable
 private fun SearchDiscographyHeader(artist: ArtistHit, overline: String, onOpenArtist: () -> Unit) {
@@ -251,30 +248,27 @@ private fun SearchDiscographyHeader(artist: ArtistHit, overline: String, onOpenA
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        if (style == SearchCardStyle.Torque) {
-            Box(Modifier.width(4.dp).height(36.dp).background(DerbisActivePalette.blue))
-        }
+
         SearchDiscographyAvatar(artist, style)
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text = searchSkinLabel(overline),
                 color = if (style == SearchCardStyle.Expressive) MaterialTheme.colorScheme.primary else DerbisCyan,
                 style = MaterialTheme.typography.labelMedium,
-                letterSpacing = if (style == SearchCardStyle.Torque || style == SearchCardStyle.Pixel) 1.6.sp else 0.4.sp,
+                letterSpacing = if (style == SearchCardStyle.Pixel) 1.6.sp else 0.4.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = if (style == SearchCardStyle.Torque) artist.name.uppercase(LocalLocale.current.platformLocale) else artist.name,
+                text = artist.name,
                 color = DerbisText,
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = when (style) {
                     SearchCardStyle.Expressive -> FontWeight.Black
-                    SearchCardStyle.Torque -> FontWeight.Bold
                     else -> FontWeight.Normal
                 },
-                letterSpacing = if (style == SearchCardStyle.Torque) 1.4.sp else (-0.3).sp,
+                letterSpacing = (-0.3).sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.semantics { heading() }
@@ -289,7 +283,6 @@ private fun SearchDiscographyHeader(artist: ArtistHit, overline: String, onOpenA
 private fun SearchDiscographyAvatar(artist: ArtistHit, style: SearchCardStyle) {
     val shape: Shape = when (style) {
         SearchCardStyle.Expressive -> MaterialShapes.Cookie9Sided.toShape()
-        SearchCardStyle.Torque -> RoundedCornerShape(2.dp)
         else -> CircleShape
     }
     val ring = if (style == SearchCardStyle.Prism) {
@@ -320,7 +313,6 @@ private fun SearchDiscographyAvatar(artist: ArtistHit, style: SearchCardStyle) {
 }
 
 internal fun searchCardSpacing(): Dp = when (currentSearchCardStyle) {
-    SearchCardStyle.Torque -> 10.dp
     SearchCardStyle.Spotify -> SpotifyDesign.gutter
     else -> 14.dp
 }
@@ -335,9 +327,7 @@ internal fun SearchCard(
     when (currentSearchCardStyle) {
         SearchCardStyle.Expressive -> ExpressiveSearchCard(card, actions, modifier, onClick)
         SearchCardStyle.Prism -> PrismSearchCard(card, actions, modifier, onClick)
-        SearchCardStyle.Torque -> TorqueSearchCard(card, actions, modifier, onClick)
         SearchCardStyle.Pixel -> PixelSearchCard(card, actions, modifier, onClick)
-        SearchCardStyle.Ivory -> IvorySearchCard(card, actions, modifier, onClick)
         SearchCardStyle.Spotify -> SpotifySearchCard(card, actions, modifier, onClick)
     }
 }
@@ -345,7 +335,7 @@ internal fun SearchCard(
 @Composable
 private fun SearchCardActions(actions: List<SearchCardAction>, modifier: Modifier) {
     if (actions.isEmpty()) return
-    val shape = if (currentSearchCardStyle == SearchCardStyle.Torque) RoundedCornerShape(2.dp) else CircleShape
+    val shape = CircleShape
     Row(modifier = modifier.padding(4.dp)) {
         actions.forEach { action ->
             Box(
@@ -461,31 +451,6 @@ private fun PrismSearchCard(card: SearchCardModel, actions: List<SearchCardActio
 }
 
 @Composable
-private fun IvorySearchCard(card: SearchCardModel, actions: List<SearchCardAction>, modifier: Modifier, onClick: () -> Unit) {
-    Column(
-        modifier = modifier.derbisPressable(onClick = onClick, role = Role.Button, onClickLabel = card.title),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Box(modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(IvoryDesign.coverShape)) {
-            SearchCardArtwork(card, Modifier.fillMaxSize())
-            SearchCardActions(actions, Modifier.align(Alignment.TopEnd))
-            if (card.badge.isNotBlank()) {
-                Text(
-                    text = card.badge, color = IvoryDesign.onInk, style = MaterialTheme.typography.labelSmall, maxLines = 1,
-                    modifier = Modifier.align(Alignment.TopStart).padding(10.dp).clip(CircleShape).background(IvoryDesign.ink).padding(horizontal = 10.dp, vertical = 4.dp)
-                )
-            }
-            IvoryCornerBadge(48.dp, Modifier.align(Alignment.BottomEnd)) {
-                Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = IvoryDesign.onInk, modifier = Modifier.size(20.dp))
-            }
-        }
-        Spacer(Modifier.height(6.dp))
-        SearchCardTitle(card.title, MaterialTheme.typography.titleSmall)
-        SearchCardSubtitle(card.subtitle)
-    }
-}
-
-@Composable
 private fun SpotifySearchCard(card: SearchCardModel, actions: List<SearchCardAction>, modifier: Modifier, onClick: () -> Unit) {
     val round = !card.playlist && card.badge.isBlank() && card.subtitle.isBlank()
     Column(modifier = modifier.derbisPressable(onClick = onClick, role = Role.Button, onClickLabel = card.title)) {
@@ -497,49 +462,6 @@ private fun SpotifySearchCard(card: SearchCardModel, actions: List<SearchCardAct
         Text(card.title, color = SpotifyDesign.text, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
         val detail = listOf(card.badge, card.subtitle).filter { it.isNotBlank() }.joinToString(" • ")
         if (detail.isNotBlank()) Text(detail, color = SpotifyDesign.subdued, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-    }
-}
-
-@Composable
-private fun TorqueSearchCard(card: SearchCardModel, actions: List<SearchCardAction>, modifier: Modifier, onClick: () -> Unit) {
-    Column(
-        modifier = modifier
-            .background(DerbisPanel)
-            .derbisPressable(onClick = onClick, role = Role.Button, onClickLabel = card.title)
-    ) {
-        Box(modifier = Modifier.fillMaxWidth().aspectRatio(1f)) {
-            SearchCardArtwork(card, Modifier.fillMaxSize())
-            SearchCardActions(actions, Modifier.align(Alignment.TopEnd))
-            if (card.badge.isNotBlank()) {
-                Text(
-                    text = card.badge.uppercase(LocalLocale.current.platformLocale),
-                    color = Color.White,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.sp,
-                    maxLines = 1,
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(8.dp)
-                        .clip(TorqueTagShape)
-                        .background(DerbisActivePalette.blue)
-                        .padding(horizontal = 12.dp, vertical = 3.dp)
-                )
-            }
-        }
-        Box(Modifier.fillMaxWidth().height(3.dp).background(DerbisActivePalette.blue))
-        Column(Modifier.padding(horizontal = 10.dp, vertical = 10.dp)) {
-            Text(
-                card.title.uppercase(LocalLocale.current.platformLocale),
-                color = DerbisText,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.sp,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-            SearchCardSubtitle(card.subtitle)
-        }
     }
 }
 
@@ -658,22 +580,18 @@ internal fun SearchArtistListRow(artist: ArtistHit, onClick: () -> Unit) {
     val style = currentSearchCardStyle
     val avatarShape: Shape = when (style) {
         SearchCardStyle.Expressive -> MaterialShapes.Cookie9Sided.toShape()
-        SearchCardStyle.Torque -> RoundedCornerShape(2.dp)
         else -> CircleShape
     }
     val container = when (style) {
         SearchCardStyle.Expressive -> MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.62f)
         SearchCardStyle.Prism -> Color.Transparent
-        SearchCardStyle.Torque -> DerbisPanel
         SearchCardStyle.Pixel -> DerbisPanelSoft
-        SearchCardStyle.Ivory, SearchCardStyle.Spotify -> Color.Transparent
+        SearchCardStyle.Spotify -> Color.Transparent
     }
     val rowShape: Shape = when (style) {
         SearchCardStyle.Expressive -> RoundedCornerShape(24.dp)
         SearchCardStyle.Prism -> RoundedCornerShape(PrismDesign.surfaceCorner)
-        SearchCardStyle.Torque -> RoundedCornerShape(2.dp)
         SearchCardStyle.Pixel -> RoundedCornerShape(PixelDesign.cardCorner)
-        SearchCardStyle.Ivory -> RoundedCornerShape(PrismDesign.surfaceCorner)
         SearchCardStyle.Spotify -> RoundedCornerShape(SpotifyDesign.cornerSmall)
     }
     val avatarRing = if (style == SearchCardStyle.Prism) {
@@ -710,10 +628,10 @@ internal fun SearchArtistListRow(artist: ArtistHit, onClick: () -> Unit) {
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                text = if (style == SearchCardStyle.Torque) artist.name.uppercase(LocalLocale.current.platformLocale) else artist.name,
+                text = artist.name,
                 color = DerbisText,
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = if (style == SearchCardStyle.Expressive || style == SearchCardStyle.Torque) FontWeight.Bold else FontWeight.Normal,
+                fontWeight = if (style == SearchCardStyle.Expressive || false) FontWeight.Bold else FontWeight.Normal,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -730,7 +648,7 @@ internal fun SearchArtistListRow(artist: ArtistHit, onClick: () -> Unit) {
         Icon(
             imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
             contentDescription = null,
-            tint = if (style == SearchCardStyle.Torque) DerbisActivePalette.blue else DerbisMuted
+            tint = DerbisMuted
         )
     }
 }

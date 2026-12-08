@@ -75,14 +75,6 @@ internal fun derbisColorScheme(palette: DerbisPalette): ColorScheme {
     )
     if (palette.id == AppleMusicPaletteId) return appleMusicColorScheme(palette)
     if (palette.id == YouTubeMusicPaletteId) return youTubeMusicColorScheme(palette)
-    if (palette.id == IvoryPaletteId) return derbisColorScheme(palette.copy(id = "")).copy(
-        primary = palette.cyan, onPrimary = palette.black,
-        primaryContainer = palette.panelSoft, onPrimaryContainer = palette.text,
-        secondaryContainer = palette.panel, onSecondaryContainer = palette.text,
-        tertiary = palette.pink, onTertiary = Color.White,
-        tertiaryContainer = palette.panel, onTertiaryContainer = palette.pink,
-        surfaceTint = Color.Transparent
-    )
     // Pixel is a light palette, so it takes the generic light branch below rather than a
     // fixed scheme of its own: the branch already derives readable accents and containers from
     // isLight, which is exactly what a rose-on-paper skin needs.

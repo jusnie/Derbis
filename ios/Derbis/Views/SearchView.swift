@@ -99,7 +99,7 @@ struct SearchView: View {
                                 if !results.isEmpty {
                                     if !matchedArtists.isEmpty {
                                         VStack(alignment: .leading, spacing: 10) {
-                                            Text(theme.isTorqueSkin ? "ARTISTS" : "Artists")
+                                            Text("Artists")
                                                 .font(theme.font(size: 16, weight: .bold))
                                                 .foregroundColor(theme.primaryText)
 
@@ -133,7 +133,7 @@ struct SearchView: View {
 
                                     VStack(alignment: .leading, spacing: 10) {
                                         HStack {
-                                            Text(theme.isTorqueSkin ? "SONGS & MIXES" : "Songs & mixes")
+                                            Text("Songs & mixes")
                                                 .font(theme.font(size: 17, weight: .bold))
                                                 .foregroundColor(theme.primaryText)
                                             Spacer()
@@ -206,7 +206,7 @@ struct SearchView: View {
 
     private var searchHeader: some View {
         HStack {
-            Text(theme.isTorqueSkin ? "EXPLORE" : "Explore")
+            Text("Explore")
                 .font(theme.font(size: 24, weight: .bold))
                 .foregroundColor(theme.primaryText)
             Spacer()

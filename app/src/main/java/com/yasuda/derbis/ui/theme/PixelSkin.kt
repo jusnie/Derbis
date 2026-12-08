@@ -41,7 +41,7 @@ internal val PixelPalette = DerbisThemes.cosmic.copy(
     isLight = true,
     followsCover = false,
     followsMood = false,
-    // A light palette keeps the same convention Ivory does: `black` is the deeper surface and
+    // A light palette keeps the light-palette convention: `black` is the deeper surface and
     // `ink` the lightest one, because both are used as backgrounds (DerbisBlack / DerbisInk).
     black = PixelPaper,
     ink = Color(0xFFFFF8F6),

@@ -73,7 +73,6 @@ import androidx.compose.ui.unit.Dp
 import com.yasuda.derbis.ui.pixelHardShadow
 import com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass
 import com.yasuda.derbis.ui.theme.DerbisIsPixel
-import com.yasuda.derbis.ui.theme.DerbisIsTorque
 import com.yasuda.derbis.ui.theme.DerbisViolet
 import com.yasuda.derbis.ui.theme.PixelDesign
 import com.yasuda.derbis.ui.theme.PixelPalette
@@ -592,7 +591,6 @@ private fun FlowPlayButton(
     val press = flowPressProgress(interaction, animated)
     val pixel = DerbisIsPixel
     val liquidGlass = DerbisIsLiquidGlass
-    val torque = DerbisIsTorque
     val playSquircle = RoundedCornerShape(size / 2f + (18.dp - size / 2f) * playProgress.value)
     val label = if (isPlaying) labels.pause else labels.play
     Box(
@@ -604,9 +602,7 @@ private fun FlowPlayButton(
                         .pixelHardShadow(offset = PixelDesign.shadowOffset, color = PixelPalette.outline)
                         .background(container, RectangleShape)
                         .border(PixelDesign.border, PixelPalette.text, RectangleShape)
-                    torque -> Modifier
-                        .clip(CutCornerShape(12.dp))
-                        .background(container, CutCornerShape(12.dp))
+
                     liquidGlass -> Modifier
                         .shadow(
                             elevation = 14.dp,
@@ -667,7 +663,6 @@ private fun FlowSideButton(
 ) {
     val pixel = DerbisIsPixel
     val liquidGlass = DerbisIsLiquidGlass
-    val torque = DerbisIsTorque
     val haptics = LocalDerbisHaptics.current
     val interaction = remember { MutableInteractionSource() }
     val press = flowPressProgress(interaction, animated)
@@ -681,9 +676,7 @@ private fun FlowSideButton(
                         .pixelHardShadow(offset = 2.dp, color = PixelPalette.outline)
                         .background(container, RectangleShape)
                         .border(PixelDesign.border, PixelPalette.outline, RectangleShape)
-                    torque -> Modifier
-                        .clip(CutCornerShape(10.dp))
-                        .background(container, CutCornerShape(10.dp))
+
                     liquidGlass -> Modifier
                         .clip(capsule)
                         .background(container, capsule)

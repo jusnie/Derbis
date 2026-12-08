@@ -1,7 +1,6 @@
 package com.yasuda.derbis.ui.player
 import com.yasuda.derbis.ui.derbisSafeTopPadding
 
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -67,18 +66,12 @@ internal fun PrismPlayerScene(
         )
         return
     }
-    if (DerbisIsTorque) {
-        TorquePlayerScene(track, slots, metadata, transport, modifier)
-        return
-    }
+
     if (DerbisIsSpotify) {
         SpotifyPlayerScene(track, slots, artworkCap, metadata, transport, modifier)
         return
     }
-    if (DerbisIsIvory) {
-        IvoryPlayerScene(track, slots, artworkCap, metadata, transport, modifier)
-        return
-    }
+
     val focus = activePrismSettings.playerLayout == PrismPlayerLayout.Focus
     BoxWithConstraints(modifier.derbisSafeTopPadding().navigationBarsPadding()) {
         Box(
@@ -146,10 +139,7 @@ internal fun PrismTransport(
     labels: PlayerControlLabels, onShuffle: () -> Unit, onPrevious: () -> Unit,
     onToggle: () -> Unit, onNext: () -> Unit, onRepeat: () -> Unit, modifier: Modifier = Modifier
 ) {
-    if (DerbisIsTorque) {
-        TorqueTransport(playing, resolving, shuffle, repeat, labels, onShuffle, onPrevious, onToggle, onNext, onRepeat, modifier)
-        return
-    }
+
     if (DerbisIsYouTubeMusic) {
         YouTubeMusicTransport(playing, resolving, shuffle, repeat, labels, onShuffle, onPrevious, onToggle, onNext, onRepeat, modifier)
         return
@@ -162,10 +152,7 @@ internal fun PrismTransport(
         SpotifyTransport(playing, resolving, shuffle, repeat, labels, onShuffle, onPrevious, onToggle, onNext, onRepeat, modifier)
         return
     }
-    if (DerbisIsIvory) {
-        IvoryTransport(playing, resolving, shuffle, repeat, labels, onShuffle, onPrevious, onToggle, onNext, onRepeat, modifier)
-        return
-    }
+
     Row(modifier.fillMaxWidth().heightIn(min = 88.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
         PrismModeButton(Icons.Rounded.Shuffle, labels.shuffle, shuffle, onShuffle)
         IconButton(onClick = onPrevious, modifier = Modifier.size(56.dp)) {
@@ -206,10 +193,7 @@ private fun PrismModeButton(icon: ImageVector, label: String, active: Boolean, o
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PrismSeekbar(positionMs: Long, bufferedMs: Long, durationMs: Long, onSeek: (Float) -> Unit, modifier: Modifier = Modifier) {
-    if (DerbisIsTorque) {
-        TorqueStrip(positionMs, durationMs, onSeek, modifier)
-        return
-    }
+
     if (DerbisIsYouTubeMusic) {
         YouTubeMusicSeekbar(positionMs, bufferedMs, durationMs, onSeek, modifier)
         return
@@ -222,10 +206,7 @@ internal fun PrismSeekbar(positionMs: Long, bufferedMs: Long, durationMs: Long, 
         SpotifySeekbar(positionMs, bufferedMs, durationMs, onSeek, modifier)
         return
     }
-    if (DerbisIsIvory) {
-        IvorySeekbar(positionMs, bufferedMs, durationMs, onSeek, modifier)
-        return
-    }
+
     var dragging by remember(durationMs) { mutableStateOf<Float?>(null) }
     val fraction = if (durationMs > 0L) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
     val sliderState = rememberSliderState(value = dragging ?: fraction, trackRange = 0f..1f)

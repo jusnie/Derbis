@@ -331,11 +331,16 @@ enum SleepTimerOption: Int, CaseIterable, Identifiable, Sendable {
 enum DerbisSkin: String, Codable, CaseIterable, Identifiable, Sendable {
     case derbisDefault = "derbis_default"
     case pixelUI = "pixel_ui"
-    case torque = "torque"
-    case ivory = "ivory"
+
     case lateNight = "late_night"
     case liquidGlass = "liquid_glass"
     case appleMusic13 = "apple_music_13"
+
+    // Retired or unknown skin names must not invalidate the rest of an import.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        self = Self(rawValue: try container.decode(String.self)) ?? .derbisDefault
+    }
 
     var id: String { rawValue }
 
@@ -343,8 +348,6 @@ enum DerbisSkin: String, Codable, CaseIterable, Identifiable, Sendable {
         switch self {
         case .derbisDefault: return "Derbis Default"
         case .pixelUI: return "Pixel"
-        case .torque: return "Torque"
-        case .ivory: return "Ivory"
         case .lateNight: return "Late Night"
         case .liquidGlass: return "Liquid Glass"
         case .appleMusic13: return "Apple Music 13"
@@ -355,8 +358,6 @@ enum DerbisSkin: String, Codable, CaseIterable, Identifiable, Sendable {
         switch self {
         case .derbisDefault: return "Linear Glass obsidian, electric cyan, violet & pink studio glow"
         case .pixelUI: return "Blush graph paper, plum ink, 0pt corners & hard pixel shadows"
-        case .torque: return "Carbon motorsport dark, sharp 6pt chamfers & cyan-orange accents"
-        case .ivory: return "Warm editorial paper, espresso ink & burnt-terracotta highlights"
         case .lateNight: return "Pure OLED black with warm low-glare amber"
         case .liquidGlass: return "Optical glass lenses, floating dock & cover-sampled aura"
         case .appleMusic13: return "Optional crimson accent, inline lyrics & classic dark cards"
@@ -364,7 +365,7 @@ enum DerbisSkin: String, Codable, CaseIterable, Identifiable, Sendable {
     }
 
     var isLight: Bool {
-        self == .pixelUI || self == .ivory
+        self == .pixelUI
     }
 }
 

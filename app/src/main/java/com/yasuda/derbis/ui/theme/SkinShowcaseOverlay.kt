@@ -402,8 +402,7 @@ private fun blobColors(skin: DerbisSkin): Pair<Color, Color> = when (skin) {
     DerbisSkin.Default -> Color(0xFF8B5CF6) to Color(0xFF4C2BD0)
     DerbisSkin.Pixel -> Color(0xFFAAC7FF) to Color(0xFF6E56CF)
     DerbisSkin.LiquidGlass -> Color(0xFF6AA6FF) to Color(0xFFD36BFF)
-    DerbisSkin.Torque -> Color(0xFFE53935) to Color(0xFFFF7A45)
-    DerbisSkin.Ivory -> Color(0xFFF1C27D) to Color(0xFFFFF1D6)
+
     DerbisSkin.SpotifyStyle -> Color(0xFF1ED760) to Color(0xFF3B4A8A)
     DerbisSkin.AppleMusicStyle -> Color(0xFFFA2D48) to Color(0xFFFF9AB0)
     DerbisSkin.TidalStyle -> Color(0xFF00FFEE) to Color(0xFF0A6CFF)

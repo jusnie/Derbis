@@ -461,15 +461,12 @@ object DerbisThemeController {
         skin: DerbisSkin = DerbisSkin.Default,
         prism: com.yasuda.derbis.domain.PrismSettings = com.yasuda.derbis.domain.PrismSettings(),
         systemDark: Boolean = true,
-        torque: com.yasuda.derbis.domain.TorqueSettings = com.yasuda.derbis.domain.TorqueSettings(),
-        ivory: com.yasuda.derbis.domain.IvorySettings = com.yasuda.derbis.domain.IvorySettings()
     ) {
         val base = when (skin) {
             DerbisSkin.Default -> DerbisThemes.byId(presetId)
             DerbisSkin.Pixel -> PixelPalette
             DerbisSkin.LiquidGlass -> prismPalette(prism, systemDark)
-            DerbisSkin.Torque -> torquePalette(torque, coverAccentStart)
-            DerbisSkin.Ivory -> ivoryPalette(ivory, systemDark)
+
             DerbisSkin.SpotifyStyle -> spotifyPalette()
             DerbisSkin.AppleMusicStyle -> appleMusicPalette(systemDark)
             DerbisSkin.TidalStyle -> tidalPalette()
@@ -665,10 +662,8 @@ fun DerbisTheme(
     val cornerScale = activeCornerScaleState.value
     val pixel = DerbisIsPixel
     val prism = DerbisIsPrism
-    val torque = DerbisIsTorque
-    val ivory = DerbisIsIvory
     val spotify = DerbisIsSpotify
-    val shapes = remember(cornerScale, pixel, prism, torque, ivory, spotify) {
+    val shapes = remember(cornerScale, pixel, prism, spotify) {
         if (pixel) PixelShapes
         else if (prism) PrismShapes
         else if (cornerScale == 1f) DerbisExpressiveShapes else scaledExpressiveShapes(cornerScale)
@@ -680,7 +675,7 @@ fun DerbisTheme(
         colorScheme = colorScheme,
         motionScheme = motionScheme,
         shapes = shapes,
-        typography = if (pixel) PixelTypography else if (DerbisIsSpotify) SpotifyTypography else if (DerbisIsAppleMusic) AppleMusicTypography else if (DerbisIsYouTubeMusic) YouTubeMusicTypography else if (ivory) IvoryTypography else if (prism) PrismTypography else derbisTypographyFor(fontPreset ?: activeFontPresetState.value),
+        typography = if (pixel) PixelTypography else if (DerbisIsSpotify) SpotifyTypography else if (DerbisIsAppleMusic) AppleMusicTypography else if (DerbisIsYouTubeMusic) YouTubeMusicTypography else if (prism) PrismTypography else derbisTypographyFor(fontPreset ?: activeFontPresetState.value),
         content = {
             if (pixel) {
                 CompositionLocalProvider(

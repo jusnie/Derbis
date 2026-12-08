@@ -49,7 +49,6 @@ import com.yasuda.derbis.ui.playerMix
 import androidx.compose.foundation.shape.CutCornerShape
 import com.yasuda.derbis.ui.theme.DerbisHapticAction
 import com.yasuda.derbis.ui.theme.DerbisIsPixel
-import com.yasuda.derbis.ui.theme.DerbisIsTorque
 import com.yasuda.derbis.ui.theme.DerbisPlayerDesign
 import com.yasuda.derbis.ui.theme.LocalDerbisHaptics
 import com.yasuda.derbis.ui.theme.PixelDesign
@@ -195,10 +194,9 @@ private fun StudioChip(
     modifier: Modifier = Modifier
 ) {
     val pixel = DerbisIsPixel
-    val torque = DerbisIsTorque
     val capsule = when {
         pixel -> RectangleShape
-        torque -> CutCornerShape(6.dp)
+
         else -> DerbisPlayerDesign.ShapePill
     }
     val container: Modifier = if (active) {

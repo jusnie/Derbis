@@ -362,20 +362,7 @@ internal fun StudioSectionHeader(
         }
         return
     }
-    if (DerbisIsIvory) {
-        Box(modifier.fillMaxWidth()) {
-            IvorySectionTitle(title, spec.inset) {
-                onPlayAll?.let { action ->
-                    Box(
-                        Modifier.size(48.dp).clip(CircleShape).clickable(onClickLabel = strings.playAll, role = Role.Button, onClick = action)
-                            .semantics { contentDescription = strings.playAll },
-                        contentAlignment = Alignment.Center
-                    ) { PrismPlayDisc(playing = false, resolving = false, size = 36.dp) }
-                }
-            }
-        }
-        return
-    }
+
     if (DerbisIsPrism) {
         SkinStudioSectionHeader(title, onPlayAll, headerModifier)
         return
@@ -1246,7 +1233,6 @@ private fun StudioHeaderActions(style: HomeStyle, isResolving: Boolean, onSearch
 
 }
 
-
 @Composable
 internal fun StudioFlowShortcuts(
     spec: HomeStyleSpec,
@@ -1854,7 +1840,6 @@ private fun CompactSpotlight(
     }
 
 }
-
 
 private val StudioImmersiveHeroScrim = Brush.verticalGradient(
     0.0f to Color.Black.copy(alpha = 0.10f),
@@ -2969,7 +2954,6 @@ private fun mxWaveBadgeColors(rank: Int): Pair<Color, Color> {
     }
 }
 
-
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun MxCommentBubbles(
@@ -3542,7 +3526,6 @@ private fun MxBleedHero(
         )
     }
 }
-
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -4244,9 +4227,9 @@ private fun SkinStudioSectionHeader(title: String, onPlayAll: (() -> Unit)?, hea
     val strings = LocalDerbisStrings.current
     Row(headerModifier.heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
-            if (DerbisIsTorque) title.uppercase() else title, color = DerbisText, style = MaterialTheme.typography.headlineSmall,
-            fontSize = if (DerbisIsTorque) 18.sp else 22.sp, fontWeight = if (DerbisIsTorque) FontWeight.Bold else null,
-            letterSpacing = if (DerbisIsTorque) 2.sp else TextUnit.Unspecified, modifier = Modifier.weight(1f).semantics { heading() }
+            title, color = DerbisText, style = MaterialTheme.typography.headlineSmall,
+            fontSize = 22.sp, fontWeight = null,
+            letterSpacing = TextUnit.Unspecified, modifier = Modifier.weight(1f).semantics { heading() }
         )
         onPlayAll?.let { action ->
             Box(

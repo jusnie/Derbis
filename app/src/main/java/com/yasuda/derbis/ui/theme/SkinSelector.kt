@@ -84,8 +84,7 @@ internal fun DerbisSkin.displayName(): String = when (this) {
     DerbisSkin.Default -> "Derbis Default"
     DerbisSkin.Pixel -> PixelPalette.label
     DerbisSkin.LiquidGlass -> "Liquid Glass"
-    DerbisSkin.Torque -> "Torque"
-    DerbisSkin.Ivory -> "Ivory"
+
     DerbisSkin.SpotifyStyle -> "Spotify Style"
     DerbisSkin.AppleMusicStyle -> "Apple Music Style"
     DerbisSkin.TidalStyle -> "TIDAL Style"
@@ -99,8 +98,7 @@ internal fun skinBodyFor(skin: DerbisSkin, code: String): String {
         DerbisSkin.Default -> copy.defaultBody
         DerbisSkin.Pixel -> copy.pixelBody
         DerbisSkin.LiquidGlass -> DerbisPrismStrings.forCode(code).body
-        DerbisSkin.Torque -> DerbisPrismStrings.forCode(code).torqueBody
-        DerbisSkin.Ivory -> DerbisPrismStrings.forCode(code).ivoryBody
+
         DerbisSkin.SpotifyStyle -> DerbisPrismStrings.forCode(code).spotifyBody
         DerbisSkin.AppleMusicStyle -> DerbisPrismStrings.forCode(code).appleMusicBody
         DerbisSkin.TidalStyle -> "Minimal dark player deck with a high-contrast, editorial playback stage."
@@ -228,8 +226,7 @@ private fun skinStagePolygon(skin: DerbisSkin): RoundedPolygon = when (skin) {
     DerbisSkin.Default -> MaterialShapes.Cookie9Sided
     DerbisSkin.Pixel -> MaterialShapes.Sunny
     DerbisSkin.LiquidGlass -> MaterialShapes.Clover4Leaf
-    DerbisSkin.Torque -> MaterialShapes.SoftBurst
-    DerbisSkin.Ivory -> MaterialShapes.Flower
+
     DerbisSkin.SpotifyStyle -> MaterialShapes.Cookie12Sided
     DerbisSkin.AppleMusicStyle -> MaterialShapes.Pill
     DerbisSkin.TidalStyle -> MaterialShapes.Square
@@ -263,8 +260,7 @@ internal fun SkinPhonePreview(skin: DerbisSkin, corner: Dp, modifier: Modifier) 
         drawRoundRect(palette.black, cornerRadius = frame)
         drawSkinPreviewWash(skin, palette, frame)
         when (skin) {
-            DerbisSkin.Torque -> torqueBand(palette, w, h)
-            DerbisSkin.Ivory -> ivoryPreview(palette, w, h)
+
             DerbisSkin.SpotifyStyle -> spotifyPreview(palette, w, h)
             DerbisSkin.AppleMusicStyle -> appleMusicPreview(palette, w, h)
             DerbisSkin.TidalStyle -> tidalPreview(palette, w, h)
@@ -316,11 +312,7 @@ private fun DrawScope.previewPlayButton(skin: DerbisSkin, palette: DerbisPalette
             drawCircle(Color.White.copy(alpha = 0.72f), radius, center, style = Stroke(1.dp.toPx()))
         }
         DerbisSkin.Default -> drawRoundRect(palette.cyan, center - Offset(radius, radius), Size(radius * 2, radius * 2), CornerRadius(radius * 0.6f))
-        DerbisSkin.Torque -> {
-            drawCircle(palette.black, radius, center)
-            drawCircle(palette.blue, radius, center, style = Stroke(radius * 0.22f))
-        }
-        DerbisSkin.Ivory -> drawRoundRect(palette.blue, center - Offset(radius * 2.4f, radius), Size(radius * 4.8f, radius * 2), CornerRadius(radius))
+
         DerbisSkin.SpotifyStyle -> drawCircle(palette.cyan, radius, center)
         DerbisSkin.AppleMusicStyle -> drawCircle(palette.panel, radius, center)
         DerbisSkin.TidalStyle -> drawRect(palette.cyan, topLeft = center - androidx.compose.ui.geometry.Offset(radius * 0.65f, radius * 0.65f), size = androidx.compose.ui.geometry.Size(radius * 1.3f, radius * 1.3f))
@@ -336,57 +328,13 @@ private fun DrawScope.previewPlayButton(skin: DerbisSkin, palette: DerbisPalette
         DerbisSkin.Pixel -> palette.cyan
         DerbisSkin.LiquidGlass -> Color.White
         DerbisSkin.Default -> palette.black
-        DerbisSkin.Torque -> palette.text
-        DerbisSkin.Ivory -> palette.black
+
         DerbisSkin.SpotifyStyle -> Color.Black
         DerbisSkin.AppleMusicStyle -> palette.text
         DerbisSkin.TidalStyle -> palette.cyan
         DerbisSkin.YouTubeMusicStyle -> Color.White
     }
     drawPath(glyph, glyphColor, style = if (skin == DerbisSkin.Pixel) Stroke(1.2.dp.toPx()) else Fill)
-}
-
-private fun DrawScope.torqueBand(palette: DerbisPalette, w: Float, h: Float) {
-    val coverBottom = h * 0.5f
-    drawRect(Brush.linearGradient(listOf(palette.panelSoft, palette.panel)), Offset.Zero, Size(w, coverBottom))
-    drawCircle(palette.muted.copy(alpha = 0.5f), w * 0.22f, Offset(w / 2, coverBottom / 2), style = Stroke(1.dp.toPx()))
-    val band = Path().apply {
-        moveTo(0f, coverBottom)
-        lineTo(w, coverBottom)
-        lineTo(w, h * 0.66f)
-        lineTo(0f, h * 0.86f)
-        close()
-    }
-    drawPath(band, palette.blue)
-    previewLine(palette.text, w * 0.3f, h * 0.56f, w * 0.4f, 3.dp.toPx())
-    previewLine(palette.text.copy(alpha = 0.8f), w * 0.36f, h * 0.61f, w * 0.28f, 2.dp.toPx())
-    previewPlayButton(DerbisSkin.Torque, palette, Offset(w / 2, h * 0.74f), w * 0.11f)
-    previewLine(palette.text, w * 0.12f, h * 0.92f, w * 0.76f, 1.5.dp.toPx())
-}
-
-private fun DrawScope.ivoryPreview(palette: DerbisPalette, w: Float, h: Float) {
-    val pad = w * 0.14f
-    val art = w - pad * 2
-    val top = h * 0.1f
-    drawRoundRect(Brush.linearGradient(listOf(palette.panelSoft, palette.panel)), Offset(pad, top), Size(art, art), CornerRadius(art * 0.24f))
-    val corner = art * 0.3f
-    drawArc(palette.blue, 180f, 90f, true, Offset(pad + art - corner, top + art - corner), Size(corner * 2, corner * 2))
-    previewLine(palette.text, w * 0.22f, top + art + h * 0.07f, w * 0.56f, 3.dp.toPx())
-    previewLine(palette.muted, w * 0.3f, top + art + h * 0.115f, w * 0.4f, 2.dp.toPx())
-    val bar = top + art + h * 0.17f
-    previewLine(palette.panelSoft, pad, bar, art, 2.dp.toPx())
-    previewLine(palette.blue, pad, bar, art * 0.55f, 2.dp.toPx())
-    previewPlayButton(DerbisSkin.Ivory, palette, Offset(w / 2, bar + h * 0.09f), w * 0.09f)
-    val tab = Path().apply {
-        moveTo(0f, h * 0.7f); lineTo(w * 0.1f, h * 0.7f); lineTo(w * 0.1f, h * 0.76f); lineTo(0f, h * 0.76f); close()
-    }
-    drawPath(tab, palette.blue)
-    drawRect(palette.ink, Offset(0f, h * 0.91f), Size(w, h * 0.09f))
-    val bump = Path().apply {
-        val l = w * 0.36f; val r = w * 0.64f; val b = h; val t = h * 0.885f
-        moveTo(l - w * 0.06f, b); cubicTo(l, b, l, t, l + w * 0.04f, t); lineTo(r - w * 0.04f, t); cubicTo(r, t, r, b, r + w * 0.06f, b); close()
-    }
-    drawPath(bump, palette.blue)
 }
 
 private fun DrawScope.spotifyPreview(palette: DerbisPalette, w: Float, h: Float) {
@@ -485,8 +433,7 @@ private fun DrawScope.appleMusicPreview(palette: DerbisPalette, w: Float, h: Flo
 private fun skinPreviewPalette(skin: DerbisSkin): DerbisPalette = when (skin) {
     DerbisSkin.Pixel -> PixelPalette
     DerbisSkin.LiquidGlass -> prismPalette()
-    DerbisSkin.Torque -> torquePalette()
-    DerbisSkin.Ivory -> ivoryPalette()
+
     DerbisSkin.SpotifyStyle -> spotifyPalette()
     DerbisSkin.AppleMusicStyle -> appleMusicPalette()
     DerbisSkin.TidalStyle -> tidalPalette()
@@ -498,8 +445,7 @@ private fun skinPreviewArtBrush(skin: DerbisSkin, palette: DerbisPalette): Brush
     DerbisSkin.Pixel -> Brush.linearGradient(listOf(palette.panelSoft, palette.panel))
     DerbisSkin.LiquidGlass -> Brush.linearGradient(listOf(palette.panelSoft, palette.blue.copy(alpha = 0.72f)))
     DerbisSkin.Default -> Brush.linearGradient(listOf(palette.cyan, palette.violet))
-    DerbisSkin.Torque -> Brush.linearGradient(listOf(palette.panelSoft, palette.panel))
-    DerbisSkin.Ivory -> Brush.linearGradient(listOf(palette.panelSoft, palette.panel))
+
     DerbisSkin.SpotifyStyle -> Brush.linearGradient(listOf(palette.panelSoft, palette.panel))
     DerbisSkin.AppleMusicStyle -> Brush.linearGradient(listOf(palette.cyan, palette.panelSoft))
     DerbisSkin.TidalStyle -> Brush.linearGradient(listOf(TidalDesign.black, palette.panelSoft))
@@ -510,6 +456,6 @@ private fun DrawScope.drawSkinPreviewWash(skin: DerbisSkin, palette: DerbisPalet
     when (skin) {
         DerbisSkin.LiquidGlass -> drawRoundRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.16f), palette.black), endY = size.height * 0.6f), cornerRadius = frame)
         DerbisSkin.Default -> drawRoundRect(Brush.verticalGradient(listOf(palette.violet.copy(alpha = 0.28f), palette.black), endY = size.height * 0.7f), cornerRadius = frame)
-        DerbisSkin.Pixel, DerbisSkin.Torque, DerbisSkin.Ivory, DerbisSkin.SpotifyStyle, DerbisSkin.AppleMusicStyle, DerbisSkin.TidalStyle, DerbisSkin.YouTubeMusicStyle -> Unit
+        DerbisSkin.Pixel, DerbisSkin.SpotifyStyle, DerbisSkin.AppleMusicStyle, DerbisSkin.TidalStyle, DerbisSkin.YouTubeMusicStyle -> Unit
     }
 }

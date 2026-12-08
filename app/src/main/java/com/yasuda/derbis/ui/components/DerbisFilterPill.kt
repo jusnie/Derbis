@@ -42,11 +42,8 @@ import com.yasuda.derbis.ui.theme.DerbisType
 import com.yasuda.derbis.ui.theme.DerbisActivePalette
 import com.yasuda.derbis.ui.theme.DerbisIsPrism
 import com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass
-import com.yasuda.derbis.ui.theme.DerbisIsTorque
-import com.yasuda.derbis.ui.theme.DerbisIsIvory
 import com.yasuda.derbis.ui.theme.DerbisIsSpotify
 import com.yasuda.derbis.ui.theme.SpotifyDesign
-import com.yasuda.derbis.ui.theme.IvoryDesign
 import com.yasuda.derbis.ui.theme.PrismAccent
 
 private val FilterPillTouchHeight = 48.dp
@@ -73,16 +70,14 @@ private fun animatedFilterPillColors(selected: Boolean, animationsEnabled: Boole
 }
 
 private fun filterPillContainer(selected: Boolean, colors: androidx.compose.material3.ColorScheme): Color = when {
-    DerbisIsTorque -> if (selected) DerbisActivePalette.blue else Color.Transparent
-    DerbisIsIvory -> if (selected) IvoryDesign.ink else DerbisActivePalette.panel
+
     DerbisIsSpotify -> if (selected) SpotifyDesign.green else SpotifyDesign.highlight
     DerbisIsPrism -> if (selected) PrismAccent.Tint else colors.surfaceContainer
     else -> if (selected) colors.primaryContainer else colors.surfaceContainerHigh
 }
 
 private fun filterPillContent(selected: Boolean, colors: androidx.compose.material3.ColorScheme): Color = when {
-    DerbisIsTorque -> if (selected) Color.White else colors.onSurface
-    DerbisIsIvory -> if (selected) IvoryDesign.onInk else colors.onSurface
+
     DerbisIsSpotify -> if (selected) Color.Black else SpotifyDesign.text
     DerbisIsPrism -> if (selected) colors.primary else colors.onSurfaceVariant
     else -> if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant

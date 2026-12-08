@@ -240,7 +240,7 @@ struct RootView: View {
     private func derbisMiniPlayerCard(track: Track, compactDocked: Bool) -> some View {
         let barThickness = CGFloat(theme.miniPlayerProgressThickness)
         let artSize: CGFloat = compactDocked ? 36 : 44
-        let useLeaf = theme.effectivePlayerDeck == .flow && !theme.isPixelSkin && !theme.isTorqueSkin
+        let useLeaf = theme.effectivePlayerDeck == .flow && !theme.isPixelSkin
 
         return VStack(spacing: 0) {
             HStack(spacing: compactDocked ? 9 : 12) {
@@ -312,7 +312,7 @@ struct RootView: View {
                                     .overlay(Rectangle().stroke(theme.border, lineWidth: 2))
                             } else {
                                 RoundedRectangle(
-                                    cornerRadius: theme.isTorqueSkin ? 6 : (player.isPlaying ? 11 : btnSize * 0.5),
+                                    cornerRadius: (player.isPlaying ? 11 : btnSize * 0.5),
                                     style: .continuous
                                 )
                                 .fill(theme.accent)
@@ -771,7 +771,7 @@ private struct DerbisPillDockButton: View {
                     .onChange(of: selected) { newValue in if newValue { tapCount += 1 } }
 
                 if showsTitle {
-                    Text(theme.isTorqueSkin ? spec.title.uppercased() : spec.title)
+                    Text(spec.title)
                         .font(theme.font(size: 11.5, weight: selected ? .bold : .semibold))
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
@@ -788,16 +788,8 @@ private struct DerbisPillDockButton: View {
                                 .fill(theme.accent)
                                 .overlay(Rectangle().stroke(theme.border, lineWidth: 2))
                                 .matchedGeometryEffect(id: "derbisDockActivePill", in: namespace)
-                        } else if theme.isTorqueSkin {
-                            RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                .fill(theme.accent.opacity(0.16))
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                        .stroke(theme.accent.opacity(0.5), lineWidth: 1)
-                                )
-                                .matchedGeometryEffect(id: "derbisDockActivePill", in: namespace)
                         } else {
-                            Capsule()
+Capsule()
                                 .fill(
                                     LinearGradient(
                                         colors: [theme.accent.opacity(0.20), theme.secondaryAccent.opacity(0.14)],
@@ -807,7 +799,8 @@ private struct DerbisPillDockButton: View {
                                 )
                                 .overlay(Capsule().stroke(theme.accent.opacity(0.36), lineWidth: 0.9))
                                 .matchedGeometryEffect(id: "derbisDockActivePill", in: namespace)
-                        }
+
+}
                     }
                 }
             )

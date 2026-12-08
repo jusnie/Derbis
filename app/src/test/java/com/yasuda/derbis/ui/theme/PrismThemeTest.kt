@@ -47,45 +47,11 @@ class PrismThemeTest {
         }
     }
 
-    @Test fun torqueBandAndAccentStayReadableForAnyCover() {
-        val covers = listOf(0xFFFFFF00, 0xFF0000FF, 0xFF00FF00, 0xFF222222, 0xFFFFFFFF, 0xFF8B5A2B, 0xFFFF0000)
-        covers.forEach { cover ->
-            val p = torquePalette(TorqueSettings(TorqueAccent.Cover), cover.toInt())
-            assertTrue("Band $cover", playerContrastRatio(Color.White, p.blue) >= 3f)
-            listOf(p.black, p.ink, p.panel, p.panelSoft).forEach { surface ->
-                assertTrue("Accent $cover", playerContrastRatio(p.cyan, surface) >= 3f)
-                assertTrue("Text $cover", playerContrastRatio(p.text, surface) >= 4.5f)
-                assertTrue("Muted $cover", playerContrastRatio(p.muted, surface) >= 4.5f)
-            }
-        }
-    }
 
-    @Test fun torqueFallsBackToRedAndRedIgnoresCover() {
-        assertEquals(Color(TorqueRed), torquePalette().blue)
-        assertEquals(torquePalette(TorqueSettings(TorqueAccent.Red), 0xFF00FF00.toInt()), torquePalette(TorqueSettings(TorqueAccent.Red)))
-        DerbisThemeController.apply(DerbisThemes.FROST, skin = DerbisSkin.Torque)
-        assertTrue(DerbisIsTorque)
-        assertTrue(DerbisIsPrism)
-        assertTrue(DerbisSkinManagesLayout)
-    }
 
-    @Test fun ivoryDefaultsToLightAndKeepsInkReadableInBothAppearances() {
-        assertTrue(ivoryPalette().isLight)
-        assertFalse(ivoryPalette(IvorySettings(IvoryAppearance.Dark)).isLight)
-        assertTrue(ivoryPalette(IvorySettings(IvoryAppearance.Automatic), systemDark = false).isLight)
-        assertFalse(ivoryPalette(IvorySettings(IvoryAppearance.Automatic), systemDark = true).isLight)
-        IvoryAppearance.entries.forEach { appearance ->
-            val p = ivoryPalette(IvorySettings(appearance), systemDark = true)
-            assertTrue(playerContrastRatio(p.text, p.black) >= 7f)
-            assertTrue(playerContrastRatio(p.muted, p.black) >= 4.5f)
-            assertTrue(playerContrastRatio(p.black, p.blue) >= 7f)
-        }
-        DerbisThemeController.apply(DerbisThemes.FROST, skin = DerbisSkin.Ivory)
-        assertTrue(DerbisIsIvory)
-        assertTrue(DerbisIsPrism)
-        assertFalse(DerbisIsTorque)
-        assertTrue(DerbisSkinManagesLayout)
-    }
+
+
+
 
     @Test fun spotifyStyleIsDarkWithOneGreenAccentAndReadableSurfaces() {
         val p = spotifyPalette()
@@ -108,7 +74,6 @@ class PrismThemeTest {
         DerbisThemeController.apply(DerbisThemes.FROST, skin = DerbisSkin.SpotifyStyle)
         assertTrue(DerbisIsSpotify)
         assertTrue(DerbisIsPrism)
-        assertFalse(DerbisIsIvory)
         assertTrue(DerbisSkinManagesLayout)
         assertEquals(DerbisSkin.SpotifyStyle, DerbisSkin.from(DerbisSkin.SpotifyStyle.name))
     }
@@ -167,8 +132,6 @@ class PrismThemeTest {
         val saved = DerbisMiniPlayerStudioSettings()
         DerbisThemeController.apply(DerbisThemes.COSMIC, skin = DerbisSkin.LiquidGlass)
         assertEquals(30, skinMiniPlayerCorner(prismMiniSettings(saved).activeTuning()).value.toInt())
-        DerbisThemeController.apply(DerbisThemes.COSMIC, skin = DerbisSkin.Torque)
-        assertEquals(2, skinMiniPlayerCorner(prismMiniSettings(saved).activeTuning()).value.toInt())
         DerbisThemeController.apply(DerbisThemes.COSMIC, skin = DerbisSkin.LiquidGlass)
         assertEquals(30, skinMiniPlayerCorner(prismMiniSettings(saved).activeTuning()).value.toInt())
         DerbisThemeController.apply(DerbisThemes.COSMIC, skin = DerbisSkin.Pixel)

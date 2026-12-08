@@ -39,7 +39,7 @@ struct DerbisGlassCapsuleModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         let usePixel = theme.isPixelSkin && !forceGlassOverBackdrop
-        let useTorque = theme.isTorqueSkin && !forceGlassOverBackdrop
+
         let useGlass = (theme.usesLiquidGlass || forceGlassOverBackdrop) && !usePixel
 
         if usePixel {
@@ -55,15 +55,6 @@ struct DerbisGlassCapsuleModifier: ViewModifier {
                     }
                 )
                 .contentShape(Rectangle())
-        } else if useTorque {
-            let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
-            content
-                .background(
-                    shape
-                        .fill(prominent ? (tint ?? theme.accent) : theme.elevatedSurface)
-                        .overlay(shape.stroke(prominent ? Color.white.opacity(0.25) : theme.border, lineWidth: 1))
-                )
-                .contentShape(shape)
         } else if !useGlass {
             content
                 .background(
@@ -143,7 +134,7 @@ struct DerbisGlassCircleModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         let usePixel = theme.isPixelSkin && !forceGlassOverBackdrop
-        let useTorque = theme.isTorqueSkin && !forceGlassOverBackdrop
+
         let useGlass = (theme.usesLiquidGlass || forceGlassOverBackdrop) && !usePixel
 
         if usePixel {
@@ -160,16 +151,6 @@ struct DerbisGlassCircleModifier: ViewModifier {
                     }
                 )
                 .contentShape(Rectangle())
-        } else if useTorque {
-            let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
-            content
-                .frame(width: size, height: size)
-                .background(
-                    shape
-                        .fill(prominent ? (tint ?? theme.accent) : theme.elevatedSurface)
-                        .overlay(shape.stroke(theme.border, lineWidth: 1))
-                )
-                .contentShape(shape)
         } else if !useGlass {
             content
                 .frame(width: size, height: size)
@@ -248,7 +229,7 @@ struct DerbisGlassPanelModifier: ViewModifier {
     func body(content: Content) -> some View {
         let usePixel = theme.isPixelSkin && !forceGlassOverBackdrop
         let useGlass = (theme.usesLiquidGlass || forceGlassOverBackdrop) && !usePixel
-        let resolvedRadius = theme.isTorqueSkin && !forceGlassOverBackdrop ? 8 : cornerRadius
+        let resolvedRadius = cornerRadius
 
         if usePixel {
             content

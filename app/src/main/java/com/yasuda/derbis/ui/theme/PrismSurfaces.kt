@@ -19,7 +19,7 @@ import com.yasuda.derbis.ui.player.PlayerSurfaceTokens
 internal fun prismGlassColor(): Color {
     val capabilities = LocalDerbisVisualCapabilities.current
     val opaque = activePrismSettings.translucency == PrismTranslucency.Reduced || !capabilities.heavyBlur
-    if (DerbisIsIvory) return DerbisActivePalette.ink
+
     if (DerbisIsSpotify) return SpotifyDesign.elevated
     if (DerbisIsAppleMusic) return AppleMusicDesign.chrome
     if (DerbisIsYouTubeMusic) return YouTubeMusicDesign.surface
@@ -83,7 +83,7 @@ internal fun PrismAtmosphere(modifier: Modifier = Modifier) {
 @Composable
 internal fun PrismPlayerAtmosphere(modifier: Modifier = Modifier) {
     val palette = DerbisActivePalette
-    if (DerbisIsTorque || DerbisIsIvory || DerbisIsSpotify || DerbisIsAppleMusic || DerbisIsYouTubeMusic) {
+    if (DerbisIsSpotify || DerbisIsAppleMusic || DerbisIsYouTubeMusic) {
         Box(modifier.fillMaxSize().background(if (DerbisIsAppleMusic || DerbisIsYouTubeMusic) Color.Black else palette.black))
         return
     }
@@ -132,7 +132,6 @@ internal fun prismPlayerSurfaces(palette: DerbisPalette): PlayerSurfaceTokens = 
 )
 
 internal fun prismHeroContent(palette: DerbisPalette): Color = when {
-    palette.id == IvoryPaletteId -> palette.black
     palette.cyan.luminance() > PrismHeroLightAccentLuminance -> Color.Black
     else -> Color.White
 }

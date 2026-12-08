@@ -80,7 +80,7 @@ internal fun PrismPlayDisc(playing: Boolean, resolving: Boolean, size: Dp, modif
             ),
         contentAlignment = Alignment.Center
     ) {
-        val glyph = if (DerbisIsIvory) IvoryDesign.onInk else if (DerbisIsSpotify) Color.Black else Color.White
+        val glyph = if (DerbisIsSpotify) Color.Black else Color.White
         if (resolving) DerbisLoadingIndicator(color = glyph, modifier = Modifier.size(size * 0.42f))
         else Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, tint = glyph, modifier = Modifier.size(size * 0.5f))
     }
@@ -97,10 +97,7 @@ internal fun PrismHomeHeader(
         SpotifyHomeHeader(hero, inset, onSettings, name, onOpenZone)
         return
     }
-    if (DerbisIsIvory) {
-        IvoryHomeHeader(greeting, date, hero, inset, onSearch, onSettings, dayPart, name)
-        return
-    }
+
     val strings = LocalDerbisStrings.current
     Column(Modifier.fillMaxWidth().padding(horizontal = inset)) {
         val actions: @Composable RowScope.() -> Unit = {
@@ -170,8 +167,7 @@ internal fun PrismHomeHeader(
         } else PrismPageHeader(greeting, date, actions)
         if (hero != null) {
             Spacer(Modifier.height(8.dp))
-            if (DerbisIsTorque) TorqueSoundtrackHero(hero, strings.play)
-            else LiquidGlassSoundtrackHero(hero, strings.play)
+            LiquidGlassSoundtrackHero(hero, strings.play)
             Spacer(Modifier.height(16.dp))
         }
     }
@@ -183,14 +179,11 @@ internal fun PrismCompactShelf(items: List<StudioShelfItem>, isPlaying: Boolean,
         SpotifyShortcutGrid(items, isPlaying, inset, modifier)
         return
     }
-    if (DerbisIsIvory) {
-        IvoryCompactShelf(items, isPlaying, inset, modifier)
-        return
-    }
+
     val pages = remember(items) { items.chunked(3) }
     LazyRow(modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = (inset - 8.dp).coerceAtLeast(0.dp)), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         itemsIndexed(pages, key = { index, page -> "$index:${page.first().key}" }) { _, page ->
-            Column(Modifier.width(312.dp), verticalArrangement = Arrangement.spacedBy(if (DerbisIsTorque) 2.dp else 0.dp)) {
+            Column(Modifier.width(312.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
                 page.forEach { item ->
                     val rowShape = RoundedCornerShape(if (DerbisIsLiquidGlass) 22.dp else PrismDesign.controlCorner)
                     val rowSurface = if (DerbisIsLiquidGlass) {
@@ -203,7 +196,7 @@ internal fun PrismCompactShelf(items: List<StudioShelfItem>, isPlaying: Boolean,
                             artworkTint = DerbisActivePalette.cyan
                         )
                     } else {
-                        Modifier.background(if (DerbisIsTorque) { if (item.current) DerbisPanelSoft else DerbisPanel } else if (item.current) PrismAccent.Tint else Color.Transparent)
+                        Modifier.background(if (item.current) PrismAccent.Tint else Color.Transparent)
                     }
                     Row(
                         Modifier.fillMaxWidth().heightIn(min = 72.dp).clip(rowShape)
@@ -227,9 +220,8 @@ internal fun PrismCompactShelf(items: List<StudioShelfItem>, isPlaying: Boolean,
 
 @Composable
 internal fun PrismCollectionCard(title: String, subtitle: String, artwork: Track?, onOpen: () -> Unit, modifier: Modifier) {
-    val ivory = DerbisIsIvory
     val liquidGlass = DerbisIsLiquidGlass
-    val content = if (ivory) IvoryDesign.onInk else DerbisText
+    val content = DerbisText
     val cardShape = if (liquidGlass) RoundedCornerShape(28.dp) else PrismDesign.cut(PrismDesign.surfaceCorner)
     val cardSurface = if (liquidGlass) {
         Modifier.derbisGlass(
@@ -241,7 +233,7 @@ internal fun PrismCollectionCard(title: String, subtitle: String, artwork: Track
             artworkTint = DerbisActivePalette.cyan
         )
     } else {
-        Modifier.background(if (ivory) IvoryDesign.ink else DerbisPanel)
+        Modifier.background(DerbisPanel)
     }
     Row(
         modifier.fillMaxWidth().clip(cardShape).then(cardSurface)
@@ -250,7 +242,7 @@ internal fun PrismCollectionCard(title: String, subtitle: String, artwork: Track
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(title, color = content, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(subtitle, color = if (ivory) content.copy(alpha = 0.7f) else DerbisMuted, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, color = DerbisMuted, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(4.dp))
             val actionModifier = if (liquidGlass) {
                 Modifier.derbisGlass(
@@ -262,13 +254,13 @@ internal fun PrismCollectionCard(title: String, subtitle: String, artwork: Track
                     artworkTint = DerbisActivePalette.cyan
                 )
             } else {
-                Modifier.background(if (ivory) IvoryDesign.onInk else PrismAccent.Tint, CircleShape)
+                Modifier.background(PrismAccent.Tint, CircleShape)
             }
             Box(Modifier.size(36.dp).then(actionModifier), contentAlignment = Alignment.Center) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = if (ivory) IvoryDesign.ink else if (liquidGlass) Color.White else DerbisCyan, modifier = Modifier.size(20.dp))
+                Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = if (liquidGlass) Color.White else DerbisCyan, modifier = Modifier.size(20.dp))
             }
         }
-        if (artwork != null) Box(Modifier.size(96.dp).clip(if (ivory) IvoryDesign.coverShape else RoundedCornerShape(PrismDesign.controlCorner))) { CoverImage(artwork, Modifier.fillMaxSize()) }
+        if (artwork != null) Box(Modifier.size(96.dp).clip(RoundedCornerShape(PrismDesign.controlCorner))) { CoverImage(artwork, Modifier.fillMaxSize()) }
     }
 }
 
@@ -278,10 +270,7 @@ internal fun PrismArtworkShelf(items: List<StudioShelfItem>, isPlaying: Boolean,
         SpotifyCarousel(items, isPlaying, inset, modifier)
         return
     }
-    if (DerbisIsIvory) {
-        IvoryShowcaseShelf(items, isPlaying, inset, modifier)
-        return
-    }
+
     LazyRow(modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = inset), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         itemsIndexed(items, key = { _, item -> item.key }) { _, item ->
             Column(
@@ -319,7 +308,6 @@ internal fun PrismArtworkShelf(items: List<StudioShelfItem>, isPlaying: Boolean,
         }
     }
 }
-
 
 @Composable
 private fun LiquidGlassJamCapsule(active: Boolean, count: Int, onOpenJam: () -> Unit) {
@@ -359,7 +347,6 @@ private fun LiquidGlassJamCapsule(active: Boolean, count: Int, onOpenJam: () -> 
         )
     }
 }
-
 
 @Composable
 private fun LiquidGlassDiamondMark(color: Color, size: Dp) {

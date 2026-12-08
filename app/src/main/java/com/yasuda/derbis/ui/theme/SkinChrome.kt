@@ -23,22 +23,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import java.util.Locale
 
-internal val TorqueRiseShape = androidx.compose.foundation.shape.GenericShape { size, _ ->
-    moveTo(0f, size.height * 0.56f)
-    lineTo(size.width, size.height * 0.34f)
-    lineTo(size.width, size.height)
-    lineTo(0f, size.height)
-    close()
-}
-
-internal val TorqueStripShape = androidx.compose.foundation.shape.GenericShape { size, _ ->
-    moveTo(0f, size.height * 0.74f)
-    lineTo(size.width, size.height * 0.62f)
-    lineTo(size.width, size.height)
-    lineTo(0f, size.height)
-    close()
-}
-
 internal object SkinChrome {
     val active: Boolean get() = DerbisSkinManagesLayout
     val outerCorner: Dp get() = if (DerbisIsYouTubeMusic) YouTubeMusicDesign.chipCorner else if (DerbisIsAppleMusic) AppleMusicDesign.cornerL else if (DerbisIsPrism) PrismDesign.surfaceCorner else PixelDesign.cardCorner
@@ -46,7 +30,7 @@ internal object SkinChrome {
     val fieldShape: Shape get() = RoundedCornerShape(if (DerbisIsPrism) PrismDesign.controlCorner else PixelDesign.controlCorner)
     val chipShape: Shape get() = when {
         DerbisIsYouTubeMusic -> YouTubeMusicDesign.chipShape
-        DerbisIsTorque -> RoundedCornerShape(2.dp)
+
         DerbisIsPrism -> CircleShape
         else -> RoundedCornerShape(PixelDesign.controlCorner)
     }
@@ -54,24 +38,23 @@ internal object SkinChrome {
     val iconBackground: Color get() = when {
         DerbisIsYouTubeMusic -> Color.Transparent
         DerbisIsAppleMusic -> AppleMusicDesign.accent
-        DerbisIsTorque || DerbisIsIvory || DerbisIsSpotify -> Color.Transparent
+        DerbisIsSpotify -> Color.Transparent
         DerbisIsPrism -> PrismAccent.Tint
         DerbisIsPixel -> PixelPalette.ink
         else -> DerbisPanelSoft
     }
-    val iconTint: Color get() = if (DerbisIsAppleMusic || DerbisIsYouTubeMusic) Color.White else if (DerbisIsTorque || DerbisIsIvory || DerbisIsSpotify || DerbisIsPixel) DerbisText else DerbisCyan
+    val iconTint: Color get() = if (DerbisIsAppleMusic || DerbisIsYouTubeMusic) Color.White else if (DerbisIsSpotify || DerbisIsPixel) DerbisText else DerbisCyan
     val chipSelectedContainer: Color get() = when {
         DerbisIsYouTubeMusic -> Color.White
         DerbisIsAppleMusic -> AppleMusicDesign.accent
-        DerbisIsTorque -> DerbisActivePalette.blue
-        DerbisIsIvory -> IvoryDesign.ink
+
         DerbisIsSpotify -> SpotifyDesign.green
         DerbisIsPrism -> PrismAccent.Tint
         DerbisIsPixel -> PixelPalette.cyan
         else -> Color.Transparent
     }
-    val chipSelectedContent: Color get() = if (DerbisIsYouTubeMusic) Color.Black else if (DerbisIsTorque || DerbisIsAppleMusic) Color.White else if (DerbisIsSpotify) Color.Black else if (DerbisIsIvory) IvoryDesign.onInk else if (DerbisIsPixel) PixelPalette.ink else DerbisCyan
-    val labelsUppercase: Boolean get() = DerbisIsPixel || DerbisIsTorque
+    val chipSelectedContent: Color get() = if (DerbisIsYouTubeMusic) Color.Black else if (DerbisIsAppleMusic) Color.White else if (DerbisIsSpotify) Color.Black else if (DerbisIsPixel) PixelPalette.ink else DerbisCyan
+    val labelsUppercase: Boolean get() = DerbisIsPixel
 
     fun label(text: String, locale: Locale): String = if (labelsUppercase) text.uppercase(locale) else text
 }
@@ -88,7 +71,7 @@ internal fun SkinSwitch(checked: Boolean, modifier: Modifier = Modifier) {
         MaterialTheme.motionScheme.defaultSpatialSpec()
     }
     val travel by animateFloatAsState(if (checked) 1f else 0f, spec, label = "skin-switch")
-    val accent = if (DerbisIsTorque) DerbisActivePalette.blue else DerbisCyan
+    val accent = DerbisCyan
     val (width, height) = skinSwitchDimensions()
     Canvas(modifier.size(width = width, height = height)) {
         drawSkinSwitch(checked, travel, accent, DerbisMuted)
@@ -114,8 +97,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSkinSwitch(
     when {
         DerbisIsLiquidGlass -> drawLiquidGlassSwitch(travel)
         DerbisIsPixel -> drawPixelSwitch(checked, travel)
-        DerbisIsTorque -> drawTorqueSwitch(checked, travel, accent, idle, stroke, inset)
-        DerbisIsIvory -> drawIvorySwitch(travel, IvoryDesign.ink, IvoryDesign.onInk, idle, stroke)
+
         DerbisIsSpotify -> drawSpotifySwitch(travel)
         DerbisIsAppleMusic -> drawAppleMusicSwitch(travel)
         DerbisIsYouTubeMusic -> drawYouTubeMusicSwitch(travel)
@@ -145,25 +127,6 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawPixelSwitch(che
     )
 }
 
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawTorqueSwitch(checked: Boolean, travel: Float, accent: Color, idle: Color, stroke: Float, inset: Float) {
-    val w = size.width
-    val h = size.height
-    val slant = h * 0.45f
-    val track = Path().apply {
-        moveTo(slant, 0f); lineTo(w, 0f); lineTo(w - slant, h); lineTo(0f, h); close()
-    }
-    if (checked) drawPath(track, accent.copy(alpha = 0.25f))
-    drawPath(track, if (checked) accent else idle, style = Stroke(stroke))
-    val thumbWidth = w * 0.46f
-    val x = slant * 0.25f + (w - thumbWidth - slant * 0.5f) * travel
-    val thumb = Path().apply {
-        moveTo(x + slant, inset); lineTo(x + thumbWidth, inset)
-        lineTo(x + thumbWidth - slant, h - inset); lineTo(x, h - inset); close()
-    }
-    drawPath(thumb, if (checked) accent else idle)
-
-}
-
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawLiquidGlassSwitch(travel: Float) {
     // The mock's .sw: 50x30, radius 15, off rgba(255,255,255,.18), on #3bb8ff
     // (.dsp .dr .sw.on), 24px white knob sliding 20px, 3px inset, .35s var(--sp).
@@ -176,15 +139,6 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawLiquidGlassSwit
     // .sw i box-shadow: 0 2px 6px rgba(0,0,0,.3)
     drawCircle(Color.Black.copy(alpha = 0.30f), knob / 2, Offset(x + knob / 2, h / 2 + 2.dp.toPx()))
     drawCircle(Color.White, knob / 2, Offset(x + knob / 2, h / 2))
-}
-
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawIvorySwitch(travel: Float, ink: Color, onInk: Color, idle: Color, stroke: Float) {
-    val radius = CornerRadius(size.height / 2)
-    drawRoundRect(ink.copy(alpha = travel), cornerRadius = radius)
-    drawRoundRect(androidx.compose.ui.graphics.lerp(idle.copy(alpha = 0.6f), ink, travel), cornerRadius = radius, style = Stroke(stroke))
-    val dot = size.height * 0.16f + size.height * 0.06f * travel
-    val x = size.height / 2 + (size.width - size.height) * travel
-    drawCircle(androidx.compose.ui.graphics.lerp(idle, onInk, travel), dot, Offset(x, size.height / 2))
 }
 
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawAppleMusicSwitch(travel: Float) {

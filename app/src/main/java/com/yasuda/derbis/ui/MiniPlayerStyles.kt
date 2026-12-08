@@ -225,9 +225,7 @@ private fun rememberSkinMiniPlayerPalette(track: Track, animated: Boolean): Mini
     if (DerbisIsYouTubeMusic) {
         return MiniPlayerPalette(Color.White, Color.White, YouTubeMusicDesign.miniPlayer, YouTubeMusicDesign.text, YouTubeMusicDesign.textSecondary, true)
     }
-    if (DerbisIsIvory) {
-        return MiniPlayerPalette(IvoryDesign.rose, IvoryDesign.ink, DerbisActivePalette.ink, scheme.onSurface, scheme.onSurfaceVariant, !DerbisActivePalette.isLight)
-    }
+
     if (DerbisIsPrism) {
         return MiniPlayerPalette(scheme.primary, scheme.tertiary, prismGlassColor(), scheme.onSurface, scheme.onSurfaceVariant, !DerbisActivePalette.isLight)
     }
@@ -1487,7 +1485,7 @@ private fun MiniPlayCore(
 }
 
 private fun miniPlayFillColor(buttons: MiniButtonStyle, palette: MiniPlayerPalette): Color = when (buttons) {
-    MiniButtonStyle.Filled -> if (DerbisIsIvory) IvoryDesign.ink else if (palette.onDark) palette.accent.playerMix(Color.White, 0.62f) else palette.accent
+    MiniButtonStyle.Filled -> if (palette.onDark) palette.accent.playerMix(Color.White, 0.62f) else palette.accent
     MiniButtonStyle.Tonal -> palette.accent.copy(alpha = if (palette.onDark) 0.30f else 0.18f)
     else -> Color.Transparent
 }

@@ -915,7 +915,6 @@ import com.yasuda.derbis.ui.theme.DerbisTypeRhythm
 import com.yasuda.derbis.ui.theme.DerbisCardDesign
 import com.yasuda.derbis.ui.theme.DerbisType
 
-
 private val BiographyWhitespacePattern = Regex("""\s+""")
 private val CommentCountBadgePattern = Regex("""\d[\d\s.,]*(?:[KMBkmb])?""")
 private val TrackRowShape = RoundedCornerShape(18.dp)
@@ -2092,8 +2091,7 @@ fun DerbisApp(
     val accentTrack = state.currentTrack ?: state.tracks.firstOrNull()
     when (state.interfaceSettings.skin) {
         DerbisSkin.LiquidGlass -> PrismThemeEffect(state.interfaceSettings)
-        DerbisSkin.Torque -> TorqueThemeEffect(state.interfaceSettings, state.currentTrack)
-        DerbisSkin.Ivory -> IvoryThemeEffect(state.interfaceSettings)
+
         DerbisSkin.AppleMusicStyle -> AppleMusicThemeEffect()
         DerbisSkin.TidalStyle -> TidalThemeEffect()
         DerbisSkin.YouTubeMusicStyle -> YouTubeMusicThemeEffect()
@@ -2110,7 +2108,7 @@ fun DerbisApp(
         pureBlack,
         customThemes
     ) {
-        if (state.interfaceSettings.skin == DerbisSkin.LiquidGlass || state.interfaceSettings.skin == DerbisSkin.Torque || state.interfaceSettings.skin == DerbisSkin.Ivory || state.interfaceSettings.skin == DerbisSkin.AppleMusicStyle || state.interfaceSettings.skin == DerbisSkin.TidalStyle || state.interfaceSettings.skin == DerbisSkin.YouTubeMusicStyle) return@LaunchedEffect
+        if (state.interfaceSettings.skin == DerbisSkin.LiquidGlass || state.interfaceSettings.skin == DerbisSkin.AppleMusicStyle || state.interfaceSettings.skin == DerbisSkin.TidalStyle || state.interfaceSettings.skin == DerbisSkin.YouTubeMusicStyle) return@LaunchedEffect
         DerbisThemeController.apply(
             state.themePreset,
             accentTrack?.accentStart,
@@ -2131,7 +2129,7 @@ fun DerbisApp(
         val pixel = state.interfaceSettings.skin == DerbisSkin.Pixel
         val base = when (state.interfaceSettings.skin) {
             DerbisSkin.Pixel -> PixelPalette
-            DerbisSkin.LiquidGlass, DerbisSkin.Torque, DerbisSkin.Ivory, DerbisSkin.AppleMusicStyle, DerbisSkin.TidalStyle, DerbisSkin.YouTubeMusicStyle -> DerbisActivePalette
+            DerbisSkin.LiquidGlass, DerbisSkin.AppleMusicStyle, DerbisSkin.TidalStyle, DerbisSkin.YouTubeMusicStyle -> DerbisActivePalette
             DerbisSkin.SpotifyStyle -> spotifyPalette()
             DerbisSkin.Default -> DerbisThemes.byId(state.themePreset)
         }
@@ -4670,7 +4668,6 @@ private fun formatTimerRemaining(totalSeconds: Long): String {
     return "${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}"
 }
 
-
 @Composable
 private fun AlbumOverlay(
     state: DerbisUiState,
@@ -6788,11 +6785,7 @@ private fun ArtistHero(
                     drawRect(scrim, alpha = collapse() * 0.55f)
                 }
         )
-        if (DerbisIsTorque) Box(
-            Modifier.align(Alignment.BottomStart).fillMaxWidth().height(190.dp)
-                .graphicsLayer { alpha = (1f - collapse() * 1.35f).coerceIn(0f, 1f) }
-                .clip(TorqueRiseShape).background(DerbisActivePalette.blue)
-        )
+
         val heroOverlay: GraphicsLayerScope.() -> Unit = {
             val progress = collapse()
             val reveal = entrance()
@@ -6829,7 +6822,7 @@ private fun ArtistHero(
                 maxLines = 1
             )
             Text(
-                text = if (DerbisIsTorque) profile.name.uppercase() else profile.name,
+                text = profile.name,
                 color = artistHeroNameColor(),
                 style = artistHeroNameStyle(nameSize),
                 maxLines = 2,
@@ -7190,7 +7183,6 @@ private val ArtistBiographyShape = RoundedCornerShape(28.dp)
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun artistBiographyBadgeShape(): Shape = MaterialShapes.Cookie9Sided.toShape()
-
 
 @Composable
 private fun BiographyInlineSource(
@@ -10464,7 +10456,6 @@ private fun AppleMusic13LyricsFloatingButton(
     }
 }
 
-
 // Kept deliberately below half opacity so high-key album art never washes out white lyrics.
 private const val AppleMusic13LyricsArtworkOpacity = 0.34f
 
@@ -11967,7 +11958,6 @@ private fun HomeScreen(
                 }
             }
 
-
             if (
                 showDeferredHomeSections && state.interfaceSettings.showResonance &&
                 resonanceTracks.isNotEmpty()
@@ -13026,7 +13016,6 @@ private fun LazyListScope.studioHomeSections(
         }
     }
 }
-
 
 @Composable
 private fun StudioHomeOverlays(c: StudioHomeContext, homeBottomInset: Dp) {
@@ -16218,9 +16207,9 @@ private fun StudioHomeOrbitHeader(
                 )
             }
             Text(
-                text = if (DerbisIsTorque) strings.personalOrbitTitle.uppercase() else strings.personalOrbitTitle,
+                text = strings.personalOrbitTitle,
                 color = DerbisText,
-                style = if (DerbisIsTorque) MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, letterSpacing = 2.sp) else when (style) {
+                style = when (style) {
                     HomeStyle.Editorial -> MaterialTheme.typography.headlineSmall.copy(fontFamily = FontFamily.Serif)
                     HomeStyle.Minimal -> MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Medium)
                     HomeStyle.Immersive -> MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Black)
@@ -18398,12 +18387,12 @@ private fun SearchHeader(
                     interactionSource = fieldInteraction,
                     singleLine = true,
                     textStyle = TextStyle(
-                        color = if (DerbisIsTorque) Color(0xFF111111) else if (DerbisIsSpotify) SpotifyDesign.searchFieldText else DerbisText,
+                        color = if (DerbisIsSpotify) SpotifyDesign.searchFieldText else DerbisText,
                         fontWeight = if (liquidGlassField) FontWeight.Normal else FontWeight.SemiBold,
                         fontSize = if (liquidGlassField) 15.sp else 16.sp,
                         letterSpacing = if (liquidGlassField) 0.sp else (-0.1).sp
                     ),
-                    cursorBrush = SolidColor(if (DerbisIsTorque) DerbisActivePalette.blue else if (DerbisIsSpotify) SpotifyDesign.greenPress else DerbisCyan),
+                    cursorBrush = SolidColor(if (DerbisIsSpotify) SpotifyDesign.greenPress else DerbisCyan),
                     decorationBox = { innerTextField ->
                         Box(contentAlignment = Alignment.CenterStart) {
                             if (query.isEmpty()) {
@@ -18415,7 +18404,7 @@ private fun SearchHeader(
                                     BasicText(
                                         text = text,
                                         style = TextStyle(
-                                            color = if (DerbisIsTorque || DerbisIsSpotify) Color(0xFF5A5A5A) else DerbisMuted.copy(alpha = 0.82f),
+                                            color = if (DerbisIsSpotify) Color(0xFF5A5A5A) else DerbisMuted.copy(alpha = 0.82f),
                                             fontWeight = FontWeight.Medium,
                                             fontSize = 15.sp
                                         ),
@@ -18593,7 +18582,7 @@ private fun RecentSearchesRow(
                     )
                 } else {
                     Modifier.background(
-                        if (DerbisIsPrism && !DerbisIsTorque) Color.Transparent
+                        if (DerbisIsPrism) Color.Transparent
                         else if (DerbisSkinManagesLayout) DerbisPanel
                         else scheme.secondaryContainer.copy(alpha = if (DerbisIsLight) 0.62f else 0.34f)
                     )
@@ -21699,7 +21688,6 @@ private fun PlayerInlineLyricsSection(
     }
 }
 
-
 internal data class MiniPlayerModel(
     val track: Track,
     val isPlaying: Boolean,
@@ -22343,7 +22331,7 @@ private fun SettingsOverlay(
     fun categoryTitle(value: String): String = settingsCategoryTitle(value, categoryLocale)
     val categories = remember(strings.code, DerbisActivePalette) {
         listOf(
-            SettingsCategoryMeta("skins", com.yasuda.derbis.ui.i18n.DerbisSkinStrings.forCode(strings.code).title, "Derbis Default · Pixel · Liquid Glass · Torque · Ivory · Spotify Style · Apple Music Style · TIDAL Style · YouTube Music Style", Icons.Rounded.Style, DerbisViolet, SettingsHubGroup.Appearance),
+            SettingsCategoryMeta("skins", com.yasuda.derbis.ui.i18n.DerbisSkinStrings.forCode(strings.code).title, "Derbis Default · Pixel · Liquid Glass · Spotify Style · Apple Music Style · TIDAL Style · YouTube Music Style", Icons.Rounded.Style, DerbisViolet, SettingsHubGroup.Appearance),
             SettingsCategoryMeta("design", categoryTitle(strings.design), "${strings.theme} · ${strings.animations} · ${strings.dynamicColor}", Icons.Rounded.Palette, DerbisViolet, SettingsHubGroup.Appearance),
             SettingsCategoryMeta("home", categoryTitle(strings.homeInterfaceSection), "${strings.compactHome} · ${strings.newReleases} · ${strings.top50Charts}", Icons.Rounded.Home, DerbisViolet, SettingsHubGroup.Appearance),
             SettingsCategoryMeta("player", categoryTitle(strings.player), "${strings.playerGestureHorizontalSwipe} · ${strings.sponsorBlock} · ${strings.skipSilence}", Icons.Rounded.PlayArrow, DerbisPink, SettingsHubGroup.Listening),
@@ -22503,28 +22491,7 @@ private fun SettingsOverlay(
                             }
                         }
                     } else {
-                    item(key = "settings_studios") {
-                        LiquidGlassStaggeredItem(2) {
-                        val studioContext = LocalContext.current
-                        SettingsStudioShelf(
-                            title = strings.settingsHubCopy[SettingsHubText.Studios],
-                            subtitle = strings.settingsHubCopy[SettingsHubText.StudiosHint],
-                            entries = listOf(
-                                SettingsStudioEntry("skins", com.yasuda.derbis.ui.i18n.DerbisSkinStrings.forCode(strings.code).title, Icons.Rounded.Style, DerbisPink, MaterialShapes.Cookie7Sided) { activeCategory = "skins" },
-                                SettingsStudioEntry("theme", strings.themeStudio, Icons.Rounded.Palette, DerbisViolet, MaterialShapes.Cookie9Sided, onOpenThemeStudio),
-                                SettingsStudioEntry("home", strings.homeStudioCopy.title, Icons.Rounded.Home, DerbisCyan, MaterialShapes.Clover4Leaf, onOpenHomeStudio),
-                                SettingsStudioEntry("mini_player", strings.miniPlayerStudioCopy[MiniStudioText.Title], Icons.Rounded.SmartDisplay, DerbisPink, MaterialShapes.Sunny, onOpenMiniPlayerStudio),
-                                SettingsStudioEntry("navigation", strings.navigationStudioCopy[NavStudioText.Title], Icons.Rounded.Dashboard, DerbisBlue, MaterialShapes.Pill, onOpenNavigationStudio),
-                                SettingsStudioEntry("tabbar", strings.tabBarCopy[TabBarText.Title], Icons.Rounded.GridView, DerbisCyan, MaterialShapes.Cookie4Sided, onOpenTabBarEditor),
-                                SettingsStudioEntry("lyrics", strings.lyricsStudio, Icons.Rounded.AutoAwesome, DerbisOrange, MaterialShapes.SoftBurst, onOpenLyricsStudio),
-                                SettingsStudioEntry("widget", strings.widgetStudioCopy[WidgetStudioText.Title], Icons.Rounded.Widgets, DerbisCyan, MaterialShapes.Gem) {
-                                    studioContext.startActivity(WidgetStudioActivity.intent(studioContext))
-                                }
-                            ).filterNot { skinManagesStudio(it.id) }
-                        )
-                        }
-                    }
-                    var hubStagger = 3
+                    var hubStagger = 2
                     SettingsHubGroup.entries.forEach { group ->
                         val groupCategories = categories.filter { it.group == group }
                         if (groupCategories.isEmpty()) return@forEach
@@ -26124,7 +26091,7 @@ private fun SettingsChoiceChip(label: String, active: Boolean, onClick: () -> Un
     val corner = derbisExpressiveToggleCorner(active, unchecked = 12.dp, checkedCorner = 22.dp, label = "settingsChoiceCorner")
     val skinned = SkinChrome.active
     val liquidGlass = DerbisIsLiquidGlass
-    val selectedBorder = if (DerbisIsTorque || DerbisIsIvory) DerbisActivePalette.blue else SkinChrome.chipSelectedContent
+    val selectedBorder = SkinChrome.chipSelectedContent
     Surface(
         selected = active,
         onClick = onClick,
@@ -26225,15 +26192,7 @@ private fun SettingsSectionLabel(text: String) {
         )
         return
     }
-    if (DerbisIsIvory) {
-        Text(
-            title, color = IvoryDesign.onInk, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 18.dp, bottom = 8.dp).fillMaxWidth().heightIn(min = 52.dp)
-                .clip(RoundedCornerShape(PrismDesign.controlCorner)).background(IvoryDesign.ink)
-                .wrapContentHeight(Alignment.CenterVertically).padding(horizontal = 18.dp).semantics { heading() }
-        )
-        return
-    }
+
     if (DerbisIsSpotify) {
         SpotifySettingsHeading(title)
         return
@@ -26247,7 +26206,7 @@ private fun SettingsSectionLabel(text: String) {
     }
     Text(
         SkinChrome.label(title, locale),
-        color = if (DerbisIsPrism && !DerbisIsTorque) DerbisMuted else DerbisCyan,
+        color = if (DerbisIsPrism && !false) DerbisMuted else DerbisCyan,
         fontSize = if (SkinChrome.labelsUppercase) 12.sp else 14.sp,
         fontWeight = if (SkinChrome.active) FontWeight.Medium else FontWeight.Bold,
         letterSpacing = if (SkinChrome.labelsUppercase) 1.6.sp else 0.2.sp,
@@ -26274,7 +26233,7 @@ private fun SettingsToggle(
         ) {
             SettingsTileIcon(icon = icon, accent = LocalSettingsAccent.current ?: DerbisCyan, brandTint = brandTint)
             SettingsTileText(title = title, subtitle = subtitle, modifier = Modifier.weight(1f))
-            if (DerbisIsPixel || DerbisIsTorque || DerbisIsIvory || DerbisIsSpotify || DerbisIsAppleMusic || DerbisIsYouTubeMusic || DerbisIsLiquidGlass) SkinSwitch(checked) else Switch(
+            if (DerbisIsPixel || DerbisIsSpotify || DerbisIsAppleMusic || DerbisIsYouTubeMusic || DerbisIsLiquidGlass) SkinSwitch(checked) else Switch(
                 checked = checked,
                 onCheckedChange = null,
                 thumbContent = if (checked) {
@@ -28850,7 +28809,7 @@ private fun SearchGroupedRow(index: Int, count: Int, content: @Composable () -> 
         modifier = Modifier
             .fillMaxWidth()
             .clip(derbisGroupedListShape(index, count))
-            .background(if (DerbisIsPrism && !DerbisIsTorque) Color.Transparent else if (DerbisSkinManagesLayout) DerbisPanel else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.62f))
+            .background(if (DerbisIsPrism && !false) Color.Transparent else if (DerbisSkinManagesLayout) DerbisPanel else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.62f))
             .padding(horizontal = 10.dp, vertical = 2.dp)
     ) {
         content()
@@ -28868,9 +28827,9 @@ private fun SearchSectionHeader(title: String, showAll: Boolean, onShowAll: () -
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            text = if (DerbisIsTorque || DerbisIsPixel) title.uppercase() else title,
+            text = if (DerbisIsPixel) title.uppercase() else title,
             color = DerbisText,
-            fontSize = if (DerbisIsTorque || DerbisIsPixel) 18.sp else 24.sp,
+            fontSize = if (DerbisIsPixel) 18.sp else 24.sp,
             lineHeight = 28.sp,
             fontWeight = searchSectionTitleWeight(),
             letterSpacing = searchSectionTitleSpacing(),
@@ -29563,7 +29522,6 @@ internal fun MiniPlayer(
         }
     }
 }
-
 
 /** Mini-player skip-next with the v2 mtap pop: 30% → scale .7 / translateX −3px, back at 100%, .45s. */
 @Composable
@@ -30262,7 +30220,6 @@ private fun ExploreOverlays(
         )
     }
 
-
     if (liveRadioOpen) {
         LiveRadioScreen(
             languageCode = state.languageCode,
@@ -30936,7 +30893,6 @@ internal fun BottomTabs(
     }
 }
 
-
 @Composable
 private fun PageHeader(title: String, subtitle: String) {
     Column(
@@ -30956,7 +30912,6 @@ private fun PageHeader(title: String, subtitle: String) {
         Text(subtitle, color = DerbisMuted, fontSize = 14.5.sp, fontWeight = FontWeight.Medium, lineHeight = 19.sp)
     }
 }
-
 
 @Composable
 private fun QuickChips(languageCode: String, onClick: (String) -> Unit) {
@@ -31129,11 +31084,6 @@ private fun GlassMessage(text: String, color: Color) {
     }
 }
 
-
-
-
-
-
 @Composable
 private fun LyricsButton(loading: Boolean, available: Boolean, onClick: () -> Unit) {
     Box(
@@ -31169,7 +31119,6 @@ private fun LyricsButton(loading: Boolean, available: Boolean, onClick: () -> Un
     }
 }
 
-
 private fun progressOf(positionMs: Long, durationMs: Long): Float {
     if (durationMs <= 0L) return 0f
     return (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
@@ -31200,21 +31149,21 @@ private fun skinManagesStudio(id: String): Boolean {
 }
 
 private fun searchFieldContainer(focused: Boolean, scheme: androidx.compose.material3.ColorScheme): Color = when {
-    DerbisIsTorque -> Color(0xFFF1F1F1)
+    false -> Color(0xFFF1F1F1)
     DerbisIsSpotify -> SpotifyDesign.searchField
     DerbisIsYouTubeMusic -> YouTubeMusicDesign.surfaceHigh
     DerbisIsAppleMusic -> AppleMusicDesign.fill
-    DerbisIsIvory -> DerbisActivePalette.ink
+    false -> DerbisActivePalette.ink
     DerbisIsPrism -> if (focused) scheme.surfaceContainerHigh else scheme.surfaceContainer
     else -> if (focused) scheme.surfaceContainerHighest else scheme.surfaceContainerHigh
 }
 
 private fun searchFieldIconTint(active: Boolean, scheme: androidx.compose.material3.ColorScheme): Color = when {
-    DerbisIsTorque -> Color(0xFF111111)
+    false -> Color(0xFF111111)
     DerbisIsSpotify -> SpotifyDesign.searchFieldText
     DerbisIsYouTubeMusic -> YouTubeMusicDesign.textSecondary
     DerbisIsAppleMusic -> AppleMusicDesign.secondaryLabel
-    DerbisIsIvory -> DerbisText
+    false -> DerbisText
     DerbisIsPrism -> if (active) scheme.primary else scheme.onSurfaceVariant
     else -> if (active) scheme.onPrimaryContainer else scheme.onSurfaceVariant
 }
@@ -31312,12 +31261,7 @@ private fun SettingsSkinSelection(interfaceSettings: DerbisInterfaceSettings, on
     // translucency branch, prismGlassColor's opaque path, the reduced-transparency and
     // low-RAM/battery accessibility fallbacks) stay wired and apply internally as before.
     // See PrismSettingsPanel for the removed rows; it is intentionally no longer called.
-    if (interfaceSettings.skin == DerbisSkin.Torque) {
-        TorqueSettingsPanel(interfaceSettings.torque) { onInterfaceSettings(interfaceSettings.copy(torque = it)) }
-    }
-    if (interfaceSettings.skin == DerbisSkin.Ivory) {
-        IvorySettingsPanel(interfaceSettings.ivory) { onInterfaceSettings(interfaceSettings.copy(ivory = it)) }
-    }
+
     if (interfaceSettings.skin == DerbisSkin.Pixel) {
         Spacer(modifier = Modifier.height(14.dp))
         SettingsAppIconSection()
@@ -31485,7 +31429,7 @@ private fun albumTrackShowsArtist(trackArtist: String, albumArtist: String, spot
 
 @Composable
 internal fun artistHeroNameSpacing(): TextUnit = when {
-    DerbisIsTorque -> 2.sp
+    false -> 2.sp
     DerbisIsSpotify -> (-1.4).sp
     else -> DerbisType.heroTitle.letterSpacing
 }
@@ -31503,15 +31447,15 @@ private fun artistShuffleIconSize(): Dp = if (DerbisIsSpotify) 28.dp else 22.dp
 private fun artistPlaySize(): Dp = if (DerbisIsSpotify) SpotifyDesign.playButton else 62.dp
 
 private fun searchSectionTitleWeight(): FontWeight = when {
-    DerbisIsTorque || DerbisIsSpotify -> FontWeight.Bold
-    DerbisIsIvory -> FontWeight.SemiBold
+    DerbisIsSpotify -> FontWeight.Bold
+    false -> FontWeight.SemiBold
     DerbisSkinManagesLayout -> FontWeight.Normal
     else -> FontWeight.Black
 }
 
 private fun searchSectionTitleSpacing(): TextUnit = when {
-    DerbisIsTorque || DerbisIsPixel -> 1.8.sp
-    DerbisIsIvory -> 0.2.sp
+    DerbisIsPixel -> 1.8.sp
+    false -> 0.2.sp
     DerbisIsSpotify -> (-0.4).sp
     else -> (-0.3).sp
 }

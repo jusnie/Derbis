@@ -147,7 +147,7 @@ struct LibraryView: View {
 
     private var headerRow: some View {
         HStack(spacing: 8) {
-            Text(theme.isTorqueSkin ? "LIBRARY" : "Library")
+            Text("Library")
                 .font(theme.font(size: 26, weight: .bold))
                 .foregroundColor(theme.primaryText)
             Spacer()

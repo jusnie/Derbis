@@ -165,7 +165,7 @@ export const CAPABILITIES = [
     id: "skins",
     index: "01",
     title: "Nine skins and seven player decks",
-    summary: "Switch between Derbis Default, Pixel UI, Liquid Glass, Torque, Ivory, and service-inspired skins, or pick Apple Music 13, Late Night, Sleeve, Frost, Vinyl, and Flow"
+    summary: "Switch between Derbis Default, Pixel UI, Liquid Glass and service-inspired skins, or pick Apple Music 13, Late Night, Sleeve, Frost, Vinyl, and Flow"
   },
   {
     id: "library",
@@ -444,7 +444,7 @@ export const INITIAL_RELEASES = [
       {
         heading: "Derbis Studio UI overhaul",
         items: [
-          "Linear Glass is now the default skin, joined by Derbis Default, Pixel, Torque, Ivory, Late Night, Liquid Glass, and Apple Music 13 (7 skins total)",
+          "Linear Glass is now the default skin, joined by Derbis Default, Pixel, Late Night, Liquid Glass, and Apple Music 13 (5 skins total)",
           "Six Now Playing decks — Flow, Vinyl, Sleeve, Frost, Pixel, and Classic 13 — with morphing squircle, pixel, and chamfered transport buttons plus a swipeable mini-player dock",
           "Studio Home with Endless Personal Radio hero, 2-column Speed Dial, 3x3 Orbit grid, and a horizontal visual carousel shelf"
         ]

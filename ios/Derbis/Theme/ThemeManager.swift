@@ -513,10 +513,6 @@ final class ThemeManager: ObservableObject {
         skin == .pixelUI
     }
 
-    var isTorqueSkin: Bool {
-        skin == .torque
-    }
-
     var isLightSkin: Bool {
         skin.isLight
     }
@@ -529,8 +525,6 @@ final class ThemeManager: ObservableObject {
         switch skin {
         case .derbisDefault: return Color(hex: 0x030303)
         case .pixelUI: return Color(hex: 0xFFEDF1)
-        case .torque: return Color(hex: 0x060709)
-        case .ivory: return Color(hex: 0xFAF7F2)
         case .lateNight: return Color(hex: 0x000000)
         case .liquidGlass: return Color(hex: 0x020306)
         case .appleMusic13: return Color(hex: 0x000000)
@@ -541,8 +535,6 @@ final class ThemeManager: ObservableObject {
         switch skin {
         case .derbisDefault: return Color(hex: 0x0A0A0C)
         case .pixelUI: return Color(hex: 0xFFF8F6)
-        case .torque: return Color(hex: 0x0B0E14)
-        case .ivory: return Color(hex: 0xF4EFE6)
         case .lateNight: return Color(hex: 0x08080B)
         case .liquidGlass: return Color(hex: 0x080A10)
         case .appleMusic13: return Color(hex: 0x111113)
@@ -553,8 +545,6 @@ final class ThemeManager: ObservableObject {
         switch skin {
         case .derbisDefault: return Color(hex: 0x16161A)
         case .pixelUI: return Color(hex: 0xFFF8F6)
-        case .torque: return Color(hex: 0x11141B)
-        case .ivory: return Color(hex: 0xFFFFFF)
         case .lateNight: return Color(hex: 0x0E0E12)
         case .liquidGlass: return Color.white.opacity(0.065)
         case .appleMusic13: return Color(hex: 0x1C1C1E)
@@ -565,8 +555,6 @@ final class ThemeManager: ObservableObject {
         switch skin {
         case .derbisDefault: return Color(hex: 0x222228)
         case .pixelUI: return Color(hex: 0xFFD9E2)
-        case .torque: return Color(hex: 0x1A1F2A)
-        case .ivory: return Color(hex: 0xF1ECE3)
         case .lateNight: return Color(hex: 0x17171E)
         case .liquidGlass: return Color.white.opacity(0.115)
         case .appleMusic13: return Color(hex: 0x2C2C2E)
@@ -576,9 +564,8 @@ final class ThemeManager: ObservableObject {
     var primaryText: Color {
         switch skin {
         case .pixelUI: return Color(hex: 0x5B2338)
-        case .ivory: return Color(hex: 0x181615)
         case .derbisDefault: return Color(hex: 0xF5F5F7)
-        case .torque: return Color(hex: 0xF1F5F9)
+
         default: return Color.white
         }
     }
@@ -587,8 +574,6 @@ final class ThemeManager: ObservableObject {
         switch skin {
         case .derbisDefault: return Color(hex: 0x8E8E98)
         case .pixelUI: return Color(hex: 0x7E3B57)
-        case .torque: return Color(hex: 0x94A3B8)
-        case .ivory: return Color(hex: 0x6B645C)
         case .lateNight: return Color(hex: 0x9E9890)
         case .liquidGlass: return Color.white.opacity(0.66)
         case .appleMusic13: return Color.white.opacity(0.62)
@@ -602,8 +587,6 @@ final class ThemeManager: ObservableObject {
         switch skin {
         case .derbisDefault: return Color(hex: 0x2997FF)
         case .pixelUI: return Color(hex: 0x9E1B44)
-        case .torque: return Color(hex: 0x22D3EE)
-        case .ivory: return Color(hex: 0xC2410C)
         case .lateNight: return Color(hex: 0xF59E0B)
         case .liquidGlass: return Color(hex: 0x38BDF8)
         case .appleMusic13: return Color(hex: 0xFC3C44)
@@ -614,8 +597,6 @@ final class ThemeManager: ObservableObject {
         switch skin {
         case .derbisDefault: return Color(hex: 0x818CF8)
         case .pixelUI: return Color(hex: 0xC93B6B)
-        case .torque: return Color(hex: 0xF97316)
-        case .ivory: return Color(hex: 0x9A3412)
         case .lateNight: return Color(hex: 0xFB923C)
         case .liquidGlass: return Color(hex: 0x818CF8)
         case .appleMusic13: return Color(hex: 0xFA2D48)
@@ -626,8 +607,6 @@ final class ThemeManager: ObservableObject {
         switch skin {
         case .derbisDefault: return Color(hex: 0xEC4899)
         case .pixelUI: return Color(hex: 0x5B2338)
-        case .torque: return Color(hex: 0x38BDF8)
-        case .ivory: return Color(hex: 0xD97706)
         case .lateNight: return Color(hex: 0xFBBF24)
         case .liquidGlass: return Color(hex: 0xF472B6)
         case .appleMusic13: return Color(hex: 0xFF6482)
@@ -636,7 +615,7 @@ final class ThemeManager: ObservableObject {
 
     var onAccentText: Color {
         switch skin {
-        case .torque, .lateNight:
+        case .lateNight:
             return Color(hex: 0x060709)
         default:
             return Color.white
@@ -647,8 +626,6 @@ final class ThemeManager: ObservableObject {
         switch skin {
         case .derbisDefault: return Color.white.opacity(0.09)
         case .pixelUI: return Color(hex: 0x5B2338)
-        case .torque: return Color(hex: 0x22D3EE, opacity: 0.22)
-        case .ivory: return Color(hex: 0x181615, opacity: 0.11)
         case .lateNight: return Color(hex: 0xF59E0B).opacity(0.18)
         case .liquidGlass: return Color.white.opacity(0.15)
         case .appleMusic13: return Color.white.opacity(0.10)
@@ -658,9 +635,7 @@ final class ThemeManager: ObservableObject {
     var cardRadius: CGFloat {
         switch skin {
         case .pixelUI: return 0
-        case .torque: return 6
         case .derbisDefault: return 18
-        case .ivory: return 16
         case .lateNight: return 14
         case .liquidGlass: return 20
         case .appleMusic13: return 14
@@ -670,9 +645,7 @@ final class ThemeManager: ObservableObject {
     var artworkRadius: CGFloat {
         switch skin {
         case .pixelUI: return 0
-        case .torque: return 4
         case .derbisDefault: return 12
-        case .ivory: return 10
         case .lateNight: return 8
         case .liquidGlass: return 12
         case .appleMusic13: return 10
@@ -682,9 +655,7 @@ final class ThemeManager: ObservableObject {
     var playerArtworkRadius: CGFloat {
         switch skin {
         case .pixelUI: return 0
-        case .torque: return 10
         case .derbisDefault: return 28
-        case .ivory: return 22
         case .lateNight: return 16
         case .liquidGlass: return 24
         case .appleMusic13: return 20
@@ -719,9 +690,7 @@ final class ThemeManager: ObservableObject {
         if let bundled = fontChoice.postScriptName(for: weight) {
             return Font.custom(bundled, size: size)
         }
-        if skin == .torque && weight == .bold {
-            return Font.system(size: size, weight: .heavy, design: .default)
-        }
+
         return Font.system(size: size, weight: weight, design: .default)
     }
 
@@ -940,45 +909,6 @@ struct PixelGraphPaperBackground: View {
                 .ignoresSafeArea()
                 .allowsHitTesting(false)
 
-            case .torque:
-                ZStack {
-                    LinearGradient(
-                        colors: [
-                            Color(hex: 0x22D3EE, opacity: 0.10),
-                            Color(hex: 0xF97316, opacity: 0.04),
-                            .clear
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .center
-                    )
-                    Canvas { context, size in
-                        var path = Path()
-                        let strideStep: CGFloat = 28
-                        var offset: CGFloat = -size.height
-                        while offset < size.width + size.height {
-                            path.move(to: CGPoint(x: offset, y: 0))
-                            path.addLine(to: CGPoint(x: offset - size.height * 0.35, y: size.height))
-                            offset += strideStep
-                        }
-                        context.stroke(path, with: .color(Color.white.opacity(0.025)), lineWidth: 1)
-                    }
-                }
-                .ignoresSafeArea()
-                .allowsHitTesting(false)
-
-            case .ivory:
-                LinearGradient(
-                    colors: [
-                        Color(hex: 0xC2410C, opacity: 0.05),
-                        Color(hex: 0xFAF7F2),
-                        Color(hex: 0xF1ECE3, opacity: 0.65)
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-                .ignoresSafeArea()
-                .allowsHitTesting(false)
-
             case .liquidGlass:
                 if theme.ambientGlassBackdropEnabled {
                     GlassBackgroundView()
@@ -1054,17 +984,8 @@ struct DerbisSurfaceCardModifier: ViewModifier {
                             )
                         )
                 )
-        } else if theme.skin == .ivory {
-            let shape = RoundedRectangle(cornerRadius: theme.cardRadius, style: .continuous)
-            content
-                .background(
-                    shape
-                        .fill(fill)
-                        .shadow(color: Color.black.opacity(0.05), radius: 10, x: 0, y: 4)
-                        .overlay(shape.stroke(theme.border, lineWidth: 1))
-                )
         } else {
-            content
+content
                 .background(
                     RoundedRectangle(cornerRadius: theme.cardRadius, style: .continuous)
                         .fill(fill)
@@ -1073,7 +994,8 @@ struct DerbisSurfaceCardModifier: ViewModifier {
                                 .stroke(theme.border, lineWidth: 1)
                         )
                 )
-        }
+
+}
     }
 }
 

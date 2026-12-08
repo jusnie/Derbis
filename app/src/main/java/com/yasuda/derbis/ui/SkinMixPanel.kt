@@ -49,7 +49,7 @@ internal fun SkinMixPanel(
                 Text(
                     strings.mixForYou, color = DerbisText,
                     style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = if (DerbisIsTorque) FontWeight.Bold else FontWeight.Normal,
+                    fontWeight = FontWeight.Normal,
                     maxLines = 2, overflow = TextOverflow.Ellipsis
                 )
                 SkinMixReadout(familiarity, accent)
@@ -81,7 +81,6 @@ private fun SkinMixReadout(familiarity: Float, accent: Color) {
         )
         return
     }
-    val torque = DerbisIsTorque
     Canvas(Modifier.fillMaxWidth().height(28.dp)) {
         repeat(24) { index ->
             val x = size.width * (index + 0.5f) / 24
@@ -89,7 +88,7 @@ private fun SkinMixReadout(familiarity: Float, accent: Color) {
             val height = size.height * (1f - distance / 26).coerceIn(0.15f, 1f)
             drawLine(accent.copy(alpha = (1f - distance / 28).coerceIn(0.2f, 1f)),
                 Offset(x, (size.height - height) / 2), Offset(x, (size.height + height) / 2),
-                strokeWidth = if (torque) 3.dp.toPx() else 2.dp.toPx())
+                strokeWidth = 2.dp.toPx())
         }
     }
 }

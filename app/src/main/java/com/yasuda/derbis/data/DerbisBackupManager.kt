@@ -1865,8 +1865,6 @@ internal fun backupInterfaceSettingsToJson(value: DerbisInterfaceSettings): JSON
     .put("prismAppearance", value.prism.appearance.name)
     .put("prismPlayerLayout", value.prism.playerLayout.name)
     .put("prismTranslucency", value.prism.translucency.name)
-    .put("torqueAccent", value.torque.accent.name)
-    .put("ivoryAppearance", value.ivory.appearance.name)
     .put("hapticFeedback", value.hapticFeedback)
     .put("derbisNotchEnabled", value.derbisNotchEnabled)
     .put("derbisNotchStyle", value.derbisNotch.style.name)
@@ -1945,8 +1943,6 @@ internal fun backupInterfaceSettingsFromJson(
             json.optString("prismPlayerLayout"),
             json.optString("prismTranslucency")
         ),
-        torque = com.yasuda.derbis.domain.TorqueSettings.from(json.optString("torqueAccent")),
-        ivory = com.yasuda.derbis.domain.IvorySettings.from(json.optString("ivoryAppearance")),
         hapticFeedback = json.optBoolean("hapticFeedback", true),
         derbisNotchEnabled = json.optBoolean("derbisNotchEnabled", false),
         derbisNotch = com.yasuda.derbis.domain.DerbisNotchSettings(
