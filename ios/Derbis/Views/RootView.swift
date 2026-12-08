@@ -789,7 +789,7 @@ private struct DerbisPillDockButton: View {
                                 .overlay(Rectangle().stroke(theme.border, lineWidth: 2))
                                 .matchedGeometryEffect(id: "derbisDockActivePill", in: namespace)
                         } else {
-Capsule()
+                            Capsule()
                                 .fill(
                                     LinearGradient(
                                         colors: [theme.accent.opacity(0.20), theme.secondaryAccent.opacity(0.14)],
@@ -799,8 +799,7 @@ Capsule()
                                 )
                                 .overlay(Capsule().stroke(theme.accent.opacity(0.36), lineWidth: 0.9))
                                 .matchedGeometryEffect(id: "derbisDockActivePill", in: namespace)
-
-}
+                        }
                     }
                 }
             )

@@ -985,7 +985,7 @@ struct DerbisSurfaceCardModifier: ViewModifier {
                         )
                 )
         } else {
-content
+            content
                 .background(
                     RoundedRectangle(cornerRadius: theme.cardRadius, style: .continuous)
                         .fill(fill)
@@ -994,8 +994,7 @@ content
                                 .stroke(theme.border, lineWidth: 1)
                         )
                 )
-
-}
+        }
     }
 }
 

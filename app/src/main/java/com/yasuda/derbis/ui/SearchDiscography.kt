@@ -631,7 +631,7 @@ internal fun SearchArtistListRow(artist: ArtistHit, onClick: () -> Unit) {
                 text = artist.name,
                 color = DerbisText,
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = if (style == SearchCardStyle.Expressive || false) FontWeight.Bold else FontWeight.Normal,
+                fontWeight = if (style == SearchCardStyle.Expressive) FontWeight.Bold else FontWeight.Normal,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )

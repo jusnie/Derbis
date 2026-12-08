@@ -121,7 +121,7 @@ struct ArtistDetailSheet: View {
                 TrackArtworkView(
                     url: heroURL,
                     size: 88,
-                    cornerRadius: theme.isPixelSkin ? 0 : (22)
+                    cornerRadius: theme.isPixelSkin ? 0 : 22
                 )
 
                 VStack(alignment: .leading, spacing: 5) {

@@ -358,7 +358,7 @@ struct HomeView: View {
                                     .fill(theme.accent)
                                     .overlay(Rectangle().stroke(theme.border, lineWidth: 2))
                             } else {
-Capsule()
+                                Capsule()
                                     .fill(
                                         LinearGradient(
                                             colors: [theme.accent, theme.secondaryAccent],
@@ -366,8 +366,7 @@ Capsule()
                                             endPoint: .trailing
                                         )
                                     )
-
-}
+                            }
                         }
                     )
                     .padding(.top, 4)

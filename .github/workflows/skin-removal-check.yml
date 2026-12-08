@@ -11,6 +11,9 @@ jobs:
   android:
     if: ${{ contains(github.event.head_commit.message, '[skin-check]') }}
     runs-on: ubuntu-latest
+    concurrency:
+      group: skin-removal-check-${{ github.ref }}
+      cancel-in-progress: true
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -41,6 +44,20 @@ jobs:
           status=$?
           grep -E -A 6 '(^e: |FAILED|What went wrong|Exception|error:)' skin-check.log | head -c 25000
           tail -n 35 skin-check.log
+          python3 - <<'PYERROR'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          lines = Path('skin-check.log').read_text(errors='replace').splitlines()
+          for i, line in enumerate(lines):
+              if line.startswith('e: ') or 'What went wrong' in line or 'Could not' in line or 'FAILED' in line:
+                  text = '\n'.join(lines[max(0, i-1):i+7])[:4500]
+                  print('::error::' + text.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A'))
+          for path in Path('app/build/test-results/testDebugUnitTest').glob('TEST-*.xml'):
+              suite = ET.parse(path).getroot()
+              print('::notice::SKIN_CHECK ' + str({k:suite.get(k) for k in ('name', 'tests', 'failures', 'errors')}))
+              for failure in suite.iter('failure'):
+                  print('::error::' + (failure.text or '')[:4500].replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A'))
+          PYERROR
           exit "$status"
       - uses: actions/upload-artifact@v4
         if: always()

@@ -26206,7 +26206,7 @@ private fun SettingsSectionLabel(text: String) {
     }
     Text(
         SkinChrome.label(title, locale),
-        color = if (DerbisIsPrism && !false) DerbisMuted else DerbisCyan,
+        color = if (DerbisIsPrism) DerbisMuted else DerbisCyan,
         fontSize = if (SkinChrome.labelsUppercase) 12.sp else 14.sp,
         fontWeight = if (SkinChrome.active) FontWeight.Medium else FontWeight.Bold,
         letterSpacing = if (SkinChrome.labelsUppercase) 1.6.sp else 0.2.sp,
@@ -28809,7 +28809,7 @@ private fun SearchGroupedRow(index: Int, count: Int, content: @Composable () -> 
         modifier = Modifier
             .fillMaxWidth()
             .clip(derbisGroupedListShape(index, count))
-            .background(if (DerbisIsPrism && !false) Color.Transparent else if (DerbisSkinManagesLayout) DerbisPanel else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.62f))
+            .background(if (DerbisIsPrism) Color.Transparent else if (DerbisSkinManagesLayout) DerbisPanel else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.62f))
             .padding(horizontal = 10.dp, vertical = 2.dp)
     ) {
         content()
@@ -31149,21 +31149,17 @@ private fun skinManagesStudio(id: String): Boolean {
 }
 
 private fun searchFieldContainer(focused: Boolean, scheme: androidx.compose.material3.ColorScheme): Color = when {
-    false -> Color(0xFFF1F1F1)
     DerbisIsSpotify -> SpotifyDesign.searchField
     DerbisIsYouTubeMusic -> YouTubeMusicDesign.surfaceHigh
     DerbisIsAppleMusic -> AppleMusicDesign.fill
-    false -> DerbisActivePalette.ink
     DerbisIsPrism -> if (focused) scheme.surfaceContainerHigh else scheme.surfaceContainer
     else -> if (focused) scheme.surfaceContainerHighest else scheme.surfaceContainerHigh
 }
 
 private fun searchFieldIconTint(active: Boolean, scheme: androidx.compose.material3.ColorScheme): Color = when {
-    false -> Color(0xFF111111)
     DerbisIsSpotify -> SpotifyDesign.searchFieldText
     DerbisIsYouTubeMusic -> YouTubeMusicDesign.textSecondary
     DerbisIsAppleMusic -> AppleMusicDesign.secondaryLabel
-    false -> DerbisText
     DerbisIsPrism -> if (active) scheme.primary else scheme.onSurfaceVariant
     else -> if (active) scheme.onPrimaryContainer else scheme.onSurfaceVariant
 }
@@ -31429,7 +31425,6 @@ private fun albumTrackShowsArtist(trackArtist: String, albumArtist: String, spot
 
 @Composable
 internal fun artistHeroNameSpacing(): TextUnit = when {
-    false -> 2.sp
     DerbisIsSpotify -> (-1.4).sp
     else -> DerbisType.heroTitle.letterSpacing
 }
@@ -31448,14 +31443,12 @@ private fun artistPlaySize(): Dp = if (DerbisIsSpotify) SpotifyDesign.playButton
 
 private fun searchSectionTitleWeight(): FontWeight = when {
     DerbisIsSpotify -> FontWeight.Bold
-    false -> FontWeight.SemiBold
     DerbisSkinManagesLayout -> FontWeight.Normal
     else -> FontWeight.Black
 }
 
 private fun searchSectionTitleSpacing(): TextUnit = when {
     DerbisIsPixel -> 1.8.sp
-    false -> 0.2.sp
     DerbisIsSpotify -> (-0.4).sp
     else -> (-0.3).sp
 }
