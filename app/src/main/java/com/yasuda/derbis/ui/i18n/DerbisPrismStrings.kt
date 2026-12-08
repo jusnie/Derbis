@@ -5,7 +5,7 @@ import com.yasuda.derbis.domain.DerbisLanguageCatalog
 internal data class PrismCopy(
     val body: String, val appearance: String, val player: String,
     val translucency: String, val night: String, val light: String, val automatic: String,
-    val reduced: String, val red: String,
+    val reduced: String,
     val spotifyBody: String, val appleMusicBody: String,
     val youTubeMusicBody: String
 )
