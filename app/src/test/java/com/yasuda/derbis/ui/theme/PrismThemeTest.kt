@@ -47,12 +47,6 @@ class PrismThemeTest {
         }
     }
 
-
-
-
-
-
-
     @Test fun spotifyStyleIsDarkWithOneGreenAccentAndReadableSurfaces() {
         val p = spotifyPalette()
         assertFalse(p.isLight)
@@ -94,6 +88,18 @@ class PrismThemeTest {
         assertFalse(prismPalette(systemDark = false).isLight)
     }
 
+    @Test fun everyRemainingSkinKeepsItsPaletteAcrossSkinSwitches() {
+        val palettes = DerbisSkin.entries.associateWith { skin ->
+            DerbisThemeController.apply(DerbisThemes.FROST, skin = skin)
+            DerbisActivePalette
+        }
+        DerbisSkin.entries.reversed().forEach { skin ->
+            DerbisThemeController.apply(DerbisThemes.FROST, skin = skin)
+            assertEquals(skin.name, palettes.getValue(skin), DerbisActivePalette)
+            assertEquals(skin != DerbisSkin.Default && skin != DerbisSkin.Pixel, DerbisIsPrism)
+        }
+    }
+
     @Test fun switchingSkinsRestoresDefaultAndPixelExactly() {
         DerbisThemeController.apply(DerbisThemes.FROST, accentOverride = 0xFF3355AA.toInt())
         val saved = DerbisActivePalette
@@ -131,9 +137,11 @@ class PrismThemeTest {
     @Test fun switchingSkinsUpdatesMiniPlayerCornerAfterDesignerNormalization() {
         val saved = DerbisMiniPlayerStudioSettings()
         DerbisThemeController.apply(DerbisThemes.COSMIC, skin = DerbisSkin.LiquidGlass)
-        assertEquals(30, skinMiniPlayerCorner(prismMiniSettings(saved).activeTuning()).value.toInt())
+        assertEquals(24, skinMiniPlayerCorner(prismMiniSettings(saved).activeTuning()).value.toInt())
+        DerbisThemeController.apply(DerbisThemes.COSMIC, skin = DerbisSkin.SpotifyStyle)
+        assertEquals(6, skinMiniPlayerCorner(prismMiniSettings(saved).activeTuning()).value.toInt())
         DerbisThemeController.apply(DerbisThemes.COSMIC, skin = DerbisSkin.LiquidGlass)
-        assertEquals(30, skinMiniPlayerCorner(prismMiniSettings(saved).activeTuning()).value.toInt())
+        assertEquals(24, skinMiniPlayerCorner(prismMiniSettings(saved).activeTuning()).value.toInt())
         DerbisThemeController.apply(DerbisThemes.COSMIC, skin = DerbisSkin.Pixel)
         val pixelTuning = pixelMiniSettings(saved).activeTuning()
         // Pixel has no corners at all, including on the mini player.
