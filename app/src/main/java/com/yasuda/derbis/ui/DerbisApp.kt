@@ -745,6 +745,8 @@ import com.yasuda.derbis.ui.jam.DerbisJamOverlay
 import com.yasuda.derbis.ui.recognition.DerbisRecognitionOverlay
 import com.yasuda.derbis.ui.settings.NetworkSettingsPanel
 import com.yasuda.derbis.ui.settings.DeviceIntegrationSettingsPanel
+import com.yasuda.derbis.ui.settings.SettingsOverview
+import com.yasuda.derbis.ui.i18n.settingsOverviewTitle
 import com.yasuda.derbis.ui.settings.SETTINGS_CATEGORY_AUDIO
 import com.yasuda.derbis.ui.settings.settingsCategoryTitle
 import com.yasuda.derbis.ui.settings.settingsSearchEntries
@@ -22298,7 +22300,11 @@ private fun SettingsOverlay(
     val automationCopy = strings.automationCopy()
     var languageExpanded by remember { mutableStateOf(false) }
     var activeCategory by rememberSaveable { mutableStateOf<String?>(null) }
+    var activeOverview by rememberSaveable { mutableStateOf<String?>(null) }
+    val overviewListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
     var settingsQuery by rememberSaveable { mutableStateOf("") }
+    var previousSettingsQuery by rememberSaveable { mutableStateOf("") }
+    val settingsPageStates = rememberSaveableStateHolder()
     var lgToastMessage by remember { mutableStateOf<String?>(null) }
     var skinShowcaseOpen by remember { mutableStateOf(false) }
     val batteryContext = LocalContext.current
@@ -22326,7 +22332,18 @@ private fun SettingsOverlay(
         batteryLifecycleOwner.lifecycle.addObserver(observer)
         onDispose { batteryLifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    BackHandler(enabled = backEnabled && activeCategory != null) { activeCategory = null }
+    fun navigateSettingsBack() {
+        if (activeCategory != null) activeCategory = null else activeOverview = null
+    }
+    BackHandler(enabled = backEnabled && (activeCategory != null || activeOverview != null)) {
+        navigateSettingsBack()
+    }
+    LaunchedEffect(settingsQuery) {
+        if (previousSettingsQuery != settingsQuery) {
+            overviewListState.scrollToItem(0)
+            previousSettingsQuery = settingsQuery
+        }
+    }
     val categoryLocale = remember(strings.code) { Locale.forLanguageTag(strings.code.replace('_', '-')) }
     fun categoryTitle(value: String): String = settingsCategoryTitle(value, categoryLocale)
     val categories = remember(strings.code, DerbisActivePalette) {
@@ -22346,6 +22363,29 @@ private fun SettingsOverlay(
             SettingsCategoryMeta("network", categoryTitle(strings.networkTitle), strings.networkSubtitle, Icons.Rounded.Public, DerbisOrange, SettingsHubGroup.System),
             SettingsCategoryMeta("app", categoryTitle(strings.app), "${strings.updates} · ${BuildConfig.VERSION_NAME}", Icons.Rounded.Info, DerbisOrange, SettingsHubGroup.System)
         )
+    }
+    val overviewCategories = SettingsOverview.entries.map { section ->
+        val firstCategory = categories.first { it.id == section.categoryIds.first() }
+        firstCategory.copy(
+            id = section.route,
+            title = settingsOverviewTitle(section, strings.code),
+            summary = if (section == SettingsOverview.App) "${strings.language} · ${strings.preferences}" else "",
+            icon = when (section) {
+                SettingsOverview.Playback -> Icons.Rounded.GraphicEq
+                SettingsOverview.Appearance -> Icons.Rounded.Palette
+                SettingsOverview.Downloads -> Icons.Rounded.Download
+                SettingsOverview.Connections -> Icons.Rounded.Link
+                SettingsOverview.Backup -> Icons.Rounded.History
+                SettingsOverview.App -> Icons.Rounded.Info
+            }
+        )
+    }
+    fun openSettingsCategory(category: SettingsCategoryMeta) {
+        when (category.id) {
+            "audio" -> onOpenAudioSettings()
+            "youtube_music" -> onOpenYoutubeMusic()
+            else -> activeCategory = category.id
+        }
     }
     val settingsSearchIndex = remember(strings.code) {
         SettingsSearchIndex(
@@ -22372,7 +22412,7 @@ private fun SettingsOverlay(
         .fillMaxSize()
         .then(
             if (DerbisIsLiquidGlass) {
-                Modifier.liquidGlassSettingsBackdrop(lgSettingsAccent, lgSettingsA2, expanded = activeCategory != null)
+                Modifier.liquidGlassSettingsBackdrop(lgSettingsAccent, lgSettingsA2, expanded = activeCategory != null || activeOverview != null)
             } else if (SkinChrome.active) {
                 Modifier.background(SolidColor(DerbisBlack))
             } else {
@@ -22382,7 +22422,7 @@ private fun SettingsOverlay(
         .windowInsetsPadding(DerbisHorizontalSafeInsets)
     ) {
         AnimatedContent(
-            targetState = activeCategory,
+            targetState = activeCategory ?: activeOverview,
             label = "settingsNav",
             transitionSpec = {
                 if (animationsEnabled) {
@@ -22392,8 +22432,11 @@ private fun SettingsOverlay(
                 }
             }
         ) { current ->
-            val meta = categories.firstOrNull { it.id == current }
-            val settingsListState = remember(current) { LazyListState() }
+            settingsPageStates.SaveableStateProvider(current ?: "settings_overview") {
+            val overview = SettingsOverview.forRoute(current)
+            val meta = (categories + overviewCategories).firstOrNull { it.id == current }
+            val detailListState = rememberSaveable(current, saver = LazyListState.Saver) { LazyListState() }
+            val settingsListState = if (current == null) overviewListState else detailListState
             val bottomContentInset = animatedBottomContentInset(
                 collapsed = DerbisBottomContentGap,
                 expanded = DerbisMiniPlayerHeight + DerbisBottomContentGap,
@@ -22492,40 +22535,18 @@ private fun SettingsOverlay(
                         }
                     } else {
                     var hubStagger = 2
-                    SettingsHubGroup.entries.forEach { group ->
-                        val groupCategories = categories.filter { it.group == group }
-                        if (groupCategories.isEmpty()) return@forEach
-                        val labelStagger = hubStagger++
-                        item(key = "settings_group_${group.name}") {
-                            LiquidGlassStaggeredItem(labelStagger) {
-                                SettingsHubGroupLabel(settingsHubGroupTitle(group, strings))
-                            }
-                        }
-                        if (DerbisIsLiquidGlass) {
-                            // .sg .card0 — one glass card per group, hairline-divided flat rows.
-                            val rowsStagger = hubStagger++
-                            item(key = "settings_group_rows_${group.name}") {
-                                LiquidGlassStaggeredItem(rowsStagger) {
-                                    LiquidGlassHubGroupCard(groupCategories) { category ->
-                                        when (category.id) {
-                                            "audio" -> onOpenAudioSettings()
-                                            "youtube_music" -> onOpenYoutubeMusic()
-                                            else -> activeCategory = category.id
+                    overviewCategories.chunked(3).forEachIndexed { index, rows ->
+                        val stagger = hubStagger++
+                        item(key = "settings_overview_group_$index") {
+                            LiquidGlassStaggeredItem(stagger) {
+                                Column(Modifier.padding(top = if (index == 0) 0.dp else 20.dp)) {
+                                    SettingsHubGroupCard(rows) { category ->
+                                        val section = SettingsOverview.forRoute(category.id) ?: return@SettingsHubGroupCard
+                                        if (section.destination == section.route) {
+                                            activeOverview = section.route
+                                        } else {
+                                            openSettingsCategory(categories.first { it.id == section.destination })
                                         }
-                                    }
-                                }
-                            }
-                        } else {
-                            itemsIndexed(groupCategories, key = { _, item -> item.id }) { index, category ->
-                                SettingsCategoryCard(
-                                    meta = category,
-                                    index = index,
-                                    count = groupCategories.size
-                                ) {
-                                    when (category.id) {
-                                        "audio" -> onOpenAudioSettings()
-                                        "youtube_music" -> onOpenYoutubeMusic()
-                                        else -> activeCategory = category.id
                                     }
                                 }
                             }
@@ -22533,9 +22554,34 @@ private fun SettingsOverlay(
                     }
                     item {
                         LiquidGlassStaggeredItem(hubStagger) {
-                            SettingsHubFooter(onExitApplication)
+                            Text(
+                                "Derbis · ${BuildConfig.VERSION_NAME.removeSuffix("-pr-diagnostics")}",
+                                color = if (DerbisIsLiquidGlass) LiquidGlassDim else DerbisMuted,
+                                fontSize = 12.sp,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp)
+                            )
                         }
                     }
+                    }
+                } else if (overview != null) {
+                    item {
+                        SettingsDetailHeader(
+                            title = meta?.title.orEmpty(),
+                            summary = meta?.summary.orEmpty(),
+                            icon = meta?.icon ?: Icons.Rounded.Settings,
+                            accent = meta?.accent ?: DerbisCyan,
+                            onBack = ::navigateSettingsBack
+                        )
+                    }
+                    item(key = "settings_section_${overview.route}") {
+                        SettingsHubGroupCard(
+                            overview.categoryIds.map { id ->
+                                val category = categories.first { it.id == id }
+                                category.copy(summary = if (id == "skins") interfaceSettings.skin.displayName() else "")
+                            },
+                            onClick = ::openSettingsCategory
+                        )
                     }
                 } else {
                     item {
@@ -22544,7 +22590,7 @@ private fun SettingsOverlay(
                             summary = meta?.summary.orEmpty(),
                             icon = meta?.icon ?: Icons.Rounded.Settings,
                             accent = meta?.accent ?: DerbisCyan,
-                            onBack = { activeCategory = null }
+                            onBack = ::navigateSettingsBack
                         )
                     }
                     settingsGroupedItems { when (current) {
@@ -23936,7 +23982,7 @@ private fun SettingsOverlay(
                 LiquidGlassStickyHeader(
                     title = meta?.title.orEmpty(),
                     visible = settingsListState.firstVisibleItemIndex > 0 || settingsListState.firstVisibleItemScrollOffset > 64,
-                    onBack = { activeCategory = null }
+                    onBack = ::navigateSettingsBack
                 )
             }
             // .toast — pinned above the dock while settings is open.
@@ -23972,6 +24018,7 @@ private fun SettingsOverlay(
                     preview = notchPreview,
                     onDismiss = { showNotchCustomize = false }
                 )
+            }
             }
             }
             }
@@ -24953,61 +25000,62 @@ private fun LiquidGlassStaggeredItem(index: Int, content: @Composable () -> Unit
     ) { content() }
 }
 
-/**
- * music-home.html `.sg .card0` — the hub's grouped list lives in one glass card: 22dp radius,
- * the shared `.g` film, 1px rim border, rows pinned flat with a 63px-inset hairline divider.
- */
+/** Shared quiet navigation rows; skin-aware surfaces with wrapping, accessible labels. */
 @Composable
-private fun LiquidGlassHubGroupCard(categories: List<SettingsCategoryMeta>, onClick: (SettingsCategoryMeta) -> Unit) {
-    val shape = RoundedCornerShape(22.dp)
+private fun SettingsHubGroupCard(categories: List<SettingsCategoryMeta>, onClick: (SettingsCategoryMeta) -> Unit) {
+    val glass = DerbisIsLiquidGlass
+    val shape = if (DerbisIsPixel) RectangleShape else RoundedCornerShape(18.dp)
+    val ink = if (glass) LiquidGlassInk else DerbisText
+    val muted = if (glass) LiquidGlassDim else DerbisMuted
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .liquidGlassCard0(shape)
+            .clip(shape)
+            .then(if (glass) Modifier.liquidGlassCard0(shape) else Modifier.background(DerbisAdaptiveCard))
     ) {
         categories.forEachIndexed { index, meta ->
             if (index > 0) {
                 Box(
                     Modifier
                         .fillMaxWidth()
-                        .padding(start = 63.dp)
-                        .height(1.dp)
-                        .background(Color.White.copy(alpha = 0.10f))
+                        .padding(start = 58.dp)
+                        .height(Dp.Hairline)
+                        .background(if (glass) Color.White.copy(alpha = 0.10f) else DerbisAdaptiveHairline)
                 )
             }
-            val interactionSource = remember { MutableInteractionSource() }
-            val pressed by interactionSource.collectIsPressedAsState()
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(if (pressed) Color.White.copy(alpha = 0.10f) else Color.Transparent)
-                    .clickable(interactionSource = interactionSource, indication = null) { onClick(meta) }
-                    .padding(start = 14.dp, end = 14.dp, top = 11.dp, bottom = 11.dp),
+                    .heightIn(min = 56.dp)
+                    .clickable(role = androidx.compose.ui.semantics.Role.Button) { onClick(meta) }
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(13.dp)
+                horizontalArrangement = Arrangement.spacedBy(18.dp)
             ) {
-                GlassSettingsGlyph(metaId = meta.id)
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Icon(meta.icon, contentDescription = null, tint = muted, modifier = Modifier.size(24.dp))
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(
                         meta.title,
-                        color = LiquidGlassInk,
+                        color = ink,
                         fontSize = 16.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        letterSpacing = (-0.08).sp,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+                        lineHeight = 22.sp,
+                        fontWeight = FontWeight.Medium
                     )
-                    Text(
-                        meta.summary,
-                        color = LiquidGlassDim,
-                        fontSize = 12.5.sp,
-                        lineHeight = 15.sp,
-                        fontWeight = FontWeight.Normal,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    if (meta.summary.isNotBlank()) {
+                        Text(
+                            meta.summary,
+                            color = muted,
+                            fontSize = 13.sp,
+                            lineHeight = 18.sp
+                        )
+                    }
                 }
-                LgGlyphChevronRight(LiquidGlassDim.copy(alpha = 0.55f), 20.dp)
+                Icon(
+                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = muted.copy(alpha = 0.7f),
+                    modifier = Modifier.size(20.dp)
+                )
             }
         }
     }
@@ -25169,42 +25217,6 @@ private fun GlassSettingsGlyph(metaId: String) {
         contentAlignment = Alignment.Center
     ) {
         LgSettingsHubGlyph(metaId, Color.White, 22.dp)
-    }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun SettingsCategoryCard(meta: SettingsCategoryMeta, index: Int, count: Int, onClick: () -> Unit) {
-    SettingsTile(
-        onClick = onClick,
-        groupIndex = index,
-        groupCount = count,
-        modifier = Modifier.padding(bottom = if (index < count - 1) 2.dp else 0.dp)
-    ) {
-        Row(
-            modifier = Modifier.padding(start = 14.dp, end = 12.dp, top = 14.dp, bottom = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            if (DerbisIsLiquidGlass) {
-                GlassSettingsGlyph(metaId = meta.id)
-            } else {
-                SettingsTileIcon(icon = meta.icon, accent = meta.accent, shape = MaterialShapes.Cookie4Sided.toShape())
-            }
-            SettingsTileText(
-                title = meta.title,
-                subtitle = meta.summary,
-                modifier = Modifier.weight(1f),
-                maxTitleLines = Int.MAX_VALUE,
-                maxSubtitleLines = Int.MAX_VALUE
-            )
-            Icon(
-                Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                null,
-                tint = DerbisMuted.copy(alpha = 0.7f),
-                modifier = Modifier.size(22.dp)
-            )
-        }
     }
 }
 
