@@ -50,11 +50,17 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import xml.etree.ElementTree as ET
+          def annotate(text):
+              print('::error::' + text[:4500].replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A'))
+          lines = Path('settings-check.log').read_text(errors='replace').splitlines()
+          for index, line in enumerate(lines):
+              if line.startswith('e: ') or 'What went wrong' in line or 'Could not' in line or 'FAILED' in line:
+                  annotate('\n'.join(lines[max(0, index-1):index+8]))
           for path in Path('app/build/test-results/testDebugUnitTest').glob('TEST-*.xml'):
               suite = ET.parse(path).getroot()
               print({key: suite.get(key) for key in ('name', 'tests', 'failures', 'errors')})
               for failure in suite.iter('failure'):
-                  print((failure.text or '')[:4500])
+                  annotate(failure.text or '')
           PY
           exit "$status"
       - uses: actions/upload-artifact@v4
