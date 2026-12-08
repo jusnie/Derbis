@@ -39,3 +39,19 @@ Manual acceptance before release: all remaining skins, narrow screens, large fon
 ## Deliberately separate follow-ups
 
 Detailed control regrouping (including a unified Customize page), choice-page redesign and iOS alignment require a follow-up review of the first native result. This change does not duplicate existing studio routes or turn the feature-removal audit into deletion approval.
+
+## Validation result
+
+Implementation commits: `d31b25e` (layout/routes/tests) and `3be5652` (CI diagnostics).
+
+- Production Android Kotlin and the bounded test sources compiled on GitHub Actions.
+- All 7 new overview and localization tests passed, covering the six-entry route model, all 14 existing destinations and all 41 app languages.
+- Combined settings/search run: **30 tests, 29 passed, 1 failed**. This is not a green regression run.
+- The unchanged `SettingsSearchCatalogTest.eq and canvas queries stay inside their real sections` failed at line 46. Its top-four category restriction excludes the existing `network.data_saver` Canvas keyword, and its subsequent assertion expects `design.canvas_quality`, which is absent from the current catalog. Neither search behavior nor that test was changed to conceal this mismatch.
+- The search index, catalog and existing search tests are byte-identical to the pre-implementation `fbb490d` versions. A native baseline rerun was not performed.
+- Source comparison verified the original detail-control block, category metadata, search-result routing and full support/footer actions are unchanged. Kotlin parsing introduced no new diagnostics; `git diff --check` passed.
+- No Android emulator/device visual, interaction or accessibility testing has been performed. No APK release or PR merge was requested or performed.
+
+CI: https://github.com/jusnie/Derbis/actions/runs/48031160262
+
+The Canvas search-test/catalog mismatch remains an explicit follow-up, separate from feature retirement.
