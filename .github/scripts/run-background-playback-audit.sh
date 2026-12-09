@@ -10,7 +10,7 @@ collect() {
   fi
   timeout 20s adb pull "/sdcard/Android/data/$package/files/background-playback-audit/." audit-output/background-playback-audit/ || true
   timeout 15s adb logcat -d -s AndroidRuntime > audit-output/crashes.txt || true
-  timeout 15s adb logcat -d -s ExoPlayerImpl AudioTrack AudioFlinger MediaFocusControl > audit-output/audio-system.log || true
+  timeout 15s adb logcat -d -s ExoPlayerImplInternal ExoPlayerImpl AudioTrack AudioFlinger MediaFocusControl > audit-output/audio-system.log || true
 }
 trap collect EXIT
 adb shell wm size 1080x2340
@@ -41,6 +41,11 @@ set -e
 cat audit-output/background-audit.txt
 collect
 capture_pid=
+# Always analyze completed phases, including when a subsequent source/focus assertion fails.
+set +e
+python3 .github/scripts/analyze-background-audio.py audit-output
+audio_status=$?
+set -e
 if [[ "$instrument_status" -ne 0 ]]; then
   echo "::error::Native playback audit command failed or timed out (exit=$instrument_status)"
   exit "$instrument_status"
@@ -50,4 +55,4 @@ if ! grep -Eq 'OK \(1 test\)' audit-output/background-audit.txt; then
   tail -c 5000 audit-output/background-audit.txt | sed 's/^/::error::/'
   exit 1
 fi
-python3 .github/scripts/analyze-background-audio.py audit-output
+exit "$audio_status"

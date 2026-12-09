@@ -158,7 +158,7 @@ class BackgroundPlaybackAuditTest {
                         override fun onPlayerError(error: PlaybackException) {
                             errors.incrementAndGet()
                             events.add(JSONObject().put("type", "error").put("wallMs", System.currentTimeMillis())
-                                .put("code", error.errorCode).put("message", error.message))
+                                .put("code", error.errorCode).put("message", error.message).put("stack", error.stackTraceToString()))
                         }
                         override fun onPlaybackStateChanged(playbackState: Int) {
                             if (observing && playbackState == Player.STATE_BUFFERING) rebuffers.incrementAndGet()
@@ -210,6 +210,9 @@ class BackgroundPlaybackAuditTest {
                 checkTransientAudioFocus(connected)
             }
             status = "passed"
+        } catch (failure: Throwable) {
+            events.add(JSONObject().put("type", "audit-failure").put("stack", failure.stackTraceToString()))
+            throw failure
         } finally {
             shell("input keyevent KEYCODE_WAKEUP")
             controller?.let { connected -> main { connected.pause(); connected.clearMediaItems(); connected.release() } }
