@@ -163,7 +163,9 @@ class AudioOffloadPolicyTest {
 
     @Test
     fun eightD_audio_blocksOffload_asPcmDsp() {
-        assertEquals(setOf(AudioOffloadBlocker.DSP), decide(settings = plainSettings.copy(eightDAudioEnabled = true)))
+        val decision = decide(settings = plainSettings.copy(eightDAudioEnabled = true))
+        assertFalse(decision.allowed)
+        assertEquals(setOf(AudioOffloadBlocker.DSP), decision.blockers)
     }
 
     @Test

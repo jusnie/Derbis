@@ -14,7 +14,7 @@ User report: music unexpectedly stops or sounds laggy. No affected device, diagn
 
 New tests cover slow-but-advancing buffering, real stalled downloads, sufficiently buffered stuck output, READY-state output stalls, track/reset baselines, accumulating small progress, stale queue/track/URI/mode recovery, seek and natural progress during resolution, sticky restore, restore/write ordering, requested-vs-observed position wiring, waveform throttling, WaveSeek polling, PCM16/float byte transparency and flush/end-of-stream behavior.
 
-The opt-in `playback-stability-check.yml` workflow compiles production Kotlin and runs these tests plus the existing recovery coordination, network resilience, adaptive stability, buffer policy, DSP, automation and offload policy tests. It uses the repository's existing isolated test-source mechanism rather than modifying unrelated legacy tests. Validation results will be recorded after CI finishes.
+The opt-in `playback-stability-check.yml` workflow compiles production Kotlin and runs these tests plus the existing recovery coordination, network resilience, adaptive stability, buffer policy, DSP, automation and offload policy tests. It uses the repository's existing isolated test-source mechanism rather than modifying unrelated legacy tests. The initial CI run compiled production Kotlin and passed all 22 new tests; the combined run passed 109/110. Its one failure was an existing 8D offload assertion comparing a Set directly to AudioOffloadDecision. The test now checks the actual blockers field and also asserts that offload is not allowed. No offload-policy behavior was changed for this assertion correction. A full bounded rerun is required before calling the check green.
 
 ## Device acceptance still needed
 
