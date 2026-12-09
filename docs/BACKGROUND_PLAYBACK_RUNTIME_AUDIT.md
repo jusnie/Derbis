@@ -1,0 +1,30 @@
+# Native background playback runtime audit
+
+## Purpose
+
+Reproduce the report that music cuts in and out when the listener opens another app. The workspace itself has no Android SDK, Java, emulator or attached phone. This opt-in CI workflow runs the real MainActivity and PlaybackService on an API 35 Android emulator, rather than treating browser previews or JVM tests as playback evidence.
+
+## Test setup
+
+- A fresh, disposable emulator; no user account, library or credentials.
+- Generated 440 Hz PCM WAV tone, played through the production MediaSession/ExoPlayer/AudioTrack path.
+- One local-file pass and one paced, range-capable loopback HTTP pass. This exercises HTTP loading but does not simulate mobile Internet, YouTube resolution or network handover.
+- In each pass: foreground (6s), Android Settings (20s), launcher/Home (8s), screen off (12s), return to Derbis (6s).
+- Collect position/state/buffer/suppression samples every ~100ms, rebuffer events, errors and audio-underrun events. Assert no unexpected pause, rebuffer, error or stationary playhead of 750ms or longer in the observed phases.
+- Capture emulator output to a host PulseAudio null sink; analyze 20ms RMS windows for unintended silence exceeding 100ms. Missing output is explicitly inconclusive, never a silent pass.
+- Separately request temporary audio focus and check that Derbis suppresses playback and resumes when focus is returned. This intentional interruption is excluded from silence analysis.
+- Capture native Derbis and Settings screenshots, structured results and audio-system/crash diagnostics.
+
+## Running
+
+The `Native background playback audit` workflow runs for a commit beginning `[background-audio-audit]` on the current working branch. It can also be dispatched once GitHub recognizes the workflow. It builds debug app/instrumentation APKs using `-PderbisVisualAudit=true -PderbisBackgroundPlaybackAudit=true`. These flags only add isolated instrumentation sources and audit-only ABI keep rules; production playback behavior, permissions and release configuration are not changed.
+
+Small, generated screenshots/reports are exported as API-accessible Git blobs using the existing audit transport, without adding artifacts to a branch tree. The full recording and diagnostic archive remain short-lived Actions artifacts. No APK release is published.
+
+## Limits
+
+Even a successful run does not establish physical-phone, Bluetooth, OEM battery-manager, arbitrary competing-app or real-network behavior. Sub-100ms output interruptions may not fail the silence threshold. Emulator underruns and capture failures must be reported, not explained away. An observed failure is evidence to investigate, not automatically a production-code defect.
+
+## Results
+
+Pending the first native run. Source/shell/workflow syntax checks passed. The audio analyzer was smoke-tested against a continuous tone and an injected ~146ms gap, which it correctly distinguishes. These preparation checks are not the native test result.

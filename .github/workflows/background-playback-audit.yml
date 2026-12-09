@@ -1,0 +1,96 @@
+name: Native background playback audit
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [arena/b05b2e2f-derbis]
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    if: ${{ github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, '[background-audio-audit]') }}
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    concurrency:
+      group: native-background-audio-${{ github.ref }}
+      cancel-in-progress: true
+    env:
+      QEMU_AUDIO_DRV: pa
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+      - name: Install Android and audio-capture prerequisites
+        run: |
+          set -euo pipefail
+          yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-37.0" "build-tools;36.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
+          sudo apt-get update -qq
+          sudo apt-get install -y pulseaudio pulseaudio-utils
+          mkdir -p "$RUNNER_TEMP/derbis-pulse"
+          chmod 700 "$RUNNER_TEMP/derbis-pulse"
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/derbis-pulse"
+          echo "XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR" >> "$GITHUB_ENV"
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=derbis_audit rate=48000 channels=2
+          pactl set-default-sink derbis_audit
+          pactl set-sink-volume derbis_audit 100%
+      - name: Build native app and isolated instrumentation APKs
+        run: |
+          mkdir -p audit-output
+          chmod +x gradlew
+          set +e
+          ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest \
+            --no-daemon --stacktrace --console=plain \
+            -PderbisUpdateTrack=test -PderbisVisualAudit=true -PderbisBackgroundPlaybackAudit=true > background-build.log 2>&1
+          status=$?
+          tail -n 70 background-build.log
+          python3 - <<'PY'
+          from pathlib import Path
+          lines = Path('background-build.log').read_text(errors='replace').splitlines()
+          errors = []
+          for i, line in enumerate(lines):
+              if line.startswith('e: ') or 'What went wrong' in line or 'Could not' in line:
+                  text = '\n'.join(lines[i:i+8])[:4500]
+                  errors.append(text)
+                  print('::error::' + text.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A'))
+          Path('audit-output/background-build-errors.txt').write_text('\n\n'.join(errors))
+          PY
+          exit "$status"
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run real app switching and background playback with audio capture
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_2
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back none -memory 3072 -no-snapshot-save
+          script: bash .github/scripts/run-background-playback-audit.sh
+      - name: Expose bounded runtime evidence through GitHub API
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/export-artist-audit.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-background-playback-audit
+          retention-days: 7
+          path: |
+            background-build.log
+            audit-output/

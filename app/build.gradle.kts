@@ -240,6 +240,16 @@ android {
 
     sourceSets.getByName("androidTest").assets.directories.add("$projectDir/schemas")
 
+    // Native background-audio audit only; normal app and instrumentation sources are unchanged.
+    if (providers.gradleProperty("derbisBackgroundPlaybackAudit").orNull == "true") {
+        require(providers.gradleProperty("derbisVisualAudit").orNull == "true")
+        sourceSets.getByName("androidTest").apply {
+            java.directories.clear()
+            kotlin.directories.clear()
+            kotlin.directories.add("src/playbackAudit/java")
+        }
+    }
+
     // The visual-audit contract task intentionally compiles only its copied test.
     // --tests filters execution, not compilation; unrelated existing tests currently
     // reference removed APIs. Ordinary test/build source sets remain untouched.
@@ -297,6 +307,9 @@ android {
                     isDebuggable = false
                 }
                 proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro", "artist-audit-rules.pro")
+                if (providers.gradleProperty("derbisBackgroundPlaybackAudit").orNull == "true") {
+                    proguardFiles("background-playback-audit-rules.pro")
+                }
             }
         }
         release {

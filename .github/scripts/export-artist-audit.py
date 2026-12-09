@@ -21,6 +21,8 @@ patterns = (
     'artist-audit/*.png', 'player-audit/*.png', 'player-audit/*.txt', 'artist-audit-source.txt', 'instrumentation.txt',
     'direct-capture.txt', 'crashes.txt', 'portrait.txt', 'unit-errors.txt', 'chrome-bounds.json',
     'unit-results.txt', 'ios-build-errors.txt', 'source-portrait.jpg', 'source-portrait-apple.jpg',
+    'background-playback-audit/*.png', 'background-playback-audit/*.json',
+    'background-audit.txt', 'background-build-errors.txt',
 )
 files = [path for pattern in patterns for path in root.glob(pattern)]
 for path in files:
