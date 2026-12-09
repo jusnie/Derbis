@@ -58,7 +58,8 @@ try:
     gaps = [phase for phase in summary['phases'] if phase['longestSilenceMs'] > summary['gapLimitMs']]
     summary['status'] = 'gaps_detected' if gaps else 'no_silence_over_100ms'
     summary['nativeTestStatus'] = report['status']
-    exit_code = 1 if gaps or report['status'] != 'passed' else 0
+    summary['underrunsObserved'] = sum(phase['audioUnderruns'] for phase in summary['phases'])
+    exit_code = 1 if gaps or summary['underrunsObserved'] or report['status'] != 'passed' else 0
 except (AssertionError, OSError, ValueError, KeyError, wave.Error) as error:
     summary['reason'] = str(error)
 finally:
