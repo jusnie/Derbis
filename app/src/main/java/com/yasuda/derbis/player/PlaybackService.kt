@@ -239,6 +239,7 @@ class PlaybackService : MediaLibraryService() {
     private lateinit var mediaRouter: MediaRouter
     private var serviceRecoveryAttempts = 0
     private var serviceRecoveryExhausted = false
+    private val watchdogBufferProgress = PlaybackBufferProgress()
     private var watchdogPositionMs = C.TIME_UNSET
     private var watchdogAdvancedAtMs = 0L
     private val watchdogRecoveryAllowance = WatchdogRecoveryAllowance()
@@ -1235,8 +1236,7 @@ class PlaybackService : MediaLibraryService() {
                         track = queueSnapshot.currentTrack
                     )
                 )
-                watchdogPositionMs = C.TIME_UNSET
-                watchdogAdvancedAtMs = SystemClock.elapsedRealtime()
+                resetWatchdogProgress(SystemClock.elapsedRealtime())
                 if (!isLocalMediaItem(mediaItem) && !isLiveRadioMediaItem(mediaItem)) prefetchServiceQueueNext()
             }
 
@@ -2665,8 +2665,7 @@ class PlaybackService : MediaLibraryService() {
                 updateRomMediaGeneration(mediaItem)
                 updatePlayerWakeMode(player, mediaItem)
                 applyPlaybackTrackSelection(player, mediaItem)
-                watchdogPositionMs = C.TIME_UNSET
-                watchdogAdvancedAtMs = SystemClock.elapsedRealtime()
+                resetWatchdogProgress(SystemClock.elapsedRealtime())
                 if (!isLocalMediaItem(mediaItem) && !isLiveRadioMediaItem(mediaItem)) {
                     prefetchServiceQueueNext()
                 }
@@ -3859,7 +3858,9 @@ class PlaybackService : MediaLibraryService() {
     private data class ServiceRecoveryPlan(
         val localPlayback: Boolean,
         val delaysMs: LongArray,
-        val positionMs: Long
+        val positionMs: Long,
+        val observedPositionMs: Long,
+        val target: PlaybackRecoveryTarget
     )
 
     private fun discardIncompatiblePlaybackCache(error: PlaybackException) {
@@ -3910,7 +3911,9 @@ class PlaybackService : MediaLibraryService() {
         val plan = ServiceRecoveryPlan(
             localPlayback = localPlayback,
             delaysMs = if (localPlayback) LOCAL_RECOVERY_DELAYS_MS else ONLINE_RECOVERY_DELAYS_MS,
-            positionMs = positionMs.coerceAtLeast(0L)
+            positionMs = positionMs.coerceAtLeast(0L),
+            observedPositionMs = sessionPlayer.currentPosition,
+            target = playbackRecoveryTarget(sessionPlayer)
         )
         val syntheticError = PlaybackException(
             "Deferred transient stream recovery",
@@ -3925,7 +3928,7 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private suspend fun runDeferredServiceRecovery(error: PlaybackException, plan: ServiceRecoveryPlan) {
-        while (isPlaybackRecoveryExpected()) {
+        while (isPlaybackRecoveryExpected() && isServiceRecoveryTargetCurrent(plan)) {
             if (finishHealthyServiceRecovery()) return
             if (awaitRecoveryConnectivity(plan.localPlayback)) {
                 continue
@@ -3933,24 +3936,28 @@ class PlaybackService : MediaLibraryService() {
             if (finishExhaustedServiceRecovery(error, plan.delaysMs)) return
             if (attemptServiceRecovery(error, plan)) return
         }
-        releasePlaybackWakeLock()
+        if (isServiceRecoveryTargetCurrent(plan)) releasePlaybackWakeLock()
+        else mediaSession?.player?.let(::updatePlaybackProtection)
     }
 
     private fun serviceRecoveryPlan(): ServiceRecoveryPlan? {
         if (serviceRecoveryJob?.isActive == true) return null
         if (!isPlaybackRecoveryExpected()) return null
         val localPlayback = isCurrentPlaybackLocal()
+        val player = mediaSession?.player ?: return null
         return ServiceRecoveryPlan(
             localPlayback = localPlayback,
             delaysMs = if (localPlayback) LOCAL_RECOVERY_DELAYS_MS else ONLINE_RECOVERY_DELAYS_MS,
-            positionMs = mediaSession?.player?.currentPosition?.coerceAtLeast(0L) ?: 0L
+            positionMs = player.currentPosition.coerceAtLeast(0L),
+            observedPositionMs = player.currentPosition,
+            target = playbackRecoveryTarget(player)
         )
     }
 
     private suspend fun runServiceRecovery(error: PlaybackException, plan: ServiceRecoveryPlan) {
         if (awaitUiRecovery(plan.localPlayback)) return
         var awaitedConnectivity = false
-        while (isPlaybackRecoveryExpected()) {
+        while (isPlaybackRecoveryExpected() && isServiceRecoveryTargetCurrent(plan)) {
             if (finishHealthyServiceRecovery()) return
             if (awaitRecoveryConnectivity(plan.localPlayback)) {
                 awaitedConnectivity = true
@@ -3962,8 +3969,25 @@ class PlaybackService : MediaLibraryService() {
             if (finishExhaustedServiceRecovery(error, plan.delaysMs)) return
             if (attemptServiceRecovery(error, plan)) return
         }
-        releasePlaybackWakeLock()
+        if (isServiceRecoveryTargetCurrent(plan)) releasePlaybackWakeLock()
+        else mediaSession?.player?.let(::updatePlaybackProtection)
     }
+
+    private fun playbackRecoveryTarget(player: Player): PlaybackRecoveryTarget {
+        val queue = queueEngine.state.value
+        val item = player.currentMediaItem
+        return PlaybackRecoveryTarget(
+            queueGeneration = queue.generation,
+            queueIndex = queue.currentIndex,
+            trackIdentity = queue.currentTrack?.let(::playbackQueueIdentity),
+            mediaId = item?.mediaId,
+            mediaUri = item?.localConfiguration?.uri?.toString(),
+            videoMode = item?.mediaMetadata?.extras?.getBoolean(EXTRA_VIDEO_MODE, false) == true
+        )
+    }
+
+    private fun isServiceRecoveryTargetCurrent(plan: ServiceRecoveryPlan): Boolean =
+        mediaSession?.player?.let { playbackRecoveryTarget(it) == plan.target } == true
 
     private fun isPlaybackRecoveryExpected(): Boolean =
         !playbackPausedByUser && playbackStateStore.getBoolean(KEY_PLAYBACK_EXPECTED, false)
@@ -4017,9 +4041,13 @@ class PlaybackService : MediaLibraryService() {
         error: PlaybackException,
         plan: ServiceRecoveryPlan
     ): Boolean {
+        if (!isServiceRecoveryTargetCurrent(plan)) return true
         val attempt = serviceRecoveryAttempts++
         acquirePlaybackWakeLock()
         delay(plan.delaysMs[attempt])
+        if (!isServiceRecoveryTargetCurrent(plan)) return true
+        val player = mediaSession?.player ?: return true
+        if (!shouldApplyPlaybackRecovery(plan.target, playbackRecoveryTarget(player), plan.observedPositionMs, player.currentPosition)) return true
         if (stopServiceRecoveryPausedByUser()) return true
         val restored = restoreCurrentPlayback(
             positionMs = plan.positionMs,
@@ -4156,6 +4184,9 @@ class PlaybackService : MediaLibraryService() {
         val player = mediaSession?.player ?: return false
         if (playbackPausedByUser || isLiveRadioMediaItem(player.currentMediaItem)) return false
         if (!playbackStateStore.getBoolean(KEY_PLAYBACK_EXPECTED, false)) return false
+        val recoveryTarget = playbackRecoveryTarget(player)
+        val startedPositionMs = player.currentPosition
+        var resolvedQueueTrack: Track? = null
         val currentItem = player.currentMediaItem
         val queueSnapshot = queueEngine.state.value
         val queueTrack = queueSnapshot.currentTrack
@@ -4198,7 +4229,7 @@ class PlaybackService : MediaLibraryService() {
                         .getOrNull()
                 }
                 if (resolved != null) {
-                    queueEngine.updateTrackAt(queueSnapshot.currentIndex, resolved)
+                    resolvedQueueTrack = resolved
                     DerbisMediaItemFactory.build(resolved, videoMode)
                 } else {
                     currentItem
@@ -4208,10 +4239,20 @@ class PlaybackService : MediaLibraryService() {
                 ?.takeIf { it.streamUrl.isNotBlank() }
                 ?.let { DerbisMediaItemFactory.build(it, videoMode) }
         } ?: return false
-        if (shouldAbortActiveRecoveryRestore(activeRecovery, player.playWhenReady)) {
+        if (playbackPausedByUser || shouldAbortActiveRecoveryRestore(activeRecovery, player.playWhenReady)) {
             Timber.i("Playback recovery restore skipped: paused during stream resolution")
             return false
         }
+        // Resolution can suspend while the user skips, seeks, changes mode or the original
+        // stream starts advancing again. Never replace that newer playback (or its queue slot).
+        if (mediaSession?.player !== player || !shouldApplyPlaybackRecovery(
+                recoveryTarget, playbackRecoveryTarget(player), startedPositionMs, player.currentPosition
+            )
+        ) {
+            Timber.i("Playback recovery discarded: playback changed during resolution")
+            return false
+        }
+        resolvedQueueTrack?.let { queueEngine.updateTrackAt(queueSnapshot.currentIndex, it) }
         (player as? ExoPlayer)?.let { updatePlayerWakeMode(it, mediaItem) }
         acquirePlaybackWakeLock()
         player.setMediaItem(mediaItem, positionMs.coerceAtLeast(0L))
@@ -4232,7 +4273,7 @@ class PlaybackService : MediaLibraryService() {
 
     private fun startPlaybackWatchdog(player: ExoPlayer) {
         playbackWatchdogJob?.cancel()
-        watchdogAdvancedAtMs = SystemClock.elapsedRealtime()
+        resetWatchdogProgress(SystemClock.elapsedRealtime())
         playbackWatchdogJob = serviceScope.launch {
             while (isActive) {
                 delay(WATCHDOG_INTERVAL_MS)
@@ -4248,7 +4289,12 @@ class PlaybackService : MediaLibraryService() {
         if (resetWatchdogForExhaustedRecovery(now)) return
         if (resetWatchdogForInactivePlayer(player, now)) return
         val positionMs = player.currentPosition.coerceAtLeast(0L)
+        val fillingBuffer = watchdogBufferProgress.observe(player.playbackState, positionMs, player.bufferedPosition)
         if (recordWatchdogProgress(positionMs, now)) return
+        if (fillingBuffer) {
+            watchdogAdvancedAtMs = now
+            return
+        }
         if (
             player.playbackState == Player.STATE_READY &&
             now - watchdogAdvancedAtMs >= WATCHDOG_INTERVAL_MS &&
@@ -4289,6 +4335,7 @@ class PlaybackService : MediaLibraryService() {
         (player.playbackState == Player.STATE_BUFFERING || player.playbackState == Player.STATE_READY)
 
     private fun resetWatchdogProgress(now: Long) {
+        watchdogBufferProgress.reset()
         watchdogPositionMs = C.TIME_UNSET
         watchdogAdvancedAtMs = now
     }
