@@ -303,7 +303,11 @@ android {
                 // DerbisUiState's default-argument bridge exceeds DEX invoke limits
                 // without optimization. Match the release optimizer for the audit APK.
                 isMinifyEnabled = true
-                if (providers.gradleProperty("derbisPlayerVisualAudit").orNull == "true") {
+                if (providers.gradleProperty("derbisPlayerVisualAudit").orNull == "true" ||
+                    providers.gradleProperty("derbisBackgroundPlaybackAudit").orNull == "true"
+                ) {
+                    // Match release optimization: debuggable DEX retains the oversized
+                    // DerbisUiState copy bridge and can fail verification in MainActivity.
                     isDebuggable = false
                 }
                 proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro", "artist-audit-rules.pro")

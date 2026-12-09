@@ -27,4 +27,6 @@ Even a successful run does not establish physical-phone, Bluetooth, OEM battery-
 
 ## Results
 
-Pending the first native run. Source/shell/workflow syntax checks passed. The audio analyzer was smoke-tested against a continuous tone and an injected ~146ms gap, which it correctly distinguishes. These preparation checks are not the native test result.
+First run: https://github.com/jusnie/Derbis/actions/runs/48263218347 (`44d719a`). The app and instrumentation APKs built and installed, but MainActivity failed before playback with an Android VerifyError in DerbisViewModel (invalid invocation register count). No continuity/audio result was obtained. The debuggable audit configuration retained oversized state-copy calls; a retry uses the same non-debuggable, release-style optimization already enabled for the existing player visual audit. This is an audit-build change, not a claim that a production crash or background-audio defect has been fixed.
+
+The analyzer was smoke-tested against a continuous tone and an injected ~146ms gap, which it correctly distinguishes. Preparation checks are not a native playback pass. Retry pending.
