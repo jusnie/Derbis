@@ -57,3 +57,16 @@ Six new regression checks cover the observed feed gap, mono/sample rates, platfo
 API reference checked against the pinned version:
 - https://github.com/androidx/media/blob/1.11.1/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/audio/DefaultAudioTrackBufferSizeProvider.java
 - https://github.com/androidx/media/blob/1.11.1/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/audio/AudioTrackAudioOutputProvider.java
+
+### Fixed-build native results
+
+Run https://github.com/jusnie/Derbis/actions/runs/48365896100 (`34c9f74`; production playback source unchanged from `a793355`):
+
+- **116/116 JVM regression tests passed**, zero failures/errors/skips, and both APKs built.
+- The direct emulator launcher booted successfully and ran the real MainActivity/PlaybackService.
+- **All five local-file phases completed with zero underruns, unexpected pauses, rebuffers and player errors.** Settings ran for 20.126s and advanced 20.084s; the longest sampled stationary interval was 135ms. Home/screen-off/return also completed. This is bounded local-engine evidence, not a controlled performance comparison or physical-phone acceptance.
+- AudioFlinger's native log confirms `frameCount 48000` at 48kHz (one-second reserve), so the new provider configuration reached the actual output, not just the JVM policy test.
+- The HTTP fixture's precise cause is now known: `IOException: Cleartext HTTP is only allowed for live radio`, from the production routing data source. This is expected security enforcement, not evidence that the fix broke ordinary HTTPS streaming. The audit's generic loopback-HTTP fixture was invalid. Do **not** loosen production security to make it play; future streaming validation needs a permitted HTTPS fixture. The subsequent focus check was not reached.
+- The captured PulseAudio stream contained no usable signal. The analyzer correctly returned **inconclusive**, not a continuity pass. Native output telemetry is available, but audible gaps, Bluetooth and OEM/device behavior are not validated.
+
+**Overall Actions status remains failed** because of the unsupported HTTP fixture and unavailable captured signal. The successful compile/JVM results and completed local native checks must not be reported as a fully green end-to-end audit. The output-reserve fix is implemented and locally exercised; validation on the affected phone remains required before declaring the original symptom resolved.
