@@ -68,8 +68,10 @@ jobs:
           for index, line in enumerate(lines):
               if line.startswith('e: ') or 'What went wrong' in line or 'Could not' in line or 'FAILED' in line:
                   annotate('\n'.join(lines[max(0, index-1):index+8]))
-          for path in Path('app/build/test-results/testDebugUnitTest').glob('TEST-*.xml'):
-              suite = ET.parse(path).getroot()
+          suites = [ET.parse(path).getroot() for path in Path('app/build/test-results/testDebugUnitTest').glob('TEST-*.xml')]
+          totals = {key: sum(int(suite.get(key, '0')) for suite in suites) for key in ('tests', 'failures', 'errors', 'skipped')}
+          print('::notice::PLAYBACK_TOTAL ' + str(totals))
+          for suite in suites:
               summary = str({key: suite.get(key) for key in ('name', 'tests', 'failures', 'errors', 'skipped')})
               print('::notice::PLAYBACK_CHECK ' + summary)
               for failure in suite.iter('failure'):
