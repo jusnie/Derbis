@@ -24,8 +24,12 @@ object NativeAudioIntegration {
     private var pendingControllerErrorCode = 0
     private var pendingControllerErrorTimestampMs = 0L
 
-    fun audioOutputProvider(context: Context, aaudioOutputRequested: () -> Boolean): AudioOutputProvider? =
-        OboeAudioOutputProvider(context, aaudioOutputRequested)
+    fun audioOutputProvider(
+        context: Context,
+        audioTrackOutput: AudioOutputProvider,
+        aaudioOutputRequested: () -> Boolean
+    ): AudioOutputProvider =
+        OboeAudioOutputProvider(audioTrackOutput, aaudioOutputRequested)
 
     fun isAaudioOutputSupported(): Boolean = OboeAudioOutputProvider.isOboeSupported()
 

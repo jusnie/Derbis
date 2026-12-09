@@ -3,18 +3,25 @@ set -euo pipefail
 package=com.derbis.app.debug
 mkdir -p audit-output/background-playback-audit
 capture_pid=
+logcat_pid=
 collect() {
   if [[ -n "$capture_pid" ]]; then
     kill -INT "$capture_pid" 2>/dev/null || true
     wait "$capture_pid" 2>/dev/null || true
   fi
+  if [[ -n "$logcat_pid" ]]; then
+    kill "$logcat_pid" 2>/dev/null || true
+    wait "$logcat_pid" 2>/dev/null || true
+    logcat_pid=
+  fi
   timeout 20s adb pull "/sdcard/Android/data/$package/files/background-playback-audit/." audit-output/background-playback-audit/ || true
   timeout 15s adb logcat -d -s AndroidRuntime > audit-output/crashes.txt || true
-  timeout 15s adb logcat -d -s ExoPlayerImplInternal ExoPlayerImpl AudioTrack AudioFlinger MediaFocusControl > audit-output/audio-system.log || true
+  timeout 10s adb get-state > audit-output/device-state.txt 2>&1 || true
+  free -m >> audit-output/device-state.txt
 }
 trap collect EXIT
-adb shell wm size 1080x2340
-adb shell wm density 420
+adb shell wm size 720x1560
+adb shell wm density 280
 adb shell settings put system sound_effects_enabled 0
 adb shell settings put system screen_off_timeout 600000
 adb install -r app/build/outputs/apk/debug/app-debug.apk
@@ -22,6 +29,9 @@ adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb shell pm grant "$package" android.permission.POST_NOTIFICATIONS
 adb shell cmd media_session volume --stream 3 --set 10 || true
 adb logcat -c
+# Stream evidence before starting instrumentation, so it survives a device/ADB disconnect.
+adb logcat -v threadtime -s AndroidRuntime ExoPlayerImplInternal ExoPlayerImpl AudioTrack AudioFlinger MediaFocusControl > audit-output/audio-system.log 2>&1 &
+logcat_pid=$!
 # Estimate device/host wall-clock offset around one adb round trip; do not change device time.
 python3 - <<'PYTIME' > audit-output/capture-start-ms.txt
 import subprocess, time

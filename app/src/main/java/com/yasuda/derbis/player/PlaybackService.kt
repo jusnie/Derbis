@@ -721,10 +721,10 @@ class PlaybackService : MediaLibraryService() {
         if ((changed || forceSinkReset) && player != null) {
             val sink = primaryAudioSink
             if (sink != null) {
-                val provider = NativeAudioIntegration.audioOutputProvider(this) { aaudioOutputRequested }
+                val provider = derbisAudioOutputProvider(this)
                 player.createMessage { _, _ ->
                     sink.reset()
-                    if (provider != null) sink.setAudioOutputProvider(provider)
+                    sink.setAudioOutputProvider(provider)
                 }.send()
             }
             if (redirectedDecoder) {
@@ -839,8 +839,11 @@ class PlaybackService : MediaLibraryService() {
     private fun Bundle?.floatOrNull(key: String): Float? =
         this?.takeIf { it.containsKey(key) }?.getFloat(key)?.takeIf { it.isFinite() }
 
+    private fun derbisAudioOutputProvider(context: Context) =
+        NativeAudioIntegration.audioOutputProvider(context, PlaybackAudioOutput.provider(context)) { aaudioOutputRequested }
+
     private fun DefaultAudioSink.Builder.withDerbisAudioOutput(context: Context): DefaultAudioSink.Builder = apply {
-        NativeAudioIntegration.audioOutputProvider(context) { aaudioOutputRequested }?.let(::setAudioOutputProvider)
+        setAudioOutputProvider(derbisAudioOutputProvider(context))
     }
 
     private fun updateAaudioOutputRequest(requested: Boolean) {
@@ -849,7 +852,7 @@ class PlaybackService : MediaLibraryService() {
         if (!NativeAudioIntegration.isAaudioOutputSupported()) return
         val player = activePlayer ?: return
         val sink = primaryAudioSink ?: return
-        val provider = NativeAudioIntegration.audioOutputProvider(this) { aaudioOutputRequested } ?: return
+        val provider = derbisAudioOutputProvider(this)
         player.createMessage { _, _ ->
             sink.reset()
             sink.setAudioOutputProvider(provider)

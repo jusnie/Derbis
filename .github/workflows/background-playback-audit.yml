@@ -46,16 +46,35 @@ jobs:
           pactl set-sink-volume derbis_audit 100%
       - name: Build native app and isolated instrumentation APKs
         run: |
-          mkdir -p audit-output
+          mkdir -p audit-output app/build/artist-audit-tests
+          cp app/src/test/java/com/yasuda/derbis/player/PlaybackBufferProgressTest.kt app/build/artist-audit-tests/
+          cp app/src/test/java/com/yasuda/derbis/player/PlaybackRecoveryTargetTest.kt app/build/artist-audit-tests/
+          cp app/src/test/java/com/yasuda/derbis/player/VisualizerAudioProcessorTest.kt app/build/artist-audit-tests/
+          cp app/src/test/java/com/yasuda/derbis/player/PlaybackRecoveryWiringTest.kt app/build/artist-audit-tests/
+          cp app/src/test/java/com/yasuda/derbis/player/PlaybackRecoveryCoordinationTest.kt app/build/artist-audit-tests/
+          cp app/src/test/java/com/yasuda/derbis/player/PlaybackNetworkResilienceTest.kt app/build/artist-audit-tests/
+          cp app/src/test/java/com/yasuda/derbis/player/PlaybackStabilitySignalsTest.kt app/build/artist-audit-tests/
+          cp app/src/test/java/com/yasuda/derbis/player/PlaybackBufferPolicyTest.kt app/build/artist-audit-tests/
+          cp app/src/test/java/com/yasuda/derbis/player/DerbisDspAudioProcessorTest.kt app/build/artist-audit-tests/
+          cp app/src/test/java/com/yasuda/derbis/player/PlaybackAutomationPolicyTest.kt app/build/artist-audit-tests/
+          cp app/src/test/java/com/yasuda/derbis/player/AudioOffloadPolicyTest.kt app/build/artist-audit-tests/
+          cp app/src/test/java/com/yasuda/derbis/player/PlaybackAudioOutputTest.kt app/build/artist-audit-tests/
           chmod +x gradlew
           set +e
-          ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest \
+          ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest \
             --no-daemon --stacktrace --console=plain \
-            -PderbisUpdateTrack=test -PderbisVisualAudit=true -PderbisBackgroundPlaybackAudit=true > background-build.log 2>&1
+            -PderbisUpdateTrack=test -PderbisVisualAudit=true -PderbisBackgroundPlaybackAudit=true -PderbisArtistContractTestsOnly=true > background-build.log 2>&1
           status=$?
           tail -n 70 background-build.log
           python3 - <<'PY'
           from pathlib import Path
+          import xml.etree.ElementTree as ET
+          suites = [ET.parse(p).getroot() for p in Path('app/build/test-results/testDebugUnitTest').glob('TEST-*.xml')]
+          totals = {k: sum(int(s.get(k, '0')) for s in suites) for k in ('tests', 'failures', 'errors', 'skipped')}
+          print('::notice::PLAYBACK_TOTAL ' + str(totals))
+          for suite in suites:
+              for failure in suite.iter('failure'):
+                  print('::error::' + (failure.text or '')[:4000].replace('%', '%25').replace('\n', '%0A'))
           lines = Path('background-build.log').read_text(errors='replace').splitlines()
           errors = []
           for i, line in enumerate(lines):
@@ -79,7 +98,7 @@ jobs:
           target: google_apis
           profile: pixel_2
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back none -memory 3072 -no-snapshot-save
+          emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back none -memory 2048 -cores 2 -no-snapshot-save
           script: bash .github/scripts/run-background-playback-audit.sh
       - name: Expose bounded runtime evidence through GitHub API
         if: always()
@@ -94,3 +113,4 @@ jobs:
           path: |
             background-build.log
             audit-output/
+            app/build/test-results/testDebugUnitTest/

@@ -89,6 +89,7 @@ class BackgroundPlaybackAuditTest {
     private fun observe(controller: MediaController, name: String, durationMs: Long, action: () -> Unit = {}) {
         val phase = JSONObject().put("name", name).put("startWallMs", System.currentTimeMillis())
         phases.put(phase)
+        writeReport("running")
         val startingPosition = main { controller.currentPosition }
         val startUnderruns = underruns.get()
         val startErrors = errors.get()
@@ -145,6 +146,7 @@ class BackgroundPlaybackAuditTest {
         createTone(tone)
         var controller: MediaController? = null
         var status = "failed"
+        writeReport("launching")
         try {
             ActivityScenario.launch(MainActivity::class.java).use {
                 SystemClock.sleep(3_000L)
@@ -153,6 +155,7 @@ class BackgroundPlaybackAuditTest {
                         .buildAsync()
                 }.get(20, TimeUnit.SECONDS)
                 controller = connected
+                writeReport("connected")
                 main {
                     connected.addListener(object : Player.Listener {
                         override fun onPlayerError(error: PlaybackException) {

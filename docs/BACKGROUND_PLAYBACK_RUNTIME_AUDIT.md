@@ -45,3 +45,15 @@ Follow-up https://github.com/jusnie/Derbis/actions/runs/48269475333 (`b2a36f5`, 
 | Return to Derbis ~6s | 0 | 0 | 0 |
 
 **Conclusion:** native app-switching was actually exercised, and a sink starvation event was observed while opening Settings. State/playhead continuity is insufficient to call this fixed. The emulator event may reflect scheduling/load and is not proof of the user's physical-device root cause. The HTTP fixture, intentional-focus check and captured audible-output continuity remain unverified. The next useful evidence is a stable native run with the source-error cause and/or the affected phone's AudioTrack/system trace while reproducing the problem. Do not increase buffers, disable settings or remove audio features merely to make this audit green.
+
+## Output-reserve fix (follow-up)
+
+The observed 623ms feed interval exceeded Media3 1.11.1's default 500ms PCM output reserve. This is a decoded-output starvation risk, not a compressed-data rebuffer. `PlaybackAudioOutput` now configures a bounded 1,000ms PCM target on `AudioTrackAudioOutputProvider` itself. It is shared by both decks and every recovery/AAudio provider rebuild. Upstream passes that configured provider into the Oboe wrapper as its AudioTrack delegate; F-Droid returns it directly. Setting the deprecated buffer option on `DefaultAudioSink` alongside a custom output provider would be invalid and would not fix the wrapper's delegate.
+
+This is a targeted resilience fix, not proof of the original phone's root cause. PCM data, processors, enabled effects, user buffer profiles, focus handling, crossfade and output routing remain intact. Encoded passthrough/offload retain Media3 sizing. The tradeoff is up to 500ms more queued decoded audio (~192KB total at 48kHz stereo PCM16); audible responses to DSP changes can therefore take longer, while Media3's normal pause/seek/flush semantics remain in place. Delays longer than the reserve can still underrun.
+
+Six new regression checks cover the observed feed gap, mono/sample rates, platform minimum, playback speed/frame alignment, unchanged encoded/offload sizing, and both-deck/rebuild/flavor wiring. Native audit now runs these plus the previous 110 checks. Emulator RAM is bounded to 2GB, capture resolution to 720x1560, with live crash/audio logging and early JSON checkpoints so a disconnected emulator cannot erase all evidence. These infrastructure adjustments mean native before/after timing comparisons are not controlled benchmarks. Fix validation pending.
+
+API reference checked against the pinned version:
+- https://github.com/androidx/media/blob/1.11.1/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/audio/DefaultAudioTrackBufferSizeProvider.java
+- https://github.com/androidx/media/blob/1.11.1/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/audio/AudioTrackAudioOutputProvider.java
