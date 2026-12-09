@@ -91,15 +91,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Run real app switching and background playback with audio capture
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 35
-          arch: x86_64
-          target: google_apis
-          profile: pixel_2
-          disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back none -memory 2048 -cores 2 -no-snapshot-save
-          script: bash .github/scripts/run-background-playback-audit.sh
+        run: bash .github/scripts/launch-background-playback-audit.sh
       - name: Expose bounded runtime evidence through GitHub API
         if: always()
         env:
