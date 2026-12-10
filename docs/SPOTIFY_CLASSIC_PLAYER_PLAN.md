@@ -19,3 +19,9 @@ Source adaptation and native Derbis captures are not proof of pixel equality wit
 ## Status
 
 Plan recorded; implementation and validation in progress.
+
+## Reference recheck / refinement
+
+Re-read upstream `Typo.kt` rather than guessing Spotify typography: Classic actually uses Poppins Medium, 18sp semibold titles, 13sp artists, 13sp/16sp header text and 23sp bold lyrics. The first implementation used Derbis's existing Spotify type sizing; the refinement scopes the same upstream bundled, OFL-licensed Poppins face to the Classic player only and corrects those sizes. Upstream's artwork gaps use the measured info height; the refinement does that too. User-enabled portrait Canvas uses the existing gated MotionArtworkLayer full-bleed behind the player and shows a small cover by metadata, while disabled/unavailable motion retains static artwork. No playback or network code is transplanted. Native captured results pending.
+
+First hosted build `48492258524`: production Kotlin compilation succeeded and 54/56 selected tests passed (including all 12 new Classic tests). Two pre-existing LyricsPlaybackClockTest failures blocked APK/capture: backward convergence expects 10100 but existing signed-step implementation returns 10152; constructing the oversized DerbisUiState in a plain JVM produces ClassFormatError (too many signature arguments). Neither failure is suppressed or relabeled as passing. The audit now uses Gradle --continue and runs native capture if an APK was produced even when that independent regression gate is red. This preserves evidence and avoids changing shared timing behavior just to make a visual audit green.

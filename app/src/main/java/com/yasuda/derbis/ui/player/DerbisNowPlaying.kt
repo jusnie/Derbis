@@ -1372,6 +1372,7 @@ private fun DerbisNowPlayingContent(
                 track = track, state = state, viewModel = viewModel, slots = deckSlots,
                 positionProvider = { appleMusicLyricsClock.positionMs },
                 effectiveOffsetMs = lyricsEffectiveOffsetMs,
+                canvas = appleMusicCanvas,
                 onCollapse = collapseActions.collapse,
                 onMore = { showActions = true },
                 onAddToPlaylist = { onOpenPlaylistDialog?.invoke(track) ?: run { showActions = true } },

@@ -56,7 +56,7 @@ jobs:
           chmod +x gradlew
           set +e
           ./gradlew :app:testDebugUnitTest :app:assembleDebug  \
-            --no-daemon --stacktrace --console=plain \
+            --no-daemon --stacktrace --console=plain --continue \
             -PderbisUpdateTrack=test -PderbisVisualAudit=true -PderbisPlayerVisualAudit=true -PderbisArtistContractTestsOnly=true > background-build.log 2>&1
           status=$?
           tail -n 70 background-build.log
@@ -79,12 +79,15 @@ jobs:
           Path('audit-output/background-build-errors.txt').write_text('\n\n'.join(errors))
           PY
           exit "$status"
+      # Keep the test failure visible, but still inspect the APK if an independent JVM test fails.
       - name: Enable emulator acceleration
+        if: ${{ !cancelled() && hashFiles('app/build/outputs/apk/debug/*.apk') != '' }}
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Capture production Classic player and bottom lyrics
+        if: ${{ !cancelled() && hashFiles('app/build/outputs/apk/debug/*.apk') != '' }}
         run: bash .github/scripts/launch-background-playback-audit.sh
       - name: Expose bounded runtime evidence through GitHub API
         if: always()

@@ -32,3 +32,13 @@ Derbis is distributed under the GNU General Public License v3.0; the complete li
   original sharing flow, translated labels, larger accessible touch targets, compact/wide layouts,
   and preservation of Derbis-only actions. Spotify green is retained; no Spotify-owned font or
   artwork assets are imported. Provider-specific voting/login features are not simulated.
+
+### Poppins font used by Classic
+
+`app/src/main/res/font/spotify_classic_poppins_medium.ttf` is the unmodified Poppins Medium
+font bundled by the pinned SimpMusic revision above. It is used only by the Classic player.
+Copyright 2020 The Poppins Project Authors (https://github.com/itfoundry/Poppins).
+The font's embedded notice additionally credits Vietnamese localization to Vntype.Com &
+FontZin.Com. Those embedded notices are preserved. The font is licensed under the
+SIL Open Font License 1.1, **not GPL**; the full license and copyright are included in
+`app/src/main/assets/licenses/Poppins-OFL.txt`.

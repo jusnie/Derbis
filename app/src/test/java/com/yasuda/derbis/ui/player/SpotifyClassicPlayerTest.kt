@@ -72,6 +72,12 @@ class SpotifyClassicPlayerTest {
         assertTrue(source.contains("slots.stage(track"))
         assertFalse(source.contains("slotsPlaceholder"))
     }
+    @Test fun lyricOnlyChangesAreNotSuppressedByPlayerProjection() {
+        val source = read("viewmodel/DerbisScreenViewModels.kt").substringAfter("internal fun playerProjection(")
+        listOf("lyricsSynced", "lyricsProvider", "lyricsTranslationEnabled", "lyricsLatencyProfiles").forEach {
+            assertTrue("Player projection must observe $it", source.contains("$it = state.$it"))
+        }
+    }
     private fun read(path: String): String = generateSequence(File(System.getProperty("user.dir"))) { it.parentFile }
         .map { File(it, "app/src/main/java/com/yasuda/derbis/$path") }.first(File::isFile).readText()
 }

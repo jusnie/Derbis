@@ -29,6 +29,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
+import com.yasuda.derbis.ui.InstantArtworkPlaceholder
+import com.yasuda.derbis.ui.components.derbisMarquee
+import com.yasuda.derbis.ui.MotionArtworkLayer
+import com.yasuda.derbis.ui.MotionArtworkPresentation
+import com.yasuda.derbis.ui.artwork.SeamlessArtworkImage
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -68,29 +75,49 @@ internal fun SpotifyClassicPlayerScene(
     onMore: () -> Unit,
     onArtist: (Int) -> Unit,
     onAddToPlaylist: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    canvas: AppleMusicCanvas? = null
 ) {
     val strings = LocalDerbisStrings.current
     val seed by rememberSpotifyCoverTone(track, SpotifyDesign::heroSurface)
     val tone by animateColorAsState(seed, if (state.animationsEnabled) tween(450) else snap(), label = "classic-palette")
     val pageScroll = rememberScrollState()
+    SpotifyClassicTypography {
     BoxWithConstraints(modifier.fillMaxSize().background(SpotifyDesign.base)) {
         val viewportHeight = maxHeight
         val fontScale = LocalDensity.current.fontScale
         val geometry = spotifyClassicGeometry(maxWidth.value, maxHeight.value, fontScale)
-        val viewportPx = with(LocalDensity.current) { viewportHeight.toPx() }
+        val density = LocalDensity.current
+        val viewportPx = with(density) { viewportHeight.toPx() }
+        val immersiveCanvas = !geometry.wide && canvas?.immersive == true
+        var measuredInfoPx by remember(fontScale, geometry.wide) { mutableIntStateOf(0) }
+        val infoHeight = with(density) { measuredInfoPx.toDp() }
+        val artworkGap = if (measuredInfoPx > 0 && !geometry.wide) {
+            ((viewportHeight - 64.dp - geometry.artworkDp.dp - infoHeight - 30.dp) / 2).coerceIn(30.dp, 72.dp)
+        } else geometry.artworkGapDp.dp
+        if (immersiveCanvas) {
+            MotionArtworkLayer(
+                artwork = canvas?.artwork, enabled = canvas?.enabled == true,
+                cornerRadius = 0.dp, presentation = MotionArtworkPresentation.Immersive,
+                quality = canvas?.quality ?: state.interfaceSettings.canvasQuality,
+                staticArtworkMotionEnabled = false,
+                modifier = Modifier.fillMaxWidth().height(viewportHeight).graphicsLayer { translationY = -pageScroll.value.toFloat() }
+            ) {
+                SeamlessArtworkImage(url = preferredPlayerArtworkUrl(track), modifier = Modifier.fillMaxSize(), fallback = { InstantArtworkPlaceholder(Modifier.fillMaxSize()) })
+            }
+        }
         Column(
             Modifier.fillMaxSize().verticalScroll(pageScroll).drawWithCache {
                 val field = Brush.linearGradient(listOf(tone, SpotifyDesign.base), Offset.Zero, Offset(size.width, viewportPx))
                 val fade = Brush.verticalGradient(listOf(Color.Transparent, SpotifyDesign.base), endY = viewportPx * 0.95f)
                 onDrawBehind {
                     val area = Size(size.width, viewportPx.coerceAtMost(size.height))
-                    drawRect(field, size = area)
+                    if (!immersiveCanvas) drawRect(field, size = area)
                     drawRect(fade, size = area)
                 }
             }.derbisSafeTopPadding().navigationBarsPadding()
         ) {
-            Column(Modifier.fillMaxWidth().heightIn(min = viewportHeight - 24.dp)) {
+            Column(Modifier.fillMaxWidth().heightIn(min = (viewportHeight - 24.dp).coerceAtLeast(0.dp))) {
                 SpotifyClassicHeader(track, onCollapse, onMore)
                 if (geometry.wide) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -99,16 +126,17 @@ internal fun SpotifyClassicPlayerScene(
                         }
                         Spacer(Modifier.width(24.dp))
                         Column(Modifier.weight(0.57f)) {
-                            SpotifyClassicInfo(track, state, viewModel, slots, onArtist, onAddToPlaylist)
+                            SpotifyClassicInfo(track, state, viewModel, slots, onArtist, onAddToPlaylist, immersiveCanvas, Modifier.onSizeChanged { measuredInfoPx = it.height })
                         }
                     }
                 } else {
-                    Spacer(Modifier.height(geometry.artworkGapDp.dp))
+                    Spacer(Modifier.height(artworkGap))
                     Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
                         // The shared stage preserves Canvas, artwork gestures and image loading.
-                        slots.stage(track, Modifier.size(geometry.artworkDp.dp), 4.dp)
+                        if (immersiveCanvas) slots.gestures(track, Modifier.size(geometry.artworkDp.dp))
+                        else slots.stage(track, Modifier.size(geometry.artworkDp.dp), 4.dp)
                     }
-                    Box(Modifier.fillMaxWidth().height(geometry.artworkGapDp.dp).padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
+                    Box(Modifier.fillMaxWidth().height(artworkGap).padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
                         val line by remember(state.lyrics, state.lyricsSynced, positionProvider) {
                             derivedStateOf {
                                 if (state.lyricsSynced) {
@@ -120,7 +148,7 @@ internal fun SpotifyClassicPlayerScene(
                             maxLines = 1, overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.clickable(onClickLabel = strings.showLyrics, onClick = viewModel::openLyrics))
                     }
-                    SpotifyClassicInfo(track, state, viewModel, slots, onArtist, onAddToPlaylist)
+                    SpotifyClassicInfo(track, state, viewModel, slots, onArtist, onAddToPlaylist, immersiveCanvas, Modifier.onSizeChanged { measuredInfoPx = it.height })
                 }
                 Spacer(Modifier.height(16.dp))
             }
@@ -135,6 +163,7 @@ internal fun SpotifyClassicPlayerScene(
         }
     }
 }
+}
 
 @Composable
 private fun SpotifyClassicHeader(track: Track, onCollapse: () -> Unit, onMore: () -> Unit) {
@@ -145,9 +174,9 @@ private fun SpotifyClassicHeader(track: Track, onCollapse: () -> Unit, onMore: (
         }
         Column(Modifier.weight(1f).padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(s.playingFrom.uppercase(java.util.Locale.forLanguageTag(s.code)), color = Color.White,
-                fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(track.album.ifBlank { track.artist }, color = Color.White, fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                fontSize = 13.sp, fontWeight = FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(track.album.ifBlank { track.artist }, color = Color.White, fontSize = 16.sp,
+                fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         IconButton(onClick = onMore, modifier = Modifier.size(48.dp)) {
             Icon(Icons.Rounded.MoreVert, s.more, tint = Color.White)
@@ -157,16 +186,22 @@ private fun SpotifyClassicHeader(track: Track, onCollapse: () -> Unit, onMore: (
 
 @Composable
 private fun SpotifyClassicInfo(
-    track: Track, state: DerbisUiState, vm: PlayerViewModel, slots: PlayerDeckSlots, onArtist: (Int) -> Unit, onAddToPlaylist: () -> Unit
+    track: Track, state: DerbisUiState, vm: PlayerViewModel, slots: PlayerDeckSlots, onArtist: (Int) -> Unit, onAddToPlaylist: () -> Unit,
+    canvasThumbnail: Boolean, modifier: Modifier = Modifier
 ) {
     val s = LocalDerbisStrings.current
-    Column(Modifier.fillMaxWidth()) {
+    Column(modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).heightIn(min = 62.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (canvasThumbnail) {
+                slots.cover(track, 55.dp, 4.dp)
+                Spacer(Modifier.width(10.dp))
+            }
             Column(Modifier.weight(1f)) {
-                Text(track.title, fontSize = 22.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold, color = Color.White,
-                    maxLines = if (state.animationsEnabled) 1 else 2, overflow = TextOverflow.Ellipsis)
+                Text(track.title, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold, color = Color.White,
+                    maxLines = if (state.animationsEnabled) 1 else 2, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth().derbisMarquee(enabled = state.animationsEnabled, repeatDelayMillis = 3_200))
                 Spacer(Modifier.height(3.dp))
-                PlayerArtistText(track, Color.White.copy(alpha = 0.75f), TextStyle(fontSize = 15.sp, lineHeight = 20.sp), s.openArtist, onArtist)
+                PlayerArtistText(track, Color.White.copy(alpha = 0.75f), TextStyle(fontSize = 13.sp, lineHeight = 19.sp), s.openArtist, onArtist)
             }
             Spacer(Modifier.width(12.dp))
             val liked = track.id in state.favoriteIds
@@ -176,7 +211,9 @@ private fun SpotifyClassicInfo(
             }
         }
         Spacer(Modifier.height(12.dp))
-        SpotifySeekbar(state.positionMs, state.bufferedPositionMs, state.durationMs, vm::seekTo, Modifier.padding(horizontal = 20.dp))
+        key(track.id) {
+            SpotifySeekbar(state.positionMs, state.bufferedPositionMs, state.durationMs, vm::seekTo, Modifier.padding(horizontal = 20.dp))
+        }
         slots.error()
         SpotifyTransport(state.isPlaying, state.isResolving, state.shuffleEnabled, state.repeatMode,
             PlayerControlLabels(s.shuffle, s.previous, s.play, s.pause, s.next, s.repeat),
@@ -216,12 +253,12 @@ private fun SpotifyClassicLyricsCard(
     val shareable = remember(state.lyrics) { spotifyClassicShareLines(state.lyrics) }
     var showOffset by rememberSaveable(track.id) { mutableStateOf(false) }
     var shareSelecting by rememberSaveable(track.id) { mutableStateOf(false) }
-    var selected by remember(track.id) { mutableStateOf(setOf<Int>()) }
+    var selected by remember(track.id, state.lyrics) { mutableStateOf(setOf<Int>()) }
     var snapshot by remember(track.id) { mutableStateOf<LyricsShareSnapshot?>(null) }
     Surface(color = tone, contentColor = Color.White, shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(15.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(s.lyrics, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Text(s.lyrics, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 if (state.lyricsSynced && lines.isNotEmpty()) IconButton(onClick = { showOffset = !showOffset }) {
                     Icon(Icons.Rounded.Timer, s.lyricsCalibrate, tint = Color.White, modifier = Modifier.size(18.dp))
                 }
@@ -312,7 +349,7 @@ private fun SpotifyClassicLyricsList(state: DerbisUiState, positionProvider: () 
             val fraction = spotifyClassicSeekFraction(line, state.lyricsSynced, offsetMs, state.durationMs)
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).clickable(enabled = fraction != null, role = Role.Button) { fraction?.let(onSeek) }.padding(vertical = 4.dp)) {
                 Text(line.text, color = if (!state.lyricsSynced || index == active) Color.White else Color.White.copy(alpha = 0.45f),
-                    fontSize = 25.sp, lineHeight = 33.sp, fontWeight = FontWeight.Bold)
+                    fontSize = 23.sp, lineHeight = 31.sp, fontWeight = FontWeight.Bold)
                 if (state.lyricsTranslationEnabled && line.translated.isNotBlank()) Text(line.translated,
                     color = Color.White.copy(alpha = 0.78f), fontSize = 15.sp, lineHeight = 21.sp)
             }

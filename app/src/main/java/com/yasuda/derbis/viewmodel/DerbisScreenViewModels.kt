@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.yasuda.derbis.data.credits.TrackCredits
+import com.yasuda.derbis.data.LyricsLatencyProfiles
 import com.yasuda.derbis.data.HomeContentAvailability
 import com.yasuda.derbis.data.HomeOfflineContent
 import com.yasuda.derbis.data.HomeOfflineContentBuilder
@@ -1491,6 +1492,10 @@ internal data class PlayerProjection(
     val selectedVideoSubtitleId: String?,
     val lyrics: List<LyricLine>,
     val lyricsLoading: Boolean,
+    val lyricsSynced: Boolean,
+    val lyricsProvider: String,
+    val lyricsTranslationEnabled: Boolean,
+    val lyricsLatencyProfiles: LyricsLatencyProfiles,
     val playbackSpeed: Float,
     val playerError: String?,
     val positionMs: Long,
@@ -1530,6 +1535,10 @@ internal fun playerProjection(state: DerbisUiState): PlayerProjection = PlayerPr
     selectedVideoSubtitleId = state.selectedVideoSubtitleId,
     lyrics = state.lyrics,
     lyricsLoading = state.lyricsLoading,
+    lyricsSynced = state.lyricsSynced,
+    lyricsProvider = state.lyricsProvider,
+    lyricsTranslationEnabled = state.lyricsTranslationEnabled,
+    lyricsLatencyProfiles = state.lyricsLatencyProfiles,
     playbackSpeed = state.playbackSpeed,
     playerError = state.playerError,
     positionMs = state.positionMs,
