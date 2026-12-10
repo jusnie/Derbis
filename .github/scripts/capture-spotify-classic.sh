@@ -54,7 +54,9 @@ assert 'FATAL EXCEPTION' not in text and 'VerifyError' not in text, text
 root = ET.fromstring((base / f'{name}-window.txt').read_text())
 assert any(n.get('content-desc') for n in root.iter('node')), 'No accessible native controls'
 if fixture == 'fullscreen':
-    assert any('We watch the morning find us' in n.get('text', '') for n in root.iter('node')), 'Expanded production lyrics not visible'
+    # Word-timed renderer exposes separate Text nodes/merged fragments, not one line string.
+    visible_text = ' '.join(n.get('text', '') for n in root.iter('node'))
+    assert 'morning' in visible_text and 'After the Rain' in visible_text, 'Expanded production lyrics/header not visible'
 else:
     assert any(n.get('text') == 'Lyrics' for n in root.iter('node')), 'Bottom lyrics card not actually visible after scrolling'
 print(f'::notice::CLASSIC_CAPTURE {name}: native fixture ready, accessible controls, no logged fatal. Screenshot review still required.')
