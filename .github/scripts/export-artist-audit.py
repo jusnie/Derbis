@@ -25,6 +25,7 @@ patterns = (
     'background-audit.txt', 'background-build-errors.txt', 'audio-system.log', 'device-state.txt', 'emulator-bootstrap.log', 'emulator-engine.log',
 )
 files = [path for pattern in patterns for path in root.glob(pattern)]
+manifest = {}
 for path in files:
     data = path.read_bytes()
     if len(data) > 4 * 1024 * 1024:
@@ -37,7 +38,11 @@ for path in files:
     )
     with urlopen(request, timeout=60) as response:
         result = json.load(response)
-    print(f"::notice::ARTIST_AUDIT_BLOB {path.name} {result['sha']}")
+    manifest[path.name] = result['sha']
+# GitHub only retains ten annotations per step. A single bounded manifest preserves
+# every capture/diagnostic ID instead of silently losing all but the first ten.
+if manifest:
+    print('::notice::ARTIST_AUDIT_MANIFEST ' + json.dumps(manifest, separators=(',', ':')))
 # Surface test failures even if the emulator cannot produce a screenshot.
 for path in Path('app/build/outputs/androidTest-results').rglob('*.xml'):
     import xml.etree.ElementTree as ET

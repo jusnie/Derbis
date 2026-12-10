@@ -18,6 +18,9 @@ capture() {
     [[ "$status" == ready || "$status" == error:* ]] && break
     sleep 2
   done
+  # The host signals setContent, not first-frame/image readiness. Allow Coil, insets and
+  # measured artwork gaps to settle before inspecting pixels or sending gestures.
+  sleep 5
   timeout 15s adb exec-out screencap -p > "audit-output/player-audit/$name-top.png"
   timeout 10s adb pull "/sdcard/Android/data/$package/files/player-audit-source.txt" "audit-output/player-audit/$name-source.txt" || true
   timeout 15s adb logcat -d -s AndroidRuntime > "audit-output/player-audit/$name-runtime.txt"
@@ -26,7 +29,9 @@ capture() {
     exit 1
   fi
   # Swipe along the page gutter, not over the nested lyrics list.
-  local x=$((width - 12)) y1=$((height * 83 / 100)) y2=$((height * 24 / 100))
+  local x=$((width - 24)) y1=$((height * 83 / 100)) y2=$((height * 24 / 100))
+  adb shell input swipe "$x" "$y1" "$x" "$y2" 700
+  sleep 1
   adb shell input swipe "$x" "$y1" "$x" "$y2" 700
   sleep 2
   timeout 15s adb exec-out screencap -p > "audit-output/player-audit/$name-lyrics.png"
@@ -42,6 +47,7 @@ text = (base / f'{name}-runtime.txt').read_text()
 assert 'FATAL EXCEPTION' not in text and 'VerifyError' not in text, text
 root = ET.fromstring((base / f'{name}-window.txt').read_text())
 assert any(n.get('content-desc') for n in root.iter('node')), 'No accessible native controls'
+assert any(n.get('text') == 'Lyrics' for n in root.iter('node')), 'Bottom lyrics card not actually visible after scrolling'
 print(f'::notice::CLASSIC_CAPTURE {name}: native fixture ready, accessible controls, no logged fatal. Screenshot review still required.')
 PY
 }

@@ -42,6 +42,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -212,13 +214,17 @@ private fun SpotifyClassicInfo(
             }
         }
         Spacer(Modifier.height(12.dp))
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         key(track.id) {
             SpotifySeekbar(state.positionMs, state.bufferedPositionMs, state.durationMs, vm::seekTo, Modifier.padding(horizontal = 20.dp))
         }
+        }
         slots.error()
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         SpotifyTransport(state.isPlaying, state.isResolving, state.shuffleEnabled, state.repeatMode,
             PlayerControlLabels(s.shuffle, s.previous, s.play, s.pause, s.next, s.repeat),
             vm::toggleShuffle, vm::previous, vm::togglePlay, vm::next, vm::toggleRepeat, Modifier.padding(horizontal = 12.dp))
+        }
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = vm::openAudioQualityPanel) { Icon(Icons.Rounded.Info, s.audioQuality, tint = Color.White, modifier = Modifier.size(22.dp)) }
             IconButton(onClick = vm::openMixLab) { Icon(Icons.Rounded.Headphones, s.audioEngine, tint = Color.White, modifier = Modifier.size(22.dp)) }
@@ -330,16 +336,17 @@ private fun SpotifyClassicLyricsList(state: DerbisUiState, positionProvider: () 
     val active by remember(lines, state.lyricsSynced) { derivedStateOf { if (state.lyricsSynced) activeLyricIndex(currentPosition(), lines) else -1 } }
     val list = rememberLazyListState()
     var manual by remember { mutableStateOf(false) }
+    var dragging by remember { mutableStateOf(false) }
     var released by remember { mutableIntStateOf(0) }
     LaunchedEffect(list) {
         list.interactionSource.interactions.collect { interaction ->
             when (interaction) {
-                is DragInteraction.Start -> manual = true
-                is DragInteraction.Stop, is DragInteraction.Cancel -> released++
+                is DragInteraction.Start -> { dragging = true; manual = true }
+                is DragInteraction.Stop, is DragInteraction.Cancel -> { dragging = false; released++ }
             }
         }
     }
-    LaunchedEffect(released) { if (released > 0) { delay(2_600); manual = false } }
+    LaunchedEffect(released, dragging) { if (released > 0 && !dragging) { delay(2_600); manual = false } }
     LaunchedEffect(active, manual, lines) {
         if (active in lines.indices && !manual) {
             if (state.animationsEnabled) list.animateScrollToItem(active) else list.scrollToItem(active)

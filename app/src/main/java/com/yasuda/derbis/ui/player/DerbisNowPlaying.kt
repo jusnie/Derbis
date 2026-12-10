@@ -485,7 +485,7 @@ private fun DerbisNowPlayingContent(
             )
         }
         val deckMode = if (liveRadio) PlayerVisualMode.Artwork else resolvePlayerDeckVisualMode(visualMode, deckLayout)
-        val deckOwnsStageGestures = deckLayout != PlayerDeckLayout.Derbis
+        val deckOwnsStageGestures = !DerbisIsSpotify && deckLayout != PlayerDeckLayout.Derbis
         // The immersive portrait stage (Derbis layout, stacked pane, ordinary tracks) runs the
         // sharp cover edge-to-edge behind the controls, so there is no square hero for the
         // lyrics face to flip — suppress the flip there; lyrics stay one tap away as usual.
@@ -508,7 +508,7 @@ private fun DerbisNowPlayingContent(
             enabled = immersiveArtworkDeck && LocalDerbisGlassTier.current != GlassLensTier.Efficient,
             background = Color.Black
         )
-        val lyricsFlipAvailable = track != null && !liveRadio && !state.isVideoMode && !immersiveArtworkDeck && deckLayout.showsLyricsFace()
+        val lyricsFlipAvailable = !DerbisIsSpotify && track != null && !liveRadio && !state.isVideoMode && !immersiveArtworkDeck && deckLayout.showsLyricsFace()
         LaunchedEffect(lyricsFlipAvailable) {
             snapshotFlow { latestMorphActive() }.collect { active ->
                 if (!lyricsFlipAvailable || active) lyricsFlip.snapTo(PlayerLyricsFace.Player)

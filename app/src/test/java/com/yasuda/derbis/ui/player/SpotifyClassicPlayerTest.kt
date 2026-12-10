@@ -74,7 +74,7 @@ class SpotifyClassicPlayerTest {
     }
     @Test fun lyricOnlyChangesAreNotSuppressedByPlayerProjection() {
         val source = read("viewmodel/DerbisScreenViewModels.kt").substringAfter("internal fun playerProjection(")
-        listOf("lyricsSynced", "lyricsProvider", "lyricsTranslationEnabled", "lyricsLatencyProfiles").forEach {
+        listOf("isAudioRendering", "lyricsSynced", "lyricsProvider", "lyricsTranslationEnabled", "lyricsLatencyProfiles").forEach {
             assertTrue("Player projection must observe $it", source.contains("$it = state.$it"))
         }
     }
