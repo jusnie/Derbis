@@ -9,24 +9,14 @@ import org.junit.Test
 class AppleMusic13PlayerPresentationContractTest {
 
     private val playerSource = readSource("AppleMusicPlayer.kt")
-    private val auraSource = readSource("PlayerDeckAura.kt")
     private val nowPlayingSource = readSource("DerbisNowPlaying.kt")
 
     @Test
     fun `portrait deck uses a static stretched cover and independent action row`() {
         assertTrue(playerSource.contains("private fun AppleMusic13StretchedArtwork"))
         assertTrue(playerSource.contains(".fillMaxHeight(AppleMusic13StretchedArtworkHeight)"))
-        assertTrue(playerSource.contains("private fun AppleMusic13ActionDock"))
+        assertTrue(playerSource.contains("private fun AppleMusic13ReferenceDock"))
         assertFalse(playerSource.contains("AppleMusic13SourceActionDock"))
-    }
-
-    @Test
-    fun `Velvet receives the contained sleeve with an opt in Canvas loop`() {
-        assertTrue(auraSource.contains("private fun AuraVelvetSleeve"))
-        assertTrue(auraSource.contains("VelvetSleeveWidth"))
-        assertTrue(auraSource.contains("MotionArtworkLayer("))
-        assertTrue(auraSource.contains("enabled = motionEnabled"))
-        assertTrue(auraSource.contains("staticArtworkMotionEnabled = false"))
     }
 
     @Test

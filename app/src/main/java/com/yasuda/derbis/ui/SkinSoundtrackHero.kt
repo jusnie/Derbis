@@ -6,8 +6,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import com.yasuda.derbis.ui.icons.Pause
-import com.yasuda.derbis.ui.icons.PlayArrow
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -138,35 +138,5 @@ internal fun LiquidGlassSoundtrackHero(hero: StudioHero, playLabel: String) {
             size = 64.dp,
             modifier = Modifier.align(Alignment.BottomEnd).padding(end = 18.dp, bottom = 20.dp)
         )
-    }
-}
-
-@Composable
-internal fun TorqueSoundtrackHero(hero: StudioHero, playLabel: String) {
-    Box(
-        Modifier.fillMaxWidth().aspectRatio(0.82f).background(DerbisPanel)
-            .derbisPressable(onClick = hero.onOpen, onClickLabel = playLabel, role = Role.Button)
-    ) {
-        SoundtrackArt(hero, Modifier.fillMaxSize())
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 0.75f to Color.Black.copy(alpha = 0.35f))))
-        Box(Modifier.fillMaxSize().clip(TorqueStripShape).background(DerbisActivePalette.blue))
-        Text(
-            hero.label.uppercase(), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp,
-            modifier = Modifier.align(Alignment.TopStart).background(Color.Black).padding(horizontal = 12.dp, vertical = 8.dp)
-        )
-        if (hero.companionArtworkUrls.isNotEmpty()) Box(Modifier.align(Alignment.TopEnd).padding(14.dp)) { SoundtrackCompanions(hero.companionArtworkUrls, Color.Black) }
-        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 20.dp, end = 104.dp, bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(hero.track.artist.uppercase(), color = Color.White, fontSize = 24.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(hero.secondLine(), color = Color.White.copy(alpha = 0.9f), fontSize = 14.sp, letterSpacing = 0.6.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        Box(
-            Modifier.align(Alignment.BottomEnd).padding(end = 18.dp, bottom = 18.dp).size(72.dp).clip(CircleShape)
-                .background(Color.Black).border(5.dp, Color.White, CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            val playing = hero.isCurrent && hero.isPlaying
-            if (hero.isCurrent && hero.isResolving) DerbisLoadingIndicator(color = Color.White, modifier = Modifier.size(28.dp))
-            else Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, tint = Color.White, modifier = Modifier.size(38.dp))
-        }
     }
 }

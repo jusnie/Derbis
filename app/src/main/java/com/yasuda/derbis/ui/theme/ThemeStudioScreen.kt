@@ -1,5 +1,7 @@
 package com.yasuda.derbis.ui.theme
 
+import com.yasuda.derbis.ui.LocalNavArtworkSeed
+
 import com.yasuda.derbis.ui.components.DerbisBackButton
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
@@ -25,15 +27,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import com.yasuda.derbis.ui.derbisSafeTopPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import com.yasuda.derbis.ui.icons.Check
-import com.yasuda.derbis.ui.icons.PlayArrow
-import com.yasuda.derbis.ui.icons.SkipNext
-import com.yasuda.derbis.ui.icons.SkipPrevious
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -61,15 +63,15 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.text.KeyboardOptions
-import com.yasuda.derbis.ui.icons.Add
-import com.yasuda.derbis.ui.icons.Close
-import com.yasuda.derbis.ui.icons.ContentCopy
-import com.yasuda.derbis.ui.icons.Delete
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.DriveFileRenameOutline
-import com.yasuda.derbis.ui.icons.Edit
-import com.yasuda.derbis.ui.icons.MoreVert
-import com.yasuda.derbis.ui.icons.Palette
-import com.yasuda.derbis.ui.icons.RestartAlt
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -99,12 +101,10 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.yasuda.derbis.domain.DerbisCustomTheme
 import com.yasuda.derbis.domain.DerbisCustomThemes
-import com.yasuda.derbis.ui.DerbisGlassStyle
 import com.yasuda.derbis.ui.i18n.ColorPickerText
 import com.yasuda.derbis.ui.i18n.ThemeLibraryCopy
 import com.yasuda.derbis.ui.i18n.ThemeLibraryText
 import com.yasuda.derbis.ui.i18n.colorPickerCopy
-import com.yasuda.derbis.ui.i18n.glassStudioCopy
 import com.yasuda.derbis.ui.i18n.themeLibraryCopy
 import kotlin.math.roundToInt
 
@@ -133,10 +133,7 @@ internal fun DerbisThemeStudioOverlay(
     onSaveCustomTheme: (DerbisCustomTheme, Boolean) -> Unit = { _, _ -> },
     onDuplicateCustomTheme: (String, String) -> Unit = { _, _ -> },
     onDeleteCustomTheme: (String) -> Unit = {},
-    onRestoreDefault: () -> Unit = {},
-    glassEnabled: Boolean = false,
-    glassStyle: DerbisGlassStyle = DerbisGlassStyle(),
-    onGlassStyleChange: (DerbisGlassStyle) -> Unit = {}
+    onRestoreDefault: () -> Unit = {}
 ) {
     val strings = LocalDerbisStrings.current
     val library = strings.themeLibraryCopy
@@ -149,9 +146,21 @@ internal fun DerbisThemeStudioOverlay(
 
     val navigationBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
-    Box(modifier = Modifier.fillMaxSize().background(DerbisInk)) {
+    // Liquid Glass: the theme studio sits on the opaque .dsp backdrop, never on home.
+    val lg = com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass
+    val lgShadow = LocalNavArtworkSeed.current
+    val lgBackdrop = if (lg) {
+        Modifier.liquidGlassSettingsBackdrop(
+            lgShadow?.primary ?: com.yasuda.derbis.ui.theme.LiquidGlassAccentFallback,
+            lgShadow?.secondary ?: com.yasuda.derbis.ui.theme.LiquidGlassAccentFallback2,
+            expanded = true
+        )
+    } else {
+        Modifier.background(DerbisInk)
+    }
+    Box(modifier = Modifier.fillMaxSize().then(lgBackdrop)) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize().statusBarsPadding(),
+            modifier = Modifier.fillMaxSize().derbisSafeTopPadding(),
             contentPadding = PaddingValues(
                 start = DerbisPlayerDesign.GutterCompact,
                 end = DerbisPlayerDesign.GutterCompact,
@@ -167,9 +176,10 @@ internal fun DerbisThemeStudioOverlay(
                         Text(
                             strings.themeStudio,
                             color = DerbisText,
-                            fontSize = 26.sp,
-                            lineHeight = DerbisTypeRhythm.lineHeight(26f),
-                            fontWeight = FontWeight.Black
+                            fontSize = if (lg) 34.sp else 26.sp,
+                            lineHeight = if (lg) 36.sp else DerbisTypeRhythm.lineHeight(26f),
+                            fontWeight = if (lg) FontWeight.Bold else FontWeight.Black,
+                            letterSpacing = if (lg) (-0.68).sp else 0.sp
                         )
                         Text(
                             strings.themeStudioSubtitle,
@@ -349,14 +359,6 @@ internal fun DerbisThemeStudioOverlay(
                 }
             }
 
-            item(contentType = "studio-glass") {
-                ThemeStudioGlassSection(
-                    copy = strings.glassStudioCopy(),
-                    enabled = glassEnabled,
-                    style = glassStyle,
-                    onStyleChange = onGlassStyleChange
-                )
-            }
         }
     }
 
@@ -585,7 +587,7 @@ private fun CustomThemeEditorDialog(
             modifier = Modifier
                 .fillMaxSize()
                 .background(DerbisInk)
-                .statusBarsPadding()
+                .derbisSafeTopPadding()
                 .navigationBarsPadding()
         ) {
             Row(

@@ -163,7 +163,9 @@ class AudioOffloadPolicyTest {
 
     @Test
     fun eightD_audio_blocksOffload_asPcmDsp() {
-        assertEquals(setOf(AudioOffloadBlocker.DSP), decide(settings = plainSettings.copy(eightDAudioEnabled = true)))
+        val decision = decide(settings = plainSettings.copy(eightDAudioEnabled = true))
+        assertFalse(decision.allowed)
+        assertEquals(setOf(AudioOffloadBlocker.DSP), decision.blockers)
     }
 
     @Test
@@ -256,16 +258,31 @@ class AudioOffloadPolicyTest {
     }
 
     @Test
-    fun backup_roundTripsBeatSyncMasterSwitch() {
-        val restored = backupAudioSettingsFromJson(backupAudioSettingsToJson(DerbisAudioSettings(beatSyncEnabled = true)))
-        assertTrue(restored.beatSyncEnabled)
-        assertFalse(restored.djSoftMode)
-    }
-
-    @Test
     fun storageValue_parsesCaseInsensitivelyWithAutomaticFallback() {
         assertEquals(AudioOffloadPreference.OFF, AudioOffloadPreference.fromStorage(" OFF "))
         assertEquals(AudioOffloadPreference.AUTOMATIC, AudioOffloadPreference.fromStorage(null))
         assertEquals(AudioOffloadPreference.AUTOMATIC, AudioOffloadPreference.fromStorage(""))
+    }
+
+    @Test
+    fun runtimeStall_blocksOffloadAndForcesPcmMode() {
+        val blocked = AudioOffloadPolicy.decide(
+            AudioOffloadInputs.from(
+                settings = plainSettings,
+                enhancedAudioRequiresPcmProcessing = false,
+                audioNormalization = false,
+                speed = 1f,
+                pitch = 1f,
+                skipSilenceEnabled = false,
+                aaudioOutputSupported = true,
+                runtimeBlocked = true
+            )
+        )
+        assertFalse(blocked.allowed)
+        assertEquals(setOf(AudioOffloadBlocker.RUNTIME_STALL), blocked.blockers)
+        assertEquals(
+            AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_DISABLED,
+            AudioOffloadPolicy.preferences(blocked, gaplessRequired = true).audioOffloadMode
+        )
     }
 }

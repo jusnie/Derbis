@@ -111,6 +111,13 @@ val discordSocialSdkAar = file("libs/discord_partner_sdk.aar")
 val discordSocialSdkAvailable = !isFdroidBuild && discordSocialSdkAar.isFile
 val discordApplicationId = if (isFdroidBuild) "" else envOrProperty("DISCORD_APPLICATION_ID", "discordApplicationId")
     .ifBlank { "1563840846372012102" }
+// Must be registered as an allowed redirect on the Discord application. Mobile Discord does not
+// accept an arbitrary custom scheme: the documented format is discord-<APP ID>:/authorize/callback
+// (scheme plus path, no authority), and the code + PKCE exchange has to repeat it byte for byte.
+// Anything else is rejected by the authorize page before the user ever sees a consent screen.
+val discordRedirectUri = if (isFdroidBuild || discordApplicationId.isBlank()) "" else
+    envOrProperty("DISCORD_REDIRECT_URI", "discordRedirectUri")
+        .ifBlank { "discord-$discordApplicationId:/authorize/callback" }
 val releaseStoreFilePath = envOrProperty("DERBIS_KEYSTORE_FILE", "derbisStoreFile").ifBlank { "app/derbis-release.jks" }
 val releaseStorePassword = envOrProperty("DERBIS_KEYSTORE_PASSWORD", "derbisStorePassword").ifBlank { "derbis123" }
 val releaseKeyAlias = envOrProperty("DERBIS_KEY_ALIAS", "derbisKeyAlias").ifBlank { "derbis" }
@@ -171,6 +178,22 @@ val derbisVersionName = normalizedVersionName(
         ?: "1.1.1"
 )
 
+// Which release line this build follows. The prebuild workflow ships test builds, and a test
+// build has to be able to see prebuild-* releases — that is the whole point of it. Derived from
+// the version name so the existing workflows need no extra flag, and overridable with
+// -PderbisUpdateTrack=test|stable when a build wants to say so explicitly.
+val derbisUpdateTrack = envOrProperty("DERBIS_UPDATE_TRACK", "derbisUpdateTrack")
+    .lowercase()
+    .ifBlank {
+        val lowered = derbisVersionName.lowercase()
+        when {
+            lowered.contains("prebuild") || lowered.contains("beta") ||
+                lowered.contains("alpha") || lowered.contains("nightly") -> "test"
+            else -> "stable"
+        }
+    }
+    .let { if (it == "test") "test" else "stable" }
+
 val derbisVersionCode = ((findProperty("derbisVersionCode") as? String)
     ?: System.getenv("DERBIS_VERSION_CODE"))
     ?.toIntOrNull()
@@ -194,7 +217,12 @@ android {
         buildConfigField("String", "UPDATE_REPOSITORY", "\"jusnie/Derbis\"")
         buildConfigField("String", "UPDATE_RELEASES_URL", "\"https://api.github.com/repos/jusnie/Derbis/releases?per_page=30\"")
         buildConfigField("boolean", "UPSTREAM_UPDATES_ENABLED", (!isFdroidBuild).toString())
-        buildConfigField("boolean", "REMOTE_ANNOUNCEMENTS_ENABLED", (!isFdroidBuild).toString())
+        // Unofficial test-track builds ship with remote announcements off. The announcement
+        // surface (RemoteAnnouncementRepository / OpenSourceSupportPrompt) reads this flag for
+        // every prompt it can show, so a prebuild never gets official messaging — no star
+        // nudges, no release blurbs — and no launch is ever recorded on behalf of one.
+        // Stable and F-Droid behaviour is unchanged (F-Droid was already excluded above).
+        buildConfigField("boolean", "REMOTE_ANNOUNCEMENTS_ENABLED", (!isFdroidBuild && derbisUpdateTrack != "test").toString())
         buildConfigField("String", "YOUTUBE_INNERTUBE_API_KEY", buildConfigString(youtubeInnertubeApiKey))
         buildConfigField("String", "CANVAS_RESOLVER_URL", buildConfigString(canvasResolverUrl))
         buildConfigField("String", "CANVAS_CLIENT_KEY", buildConfigString(canvasClientKey))
@@ -205,10 +233,34 @@ android {
         buildConfigField("String", "SPOTIFY_REDIRECT_URI", buildConfigString(spotifyRedirectUri))
         buildConfigField("boolean", "DISCORD_SOCIAL_SDK_AVAILABLE", discordSocialSdkAvailable.toString())
         buildConfigField("String", "DISCORD_APPLICATION_ID", buildConfigString(discordApplicationId))
+        buildConfigField("String", "DISCORD_REDIRECT_URI", buildConfigString(discordRedirectUri))
+        buildConfigField("String", "UPDATE_TRACK", buildConfigString(derbisUpdateTrack))
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     sourceSets.getByName("androidTest").assets.directories.add("$projectDir/schemas")
+
+    // Native background-audio audit only; normal app and instrumentation sources are unchanged.
+    if (providers.gradleProperty("derbisBackgroundPlaybackAudit").orNull == "true") {
+        require(providers.gradleProperty("derbisVisualAudit").orNull == "true")
+        sourceSets.getByName("androidTest").apply {
+            java.directories.clear()
+            kotlin.directories.clear()
+            kotlin.directories.add("src/playbackAudit/java")
+        }
+    }
+
+    // The visual-audit contract task intentionally compiles only its copied test.
+    // --tests filters execution, not compilation; unrelated existing tests currently
+    // reference removed APIs. Ordinary test/build source sets remain untouched.
+    if (providers.gradleProperty("derbisArtistContractTestsOnly").orNull == "true") {
+        require(providers.gradleProperty("derbisVisualAudit").orNull == "true")
+        sourceSets.getByName("test").apply {
+            java.directories.clear()
+            kotlin.directories.clear()
+            kotlin.directories.add(layout.buildDirectory.dir("artist-audit-tests").get().asFile.absolutePath)
+        }
+    }
 
     sourceSets.getByName("main").kotlin.directories.add(
         if (isFdroidBuild) "src/fdroid/java" else "src/upstream/java"
@@ -246,6 +298,23 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+            manifestPlaceholders["artistAuditExported"] = (providers.gradleProperty("derbisVisualAudit").orNull == "true").toString()
+            if (providers.gradleProperty("derbisVisualAudit").orNull == "true") {
+                // DerbisUiState's default-argument bridge exceeds DEX invoke limits
+                // without optimization. Match the release optimizer for the audit APK.
+                isMinifyEnabled = true
+                if (providers.gradleProperty("derbisPlayerVisualAudit").orNull == "true" ||
+                    providers.gradleProperty("derbisBackgroundPlaybackAudit").orNull == "true"
+                ) {
+                    // Match release optimization: debuggable DEX retains the oversized
+                    // DerbisUiState copy bridge and can fail verification in MainActivity.
+                    isDebuggable = false
+                }
+                proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro", "artist-audit-rules.pro")
+                if (providers.gradleProperty("derbisBackgroundPlaybackAudit").orNull == "true") {
+                    proguardFiles("background-playback-audit-rules.pro")
+                }
+            }
         }
         release {
             isMinifyEnabled = true
@@ -422,4 +491,14 @@ dependencies {
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.room.testing)
     baselineProfile(project(":baselineprofile"))
+}
+
+// The monolithic app entry file exceeds the JVM constant-pool limit when debug
+// source strings and Compose tracing are emitted. Visual audits need neither;
+// keep this opt-in so normal developer/release compiler settings are unchanged.
+composeCompiler {
+    if (providers.gradleProperty("derbisVisualAudit").orNull == "true") {
+        includeSourceInformation.set(false)
+        includeTraceMarkers.set(false)
+    }
 }

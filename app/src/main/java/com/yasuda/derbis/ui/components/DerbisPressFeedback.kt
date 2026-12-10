@@ -1,6 +1,7 @@
 package com.yasuda.derbis.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -35,7 +36,9 @@ fun Modifier.derbisPressable(
     onLongClickLabel: String? = null,
     onLongClick: (() -> Unit)? = null,
     haptic: DerbisHapticAction? = null,
-    longPressHaptic: DerbisHapticAction? = DerbisHapticAction.Confirm
+    longPressHaptic: DerbisHapticAction? = DerbisHapticAction.Confirm,
+    /** When set (and animations are enabled), overrides the default DerbisMotion.press spring — used to match the HTML reference's bouncy cubic-bezier press easing. */
+    pressSpec: androidx.compose.animation.core.AnimationSpec<Float>? = null
 ): Modifier {
     val animationsEnabled = LocalAnimationsEnabled.current
     val haptics = LocalDerbisHaptics.current
@@ -43,7 +46,11 @@ fun Modifier.derbisPressable(
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (pressed && enabled && animationsEnabled) pressedScale else 1f,
-        animationSpec = DerbisMotion.physics(animationsEnabled, DerbisMotion.press),
+        animationSpec = if (animationsEnabled) {
+            pressSpec ?: DerbisMotion.physics(animationsEnabled, DerbisMotion.press)
+        } else {
+            snap()
+        },
         label = "derbis-press"
     )
     val indication = if (animationsEnabled) null else LocalIndication.current

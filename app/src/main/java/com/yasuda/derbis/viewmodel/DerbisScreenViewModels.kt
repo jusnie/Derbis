@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.yasuda.derbis.data.credits.TrackCredits
+import com.yasuda.derbis.data.LyricsLatencyProfiles
 import com.yasuda.derbis.data.HomeContentAvailability
 import com.yasuda.derbis.data.HomeOfflineContent
 import com.yasuda.derbis.data.HomeOfflineContentBuilder
@@ -34,9 +35,7 @@ import com.yasuda.derbis.domain.DerbisTab
 import com.yasuda.derbis.domain.DerbisInterfaceSettings
 import com.yasuda.derbis.domain.LibrarySort
 import com.yasuda.derbis.domain.LibrarySortDirection
-import com.yasuda.derbis.domain.PlayerBackgroundMode
 import com.yasuda.derbis.domain.PlayerVisualMode
-import com.yasuda.derbis.domain.ReactiveAuraPreset
 import com.yasuda.derbis.domain.DerbisMixKind
 import com.yasuda.derbis.domain.ListeningPulse
 import com.yasuda.derbis.domain.LyricLine
@@ -191,6 +190,7 @@ class HomeViewModel internal constructor(
     fun openSettings() = root.openSettings()
     fun openSearch() = root.selectTab(DerbisTab.Search)
     fun openJam() = root.openJam()
+    fun openThemeStudio() = root.openThemeStudio()
     fun playAlbumRecommendations(albums: List<AlbumHit>) = root.playAlbumRecommendations(albums)
     fun refreshHomeArtists() = root.refreshHomeArtists()
     fun refreshHomeResonanceComments(tracks: List<Track>) = root.refreshHomeResonanceComments(tracks)
@@ -445,6 +445,8 @@ class LibraryViewModel(root: DerbisViewModel) : DerbisScreenViewModel(root, ::li
             browseId = browseId
         )
     )
+    // Same signature as DerbisViewModel.toggleFollowArtistFor — pure pass-through.
+    fun toggleFollowArtistFor(browseId: String, name: String, thumbnailUrl: String) = root.toggleFollowArtistFor(browseId, name, thumbnailUrl)
     fun openPlayerScreen() = root.openPlayerScreen()
     fun openYoutubeCommentsFor(track: Track) = root.openYoutubeCommentsFor(track)
     fun openPlaylist(playlistId: String) = root.openPlaylist(playlistId)
@@ -515,6 +517,7 @@ class PlayerViewModel(root: DerbisViewModel) : DerbisScreenViewModel(root, ::pla
     fun openJam() = root.openJam()
     fun openLyrics() = root.openLyrics()
     fun openQueue() = root.openQueue()
+    fun openMixLab() = root.openMixLab()
     fun openYoutubeComments() = root.openYoutubeComments()
     fun closeYoutubeComments() = root.closeYoutubeComments()
     fun retryYoutubeComments() = root.retryYoutubeComments()
@@ -538,9 +541,11 @@ class PlayerViewModel(root: DerbisViewModel) : DerbisScreenViewModel(root, ::pla
     fun selectVideoQuality(targetLabel: String?) = root.selectVideoQuality(targetLabel)
     fun setTemporaryPlaybackSpeed(value: Float) = root.setTemporaryPlaybackSpeed(value)
     fun setPlayerVisualMode(mode: PlayerVisualMode) = root.setPlayerVisualMode(mode)
-    fun setPlayerBackground(mode: PlayerBackgroundMode) = root.setPlayerBackground(mode)
-    fun setReactiveAuraPreset(preset: ReactiveAuraPreset) = root.setReactiveAuraPreset(preset)
-    fun setReactiveAuraIntensity(intensity: Int) = root.setReactiveAuraIntensity(intensity)
+    fun toggleEndlessListening() = root.toggleEndlessListening()
+    fun setKaraokeMode(value: Boolean) = root.setKaraokeMode(value)
+    fun setLyricsTranslationEnabled(value: Boolean) = root.setLyricsTranslationEnabled(value)
+    fun adjustLyricsTrackOffset(trackId: String, deltaMs: Long) = root.adjustLyricsTrackOffset(trackId, deltaMs)
+    fun setLyricsTrackOffset(trackId: String, offsetMs: Long) = root.setLyricsTrackOffset(trackId, offsetMs)
 }
 
 class DerbisScreenViewModelFactory internal constructor(
@@ -1482,11 +1487,16 @@ internal data class PlayerProjection(
     val favoriteIds: Set<String>,
     val isOfflineExporting: Boolean,
     val isPlaying: Boolean,
+    val isAudioRendering: Boolean,
     val isResolving: Boolean,
     val isVideoMode: Boolean,
     val selectedVideoSubtitleId: String?,
     val lyrics: List<LyricLine>,
     val lyricsLoading: Boolean,
+    val lyricsSynced: Boolean,
+    val lyricsProvider: String,
+    val lyricsTranslationEnabled: Boolean,
+    val lyricsLatencyProfiles: LyricsLatencyProfiles,
     val playbackSpeed: Float,
     val playerError: String?,
     val positionMs: Long,
@@ -1521,11 +1531,16 @@ internal fun playerProjection(state: DerbisUiState): PlayerProjection = PlayerPr
     favoriteIds = state.favoriteIds,
     isOfflineExporting = state.isOfflineExporting,
     isPlaying = state.isPlaying,
+    isAudioRendering = state.isAudioRendering,
     isResolving = state.isResolving,
     isVideoMode = state.isVideoMode,
     selectedVideoSubtitleId = state.selectedVideoSubtitleId,
     lyrics = state.lyrics,
     lyricsLoading = state.lyricsLoading,
+    lyricsSynced = state.lyricsSynced,
+    lyricsProvider = state.lyricsProvider,
+    lyricsTranslationEnabled = state.lyricsTranslationEnabled,
+    lyricsLatencyProfiles = state.lyricsLatencyProfiles,
     playbackSpeed = state.playbackSpeed,
     playerError = state.playerError,
     positionMs = state.positionMs,

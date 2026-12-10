@@ -2,7 +2,6 @@ package com.yasuda.derbis.ui
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -22,31 +21,30 @@ internal fun artistHeroNameSize(name: String) = when {
 
 @Composable
 internal fun artistHeroNameWeight(): FontWeight? = when {
-    DerbisIsTorque -> FontWeight.Bold
+
     DerbisIsSpotify -> FontWeight.Black
-    DerbisIsIvory -> FontWeight.Light
+
     DerbisIsPrism -> FontWeight.Normal
-    DerbisIsNocturne -> FontWeight.Medium
+    DerbisIsPixel -> FontWeight.Medium
     else -> DerbisType.heroTitle.fontWeight
 }
 
 internal fun artistHeroOverlineColor(): Color = when {
-    DerbisIsTorque -> Color.White.copy(alpha = 0.85f)
-    DerbisIsIvory -> IvoryDesign.rose
+
     DerbisSkinManagesLayout -> DerbisCyan
     else -> DerbisText.copy(alpha = 0.78f)
 }
 
 @Composable
 internal fun artistPortraitFrame(): Modifier {
-    if (DerbisIsTorque || DerbisIsSpotify || DerbisIsYouTubeMusic || DerbisIsAppleMusic || !DerbisSkinManagesLayout) return Modifier
-    if (DerbisIsNocturne) {
-        val shape = RoundedCornerShape(Nocturne78Design.artworkCorner)
-        return Modifier.statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 48.dp, bottom = 144.dp)
+    if (DerbisIsSpotify || DerbisIsYouTubeMusic || DerbisIsAppleMusic || !DerbisSkinManagesLayout) return Modifier
+    if (DerbisIsPixel) {
+        val shape = RoundedCornerShape(PixelDesign.artworkCorner)
+        return Modifier.derbisSafeTopPadding().padding(start = 20.dp, end = 20.dp, top = 48.dp, bottom = 144.dp)
             .border(1.dp, DerbisActivePalette.outline, shape).padding(8.dp).clip(shape)
     }
-    if (DerbisIsIvory) return Modifier.statusBarsPadding().padding(start = 16.dp, end = 16.dp, top = 48.dp, bottom = 134.dp).clip(RoundedCornerShape(40.dp))
-    return Modifier.statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 48.dp, bottom = 134.dp)
+
+    return Modifier.derbisSafeTopPadding().padding(start = 20.dp, end = 20.dp, top = 48.dp, bottom = 134.dp)
         .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 28.dp, bottomEnd = 8.dp))
 }
 
@@ -58,7 +56,7 @@ internal fun artistHeroScrim(): ArtistHeroScrim =
 
 internal fun artistHeroShowsOverline(): Boolean = !DerbisIsSpotify && !DerbisIsAppleMusic && !DerbisIsYouTubeMusic
 
-internal fun artistHeroNameColor(): Color = if (DerbisIsTorque || DerbisIsAppleMusic || DerbisIsYouTubeMusic) Color.White else DerbisText
+internal fun artistHeroNameColor(): Color = if (DerbisIsAppleMusic || DerbisIsYouTubeMusic) Color.White else DerbisText
 
 internal fun artistHeroAudienceColor(): Color = (if (DerbisIsAppleMusic || DerbisIsYouTubeMusic) Color.White else DerbisText).copy(alpha = 0.72f)
 

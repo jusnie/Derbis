@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import com.yasuda.derbis.ui.icons.PlayArrow
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -37,7 +37,7 @@ internal fun SkinMixPanel(
     onOpenYourSound: () -> Unit, onOpenMixLab: () -> Unit
 ) {
     val strings = LocalDerbisStrings.current
-    val corner = if (DerbisIsNocturne) Nocturne78Design.panelCorner else PrismDesign.surfaceCorner
+    val corner = if (DerbisIsPixel) PixelDesign.panelCorner else PrismDesign.surfaceCorner
     val shape = RoundedCornerShape(corner)
     Column(
         modifier.fillMaxWidth().clip(shape).background(DerbisPanel)
@@ -49,12 +49,12 @@ internal fun SkinMixPanel(
                 Text(
                     strings.mixForYou, color = DerbisText,
                     style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = if (DerbisIsTorque) FontWeight.Bold else FontWeight.Normal,
+                    fontWeight = FontWeight.Normal,
                     maxLines = 2, overflow = TextOverflow.Ellipsis
                 )
                 SkinMixReadout(familiarity, accent)
             }
-            val playShape = if (DerbisIsNocturne) RoundedCornerShape(8.dp) else PrismDesign.cut(24.dp)
+            val playShape = if (DerbisIsPixel) RoundedCornerShape(0.dp) else PrismDesign.cut(24.dp)
             Box(
                 Modifier.size(64.dp).clip(playShape).background(accent)
                     .derbisPressable(onClick = { onStartMix(DerbisMixKind.Personalized) }, enabled = !loading,
@@ -74,14 +74,13 @@ internal fun SkinMixPanel(
 
 @Composable
 private fun SkinMixReadout(familiarity: Float, accent: Color) {
-    if (DerbisIsNocturne) {
+    if (DerbisIsPixel) {
         Text(
             "${(familiarity.coerceIn(0f, 1f) * 100).toInt()} / ${((1f - familiarity.coerceIn(0f, 1f)) * 100).toInt()}",
             color = accent, fontFamily = FontFamily.Monospace, fontSize = 20.sp, letterSpacing = 3.sp
         )
         return
     }
-    val torque = DerbisIsTorque
     Canvas(Modifier.fillMaxWidth().height(28.dp)) {
         repeat(24) { index ->
             val x = size.width * (index + 0.5f) / 24
@@ -89,7 +88,7 @@ private fun SkinMixReadout(familiarity: Float, accent: Color) {
             val height = size.height * (1f - distance / 26).coerceIn(0.15f, 1f)
             drawLine(accent.copy(alpha = (1f - distance / 28).coerceIn(0.2f, 1f)),
                 Offset(x, (size.height - height) / 2), Offset(x, (size.height + height) / 2),
-                strokeWidth = if (torque) 3.dp.toPx() else 2.dp.toPx())
+                strokeWidth = 2.dp.toPx())
         }
     }
 }

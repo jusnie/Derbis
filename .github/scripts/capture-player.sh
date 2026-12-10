@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+set -euo pipefail
+package=com.derbis.app.debug
+mkdir -p audit-output/player-audit
+collect() {
+  timeout 15s adb logcat -d -s AndroidRuntime > audit-output/crashes.txt || true
+}
+trap collect EXIT
+adb shell wm size 1080x2340
+adb shell wm density 420
+adb shell settings put system font_scale 1.0
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+for skin in glass apple; do
+  adb shell am force-stop "$package"
+  adb logcat -c
+  adb shell am start -W -n "$package/com.yasuda.derbis.ui.PlayerAuditActivity" --ez visualAudit true --es skin "$skin"
+  status=loading
+  for attempt in $(seq 1 70); do
+    status=$(timeout 5s adb shell cat "/sdcard/Android/data/$package/files/player-audit-status.txt" 2>/dev/null | tr -d '\r' || true)
+    [[ "$status" == ready || "$status" == error:* ]] && break
+    if timeout 5s adb logcat -d -s AndroidRuntime | grep -q "FATAL EXCEPTION"; then
+      status="error: native process crashed"
+      break
+    fi
+    sleep 2
+  done
+  sleep 15
+  timeout 15s adb exec-out screencap -p > "audit-output/player-audit/$skin-player.png"
+  timeout 15s adb pull "/sdcard/Android/data/$package/files/player-audit-source.txt" "audit-output/player-audit/$skin-source.txt" || true
+  timeout 15s adb logcat -d -s AndroidRuntime > "audit-output/player-audit/$skin-runtime.txt"
+  if [[ "$status" != ready ]]; then
+    echo "::error::Native player did not become ready ($skin): $status"
+    exit 1
+  fi
+  timeout 20s adb shell uiautomator dump /sdcard/player-window.xml >/dev/null
+  timeout 5s adb exec-out cat /sdcard/player-window.xml > "audit-output/player-audit/$skin-window.xml"
+  python3 - "$skin" <<'PY'
+import sys
+from pathlib import Path
+import xml.etree.ElementTree as ET
+skin = sys.argv[1]
+path = Path(f'audit-output/player-audit/{skin}-window.xml')
+root = ET.parse(path).getroot()
+texts = [n.get('text', '') for n in root.iter('node')]
+assert any('Blank Space' in text for text in texts), texts
+assert any('Taylor Swift' in text for text in texts), texts
+assert any(n.get('content-desc') for n in root.iter('node')), 'No accessible controls'
+log = Path(f'audit-output/player-audit/{skin}-runtime.txt').read_text()
+assert 'FATAL EXCEPTION' not in log and 'VerifyError' not in log, log
+print(f'Native {skin} player: real track metadata and accessible controls present; no logged fatal')
+PY
+  cp "audit-output/player-audit/$skin-window.xml" "audit-output/player-audit/$skin-window.txt"
+done

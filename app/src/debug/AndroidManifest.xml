@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Exported only for opt-in visual-audit APKs; absent from release builds. -->
+        <activity android:name="com.yasuda.derbis.ui.ArtistAuditActivity" android:exported="${artistAuditExported}" />
+        <activity android:name="com.yasuda.derbis.ui.PlayerAuditActivity" android:exported="${artistAuditExported}" />
+    </application>
+</manifest>

@@ -2,11 +2,11 @@ package com.yasuda.derbis.ui.library
 
 import com.yasuda.derbis.ui.theme.*
 import androidx.compose.material3.HorizontalDivider
-import com.yasuda.derbis.ui.theme.Nocturne78Icons
+import com.yasuda.derbis.ui.theme.PixelIcons
 
 import androidx.compose.foundation.shape.RoundedCornerShape
-import com.yasuda.derbis.ui.theme.DerbisIsNocturne
-import com.yasuda.derbis.ui.theme.Nocturne78Design
+import com.yasuda.derbis.ui.theme.DerbisIsPixel
+import com.yasuda.derbis.ui.theme.PixelDesign
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -30,15 +30,15 @@ import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.unit.sp
-import com.yasuda.derbis.ui.icons.Album
+import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.CollectionsBookmark
 import androidx.compose.material.icons.rounded.DownloadDone
-import com.yasuda.derbis.ui.icons.Favorite
-import com.yasuda.derbis.ui.icons.Mic
-import com.yasuda.derbis.ui.icons.MusicNote
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.PhoneAndroid
-import com.yasuda.derbis.ui.icons.PlayArrow
-import com.yasuda.derbis.ui.icons.Search
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
@@ -90,7 +90,6 @@ private val LibrarySectionGap = 3.dp
 private val LibrarySectionBadge = 44.dp
 private val LibraryFanCoverSize = 66.dp
 private val LibraryFanStep = 16.dp
-private val LibraryIvoryTileHeight = 132.dp
 
 @Composable
 internal fun LibrarySectionGrid(
@@ -134,27 +133,16 @@ internal fun LibrarySectionGrid(
         }
         return
     }
-    if (DerbisIsIvory) {
-        Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            entries.chunked(2).forEachIndexed { rowIndex, row ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    row.forEachIndexed { columnIndex, entry ->
-                        IvoryLibraryTile(entry, rowIndex == 0 && columnIndex == 0, onOpen, Modifier.weight(1f))
-                    }
-                }
-            }
-        }
-        return
-    }
+
     if (DerbisIsPrism) {
-        Column(modifier, verticalArrangement = Arrangement.spacedBy(if (DerbisIsTorque) 2.dp else 8.dp)) {
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             entries.forEach { entry ->
                 LibrarySectionTile(entry, LibrarySectionTone(colors.surfaceContainer, colors.primary), RoundedCornerShape(PrismDesign.controlCorner), onOpen, Modifier.fillMaxWidth())
             }
         }
         return
     }
-    if (DerbisIsNocturne) {
+    if (DerbisIsPixel) {
         Column(modifier) {
             entries.forEach { entry ->
                 LibrarySectionTile(entry, LibrarySectionTone(colors.surfaceContainerHigh, colors.onSurfaceVariant), RoundedCornerShape(0.dp), onOpen)
@@ -177,35 +165,6 @@ internal fun LibrarySectionGrid(
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun IvoryLibraryTile(entry: LibrarySectionEntry, featured: Boolean, onOpen: (LibraryCategory) -> Unit, modifier: Modifier) {
-    val strings = LocalDerbisStrings.current
-    val label = entry.category.libraryLabel(strings)
-    val surface = if (featured) IvoryDesign.ink else DerbisActivePalette.panel
-    val content = if (featured) IvoryDesign.onInk else DerbisText
-    val button = if (featured) IvoryDesign.onInk else IvoryDesign.ink
-    val glyph = if (featured) IvoryDesign.ink else IvoryDesign.onInk
-    val inset = LibraryIvoryTileHeight * IvoryPocketInset
-    val badge = LibraryIvoryTileHeight * 0.21f
-    Box(modifier.height(LibraryIvoryTileHeight)) {
-        Column(
-            Modifier.fillMaxSize().clip(IvoryPocketShape).background(surface)
-                .derbisPressable(onClick = { onOpen(entry.category) }, onClickLabel = label, role = Role.Button, pressedScale = DerbisPressScale.Tile)
-                .padding(start = 18.dp, end = 14.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.Bottom
-        ) {
-            Text(label, color = content, style = MaterialTheme.typography.titleMedium, fontSize = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (entry.summary.isNotBlank()) Text(entry.summary, color = content.copy(alpha = 0.62f), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        Box(
-            Modifier.align(Alignment.TopEnd).padding(top = inset - badge, end = inset - badge).size(badge * 2).clip(CircleShape).background(button),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(entry.category.sectionIcon(), null, tint = glyph, modifier = Modifier.size(24.dp))
         }
     }
 }
@@ -296,8 +255,8 @@ private fun LibrarySectionTile(
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            Box(Modifier.size(PrismDesign.iconTile).clip(PrismDesign.cut(PrismDesign.controlCorner)).background(if (DerbisIsTorque) Color.Transparent else PrismAccent.Tint), contentAlignment = Alignment.Center) {
-                Icon(appearance.icon, null, tint = if (DerbisIsTorque) DerbisText else DerbisCyan, modifier = Modifier.size(if (DerbisIsTorque) 26.dp else 22.dp))
+            Box(Modifier.size(PrismDesign.iconTile).clip(PrismDesign.cut(PrismDesign.controlCorner)).background(PrismAccent.Tint), contentAlignment = Alignment.Center) {
+                Icon(appearance.icon, null, tint = DerbisCyan, modifier = Modifier.size(22.dp))
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(label, color = DerbisText, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -589,9 +548,9 @@ private fun librarySectionAppearance(entry: LibrarySectionEntry, tone: LibrarySe
     return if (DerbisIsPrism) LibrarySectionAppearance(
         104.dp, 14.dp, shape, RoundedCornerShape(14.dp),
         colors.surfaceContainer, colors.primaryContainer, colors.onPrimaryContainer, icon
-    ) else if (DerbisIsNocturne) LibrarySectionAppearance(
-        64.dp, 10.dp, RoundedCornerShape(0.dp), RoundedCornerShape(Nocturne78Design.artworkCorner),
-        Color.Transparent, colors.surfaceContainerHigh, colors.onSurfaceVariant, Nocturne78Icons.resolve(icon)
+    ) else if (DerbisIsPixel) LibrarySectionAppearance(
+        64.dp, 10.dp, RoundedCornerShape(0.dp), RoundedCornerShape(PixelDesign.artworkCorner),
+        Color.Transparent, colors.surfaceContainerHigh, colors.onSurfaceVariant, PixelIcons.resolve(icon)
     ) else LibrarySectionAppearance(
         72.dp, 14.dp, shape, entry.category.sectionBadgePolygon().toShape(),
         colors.surfaceContainerHigh.copy(alpha = 0.62f), tone.container, tone.content, icon

@@ -1,0 +1,73 @@
+name: Settings layout regression check
+
+on:
+  push:
+    branches: [arena/b05b2e2f-derbis]
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    if: ${{ startsWith(github.event.head_commit.message, '[settings-check]') }}
+    runs-on: ubuntu-latest
+    concurrency:
+      group: settings-layout-check-${{ github.ref }}
+      cancel-in-progress: true
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install compile SDK
+        run: |
+          yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
+      # --tests filters execution, not compilation. Reuse the existing isolated test source
+      # set so unrelated legacy test API failures don't prevent production Kotlin validation.
+      - name: Compile production Kotlin and run settings regression tests
+        run: |
+          chmod +x gradlew
+          mkdir -p app/build/artist-audit-tests
+          cp app/src/test/java/com/yasuda/derbis/ui/settings/SettingsOverviewTest.kt app/build/artist-audit-tests/
+          cp app/src/test/java/com/yasuda/derbis/ui/i18n/SettingsOverviewLocalizationTest.kt app/build/artist-audit-tests/
+          cp app/src/test/java/com/yasuda/derbis/ui/settings/SettingsSearchCatalogTest.kt app/build/artist-audit-tests/
+          cp app/src/test/java/com/yasuda/derbis/ui/i18n/SettingsSearchLocalizationTest.kt app/build/artist-audit-tests/
+          cp app/src/test/java/com/yasuda/derbis/feature/settings/SettingsSearchIndexTest.kt app/build/artist-audit-tests/
+          set +e
+          ./gradlew :app:testDebugUnitTest --no-daemon --console=plain \
+            -PderbisUpdateTrack=test -PderbisVisualAudit=true -PderbisArtistContractTestsOnly=true \
+            --tests '*SettingsOverviewTest' \
+            --tests '*SettingsOverviewLocalizationTest' \
+            --tests '*SettingsSearchCatalogTest' \
+            --tests '*SettingsSearchLocalizationTest' \
+            --tests '*SettingsSearchIndexTest' > settings-check.log 2>&1
+          status=$?
+          tail -n 100 settings-check.log
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          def annotate(text):
+              print('::error::' + text[:4500].replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A'))
+          lines = Path('settings-check.log').read_text(errors='replace').splitlines()
+          for index, line in enumerate(lines):
+              if line.startswith('e: ') or 'What went wrong' in line or 'Could not' in line or 'FAILED' in line:
+                  annotate('\n'.join(lines[max(0, index-1):index+8]))
+          for path in Path('app/build/test-results/testDebugUnitTest').glob('TEST-*.xml'):
+              suite = ET.parse(path).getroot()
+              print({key: suite.get(key) for key in ('name', 'tests', 'failures', 'errors')})
+              for failure in suite.iter('failure'):
+                  annotate(failure.text or '')
+          PY
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: settings-layout-regression-results
+          retention-days: 7
+          path: |
+            settings-check.log
+            app/build/test-results/testDebugUnitTest/

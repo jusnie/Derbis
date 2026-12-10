@@ -1,4 +1,5 @@
 package com.yasuda.derbis.ui.player
+import com.yasuda.derbis.ui.derbisSafeTopPadding
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -9,11 +10,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import com.yasuda.derbis.ui.icons.SkipPrevious
-import com.yasuda.derbis.ui.icons.SkipNext
-import com.yasuda.derbis.ui.icons.Shuffle
-import com.yasuda.derbis.ui.icons.RepeatOne
-import com.yasuda.derbis.ui.icons.Repeat
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.RepeatOne
+import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -34,9 +35,6 @@ import com.yasuda.derbis.domain.Track
 import com.yasuda.derbis.ui.PrismPlayDisc
 import com.yasuda.derbis.ui.LocalDerbisGlassAccessibility
 import com.yasuda.derbis.ui.LocalDerbisGlassStyle
-import com.yasuda.derbis.ui.LocalGlassBackdrop
-import com.yasuda.derbis.ui.glassBackdropSource
-import com.yasuda.derbis.ui.rememberGlassBackdropState
 import com.yasuda.derbis.ui.rememberGlassBlurAllowed
 import com.yasuda.derbis.ui.components.PlayerControlLabels
 import com.yasuda.derbis.ui.components.DerbisGlassIntensity
@@ -52,7 +50,8 @@ internal fun PrismPlayerScene(
     metadata: @Composable () -> Unit, transport: @Composable () -> Unit, modifier: Modifier = Modifier,
     playing: Boolean = true,
     activeLyric: LyricLine? = null,
-    lyricPositionMs: Long = 0L
+    lyricPositionMs: Long = 0L,
+    lyricPositionProvider: (() -> Long)? = null
 ) {
     if (DerbisIsYouTubeMusic) {
         YouTubeMusicPlayerScene(track, slots, artworkCap, playing, metadata, transport, modifier)
@@ -62,40 +61,24 @@ internal fun PrismPlayerScene(
         AppleMusicPlayerScene(
             track, slots, artworkCap, playing, metadata, transport, modifier,
             activeLyric = activeLyric,
-            lyricPositionMs = lyricPositionMs
+            lyricPositionMs = lyricPositionMs,
+            lyricPositionProvider = lyricPositionProvider
         )
         return
     }
-    if (DerbisIsTorque) {
-        TorquePlayerScene(track, slots, metadata, transport, modifier)
-        return
-    }
+
     if (DerbisIsSpotify) {
         SpotifyPlayerScene(track, slots, artworkCap, metadata, transport, modifier)
         return
     }
-    if (DerbisIsIvory) {
-        IvoryPlayerScene(track, slots, artworkCap, metadata, transport, modifier)
-        return
-    }
+
     val focus = activePrismSettings.playerLayout == PrismPlayerLayout.Focus
-    // Real blur is scoped to one player backdrop. Low-RAM, battery saver, High text contrast,
-    // and the low-transparency setting resolve to the same lightweight opaque material instead
-    // of leaving an unused expensive layer alive. Reduced Motion remains independent.
-    val glassAccessibility = LocalDerbisGlassAccessibility.current
-    val glassStyle = LocalDerbisGlassStyle.current
-    val playerGlassEnabled = LocalDerbisLiquidGlassEnabled.current &&
-        !glassAccessibility.prefersOpaqueMaterials && !glassStyle.prefersOpaqueMaterials
-    val playerGlass = rememberGlassBackdropState(playerGlassEnabled && rememberGlassBlurAllowed())
-    CompositionLocalProvider(LocalGlassBackdrop provides playerGlass) {
-        BoxWithConstraints(modifier.statusBarsPadding().navigationBarsPadding()) {
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .glassBackdropSource(playerGlass)
-            ) {
-                PrismPlayerAtmosphere(Modifier.fillMaxSize())
-            }
+    BoxWithConstraints(modifier.derbisSafeTopPadding().navigationBarsPadding()) {
+        Box(
+            Modifier.matchParentSize()
+        ) {
+            PrismPlayerAtmosphere(Modifier.fillMaxSize())
+        }
         val artSize = minOf(maxWidth - PrismDesign.gutter * 2, maxHeight * if (focus) 0.5f else 0.44f, artworkCap)
         val viewport = maxHeight
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = PrismDesign.gutter)) {
@@ -147,7 +130,6 @@ internal fun PrismPlayerScene(
                 }
             }
         }
-        }
     }
 }
 
@@ -157,10 +139,7 @@ internal fun PrismTransport(
     labels: PlayerControlLabels, onShuffle: () -> Unit, onPrevious: () -> Unit,
     onToggle: () -> Unit, onNext: () -> Unit, onRepeat: () -> Unit, modifier: Modifier = Modifier
 ) {
-    if (DerbisIsTorque) {
-        TorqueTransport(playing, resolving, shuffle, repeat, labels, onShuffle, onPrevious, onToggle, onNext, onRepeat, modifier)
-        return
-    }
+
     if (DerbisIsYouTubeMusic) {
         YouTubeMusicTransport(playing, resolving, shuffle, repeat, labels, onShuffle, onPrevious, onToggle, onNext, onRepeat, modifier)
         return
@@ -173,10 +152,7 @@ internal fun PrismTransport(
         SpotifyTransport(playing, resolving, shuffle, repeat, labels, onShuffle, onPrevious, onToggle, onNext, onRepeat, modifier)
         return
     }
-    if (DerbisIsIvory) {
-        IvoryTransport(playing, resolving, shuffle, repeat, labels, onShuffle, onPrevious, onToggle, onNext, onRepeat, modifier)
-        return
-    }
+
     Row(modifier.fillMaxWidth().heightIn(min = 88.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
         PrismModeButton(Icons.Rounded.Shuffle, labels.shuffle, shuffle, onShuffle)
         IconButton(onClick = onPrevious, modifier = Modifier.size(56.dp)) {
@@ -217,10 +193,7 @@ private fun PrismModeButton(icon: ImageVector, label: String, active: Boolean, o
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PrismSeekbar(positionMs: Long, bufferedMs: Long, durationMs: Long, onSeek: (Float) -> Unit, modifier: Modifier = Modifier) {
-    if (DerbisIsTorque) {
-        TorqueStrip(positionMs, durationMs, onSeek, modifier)
-        return
-    }
+
     if (DerbisIsYouTubeMusic) {
         YouTubeMusicSeekbar(positionMs, bufferedMs, durationMs, onSeek, modifier)
         return
@@ -233,10 +206,7 @@ internal fun PrismSeekbar(positionMs: Long, bufferedMs: Long, durationMs: Long, 
         SpotifySeekbar(positionMs, bufferedMs, durationMs, onSeek, modifier)
         return
     }
-    if (DerbisIsIvory) {
-        IvorySeekbar(positionMs, bufferedMs, durationMs, onSeek, modifier)
-        return
-    }
+
     var dragging by remember(durationMs) { mutableStateOf<Float?>(null) }
     val fraction = if (durationMs > 0L) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
     val sliderState = rememberSliderState(value = dragging ?: fraction, trackRange = 0f..1f)

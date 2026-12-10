@@ -1,4 +1,6 @@
 package com.yasuda.derbis.ui.player
+import com.yasuda.derbis.ui.derbisSafeTopPadding
+
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -9,13 +11,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import com.yasuda.derbis.ui.icons.SkipPrevious
-import com.yasuda.derbis.ui.icons.SkipNext
-import com.yasuda.derbis.ui.icons.Shuffle
-import com.yasuda.derbis.ui.icons.RepeatOne
-import com.yasuda.derbis.ui.icons.Repeat
-import com.yasuda.derbis.ui.icons.PlayArrow
-import com.yasuda.derbis.ui.icons.Pause
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.RepeatOne
+import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -50,7 +52,7 @@ internal fun SpotifyPlayerScene(
 ) {
     val tone by rememberSpotifyCoverTone(track, SpotifyDesign::heroSurface)
     val field = Brush.verticalGradient(0f to tone, 0.62f to lerp(tone, SpotifyDesign.base, 0.55f), 1f to lerp(tone, SpotifyDesign.base, 0.8f))
-    BoxWithConstraints(modifier.fillMaxSize().background(field).statusBarsPadding().navigationBarsPadding()) {
+    BoxWithConstraints(modifier.fillMaxSize().background(field).derbisSafeTopPadding().navigationBarsPadding()) {
         val gutter = 24.dp
         val artSize = minOf(maxWidth - gutter * 2, maxHeight * 0.46f, artworkCap)
         val viewport = maxHeight
@@ -82,21 +84,23 @@ internal fun SpotifyTransport(
     labels: PlayerControlLabels, onShuffle: () -> Unit, onPrevious: () -> Unit,
     onToggle: () -> Unit, onNext: () -> Unit, onRepeat: () -> Unit, modifier: Modifier = Modifier
 ) {
-    Row(modifier.fillMaxWidth().height(88.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+    Row(modifier.fillMaxWidth().height(96.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceEvenly) {
         SpotifyModeToggle(Icons.Rounded.Shuffle, labels.shuffle, shuffle, onShuffle)
-        IconButton(onClick = onPrevious, modifier = Modifier.size(56.dp)) {
-            Icon(Icons.Rounded.SkipPrevious, labels.previous, tint = SpotifyDesign.text, modifier = Modifier.size(40.dp))
+        IconButton(onClick = onPrevious, modifier = Modifier.size(52.dp)) {
+            Icon(Icons.Rounded.SkipPrevious, labels.previous, tint = SpotifyDesign.text, modifier = Modifier.size(42.dp))
         }
         Box(
-            Modifier.size(64.dp).clip(CircleShape).background(Color.White).clickable(role = Role.Button, onClick = onToggle)
+            Modifier.size(96.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onToggle)
                 .semantics { contentDescription = if (playing) labels.pause else labels.play },
             contentAlignment = Alignment.Center
         ) {
-            if (resolving) DerbisLoadingIndicator(color = Color.Black, modifier = Modifier.size(28.dp))
-            else Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, tint = Color.Black, modifier = Modifier.size(36.dp))
+            Box(Modifier.size(72.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
+                if (resolving) DerbisLoadingIndicator(color = Color.Black, modifier = Modifier.size(28.dp))
+                else Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, tint = Color.Black, modifier = Modifier.size(40.dp))
+            }
         }
-        IconButton(onClick = onNext, modifier = Modifier.size(56.dp)) {
-            Icon(Icons.Rounded.SkipNext, labels.next, tint = SpotifyDesign.text, modifier = Modifier.size(40.dp))
+        IconButton(onClick = onNext, modifier = Modifier.size(52.dp)) {
+            Icon(Icons.Rounded.SkipNext, labels.next, tint = SpotifyDesign.text, modifier = Modifier.size(42.dp))
         }
         SpotifyModeToggle(
             if (repeat == RepeatMode.One) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, labels.repeat, repeat != RepeatMode.Off, onRepeat,
@@ -119,7 +123,7 @@ private fun SpotifyModeToggle(icon: ImageVector, label: String, active: Boolean,
             },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
     ) {
-        Icon(icon, null, tint = if (active) SpotifyDesign.green else SpotifyDesign.text, modifier = Modifier.size(26.dp))
+        Icon(icon, null, tint = if (active) SpotifyDesign.green else SpotifyDesign.text, modifier = Modifier.size(32.dp))
         Box(Modifier.padding(top = 3.dp).size(4.dp).clip(CircleShape).background(if (active) SpotifyDesign.green else Color.Transparent))
     }
 }
@@ -138,9 +142,9 @@ internal fun SpotifySeekbar(positionMs: Long, bufferedMs: Long, durationMs: Long
             state = sliderState, onValueChange = { dragging = it },
             onValueChangeFinished = { dragging?.let(onSeek); dragging = null },
             enabled = durationMs > 0L, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { contentDescription = seekLabel },
-            thumb = { Box(Modifier.size(if (dragging != null) 16.dp else 12.dp).clip(CircleShape).background(Color.White)) },
+            thumb = { Box(Modifier.size(if (dragging != null) 12.dp else 8.dp).clip(CircleShape).background(Color.White)) },
             track = { state ->
-                Box(Modifier.fillMaxWidth().height(4.dp).clip(shape).background(Color.White.copy(alpha = 0.3f))) {
+                Box(Modifier.fillMaxWidth().height(5.dp).clip(shape).background(Color.White.copy(alpha = 0.3f))) {
                     val buffered = if (durationMs > 0L) (bufferedMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
                     Box(Modifier.fillMaxWidth(buffered).fillMaxHeight().background(Color.White.copy(alpha = 0.12f)))
                     Box(Modifier.fillMaxWidth(state.value.coerceIn(0f, 1f)).fillMaxHeight().clip(shape).background(if (dragging != null) SpotifyDesign.green else Color.White))

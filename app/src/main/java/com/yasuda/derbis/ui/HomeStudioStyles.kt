@@ -1,8 +1,8 @@
 package com.yasuda.derbis.ui
 
 import com.yasuda.derbis.ui.theme.*
-import com.yasuda.derbis.ui.theme.DerbisIsNocturne
-import com.yasuda.derbis.ui.theme.Nocturne78Design
+import com.yasuda.derbis.ui.theme.DerbisIsPixel
+import com.yasuda.derbis.ui.theme.PixelDesign
 
 import android.icu.text.DateFormat
 import androidx.compose.animation.animateColorAsState
@@ -21,7 +21,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.Canvas
-import com.yasuda.derbis.ui.icons.Public
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.animateFloatAsState
@@ -51,11 +51,11 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import com.yasuda.derbis.ui.icons.MoreVert
-import com.yasuda.derbis.ui.icons.Pause
-import com.yasuda.derbis.ui.icons.PlayArrow
-import com.yasuda.derbis.ui.icons.Search
-import com.yasuda.derbis.ui.icons.Settings
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ButtonDefaults
@@ -160,7 +160,7 @@ internal data class HomeStyleSpec(
     val compactLimit: Int
 )
 
-internal fun homeStyleSpec(style: HomeStyle, density: HomeDensity, nocturne: Boolean = false, spotify: Boolean = false): HomeStyleSpec {
+internal fun homeStyleSpec(style: HomeStyle, density: HomeDensity, pixel: Boolean = false, spotify: Boolean = false): HomeStyleSpec {
     val base = when (style) {
         HomeStyle.Original -> HomeStyleSpec(16.dp, 8.dp, 156.dp, 260.dp, 1f, 12.dp, 52.dp, 5, 3, 6)
         HomeStyle.ExpressiveMax -> HomeStyleSpec(16.dp, 20.dp, 168.dp, 304.dp, 1f, 32.dp, 56.dp, 5, 3, 6)
@@ -177,8 +177,8 @@ internal fun homeStyleSpec(style: HomeStyle, density: HomeDensity, nocturne: Boo
     }
     return base.copy(
         inset = if (spotify) SpotifyDesign.gutter else base.inset,
-        sectionGap = (if (nocturne) base.sectionGap.coerceAtMost(16.dp) else if (spotify) 24.dp else base.sectionGap) * scale,
-        artworkCorner = if (nocturne) Nocturne78Design.artworkCorner else if (spotify) SpotifyDesign.cornerSmall else base.artworkCorner,
+        sectionGap = (if (pixel) base.sectionGap.coerceAtMost(16.dp) else if (spotify) 24.dp else base.sectionGap) * scale,
+        artworkCorner = if (pixel) PixelDesign.artworkCorner else if (spotify) SpotifyDesign.cornerSmall else base.artworkCorner,
         cardWidth = base.cardWidth * scale,
         largeCardWidth = base.largeCardWidth * scale,
         listLimit = if (density == HomeDensity.Compact) base.listLimit + 1 else base.listLimit
@@ -305,8 +305,8 @@ private fun expressiveArtistShapeFor(index: Int): Shape = when (index % 3) {
 
 @Composable
 private fun studioArtworkShape(style: HomeStyle, spec: HomeStyleSpec, index: Int, round: Boolean): Shape = when {
-    DerbisIsNocturne && !round -> RoundedCornerShape(Nocturne78Design.artworkCorner)
-    DerbisIsNocturne -> CircleShape
+    DerbisIsPixel && !round -> RoundedCornerShape(PixelDesign.artworkCorner)
+    DerbisIsPixel -> CircleShape
     round && style == HomeStyle.Minimal -> RoundedCornerShape(spec.artworkCorner)
     round && style == HomeStyle.ExpressiveMax -> expressiveArtistShapeFor(index)
     round -> CircleShape
@@ -316,7 +316,7 @@ private fun studioArtworkShape(style: HomeStyle, spec: HomeStyleSpec, index: Int
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun studioOrbitShape(style: HomeStyle, index: Int, fallback: Shape): Shape = if (DerbisIsNocturne) RoundedCornerShape(Nocturne78Design.artworkCorner) else when (style) {
+internal fun studioOrbitShape(style: HomeStyle, index: Int, fallback: Shape): Shape = if (DerbisIsPixel) RoundedCornerShape(PixelDesign.artworkCorner) else when (style) {
     HomeStyle.ExpressiveMax -> when (index % 6) {
         0 -> MaterialShapes.SoftBurst.toShape()
         1 -> MaterialShapes.Cookie9Sided.toShape()
@@ -362,20 +362,7 @@ internal fun StudioSectionHeader(
         }
         return
     }
-    if (DerbisIsIvory) {
-        Box(modifier.fillMaxWidth()) {
-            IvorySectionTitle(title, spec.inset) {
-                onPlayAll?.let { action ->
-                    Box(
-                        Modifier.size(48.dp).clip(CircleShape).clickable(onClickLabel = strings.playAll, role = Role.Button, onClick = action)
-                            .semantics { contentDescription = strings.playAll },
-                        contentAlignment = Alignment.Center
-                    ) { PrismPlayDisc(playing = false, resolving = false, size = 36.dp) }
-                }
-            }
-        }
-        return
-    }
+
     if (DerbisIsPrism) {
         SkinStudioSectionHeader(title, onPlayAll, headerModifier)
         return
@@ -971,8 +958,8 @@ private fun StudioCompact(
         PrismCompactShelf(items, isPlaying, spec.inset, modifier)
         return
     }
-    if (DerbisIsNocturne) {
-        NocturneCompactShelf(items, isPlaying, spec.inset, modifier)
+    if (DerbisIsPixel) {
+        PixelCompactShelf(items, isPlaying, spec.inset, modifier)
         return
     }
     if (items.first().round) {
@@ -1076,7 +1063,11 @@ internal fun StudioHomeHeader(
     onSettings: () -> Unit,
     hero: StudioHero? = null,
     topBleed: Dp = 0.dp,
-    onOpenZone: (ExploreZone) -> Unit = {}
+    onOpenZone: (ExploreZone) -> Unit = {},
+    jamActive: Boolean = false,
+    jamCount: Int = 1,
+    onOpenJam: (() -> Unit)? = null,
+    onOpenThemeStudio: (() -> Unit)? = null
 ) {
     val strings = LocalDerbisStrings.current
     val greetingHour by rememberCurrentGreetingHour()
@@ -1091,11 +1082,12 @@ internal fun StudioHomeHeader(
     val topKicker = if (name.isNotBlank()) dayPart else today
     val mainHeading = if (name.isNotBlank()) name else dayPart
     if (DerbisIsPrism) {
-        PrismHomeHeader(greeting, today.takeIf { name.isBlank() }.orEmpty(), hero, spec.inset, onSearch, onSettings, dayPart, name, onOpenZone)
+        PrismHomeHeader(greeting, today.takeIf { name.isBlank() }.orEmpty(), hero, spec.inset, onSearch, onSettings, dayPart, name, onOpenZone,
+            jamActive = jamActive, jamCount = jamCount, onOpenJam = onOpenJam, onOpenThemeStudio = onOpenThemeStudio)
         return
     }
-    if (DerbisIsNocturne) {
-        NocturneHomeHeader(greeting, today.takeIf { name.isBlank() }.orEmpty(), hero, spec.inset, onSearch, onSettings, dayPart, name)
+    if (DerbisIsPixel) {
+        PixelHomeHeader(greeting, today.takeIf { name.isBlank() }.orEmpty(), hero, spec.inset, onSearch, onSettings, dayPart, name)
         return
     }
     if (style == HomeStyle.MaterialExpressive && hero != null) {
@@ -1241,7 +1233,6 @@ private fun StudioHeaderActions(style: HomeStyle, isResolving: Boolean, onSearch
 
 }
 
-
 @Composable
 internal fun StudioFlowShortcuts(
     spec: HomeStyleSpec,
@@ -1287,7 +1278,7 @@ internal fun StudioSpotlight(
     val playing = isCurrent && isPlaying
     val resolving = isCurrent && isResolving
     val playIcon = if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow
-    if (DerbisIsNocturne) {
+    if (DerbisIsPixel) {
         CompactSpotlight(HomeStyle.Minimal, spec, track, artistArtworkUrl, label, lead, playLabel, playing, resolving, playIcon, animationsEnabled, onOpen)
         return
     }
@@ -1850,7 +1841,6 @@ private fun CompactSpotlight(
 
 }
 
-
 private val StudioImmersiveHeroScrim = Brush.verticalGradient(
     0.0f to Color.Black.copy(alpha = 0.10f),
     0.40f to Color.Transparent,
@@ -1993,16 +1983,27 @@ internal fun StudioHomeBackdrop(
     modifier: Modifier = Modifier,
     expressivePortraitUrl: String = "",
     showExpressivePortrait: Boolean = false,
-    expressiveScrollPx: () -> Float = { 0f }
+    expressiveScrollPx: () -> Float = { 0f },
+    glassSettings: com.yasuda.derbis.domain.DerbisInterfaceSettings? = null,
+    glassArtworkUrl: String? = null
 ) {
     val isLight = DerbisIsLight
     val canvas = homeCanvasColor(isLight)
     val scheme = MaterialTheme.colorScheme
+    if (com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass && glassSettings != null) {
+        GlassBackgroundEngine(
+            settings = glassSettings,
+            accent = accent,
+            artworkUrl = glassArtworkUrl ?: heroTrack?.largeThumbnailUrl ?: heroTrack?.thumbnailUrl,
+            modifier = modifier
+        )
+        return
+    }
     if (DerbisIsPrism) {
         PrismAtmosphere(modifier)
         return
     }
-    if (DerbisIsNocturne) {
+    if (DerbisIsPixel) {
         Box(modifier.fillMaxSize().background(canvas))
         return
     }
@@ -2623,8 +2624,8 @@ private fun StudioMinimalChart(
     spec: HomeStyleSpec,
     onPlay: (Track) -> Unit
 ) {
-    if (DerbisIsNocturne) {
-        NocturneChartShelf(tracks, currentId, isPlaying, onPlay, spec.inset)
+    if (DerbisIsPixel) {
+        PixelChartShelf(tracks, currentId, isPlaying, onPlay, spec.inset)
         return
     }
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = spec.inset)) {
@@ -2952,7 +2953,6 @@ private fun mxWaveBadgeColors(rank: Int): Pair<Color, Color> {
         else -> scheme.surfaceContainerHighest to DerbisText
     }
 }
-
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -3526,7 +3526,6 @@ private fun MxBleedHero(
         )
     }
 }
-
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -4228,9 +4227,9 @@ private fun SkinStudioSectionHeader(title: String, onPlayAll: (() -> Unit)?, hea
     val strings = LocalDerbisStrings.current
     Row(headerModifier.heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
-            if (DerbisIsTorque) title.uppercase() else title, color = DerbisText, style = MaterialTheme.typography.headlineSmall,
-            fontSize = if (DerbisIsTorque) 18.sp else 22.sp, fontWeight = if (DerbisIsTorque) FontWeight.Bold else null,
-            letterSpacing = if (DerbisIsTorque) 2.sp else TextUnit.Unspecified, modifier = Modifier.weight(1f).semantics { heading() }
+            title, color = DerbisText, style = MaterialTheme.typography.headlineSmall,
+            fontSize = 22.sp, fontWeight = null,
+            letterSpacing = TextUnit.Unspecified, modifier = Modifier.weight(1f).semantics { heading() }
         )
         onPlayAll?.let { action ->
             Box(

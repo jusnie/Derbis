@@ -20,8 +20,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import com.yasuda.derbis.ui.icons.Download
-import com.yasuda.derbis.ui.icons.Shuffle
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.Icon
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -35,15 +35,24 @@ import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import com.yasuda.derbis.ui.theme.*
 
-private val TorqueMediaBand = GenericShape { size, _ ->
-    moveTo(0f, 0f)
-    lineTo(size.width, 0f)
-    lineTo(size.width, size.height * 0.62f)
-    lineTo(0f, size.height)
-    close()
-}
-
 internal fun skinMediaColors(cover: Color = Color.Unspecified): ImmersiveMediaColors? {
+    if (DerbisIsLiquidGlass) {
+        // The reference is dark-only; the artwork palette rides the drift backdrop,
+        // the chrome stays neutral glass. (#07070d panel, --ink, --dim, --accent)
+        return ImmersiveMediaColors(
+            fieldTop = LiquidGlassPanelDeep,
+            fieldMid = LiquidGlassPanelDeep,
+            base = LiquidGlassPanelDeep,
+            content = LiquidGlassInk,
+            contentMuted = LiquidGlassDim,
+            accent = LiquidGlassOnAccent,
+            actionStart = LiquidGlassOnAccent,
+            actionEnd = LiquidGlassOnAccent,
+            actionContent = LiquidGlassPanelDeep,
+            secondaryFill = Color.White.copy(alpha = 0.10f),
+            hairline = LiquidGlassLine
+        )
+    }
     if (!DerbisIsPrism) return null
     val p = DerbisActivePalette
     if (DerbisIsAppleMusic) return appleMusicMediaColors()
@@ -60,7 +69,7 @@ internal fun skinMediaColors(cover: Color = Color.Unspecified): ImmersiveMediaCo
     return ImmersiveMediaColors(
         fieldTop = p.black, fieldMid = p.black, base = p.black,
         content = p.text, contentMuted = p.muted, accent = p.cyan,
-        actionStart = p.blue, actionEnd = if (DerbisIsTorque || DerbisIsIvory) p.blue else p.violet, actionContent = if (DerbisIsIvory) IvoryDesign.onInk else Color.White,
+        actionStart = p.blue, actionEnd = p.violet, actionContent = Color.White,
         secondaryFill = p.panel, hairline = p.outline
     )
 }
@@ -164,85 +173,144 @@ internal fun SpotifyMediaActionRow(
 }
 
 @Composable
-internal fun IvoryMediaHero(
-    title: String, overline: String, subtitle: String, metadata: String, colors: ImmersiveMediaColors,
-    viewportWidth: Dp, topBarHeight: Dp, onSubtitleClick: (() -> Unit)?, actions: @Composable () -> Unit,
-    artwork: @Composable BoxScope.() -> Unit, modifier: Modifier
-) {
-    val ink = IvoryDesign.ink
-    val onInk = IvoryDesign.onInk
-    val art = min(viewportWidth * 0.7f, 296.dp)
-    Column(modifier.fillMaxWidth().padding(top = topBarHeight + 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-            Box(Modifier.matchParentSize().padding(top = art * 0.62f, start = 14.dp, end = 14.dp).clip(RoundedCornerShape(36.dp)).background(ink))
-            Column(Modifier.padding(bottom = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.size(art).clip(IvoryDesign.coverShape)) { artwork() }
-                Spacer(Modifier.height(18.dp))
-                Column(Modifier.fillMaxWidth().padding(horizontal = 40.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    if (overline.isNotBlank()) Text(overline, color = IvoryDesign.rose, style = MaterialTheme.typography.labelLarge, letterSpacing = 1.4.sp, maxLines = 1)
-                    Text(title, color = onInk, fontSize = 28.sp, lineHeight = 32.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.2.sp, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
-                    MediaSubtitle(subtitle, onInk.copy(alpha = 0.78f), onSubtitleClick, align = TextAlign.Center)
-                    if (metadata.isNotBlank()) Text(metadata, color = onInk.copy(alpha = 0.55f), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-        }
-        Spacer(Modifier.height(20.dp))
-        Box(Modifier.padding(horizontal = 24.dp)) { actions() }
-        Spacer(Modifier.height(12.dp))
-    }
-}
-
-@Composable
-internal fun TorqueMediaHero(
-    title: String, overline: String, subtitle: String, metadata: String, colors: ImmersiveMediaColors,
-    viewportWidth: Dp, onSubtitleClick: (() -> Unit)?, actions: @Composable () -> Unit,
-    artwork: @Composable BoxScope.() -> Unit, modifier: Modifier
-) {
-    Column(modifier.fillMaxWidth()) {
-        Box(Modifier.fillMaxWidth().height(min(viewportWidth, 420.dp))) { artwork() }
-        Box(Modifier.fillMaxWidth().height(150.dp)) {
-            Box(Modifier.matchParentSize().clip(TorqueMediaBand).background(DerbisActivePalette.blue))
-            Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                if (overline.isNotBlank()) Text(overline.uppercase(), color = Color.White.copy(alpha = 0.85f), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp, maxLines = 1)
-                Text(title.uppercase(), color = Color.White, fontSize = 24.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
-                MediaSubtitle(subtitle, Color.White.copy(alpha = 0.92f), onSubtitleClick, align = TextAlign.Center)
-            }
-        }
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            if (metadata.isNotBlank()) Text(metadata.uppercase(), color = colors.contentMuted, fontSize = 12.sp, letterSpacing = 1.4.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            actions()
-            Spacer(Modifier.height(4.dp))
-        }
-    }
-}
-
-@Composable
-internal fun NocturneMediaHero(
+internal fun PixelMediaHero(
     title: String, overline: String, subtitle: String, metadata: String, colors: ImmersiveMediaColors,
     topBarHeight: Dp, onSubtitleClick: (() -> Unit)?, actions: @Composable () -> Unit,
     artwork: @Composable BoxScope.() -> Unit, modifier: Modifier
 ) {
-    val amber = colors.accent
-    val frame = RoundedCornerShape(Nocturne78Design.artworkCorner + 4.dp)
-    val readout = RoundedCornerShape(Nocturne78Design.controlCorner)
-    Column(modifier.fillMaxWidth().padding(top = topBarHeight, start = 20.dp, end = 20.dp, bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    val p = PixelPalette
+    val frame = RoundedCornerShape(PixelDesign.artworkCorner)
+    Column(
+        modifier.fillMaxWidth().padding(top = topBarHeight, start = 20.dp, end = 20.dp, bottom = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
         Box(
-            Modifier.fillMaxWidth().aspectRatio(1f).border(1.dp, amber.copy(alpha = 0.45f), frame)
-                .padding(10.dp).clip(RoundedCornerShape(Nocturne78Design.artworkCorner))
+            Modifier.fillMaxWidth().aspectRatio(1f)
+                .background(p.ink, frame)
+                .border(PixelDesign.border, p.outline, frame)
+                .padding(8.dp)
+                .border(1.dp, p.text, frame)
+                .clip(frame)
         ) { artwork() }
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (overline.isNotBlank()) Text(overline.uppercase(), color = amber, fontSize = 11.sp, fontWeight = FontWeight.Medium, letterSpacing = 2.4.sp, maxLines = 1)
-            Text(title, color = colors.content, fontSize = 28.sp, lineHeight = 32.sp, fontWeight = FontWeight.Medium, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
-            MediaSubtitle(subtitle, colors.contentMuted, onSubtitleClick, uppercase = true)
+            if (overline.isNotBlank()) Text(overline.uppercase(), color = colors.accent, style = MaterialTheme.typography.labelMedium, letterSpacing = 1.6.sp, maxLines = 1)
+            Text(title, color = colors.content, style = MaterialTheme.typography.headlineMedium, fontSize = 26.sp, lineHeight = 31.sp, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
+            MediaSubtitle(subtitle, colors.contentMuted, onSubtitleClick, uppercase = false)
         }
         if (metadata.isNotBlank()) {
             Box(
-                Modifier.fillMaxWidth().clip(readout).background(Brush.verticalGradient(listOf(DerbisPanelSoft, DerbisPanel)))
-                    .border(1.dp, colors.hairline, readout).padding(horizontal = 14.dp, vertical = 10.dp)
+                Modifier.fillMaxWidth()
+                    .background(p.ink, frame)
+                    .border(PixelDesign.border, p.outline, frame)
+                    .padding(horizontal = 12.dp, vertical = 9.dp)
             ) {
-                Text(metadata.uppercase(), color = amber, fontFamily = FontFamily.Monospace, fontSize = 12.sp, letterSpacing = 1.2.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(metadata.uppercase(), color = colors.accent, style = MaterialTheme.typography.labelMedium, letterSpacing = 1.0.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
+        actions()
+    }
+}
+
+/**
+ * Liquid Glass hero: centered artwork on the drift backdrop — the reference's
+ * big-artwork page opening. Artwork rides a glass shell with the reference rim; display type
+ * is Anton, body type Inter, overlines tracked Inter caps. Palette tinting stays in the
+ * backdrop (drift field), so the chrome itself is neutral glass.
+ */
+@Composable
+internal fun LiquidGlassMediaHero(
+    title: String,
+    overline: String,
+    subtitle: String,
+    metadata: String,
+    colors: ImmersiveMediaColors,
+    viewportWidth: Dp,
+    topBarHeight: Dp,
+    onSubtitleClick: (() -> Unit)?,
+    actions: @Composable () -> Unit,
+    artwork: @Composable BoxScope.() -> Unit,
+    modifier: Modifier
+) {
+    val edge = min(viewportWidth * 0.66f, 280.dp)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = topBarHeight + 4.dp, start = 20.dp, end = 20.dp, bottom = 14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            Modifier
+                .size(edge)
+                .liquidGlassSurface(RoundedCornerShape(28.dp), shadowDp = 24.dp, shadowAlpha = 0.45f)
+        ) {
+            Box(Modifier.fillMaxSize().clip(RoundedCornerShape(28.dp))) {
+                artwork()
+            }
+        }
+        Spacer(Modifier.height(18.dp))
+        if (overline.isNotBlank()) {
+            Text(
+                overline.uppercase(),
+                color = LiquidGlassDim,
+                fontFamily = LiquidGlassInter,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.6.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.height(8.dp))
+        }
+        Text(
+            title,
+            color = LiquidGlassInk,
+            fontFamily = LiquidGlassAnton,
+            fontSize = 34.sp,
+            lineHeight = 36.sp,
+            textAlign = TextAlign.Center,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.semantics { heading() }
+        )
+        if (subtitle.isNotBlank()) {
+            val tapModifier = Modifier
+                .heightIn(min = DerbisPlayerDesign.MinimumTouchTarget)
+                .then(
+                    if (onSubtitleClick != null) {
+                        Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable(role = Role.Button, onClick = onSubtitleClick)
+                    } else {
+                        Modifier
+                    }
+                )
+                .wrapContentHeight()
+                .padding(vertical = 6.dp)
+            Box(tapModifier, contentAlignment = Alignment.Center) {
+                Text(
+                    subtitle,
+                    color = LiquidGlassInk.copy(alpha = 0.92f),
+                    fontFamily = LiquidGlassInter,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        if (metadata.isNotBlank()) {
+            Text(
+                metadata,
+                color = LiquidGlassDim,
+                fontFamily = LiquidGlassInter,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Spacer(Modifier.height(18.dp))
         actions()
     }
 }

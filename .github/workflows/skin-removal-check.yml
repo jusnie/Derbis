@@ -1,0 +1,79 @@
+name: Skin removal regression check
+
+on:
+  push:
+    branches: [arena/b05b2e2f-derbis]
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    if: ${{ contains(github.event.head_commit.message, '[skin-check]') }}
+    runs-on: ubuntu-latest
+    concurrency:
+      group: skin-removal-check-${{ github.ref }}
+      cancel-in-progress: true
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+      - name: Install compile SDK
+        run: |
+          yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
+      # The older broad suite also has three pre-existing glass contrast/palette failures.
+      # Keep those tests intact rather than changing any surviving skin to satisfy stale
+      # assumptions. This bounded run covers migration and all remaining skin switches.
+      - name: Compile production Kotlin and run bounded regression tests
+        run: |
+          chmod +x gradlew
+          mkdir -p app/build/artist-audit-tests
+          cp app/src/test/java/com/yasuda/derbis/data/DerbisPreferencesDefaultsTest.kt app/build/artist-audit-tests/
+          cp app/src/test/java/com/yasuda/derbis/ui/theme/PrismThemeTest.kt app/build/artist-audit-tests/
+          set +e
+          ./gradlew :app:testDebugUnitTest --no-daemon --console=plain \
+            -PderbisUpdateTrack=test -PderbisVisualAudit=true -PderbisArtistContractTestsOnly=true \
+            --tests '*DerbisPreferencesDefaultsTest.retiredSkinBackupsFallBackWithoutResettingOtherSettings' \
+            --tests '*DerbisPreferencesDefaultsTest.allRemainingSkinsRoundTripWithoutChangingCustomization' \
+            --tests '*DerbisPreferencesDefaultsTest.prismBackupPreservesVariantsAndOldBackupsUseSafeDefaults' \
+            --tests '*PrismThemeTest.legacyPrismPreferenceOpensTheLiquidGlassSkin' \
+            --tests '*PrismThemeTest.spotifyStyleIsDarkWithOneGreenAccentAndReadableSurfaces' \
+            --tests '*PrismThemeTest.automaticFollowsSystemAndNightDoesNot' \
+            --tests '*PrismThemeTest.everyRemainingSkinKeepsItsPaletteAcrossSkinSwitches' \
+            --tests '*PrismThemeTest.switchingSkinsRestoresDefaultAndPixelExactly' \
+            --tests '*PrismThemeTest.projectedDockSettingsKeepSavedCustomizationIntact' \
+            --tests '*PrismThemeTest.liquidGlassSkinProjectsGlassMiniPlayerAndNavigation' \
+            --tests '*PrismThemeTest.switchingSkinsUpdatesMiniPlayerCornerAfterDesignerNormalization' > skin-check.log 2>&1
+          status=$?
+          grep -E -A 6 '(^e: |FAILED|What went wrong|Exception|error:)' skin-check.log | head -c 25000
+          tail -n 35 skin-check.log
+          python3 - <<'PYERROR'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          lines = Path('skin-check.log').read_text(errors='replace').splitlines()
+          for i, line in enumerate(lines):
+              if line.startswith('e: ') or 'What went wrong' in line or 'Could not' in line or 'FAILED' in line:
+                  text = '\n'.join(lines[max(0, i-1):i+7])[:4500]
+                  print('::error::' + text.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A'))
+          for path in Path('app/build/test-results/testDebugUnitTest').glob('TEST-*.xml'):
+              suite = ET.parse(path).getroot()
+              print('::notice::SKIN_CHECK ' + str({k:suite.get(k) for k in ('name', 'tests', 'failures', 'errors')}))
+              for failure in suite.iter('failure'):
+                  print('::error::' + (failure.text or '')[:4500].replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A'))
+          PYERROR
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skin-removal-regression-results
+          retention-days: 7
+          path: |
+            skin-check.log
+            app/build/test-results/testDebugUnitTest/

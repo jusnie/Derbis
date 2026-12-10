@@ -2,10 +2,15 @@ package com.yasuda.derbis.ui.theme
 
 import android.app.ActivityManager
 import android.content.BroadcastReceiver
+import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
+import android.provider.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
@@ -65,6 +70,39 @@ fun resolveVisualCapabilities(
         microMotion = motion,
         heavyBlur = full
     )
+}
+
+/**
+ * System reduce motion. Android has no dedicated reduce-motion API; the developer-options
+ * "animator duration scale: off" (Settings.Global.ANIMATOR_DURATION_SCALE == 0f) is the system
+ * animation signal apps read to suppress motion, so this app respects it in addition to the
+ * in-app Animations toggle and the Liquid Glass reduce-motion tier.
+ */
+internal fun systemAnimationsDisabled(resolver: ContentResolver): Boolean =
+    Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+
+/** Live view of the system animation scale for the app root. True unless the user disabled system animations. */
+@Composable
+fun rememberSystemAnimationsEnabled(): Boolean {
+    val context = LocalContext.current.applicationContext
+    var enabled by remember(context) {
+        mutableStateOf(!systemAnimationsDisabled(context.contentResolver))
+    }
+    DisposableEffect(context) {
+        val resolver = context.contentResolver
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                enabled = !systemAnimationsDisabled(resolver)
+            }
+        }
+        resolver.registerContentObserver(
+            Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE),
+            false,
+            observer
+        )
+        onDispose { resolver.unregisterContentObserver(observer) }
+    }
+    return enabled
 }
 
 @Composable

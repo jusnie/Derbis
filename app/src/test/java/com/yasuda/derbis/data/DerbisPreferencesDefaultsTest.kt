@@ -27,7 +27,7 @@ class DerbisPreferencesDefaultsTest {
             playerLayout = com.yasuda.derbis.domain.PrismPlayerLayout.Focus,
             translucency = com.yasuda.derbis.domain.PrismTranslucency.Reduced
         )
-        val original = DerbisInterfaceSettings(skin = com.yasuda.derbis.domain.DerbisSkin.Torque, prism = prism, torque = com.yasuda.derbis.domain.TorqueSettings(com.yasuda.derbis.domain.TorqueAccent.Red), ivory = com.yasuda.derbis.domain.IvorySettings(com.yasuda.derbis.domain.IvoryAppearance.Dark))
+        val original = DerbisInterfaceSettings(skin = com.yasuda.derbis.domain.DerbisSkin.LiquidGlass, prism = prism)
         assertEquals(original, backupInterfaceSettingsFromJson(backupInterfaceSettingsToJson(original)))
         val spotify = DerbisInterfaceSettings(skin = com.yasuda.derbis.domain.DerbisSkin.SpotifyStyle)
         assertEquals(spotify, backupInterfaceSettingsFromJson(backupInterfaceSettingsToJson(spotify)))
@@ -38,7 +38,7 @@ class DerbisPreferencesDefaultsTest {
     @Test
     fun skinBackupIsBackwardCompatibleAndPreservesPersonalSettings() {
         val original = DerbisInterfaceSettings(
-            skin = com.yasuda.derbis.domain.DerbisSkin.Nocturne78,
+            skin = com.yasuda.derbis.domain.DerbisSkin.Pixel,
             pureBlack = true,
             playerColorMode = PlayerColorMode.Custom,
             playerColorAccent = 0xFF1256AB.toInt()
@@ -46,6 +46,37 @@ class DerbisPreferencesDefaultsTest {
         assertEquals(original, backupInterfaceSettingsFromJson(backupInterfaceSettingsToJson(original)))
         assertEquals(com.yasuda.derbis.domain.DerbisSkin.Default, backupInterfaceSettingsFromJson(JSONObject()).skin)
         assertEquals(com.yasuda.derbis.domain.DerbisSkin.Default, DerbisInterfaceSettings().skin)
+    }
+
+    @Test
+    fun retiredSkinBackupsFallBackWithoutResettingOtherSettings() {
+        listOf("Torque", "Ivory").forEach { retired ->
+            val json = JSONObject()
+                .put("skin", retired)
+                .put("torqueAccent", "Red")
+                .put("ivoryAppearance", "Dark")
+                .put("pureBlack", true)
+                .put("playerColorMode", PlayerColorMode.Custom.name)
+                .put("playerColorAccent", 0xFF1256AB.toInt())
+            val restored = backupInterfaceSettingsFromJson(json)
+            assertEquals(com.yasuda.derbis.domain.DerbisSkin.Default, restored.skin)
+            assertEquals(true, restored.pureBlack)
+            assertEquals(PlayerColorMode.Custom, restored.playerColorMode)
+            assertEquals(0xFF1256AB.toInt(), restored.playerColorAccent)
+            val exported = backupInterfaceSettingsToJson(restored)
+            assertEquals(false, exported.has("torqueAccent"))
+            assertEquals(false, exported.has("ivoryAppearance"))
+            assertEquals(com.yasuda.derbis.domain.DerbisSkin.Default, com.yasuda.derbis.domain.DerbisSkin.from(retired))
+        }
+    }
+
+    @Test
+    fun allRemainingSkinsRoundTripWithoutChangingCustomization() {
+        com.yasuda.derbis.domain.DerbisSkin.entries.forEach { skin ->
+            val original = DerbisInterfaceSettings(skin = skin, pureBlack = true, glassBlur = 37)
+            assertEquals(skin, com.yasuda.derbis.domain.DerbisSkin.from(skin.name))
+            assertEquals(original, backupInterfaceSettingsFromJson(backupInterfaceSettingsToJson(original)))
+        }
     }
 
     @Test
@@ -140,9 +171,9 @@ class DerbisPreferencesDefaultsTest {
     fun legacyBackupPreservesCanvasPreferenceWhenVisualModeMissing() {
         val restoredWithCanvas = backupInterfaceSettingsFromJson(
             JSONObject(),
-            legacyVisualMode = PlayerVisualMode.CanvasImmersive
+            legacyVisualMode = PlayerVisualMode.CanvasCard
         )
-        assertEquals(PlayerVisualMode.CanvasImmersive, restoredWithCanvas.playerVisualMode)
+        assertEquals(PlayerVisualMode.CanvasCard, restoredWithCanvas.playerVisualMode)
 
         val restoredWithoutCanvas = backupInterfaceSettingsFromJson(
             JSONObject(),

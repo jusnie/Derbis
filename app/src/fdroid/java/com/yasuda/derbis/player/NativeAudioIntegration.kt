@@ -13,13 +13,21 @@ object NativeAudioIntegration {
 
     val mediaCodecSelector: MediaCodecSelector = MediaCodecSelector.DEFAULT
 
-    fun audioOutputProvider(context: Context, aaudioOutputRequested: () -> Boolean): AudioOutputProvider? = null
+    fun audioOutputProvider(
+        context: Context,
+        audioTrackOutput: AudioOutputProvider,
+        aaudioOutputRequested: () -> Boolean
+    ): AudioOutputProvider = audioTrackOutput
 
     fun isAaudioOutputSupported(): Boolean = false
 
     fun redirectFailedPlatformDecoder(error: PlaybackException): String? = null
 
     fun redirectFailedBackgroundDecoder(error: PlaybackException): String? = null
+
+    fun redirectStalledPlatformDecoder(mimeType: String?): Boolean = false
+
+    fun rememberRecoveredControllerError(error: PlaybackException) = Unit
 
     fun consumeRecoveredControllerError(error: PlaybackException): Boolean = false
 }

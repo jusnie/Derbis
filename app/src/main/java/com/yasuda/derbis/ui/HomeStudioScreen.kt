@@ -2,7 +2,7 @@ package com.yasuda.derbis.ui
 
 import com.yasuda.derbis.ui.theme.*
 import com.yasuda.derbis.domain.DerbisSkin
-import com.yasuda.derbis.ui.theme.Nocturne78Palette
+import com.yasuda.derbis.ui.theme.PixelPalette
 import com.yasuda.derbis.ui.theme.SkinManagedNotice
 
 import com.yasuda.derbis.ui.components.DerbisBackButton
@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -34,11 +33,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import com.yasuda.derbis.ui.icons.CheckCircle
-import com.yasuda.derbis.ui.icons.Close
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DragIndicator
-import com.yasuda.derbis.ui.icons.RestartAlt
-import com.yasuda.derbis.ui.icons.Star
+import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -87,6 +86,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.zIndex
@@ -223,21 +223,33 @@ internal fun HomeStudioOverlay(
         return true
     }
 
+    // Liquid Glass: the home editor sits on the opaque .dsp backdrop, never on home.
+    val lg = com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass
+    val lgSeed = LocalNavArtworkSeed.current
+    val lgBackdrop = if (lg) {
+        Modifier.liquidGlassSettingsBackdrop(
+            lgSeed?.primary ?: com.yasuda.derbis.ui.theme.LiquidGlassAccentFallback,
+            lgSeed?.secondary ?: com.yasuda.derbis.ui.theme.LiquidGlassAccentFallback2,
+            expanded = true
+        )
+    } else {
+        Modifier.background(DerbisInk)
+    }
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(DerbisInk)
+            .then(lgBackdrop)
     ) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding(),
+                .derbisSafeTopPadding(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 120.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             homeStudioTopItem(copy, strings.back, onClose)
             homeStudioAppearanceItems(style, copy, interfaceSettings, onInterfaceSettings) { previewStyle = it }
-            item(key = "studio-sections-label", contentType = "studio-label") {
+            if (!DerbisSkinManagesLayout) item(key = "studio-sections-label", contentType = "studio-label") {
                 Column {
                     HomeStudioLabel("${copy.sections} · ${homeStudioAppearanceName(style)}")
                     Text(text = copy.sectionsHint, style = MaterialTheme.typography.bodySmall, color = DerbisMuted)
@@ -247,7 +259,10 @@ internal fun HomeStudioOverlay(
             val shownOrder = workingOrder.filterNot {
                 it == HomeSectionId.MusicVideos || (DerbisSkinManagesLayout && it == HomeSectionId.Discovery)
             }
-            items(shownOrder, key = { "section-${it.storageId}" }, contentType = { "studio-section-row" }) { id ->
+            if (DerbisSkinManagesLayout) {
+                // The skin owns the home layout in this skin (e.g. Liquid Glass): every
+                // section/density/motion control below would be a dead toggle, so it is not shown.
+            } else items(shownOrder, key = { "section-${it.storageId}" }, contentType = { "studio-section-row" }) { id ->
                 val isDragging = dragging == id
                 val visible = !layout.isHidden(id) && homeSectionGloballyEnabled(id, interfaceSettings)
                 val index = shownOrder.indexOf(id)
@@ -334,7 +349,7 @@ internal fun HomeStudioOverlay(
                     }
                 )
             }
-            homeStudioAdvancedItems(settings, style, layout, copy, update)
+            if (!DerbisSkinManagesLayout) homeStudioAdvancedItems(settings, style, layout, copy, update)
             homeStudioResetItem(copy, onResetStyle = { update(settings.resetStyle(style)) }, onResetAll = { confirmResetAll = true })
         }
     }
@@ -374,7 +389,12 @@ private fun LazyListScope.homeStudioTopItem(copy: HomeStudioCopy, backLabel: Str
             Column(modifier = Modifier.weight(1f).padding(start = 4.dp)) {
                 Text(
                     text = copy.title,
-                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Black),
+                    style = if (com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass) {
+                        // .sk-t h1: Inter 34/700, -.02em tracking, 1.05 leading.
+                        MaterialTheme.typography.headlineLarge.copy(fontSize = 34.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.68).sp)
+                    } else {
+                        MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Black)
+                    },
                     color = DerbisText,
                     modifier = Modifier.semantics { heading() }
                 )

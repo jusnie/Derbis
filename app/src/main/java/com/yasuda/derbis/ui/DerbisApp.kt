@@ -2,9 +2,16 @@
 package com.yasuda.derbis.ui
 
 import com.yasuda.derbis.domain.LyricsProviderId
+import com.yasuda.derbis.feature.icon.DerbisAppIcon
+import com.yasuda.derbis.feature.icon.DerbisAppIconManager
+import com.yasuda.derbis.ui.components.DiscordBrandColor
+import com.yasuda.derbis.ui.components.DiscordBrandVector
+import com.yasuda.derbis.ui.components.SpotifyBrandBlack
+import com.yasuda.derbis.ui.components.SpotifyBrandColor
+import com.yasuda.derbis.ui.components.SpotifyBrandVector
 import com.yasuda.derbis.ui.theme.*
-import com.yasuda.derbis.ui.theme.nocturneMiniSettings
-import com.yasuda.derbis.ui.theme.nocturneNavSettings
+import com.yasuda.derbis.ui.theme.pixelMiniSettings
+import com.yasuda.derbis.ui.theme.pixelNavSettings
 
 import com.yasuda.derbis.ui.components.derbisMarquee
 import com.yasuda.derbis.ui.components.DerbisBackButton
@@ -21,8 +28,17 @@ import com.yasuda.derbis.ui.components.DerbisLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.toShape
-import com.yasuda.derbis.ui.icons.Lock
 import androidx.compose.material.icons.rounded.Whatshot
+import androidx.compose.material.icons.rounded.GridView
+import com.yasuda.derbis.ui.components.LocalDerbisAppBackdrop
+import com.yasuda.derbis.ui.components.backdrop.backdrops.layerBackdrop
+import com.yasuda.derbis.ui.components.rememberDerbisAppBackdrop
+import com.yasuda.derbis.ui.components.LiquidGlassBottomChrome
+import com.yasuda.derbis.ui.liquidglass.LgGlyphBack
+import com.yasuda.derbis.ui.liquidglass.LgGlyphChevronRight
+import com.yasuda.derbis.ui.liquidglass.LgGlyphClose
+import com.yasuda.derbis.ui.liquidglass.LgGlyphSearch
+import com.yasuda.derbis.ui.liquidglass.LgSettingsHubGlyph
 import com.yasuda.derbis.ui.components.DerbisIonicons
 import com.yasuda.derbis.data.fullResolutionArtworkUrl
 import androidx.compose.material.icons.rounded.FormatQuote
@@ -69,7 +85,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.unit.Velocity
-import com.yasuda.derbis.ui.icons.Tune
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
@@ -123,6 +139,10 @@ import com.yasuda.derbis.ui.lyrics.lyricsProviderDisplayName
 import com.yasuda.derbis.ui.lyrics.lyricsShouldFollowActiveLine
 import com.yasuda.derbis.ui.lyrics.LyricsShareSheet
 import com.yasuda.derbis.ui.sharing.TrackStoryShareSheet
+import com.yasuda.derbis.ui.spotify.SpotifyCanvasSheet
+import com.yasuda.derbis.ui.spotify.clearSpotifyWebCookies
+import com.yasuda.derbis.feature.motion.SpotifyOfficialCanvas
+import com.yasuda.derbis.feature.motion.SpotifyTokenProvider
 import com.yasuda.derbis.ui.lyrics.LyricsShareSnapshot
 import com.yasuda.derbis.ui.lyrics.isLyricsShareSelectable
 import com.yasuda.derbis.ui.lyrics.lyricsShareSelectedLines
@@ -150,6 +170,7 @@ import com.yasuda.derbis.ui.lyrics.lyricsOffsetPosition
 import com.yasuda.derbis.ui.lyrics.lyricsInstrumentalDotIntensity
 import com.yasuda.derbis.ui.lyrics.lyricsInstrumentalGaps
 import com.yasuda.derbis.ui.lyrics.lyricsInstrumentalProgress
+import com.yasuda.derbis.ui.lyrics.KARAOKE_VISUAL_LEAD_MS
 import com.yasuda.derbis.ui.lyrics.lyricsLineFocusPositionMs
 import com.yasuda.derbis.ui.lyrics.rememberLyricsPlaybackClock
 import com.yasuda.derbis.ui.lyrics.LYRICS_LANDSCAPE_CHROME_HEIGHT_DP
@@ -169,8 +190,6 @@ import com.yasuda.derbis.ui.theme.DerbisPlayerShapes
 import com.yasuda.derbis.ui.theme.DerbisHomeDesign
 import com.yasuda.derbis.ui.player.*
 import com.yasuda.derbis.domain.PlayerVisualMode
-import com.yasuda.derbis.domain.PlayerBackgroundMode
-import com.yasuda.derbis.domain.ReactiveAuraPreset
 import com.yasuda.derbis.domain.PlayerColorMode
 import com.yasuda.derbis.domain.ResonanceCommentSnippet
 import androidx.compose.material.icons.rounded.ChevronRight
@@ -302,13 +321,11 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -325,13 +342,15 @@ import com.yasuda.derbis.domain.MiniPlayerStyle
 import com.yasuda.derbis.domain.NavColorSource
 import com.yasuda.derbis.domain.NavStyle
 import com.yasuda.derbis.domain.DerbisSkin
-import com.yasuda.derbis.ui.theme.DerbisIsNocturne
-import com.yasuda.derbis.ui.theme.Nocturne78Palette
-import com.yasuda.derbis.ui.theme.Nocturne78Design
+import com.yasuda.derbis.ui.theme.DerbisIsPixel
+import com.yasuda.derbis.ui.theme.PixelPalette
+import com.yasuda.derbis.ui.theme.PixelDesign
 import com.yasuda.derbis.ui.theme.SkinSelector
 import com.yasuda.derbis.ui.i18n.NavStudioText
 import com.yasuda.derbis.ui.i18n.navigationStudioCopy
-import com.yasuda.derbis.ui.icons.Public
+import com.yasuda.derbis.ui.i18n.tabBarCopy
+import com.yasuda.derbis.ui.i18n.TabBarText
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Groups
 import com.yasuda.derbis.ui.i18n.settingsHubCopy
@@ -359,63 +378,64 @@ import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LibraryMusic
 import androidx.compose.material.icons.outlined.Search
-import com.yasuda.derbis.ui.icons.Album
-import com.yasuda.derbis.ui.icons.AutoAwesome
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Explicit
 import androidx.compose.material.icons.rounded.Explore
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
-import com.yasuda.derbis.ui.icons.GraphicEq
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Radio
-import com.yasuda.derbis.ui.icons.Headphones
-import com.yasuda.derbis.ui.icons.Equalizer
-import com.yasuda.derbis.ui.icons.Favorite
-import com.yasuda.derbis.ui.icons.FavoriteBorder
+import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.Equalizer
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.SmartDisplay
-import com.yasuda.derbis.ui.icons.LibraryMusic
+import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Mood
-import com.yasuda.derbis.ui.icons.MusicNote
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.SlowMotionVideo
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.BookmarkAdd
-import com.yasuda.derbis.ui.icons.Bolt
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Block
-import com.yasuda.derbis.ui.icons.Close
-import com.yasuda.derbis.ui.icons.CloseFullscreen
-import com.yasuda.derbis.ui.icons.Fullscreen
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.CloseFullscreen
+import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.ColorLens
-import com.yasuda.derbis.ui.icons.ContentCopy
-import com.yasuda.derbis.ui.icons.CheckCircle
-import com.yasuda.derbis.ui.icons.Delete
-import com.yasuda.derbis.ui.icons.RadioButtonUnchecked
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.Translate
-import com.yasuda.derbis.ui.icons.Download
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.DownloadDone
-import com.yasuda.derbis.ui.icons.Pause
-import com.yasuda.derbis.ui.icons.PlayArrow
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
-import com.yasuda.derbis.ui.icons.Repeat
-import com.yasuda.derbis.ui.icons.RepeatOne
-import com.yasuda.derbis.ui.icons.Search
-import com.yasuda.derbis.ui.icons.AccountCircle
-import com.yasuda.derbis.ui.icons.Settings
+import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.RepeatOne
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.PersonOff
 import androidx.compose.material.icons.rounded.PlaylistRemove
 import androidx.compose.material3.IconButtonDefaults
 import com.yasuda.derbis.ui.components.DerbisExpressiveIconButton
-import com.yasuda.derbis.ui.icons.Share
-import com.yasuda.derbis.ui.icons.Shuffle
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.OfflinePin
-import com.yasuda.derbis.ui.icons.SkipNext
-import com.yasuda.derbis.ui.icons.SkipPrevious
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.HighQuality
 import androidx.compose.material.icons.rounded.LibraryAdd
@@ -429,38 +449,38 @@ import androidx.compose.material.icons.rounded.Swipe
 import androidx.compose.material.icons.rounded.SwipeVertical
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.Vibration
-import com.yasuda.derbis.ui.icons.Mic
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.DoNotDisturbOn
 import androidx.compose.material.icons.rounded.Recommend
-import com.yasuda.derbis.ui.icons.MoreVert
-import com.yasuda.derbis.ui.icons.Nightlight
-import com.yasuda.derbis.ui.icons.Person
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Nightlight
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PersonAdd
-import com.yasuda.derbis.ui.icons.Check
-import com.yasuda.derbis.ui.icons.Palette
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Verified
-import com.yasuda.derbis.ui.icons.KeyboardArrowDown
-import com.yasuda.derbis.ui.icons.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.rounded.PictureInPictureAlt
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.NotificationsActive
-import com.yasuda.derbis.ui.icons.History
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Insights
-import com.yasuda.derbis.ui.icons.Info
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.LocalFireDepartment
-import com.yasuda.derbis.ui.icons.Schedule
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.TaskAlt
 import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material.icons.rounded.ChatBubbleOutline
-import com.yasuda.derbis.ui.icons.PushPin
+import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.automirrored.rounded.Reply
-import com.yasuda.derbis.ui.icons.Refresh
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import com.yasuda.derbis.ui.icons.Visibility
+import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.automirrored.rounded.Subject
 import androidx.compose.material.icons.rounded.ViewCompact
 import androidx.compose.material.icons.rounded.TextFields
@@ -477,13 +497,14 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.SwipeToDismissBoxDefaults
 import androidx.compose.material3.SwipeToDismissBoxState
-import com.yasuda.derbis.ui.icons.Add
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AddCircleOutline
-import com.yasuda.derbis.ui.icons.Star
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
@@ -624,7 +645,14 @@ import com.yasuda.derbis.data.filterSearchSongsExcludingTopResult
 import com.yasuda.derbis.data.findVerifiedTopResultArtist
 import com.yasuda.derbis.data.deduplicateSearchSongs
 import com.yasuda.derbis.data.selectSearchTopResultTracks
+import com.yasuda.derbis.data.spotify.DerbisSpotifyConnection
+import com.yasuda.derbis.data.subsonic.SubsonicFailure
+import com.yasuda.derbis.data.subsonic.SubsonicServerSummary
+import com.yasuda.derbis.data.subsonic.SubsonicTestState
+import com.yasuda.derbis.data.spotify.DerbisSpotifySession
+import com.yasuda.derbis.data.spotify.SpotifyCookie
 import com.yasuda.derbis.player.NativeAudioIntegration
+import com.yasuda.derbis.player.audio.DerbisDolbyAtmos
 import com.yasuda.derbis.domain.ADVANCED_QUEUE_PREFETCH_OFF
 import com.yasuda.derbis.domain.ADVANCED_QUEUE_PREFETCH_OPTIONS
 import com.yasuda.derbis.domain.AppUpdateInfo
@@ -650,6 +678,8 @@ import com.yasuda.derbis.domain.availableSearchAlbumKinds
 import com.yasuda.derbis.ui.youtubemusic.entryFor
 import com.yasuda.derbis.domain.SmartMusicProfile
 import com.yasuda.derbis.domain.DerbisCanvasQuality
+import com.yasuda.derbis.domain.DerbisExplicitFilter
+import com.yasuda.derbis.domain.DerbisArtworkQuality
 import com.yasuda.derbis.domain.DerbisVisualPerformance
 import com.yasuda.derbis.domain.DerbisContentLocales
 import com.yasuda.derbis.domain.DerbisLanguageCatalog
@@ -667,6 +697,7 @@ import com.yasuda.derbis.domain.OfflineDownloadTask
 import com.yasuda.derbis.domain.DerbisAudioPresets
 import com.yasuda.derbis.domain.DerbisAudioSettings
 import com.yasuda.derbis.domain.DerbisTab
+import com.yasuda.derbis.domain.DerbisDockActions
 import com.yasuda.derbis.domain.DerbisPersonalOrbit
 import com.yasuda.derbis.domain.ListeningPulse
 import com.yasuda.derbis.ui.pulse.ListeningPulseProCard
@@ -677,6 +708,14 @@ import com.yasuda.derbis.domain.LyricSection
 import com.yasuda.derbis.domain.LyricSectionType
 import com.yasuda.derbis.domain.LyricVocalRole
 import com.yasuda.derbis.domain.LyricsProviderOrdering
+import com.yasuda.derbis.domain.DerbisBackgroundMode
+import com.yasuda.derbis.domain.DerbisGlassEffects
+import com.yasuda.derbis.domain.PlayerBackgroundMode
+import com.yasuda.derbis.domain.ReactiveAuraPreset
+import com.yasuda.derbis.domain.PlayerDoubleTapAction
+import com.yasuda.derbis.domain.PlayerLongPressAction
+import com.yasuda.derbis.domain.PlayerVerticalSwipeAction
+import com.yasuda.derbis.domain.DerbisNotchSettings
 import com.yasuda.derbis.domain.LyricsTranslationState
 import com.yasuda.derbis.domain.PulseArtist
 import com.yasuda.derbis.domain.ExploreCatalog
@@ -706,6 +745,8 @@ import com.yasuda.derbis.ui.jam.DerbisJamOverlay
 import com.yasuda.derbis.ui.recognition.DerbisRecognitionOverlay
 import com.yasuda.derbis.ui.settings.NetworkSettingsPanel
 import com.yasuda.derbis.ui.settings.DeviceIntegrationSettingsPanel
+import com.yasuda.derbis.ui.settings.SettingsOverview
+import com.yasuda.derbis.ui.i18n.settingsOverviewTitle
 import com.yasuda.derbis.ui.settings.SETTINGS_CATEGORY_AUDIO
 import com.yasuda.derbis.ui.settings.settingsCategoryTitle
 import com.yasuda.derbis.ui.settings.settingsSearchEntries
@@ -752,6 +793,11 @@ import com.yasuda.derbis.ui.theme.derbisFontFamilyFor
 import com.yasuda.derbis.domain.DerbisLyricsStudioSettings
 import com.yasuda.derbis.domain.LyricsRendererMode
 import com.yasuda.derbis.ui.island.DerbisMusicNotch
+import com.yasuda.derbis.ui.island.NotchCustomizeSheet
+import com.yasuda.derbis.ui.island.NotchBaseTopDp
+import com.yasuda.derbis.ui.island.NotchPreview
+import com.yasuda.derbis.ui.island.NotchSideInsetDp
+import com.yasuda.derbis.ui.island.notchSummary
 import com.yasuda.derbis.ui.lyrics.spicy.SpicyFullscreenLyrics
 import com.yasuda.derbis.domain.LyricsActiveColorMode
 import com.yasuda.derbis.domain.LyricsAlignment
@@ -764,6 +810,7 @@ import com.yasuda.derbis.ui.theme.LocalDerbisHaptics
 import com.yasuda.derbis.ui.theme.rememberDerbisHaptics
 import com.yasuda.derbis.ui.theme.LocalDerbisVisualCapabilities
 import com.yasuda.derbis.ui.theme.rememberDerbisVisualCapabilities
+import com.yasuda.derbis.ui.theme.rememberSystemAnimationsEnabled
 import com.yasuda.derbis.ui.i18n.DerbisSpotifySkinStrings
 import com.yasuda.derbis.ui.i18n.DerbisStrings
 import androidx.compose.ui.platform.LocalLocale
@@ -804,6 +851,7 @@ import com.yasuda.derbis.viewmodel.buildHomeRenderSnapshot
 import com.yasuda.derbis.viewmodel.HomeViewModel
 import com.yasuda.derbis.viewmodel.DerbisScreenViewModelFactory
 import com.yasuda.derbis.viewmodel.withAiContentBlocked
+import com.yasuda.derbis.viewmodel.withExplicitFiltered
 import com.yasuda.derbis.ui.discovery.discoverySection
 import com.yasuda.derbis.ui.discovery.DiscoveryHomeHost
 import com.yasuda.derbis.ui.discovery.LocalHomeDiscovery
@@ -869,8 +917,6 @@ import com.yasuda.derbis.ui.theme.DerbisTypeRhythm
 import com.yasuda.derbis.ui.theme.DerbisCardDesign
 import com.yasuda.derbis.ui.theme.DerbisType
 
-internal val LocalAnimationsEnabled = compositionLocalOf { true }
-
 private val BiographyWhitespacePattern = Regex("""\s+""")
 private val CommentCountBadgePattern = Regex("""\d[\d\s.,]*(?:[KMBkmb])?""")
 private val TrackRowShape = RoundedCornerShape(18.dp)
@@ -913,16 +959,12 @@ private val HOME_VIDEO_CARD_MAX_WIDTH = 420.dp
 private val HOME_ALBUM_CARD_WIDTH = 154.dp
 private val HOME_ARTIST_CARD_WIDTH = 148.dp
 private val HOME_ARTIST_ARTWORK_SIZE = 140.dp
-private val DerbisTabBarHeight = 76.dp
-private val DerbisTabBarCompactHeight = 54.dp
-private val DerbisMiniPlayerHeight = 77.dp
 private const val DerbisLandscapeDockMiniWeight = 1.1f
-private val DerbisBottomContentGap = 16.dp
 private val DerbisTabIndicatorTop = 11.dp
 private val DerbisTabIndicatorHeight = 36.dp
 private val DerbisTabIndicatorShape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 15.dp, bottomEnd = 15.dp)
-private val DerbisTabScrimHeight = 22.dp
-private val DerbisNavigationBlue: Color get() = if (DerbisIsNocturne) DerbisCyan else Color(0xFF0A84FF)
+private val DerbisTabScrimHeight = 44.dp
+private val DerbisNavigationBlue: Color get() = if (DerbisIsPixel) DerbisCyan else Color(0xFF0A84FF)
 private val DerbisHomeGlowViolet = Color(0xFF6E5CF0)
 
 internal val DerbisIsLight: Boolean get() = DerbisActivePalette.isLight
@@ -1098,7 +1140,7 @@ private fun cinematicGlassBrush(
     accentEnd: Color = DerbisViolet,
     intensity: Float = 1f
 ): Brush {
-    if (DerbisIsNocturne) return Brush.linearGradient(listOf(DerbisPanel, DerbisPanel))
+    if (DerbisIsPixel) return Brush.linearGradient(listOf(DerbisPanel, DerbisPanel))
     return if (DerbisIsLight) {
         Brush.linearGradient(
             listOf(
@@ -1153,20 +1195,20 @@ internal data class DerbisTabEntry(
 @Composable
 internal fun rememberDerbisTabEntries(): List<DerbisTabEntry> {
     val strings = LocalDerbisStrings.current
-    val nocturne = DerbisIsNocturne
-    return remember(strings, nocturne) {
+    val pixel = DerbisIsPixel
+    return remember(strings, pixel) {
         listOf(
-            DerbisTabEntry(DerbisTab.Home, if (nocturne) Icons.Outlined.Home else Icons.Rounded.Home, Icons.Outlined.Home, strings.home),
-            DerbisTabEntry(DerbisTab.Search, if (nocturne) Icons.Outlined.Search else Icons.Rounded.Search, Icons.Outlined.Search, strings.search),
-            DerbisTabEntry(DerbisTab.Explore, if (nocturne) Icons.Outlined.Explore else Icons.Rounded.Explore, Icons.Outlined.Explore, strings.explore),
-            DerbisTabEntry(DerbisTab.Library, if (nocturne) Icons.Outlined.LibraryMusic else Icons.Rounded.LibraryMusic, Icons.Outlined.LibraryMusic, strings.library)
+            DerbisTabEntry(DerbisTab.Home, if (pixel) Icons.Outlined.Home else Icons.Rounded.Home, Icons.Outlined.Home, strings.home),
+            DerbisTabEntry(DerbisTab.Search, if (pixel) Icons.Outlined.Search else Icons.Rounded.Search, Icons.Outlined.Search, strings.search),
+            DerbisTabEntry(DerbisTab.Explore, if (pixel) Icons.Outlined.Explore else Icons.Rounded.Explore, Icons.Outlined.Explore, strings.explore),
+            DerbisTabEntry(DerbisTab.Library, if (pixel) Icons.Outlined.LibraryMusic else Icons.Rounded.LibraryMusic, Icons.Outlined.LibraryMusic, strings.library)
         )
     }
 }
 
 @Composable
-private fun RowScope.TabButton(
-    entry: DerbisTabEntry,
+private fun RowScope.DockTabButton(
+    entry: DerbisDockEntry,
     isSelected: Boolean,
     selectedTint: Color,
     compaction: () -> Float,
@@ -1175,6 +1217,12 @@ private fun RowScope.TabButton(
     val animationsEnabled = LocalAnimationsEnabled.current
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
+    val (glyphMotion, fireGlyphMotion) = rememberTabIconMotion(entry.iconId)
+    val appear = rememberTabIconAppear()
+    TabIconFireOnBecomeActive(isSelected, fireGlyphMotion)
+    LaunchedEffect(pressed) { if (pressed && isSelected) fireGlyphMotion() }
+    val glyph = glyphMotion()
+    val (appearScale, appearAlpha) = appear()
     val idleTint = DerbisMuted
     val selectedProgress by animateFloatAsState(
         targetValue = if (isSelected) 1f else 0f,
@@ -1183,7 +1231,7 @@ private fun RowScope.TabButton(
         } else {
             snap()
         },
-        label = "tab-selected-progress"
+        label = "dock-tab-selected-progress"
     )
     val iconScale by animateFloatAsState(
         targetValue = if (pressed) 0.88f else if (isSelected) 1.06f else 1f,
@@ -1192,26 +1240,32 @@ private fun RowScope.TabButton(
         } else {
             snap()
         },
-        label = "tab-icon-scale"
+        label = "dock-tab-icon-scale"
     )
     val iconTint by animateColorAsState(
         targetValue = if (isSelected) selectedTint else idleTint,
         animationSpec = if (animationsEnabled) tween(220) else snap(),
-        label = "tab-icon-tint"
+        label = "dock-tab-icon-tint"
     )
     val labelTint by animateColorAsState(
         targetValue = if (isSelected) selectedTint else idleTint,
         animationSpec = if (animationsEnabled) tween(220) else snap(),
-        label = "tab-label-tint"
+        label = "dock-tab-label-tint"
     )
 
     Box(
         modifier = Modifier
             .weight(1f)
             .fillMaxHeight()
+            .graphicsLayer {
+                scaleX = appearScale
+                scaleY = appearScale
+                alpha = appearAlpha
+            }
             .semantics(mergeDescendants = true) {
                 role = Role.Tab
                 selected = isSelected
+                contentDescription = entry.spoken
             }
             .pressable(
                 interactionSource = interactionSource,
@@ -1230,35 +1284,40 @@ private fun RowScope.TabButton(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = if (isSelected) entry.selectedIcon else entry.unselectedIcon,
+                    imageVector = if (isSelected) entry.icon else entry.unselectedIcon,
                     contentDescription = null,
                     tint = iconTint,
                     modifier = Modifier
                         .size(22.dp)
                         .graphicsLayer {
-                            scaleX = iconScale
-                            scaleY = iconScale
-                            translationY = -1.5.dp.toPx() * selectedProgress
+                            scaleX = iconScale * glyph.scaleX
+                            scaleY = iconScale * glyph.scaleY
+                            rotationZ = glyph.rotationDegrees
+                            translationX = glyph.translationXDp.dp.toPx()
+                            translationY = -1.5.dp.toPx() * selectedProgress + glyph.translationYDp.dp.toPx()
                         }
                 )
             }
-            Text(
-                text = entry.label,
-                color = labelTint,
-                fontSize = 10.5.sp,
-                lineHeight = DerbisTypeRhythm.lineHeight(10.5.sp),
-                letterSpacing = 0.1.sp,
-                fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .padding(horizontal = 3.dp)
-                    .graphicsLayer { alpha = dockFade(compaction()) }
-            )
+            if (entry.label.isNotEmpty()) {
+                Text(
+                    text = entry.label,
+                    color = labelTint,
+                    fontSize = 10.5.sp,
+                    lineHeight = DerbisTypeRhythm.lineHeight(10.5.sp),
+                    letterSpacing = 0.1.sp,
+                    fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .padding(horizontal = 3.dp)
+                        .graphicsLayer { alpha = dockFade(compaction()) }
+                )
+            }
         }
     }
 }
+
 @Composable
 internal fun ActiveTrackEqualizer(
     modifier: Modifier = Modifier,
@@ -1909,11 +1968,22 @@ fun DerbisApp(
     val youtubeMusicState by youtubeMusicViewModel.state.collectAsStateWithLifecycle()
     var showYoutubeMusic by rememberSaveable { mutableStateOf(false) }
 
+    val subsonicSummary by viewModel.subsonicSummary.collectAsStateWithLifecycle()
+    val subsonicTest by viewModel.subsonicTest.collectAsStateWithLifecycle()
     val rawState by viewModel.state.collectAsStateWithLifecycle()
-    val state = remember(rawState, rawState.interfaceSettings.blockAiContent) { rawState.withAiContentBlocked() }
+    // One choke point for both content settings, in the order the listener would expect: the AI
+    // block first, then the explicit filter, so the explicit pass never has to consider tracks the
+    // AI block has already removed. The key carries both values, so flipping either rebuilds once.
+    val state = remember(
+        rawState,
+        rawState.interfaceSettings.blockAiContent,
+        rawState.interfaceSettings.explicitFilter
+    ) { rawState.withAiContentBlocked().withExplicitFiltered() }
     val miniPlayerStudio by viewModel.miniPlayerStudio.collectAsStateWithLifecycle()
     val customThemes by viewModel.customThemes.collectAsStateWithLifecycle()
     val navigationStudio by viewModel.navigationStudio.collectAsStateWithLifecycle()
+    val tabBarEditor by viewModel.tabBarEditor.collectAsStateWithLifecycle()
+    val librarySectionRequest by viewModel.librarySectionRequest.collectAsStateWithLifecycle()
     LaunchedEffect(youtubeMusicState.active?.id, state.languageCode) {
         youtubeMusicViewModel.loadHome(state.languageCode)
     }
@@ -2011,15 +2081,19 @@ fun DerbisApp(
     } else {
         ExitTransition.None
     }
+    // Rule 9 — system reduce motion: respect "Animator duration scale: off" in addition to the
+    // in-app Animations toggle. UiState already folds the static read; this keeps the root
+    // (composition locals + capabilities) live if the developer option changes while the app runs.
+    val systemAnimationsEnabled = rememberSystemAnimationsEnabled()
+    val effectiveAnimationsEnabled = state.animationsEnabled && systemAnimationsEnabled
     val visualCapabilities = rememberDerbisVisualCapabilities(
         selected = state.interfaceSettings.visualPerformance,
-        animationsEnabled = state.animationsEnabled
+        animationsEnabled = effectiveAnimationsEnabled
     )
     val accentTrack = state.currentTrack ?: state.tracks.firstOrNull()
     when (state.interfaceSettings.skin) {
         DerbisSkin.LiquidGlass -> PrismThemeEffect(state.interfaceSettings)
-        DerbisSkin.Torque -> TorqueThemeEffect(state.interfaceSettings, state.currentTrack)
-        DerbisSkin.Ivory -> IvoryThemeEffect(state.interfaceSettings)
+
         DerbisSkin.AppleMusicStyle -> AppleMusicThemeEffect()
         DerbisSkin.TidalStyle -> TidalThemeEffect()
         DerbisSkin.YouTubeMusicStyle -> YouTubeMusicThemeEffect()
@@ -2036,7 +2110,7 @@ fun DerbisApp(
         pureBlack,
         customThemes
     ) {
-        if (state.interfaceSettings.skin == DerbisSkin.LiquidGlass || state.interfaceSettings.skin == DerbisSkin.Torque || state.interfaceSettings.skin == DerbisSkin.Ivory || state.interfaceSettings.skin == DerbisSkin.AppleMusicStyle || state.interfaceSettings.skin == DerbisSkin.TidalStyle || state.interfaceSettings.skin == DerbisSkin.YouTubeMusicStyle) return@LaunchedEffect
+        if (state.interfaceSettings.skin == DerbisSkin.LiquidGlass || state.interfaceSettings.skin == DerbisSkin.AppleMusicStyle || state.interfaceSettings.skin == DerbisSkin.TidalStyle || state.interfaceSettings.skin == DerbisSkin.YouTubeMusicStyle) return@LaunchedEffect
         DerbisThemeController.apply(
             state.themePreset,
             accentTrack?.accentStart,
@@ -2049,11 +2123,15 @@ fun DerbisApp(
         )
     }
     val rootView = LocalView.current
+    val chromeScrollToggle = remember { ChromeScrollToggle() }
+    val chromeToggleConnection = remember(chromeScrollToggle, rootView) {
+        chromeScrollToggle.connection(rootView.context as? android.app.Activity)
+    }
     LaunchedEffect(state.themePreset, pureBlack, customThemes, state.interfaceSettings.skin, DerbisActivePalette.isLight) {
-        val nocturne = state.interfaceSettings.skin == DerbisSkin.Nocturne78
+        val pixel = state.interfaceSettings.skin == DerbisSkin.Pixel
         val base = when (state.interfaceSettings.skin) {
-            DerbisSkin.Nocturne78 -> Nocturne78Palette
-            DerbisSkin.LiquidGlass, DerbisSkin.Torque, DerbisSkin.Ivory, DerbisSkin.AppleMusicStyle, DerbisSkin.TidalStyle, DerbisSkin.YouTubeMusicStyle -> DerbisActivePalette
+            DerbisSkin.Pixel -> PixelPalette
+            DerbisSkin.LiquidGlass, DerbisSkin.AppleMusicStyle, DerbisSkin.TidalStyle, DerbisSkin.YouTubeMusicStyle -> DerbisActivePalette
             DerbisSkin.SpotifyStyle -> spotifyPalette()
             DerbisSkin.Default -> DerbisThemes.byId(state.themePreset)
         }
@@ -2148,7 +2226,7 @@ fun DerbisApp(
             viewModel.clearBackupMessage()
         }
     }
-    val otherRootOverlayOpen = showYoutubeMusic || showLanguageRestartDialog || state.youtubeEngagement.comments.visible || state.showRecognition || state.showJam || state.showThemeStudio || state.showLyricsStudio || state.showHomeStudio || miniPlayerStudio.visible || navigationStudio.visible || state.showYourSound || state.showListeningInsights || state.showListeningRecap || state.sharedMediaPreview != null || showDownloadsFolder || state.playlistHitPreview != null || state.openPlaylist != null || state.showAlbum || state.showArtist || state.showQueue || state.showLyrics || state.showAudioQualityPanel
+    val otherRootOverlayOpen = showYoutubeMusic || showLanguageRestartDialog || state.youtubeEngagement.comments.visible || state.showRecognition || state.showJam || state.showThemeStudio || state.showLyricsStudio || state.showHomeStudio || miniPlayerStudio.visible || navigationStudio.visible || tabBarEditor.visible || state.showYourSound || state.showListeningInsights || state.showListeningRecap || state.sharedMediaPreview != null || showDownloadsFolder || state.playlistHitPreview != null || state.openPlaylist != null || state.showAlbum || state.showArtist || state.showQueue || state.showLyrics || state.showAudioQualityPanel
     val rootOverlayOpen = otherRootOverlayOpen || state.showSettings
     val settingsDockVisible = state.showSettings && !otherRootOverlayOpen
     BackHandler(enabled = rootOverlayOpen || state.selectedTab != DerbisTab.Home) {
@@ -2168,6 +2246,8 @@ fun DerbisApp(
             viewModel.closeHomeStudio()
         } else if (miniPlayerStudio.visible) {
             viewModel.closeMiniPlayerStudio()
+        } else if (tabBarEditor.visible) {
+            viewModel.closeTabBarEditor()
         } else if (navigationStudio.visible) {
             viewModel.closeNavigationStudio()
         } else if (state.showJam) {
@@ -2205,36 +2285,60 @@ fun DerbisApp(
     // Resolved once for the whole app: every glass panel reads this instead of re-querying the
     // device on each row of a scrolling list.
     val glassLensTier = com.yasuda.derbis.ui.rememberDerbisGlassTier(
-        heavyBlur = visualCapabilities.heavyBlur
+        heavyBlur = visualCapabilities.heavyBlur,
+        reduceMotion = !effectiveAnimationsEnabled
+    )
+    // Liquid Glass records the page into a backdrop layer that every glass surface samples.
+    // Only the Liquid Glass skin pays for it; other skins draw their own opaque materials.
+    // The glass has no options any more: the Liquid Glass skin always renders it. Low RAM and
+    // the battery saver drop it to the cheap tier (no lens, coarser sampling) instead of
+    // removing it, because "the skin is liquid glass and nothing is glass" was the bug.
+    //
+    // Equipping the skin flips the whole tree to glass in a single recomposition — the single
+    // heaviest frame the app ever issues. Let the tree settle for two frames first (skin on,
+    // engine still off) so the recording layer and the sampled chrome start from a settled
+    // frame instead of from the equip frame itself.
+    var glassArmed by remember { mutableStateOf(false) }
+    LaunchedEffect(DerbisIsLiquidGlass) {
+        if (!DerbisIsLiquidGlass) {
+            glassArmed = false
+            return@LaunchedEffect
+        }
+        glassArmed = false
+        withFrameNanos { }
+        withFrameNanos { }
+        glassArmed = true
+    }
+    val appBackdrop = rememberDerbisAppBackdrop(
+        enabled = glassArmed &&
+            DerbisIsLiquidGlass &&
+            !glassMaterialIsOpaque &&
+            rememberLiquidGlassEngineAllowed(
+                explicitlyReduced = state.interfaceSettings.visualPerformance ==
+                    DerbisVisualPerformance.Smooth
+            ),
+        background = DerbisBlack
     )
     CompositionLocalProvider(
-        LocalAnimationsEnabled provides state.animationsEnabled,
+        LocalDerbisAppBackdrop provides appBackdrop,
+        LocalAnimationsEnabled provides effectiveAnimationsEnabled,
         LocalDerbisVisualCapabilities provides visualCapabilities,
         com.yasuda.derbis.ui.LocalDerbisGlassTier provides glassLensTier,
         LocalDerbisStrings provides currentStrings,
         LocalDerbisHaptics provides rememberDerbisHaptics(state.interfaceSettings.hapticFeedback),
         LocalLayoutDirection provides layoutDirection,
-        LocalNocturneNavigationHeight provides remember { mutableStateOf(64.dp) },
+        LocalPixelNavigationHeight provides remember { mutableStateOf(64.dp) },
         LocalNavDockExtraClearance provides if (DerbisSkinManagesLayout) 0.dp else navDockExtraClearance(navigationStudio.settings.style, navigationStudio.settings.activeTuning()),
         LocalNavArtworkSeed provides navArtworkSeed,
         LocalDerbisGlassAccessibility provides glassAccessibility
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
+        Box(modifier = Modifier.fillMaxSize().nestedScroll(chromeToggleConnection)) {
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(DerbisBlack)
+                    .background(homeCanvasColor(DerbisIsLight))
             ) {
             val dockState = rememberDerbisDockState()
-            val glassBlurAllowed = rememberGlassBlurAllowed()
-            val dockGlass = rememberGlassBackdropState(
-                enabled = (state.interfaceSettings.liquidGlassEnabled ||
-                    state.interfaceSettings.skin == DerbisSkin.LiquidGlass) &&
-                    !glassMaterialIsOpaque &&
-                    glassBlurAllowed &&
-                    (!DerbisSkinManagesLayout || state.interfaceSettings.skin == DerbisSkin.LiquidGlass)
-            )
-
             val homeListState = rememberLazyListState()
             val homeDeferredSectionsRevealed = remember { mutableStateOf(false) }
             val rootDensity = LocalDensity.current
@@ -2389,150 +2493,168 @@ fun DerbisApp(
                     .fillMaxSize()
                     .nestedScroll(dockState)
             ) {
-                // The shared layer intentionally contains only the atmospheric backdrop. Recording
-                // foreground content here would turn a glass panel into a blurred echo of itself.
-                DerbisHomeAtmosphere(
-                    isLight = DerbisIsLight,
-                    accent = yourSoundAccent,
-                    modifier = Modifier.glassBackdropSource(dockGlass)
-                )
-                CompositionLocalProvider(LocalGlassBackdrop provides dockGlass) {
-            val homeSaveableState = rememberSaveableStateHolder()
-            AnimatedContent(
-                targetState = backgroundTab,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        val depth = playerBackgroundScale(expansionProvider())
-                        scaleX = depth
-                        scaleY = depth
-                    },
-                transitionSpec = {
-                    val forward = targetState.ordinal >= initialState.ordinal
-                    val rtl = layoutDirection == LayoutDirection.Rtl
-                    DerbisMotion.tabSwap(state.animationsEnabled, if (forward != rtl) 1 else -1)
-                },
-                label = "derbis-page-transition"
-            ) { tab ->
+                // Only the page is recorded: the atmosphere it sits on, plus the screen inside
+                // it. The chrome below is a sibling of this box, so the dock, the mini player,
+                // the player and the sheets sample a layer that has already finished
+                // recording this frame. The recorded layer used to wrap the chrome as well,
+                // and a surface that samples the layer it is being drawn into cannot work —
+                // every one of them failed its draw, tripped the safety guard, and left the
+                // whole app on the flat tinted fallback.
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .windowInsetsPadding(DerbisHorizontalSafeInsets)
-                        .derbisSystemGlass()
+                        .then(if (appBackdrop != null) Modifier.layerBackdrop(appBackdrop) else Modifier)
                 ) {
-                    when (tab) {
-                        DerbisTab.Home -> {
-                            val homeViewModel: HomeViewModel = composeViewModel(key = "derbis-home", factory = screenViewModelFactory)
-                            val renderSnapshot by homeViewModel.renderState.collectAsStateWithLifecycle()
-                            homeSaveableState.SaveableStateProvider("derbis-home") {
-                                CompositionLocalProvider(
-                                    LocalHomeCompactDensity provides
-                                        renderSnapshot.state.interfaceSettings.compactHome
-                                ) {
-                                    val youtubeMusicLibrary = youtubeMusicState.library
-                                    val youtubeMusicCreatedLabel = com.yasuda.derbis.ui.i18n.youtubeMusicHomeCopy(state.languageCode).createdByYou
-                                    val youtubeMusicShelf = remember(youtubeMusicLibrary, youtubeMusicCreatedLabel) {
-                                        youtubeMusicLibrary?.let { library ->
-                                            com.yasuda.derbis.ui.youtubemusic.youtubeMusicShelfAlbums(library, youtubeMusicCreatedLabel)
-                                        }.orEmpty()
-                                    }
-                                    LaunchedEffect(youtubeMusicState.active?.id, state.languageCode, youtubeMusicState.restoring) {
-                                        youtubeMusicViewModel.loadLibraryShelf(state.languageCode)
-                                    }
-                                    val youtubeMusicHome = youtubeMusicState.active?.let { account ->
-                                        com.yasuda.derbis.ui.youtubemusic.YoutubeMusicHomeShelfUi(
-                                            accountName = account.name,
-                                            avatarUrl = account.avatarUrl,
-                                            albums = youtubeMusicShelf,
-                                            loading = youtubeMusicState.libraryLoading,
-                                            error = youtubeMusicState.libraryError,
-                                            onOpen = { album ->
-                                                val entry = youtubeMusicLibrary?.entryFor(album)
-                                                if (entry != null) {
-                                                    if (entry.collection == com.yasuda.derbis.data.youtubemusic.YoutubeMusicCollection.Albums) {
-                                                        viewModel.openAlbum(album)
-                                                    } else {
-                                                        youtubeMusicViewModel.open(state.languageCode)
-                                                        youtubeMusicViewModel.openDetail(entry)
-                                                        showYoutubeMusic = true
-                                                    }
+                    DerbisHomeAtmosphere(
+                        isLight = DerbisIsLight,
+                        accent = yourSoundAccent,
+                        modifier = Modifier,
+                        glassSettings = state.interfaceSettings,
+                        glassArtworkUrl = state.currentTrack?.largeThumbnailUrl ?: state.currentTrack?.thumbnailUrl
+                    )
+                    // Everything inside this box is recorded into the backdrop layer, so it must
+                    // not sample that same layer: drawing a GraphicsLayer while it is being
+                    // recorded throws. Page-level glass keeps the cheap material; the chrome
+                    // outside this box reads the real backdrop.
+                    CompositionLocalProvider(LocalDerbisAppBackdrop provides null) {
+                        val homeSaveableState = rememberSaveableStateHolder()
+                        AnimatedContent(
+                            targetState = backgroundTab,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer {
+                                    val depth = playerBackgroundScale(expansionProvider())
+                                    scaleX = depth
+                                    scaleY = depth
+                                },
+                            transitionSpec = {
+                                val forward = targetState.ordinal >= initialState.ordinal
+                                val rtl = layoutDirection == LayoutDirection.Rtl
+                                DerbisMotion.tabSwap(state.animationsEnabled, if (forward != rtl) 1 else -1)
+                            },
+                            label = "derbis-page-transition"
+                        ) { tab ->
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .windowInsetsPadding(DerbisHorizontalSafeInsets)
+                                    .derbisSystemGlass()
+                            ) {
+                                when (tab) {
+                                    DerbisTab.Home -> {
+                                        val homeViewModel: HomeViewModel = composeViewModel(key = "derbis-home", factory = screenViewModelFactory)
+                                        val renderSnapshot by homeViewModel.renderState.collectAsStateWithLifecycle()
+                                        homeSaveableState.SaveableStateProvider("derbis-home") {
+                                            CompositionLocalProvider(
+                                                LocalHomeCompactDensity provides
+                                                    renderSnapshot.state.interfaceSettings.compactHome
+                                            ) {
+                                                val youtubeMusicLibrary = youtubeMusicState.library
+                                                val youtubeMusicCreatedLabel = com.yasuda.derbis.ui.i18n.youtubeMusicHomeCopy(state.languageCode).createdByYou
+                                                val youtubeMusicShelf = remember(youtubeMusicLibrary, youtubeMusicCreatedLabel) {
+                                                    youtubeMusicLibrary?.let { library ->
+                                                        com.yasuda.derbis.ui.youtubemusic.youtubeMusicShelfAlbums(library, youtubeMusicCreatedLabel)
+                                                    }.orEmpty()
                                                 }
-                                            },
-                                            onRefresh = { youtubeMusicViewModel.loadLibraryShelf(state.languageCode, force = true) },
-                                            onShowAll = {
-                                                youtubeMusicViewModel.open(state.languageCode)
-                                                showYoutubeMusic = true
-                                            },
-                                            onReconnect = {
-                                                showYoutubeMusic = true
-                                                youtubeMusicViewModel.open(state.languageCode)
-                                                youtubeMusicViewModel.beginLogin()
+                                                LaunchedEffect(youtubeMusicState.active?.id, state.languageCode, youtubeMusicState.restoring) {
+                                                    youtubeMusicViewModel.loadLibraryShelf(state.languageCode)
+                                                }
+                                                val youtubeMusicHome = youtubeMusicState.active?.let { account ->
+                                                    com.yasuda.derbis.ui.youtubemusic.YoutubeMusicHomeShelfUi(
+                                                        accountName = account.name,
+                                                        avatarUrl = account.avatarUrl,
+                                                        albums = youtubeMusicShelf,
+                                                        loading = youtubeMusicState.libraryLoading,
+                                                        error = youtubeMusicState.libraryError,
+                                                        onOpen = { album ->
+                                                            val entry = youtubeMusicLibrary?.entryFor(album)
+                                                            if (entry != null) {
+                                                                if (entry.collection == com.yasuda.derbis.data.youtubemusic.YoutubeMusicCollection.Albums) {
+                                                                    viewModel.openAlbum(album)
+                                                                } else {
+                                                                    youtubeMusicViewModel.open(state.languageCode)
+                                                                    youtubeMusicViewModel.openDetail(entry)
+                                                                    showYoutubeMusic = true
+                                                                }
+                                                            }
+                                                        },
+                                                        onRefresh = { youtubeMusicViewModel.loadLibraryShelf(state.languageCode, force = true) },
+                                                        onShowAll = {
+                                                            youtubeMusicViewModel.open(state.languageCode)
+                                                            showYoutubeMusic = true
+                                                        },
+                                                        onReconnect = {
+                                                            showYoutubeMusic = true
+                                                            youtubeMusicViewModel.open(state.languageCode)
+                                                            youtubeMusicViewModel.beginLogin()
+                                                        }
+                                                    )
+                                                }?.takeIf { it.albums.isNotEmpty() || it.loading || it.error != null }
+                                                DiscoveryHomeHost(
+                                                    factory = screenViewModelFactory,
+                                                    open = discoveryOpen,
+                                                    onOpenChange = { discoveryOpen = it },
+                                                    backEnabled = !rootOverlayOpen && state.selectedTab == DerbisTab.Home,
+                                                    style = state.homeStudioSettings.style,
+                                                    animationsEnabled = state.animationsEnabled,
+                                                    bottomInset = tabBarBottomContentInset(
+                                                        miniPlayerVisible = state.currentTrack != null,
+                                                        animationsEnabled = state.animationsEnabled
+                                                    )
+                                                ) {
+                                                    HomeStudioHost(
+                                                        viewModel = homeViewModel,
+                                                        renderSnapshot = renderSnapshot,
+                                                        homeListState = homeListState,
+                                                        deferredSectionsRevealed = homeDeferredSectionsRevealed,
+                                                        accountAvatarUrl = youtubeMusicState.active?.avatarUrl.orEmpty(),
+                                                        youtubeMusicHome = youtubeMusicHome,
+                                                        homeStudio = state.homeStudioSettings,
+                                                        onPullRefresh = {
+                                                            homeViewModel.refreshHome { youtubeMusicViewModel.refreshHomeAndAwait(state.languageCode) }
+                                                        },
+                                                        onTrackActions = { track ->
+                                                            queueRemovalTarget = null
+                                                            trackActionTarget = track
+                                                        }
+                                                    )
+                                                }
                                             }
-                                        )
-                                    }?.takeIf { it.albums.isNotEmpty() || it.loading || it.error != null }
-                                    DiscoveryHomeHost(
-                                        factory = screenViewModelFactory,
-                                        open = discoveryOpen,
-                                        onOpenChange = { discoveryOpen = it },
-                                        backEnabled = !rootOverlayOpen && state.selectedTab == DerbisTab.Home,
-                                        style = state.homeStudioSettings.style,
-                                        animationsEnabled = state.animationsEnabled,
-                                        bottomInset = tabBarBottomContentInset(
-                                            miniPlayerVisible = state.currentTrack != null,
-                                            animationsEnabled = state.animationsEnabled
-                                        )
-                                    ) {
-                                        HomeStudioHost(
-                                            viewModel = homeViewModel,
-                                            renderSnapshot = renderSnapshot,
-                                            homeListState = homeListState,
-                                            deferredSectionsRevealed = homeDeferredSectionsRevealed,
-                                            accountAvatarUrl = youtubeMusicState.active?.avatarUrl.orEmpty(),
-                                            youtubeMusicHome = youtubeMusicHome,
-                                            homeStudio = state.homeStudioSettings,
-                                            onPullRefresh = {
-                                                homeViewModel.refreshHome { youtubeMusicViewModel.refreshHomeAndAwait(state.languageCode) }
-                                            },
-                                            onTrackActions = { track ->
-                                                queueRemovalTarget = null
-                                                trackActionTarget = track
-                                            }
+                                        }
+                                    }
+                                    DerbisTab.Search -> {
+                                        val searchViewModel: SearchViewModel = composeViewModel(key = "derbis-search", factory = screenViewModelFactory)
+                                        val screenState by searchViewModel.state.collectAsStateWithLifecycle()
+                                        SearchScreen(searchViewModel, screenState) { track -> trackActionTarget = track }
+                                    }
+                                    DerbisTab.Explore -> {
+                                        val exploreViewModel: ExploreViewModel = composeViewModel(key = "derbis-explore", factory = screenViewModelFactory)
+                                        val screenState by exploreViewModel.state.collectAsStateWithLifecycle()
+                                        ExploreScreen(
+                                            viewModel = exploreViewModel,
+                                            state = screenState,
+                                            liveRadioOpen = liveRadioOpen,
+                                            backEnabled = !rootOverlayOpen && state.selectedTab == DerbisTab.Explore,
+                                            onLiveRadioOpenChange = { liveRadioOpen = it },
+                                            onOpenJam = viewModel::openJam
                                         )
                                     }
+                                    DerbisTab.Library -> {
+                                        val libraryViewModel: LibraryViewModel = composeViewModel(key = "derbis-library", factory = screenViewModelFactory)
+                                        val screenState by libraryViewModel.state.collectAsStateWithLifecycle()
+                                        DerbisLibraryScreen(
+                                            libraryViewModel, screenState, onOpenDownloads = { showDownloadsFolder = true },
+                                            youtubeMusicAccount = youtubeMusicState.active,
+                                            onOpenYoutubeMusic = { showYoutubeMusic = true },
+                                            librarySectionRequest = librarySectionRequest
+                                        )
+                                    }
+                                    DerbisTab.Player -> Unit
                                 }
                             }
                         }
-                        DerbisTab.Search -> {
-                            val searchViewModel: SearchViewModel = composeViewModel(key = "derbis-search", factory = screenViewModelFactory)
-                            val screenState by searchViewModel.state.collectAsStateWithLifecycle()
-                            SearchScreen(searchViewModel, screenState) { track -> trackActionTarget = track }
-                        }
-                        DerbisTab.Explore -> {
-                            val exploreViewModel: ExploreViewModel = composeViewModel(key = "derbis-explore", factory = screenViewModelFactory)
-                            val screenState by exploreViewModel.state.collectAsStateWithLifecycle()
-                            ExploreScreen(
-                                viewModel = exploreViewModel,
-                                state = screenState,
-                                liveRadioOpen = liveRadioOpen,
-                                backEnabled = !rootOverlayOpen && state.selectedTab == DerbisTab.Explore,
-                                onLiveRadioOpenChange = { liveRadioOpen = it },
-                                onOpenJam = viewModel::openJam
-                            )
-                        }
-                        DerbisTab.Library -> {
-                            val libraryViewModel: LibraryViewModel = composeViewModel(key = "derbis-library", factory = screenViewModelFactory)
-                            val screenState by libraryViewModel.state.collectAsStateWithLifecycle()
-                            DerbisLibraryScreen(
-                                libraryViewModel, screenState, onOpenDownloads = { showDownloadsFolder = true },
-                                youtubeMusicAccount = youtubeMusicState.active,
-                                onOpenYoutubeMusic = { showYoutubeMusic = true }
-                            )
-                        }
-                        DerbisTab.Player -> Unit
                     }
                 }
-            }
-            }
 
             if (chromeVisible) {
                 val miniMaxWidth = derbisMiniPlayerMaxWidthDp(rootLayoutMode)
@@ -2550,13 +2672,27 @@ fun DerbisApp(
                     val dockCompaction = dockState.animatedCompaction(state.animationsEnabled)
                     val compactionProvider: () -> Float = { dockCompaction.value }
                     val miniPlayerVisible = state.currentTrack != null
+                    // Resolved once and shared by the mini player, the dock and the fused layout;
+                    // the three used to call the skin mapping separately from inside their slots.
+                    val navStudioSettings = skinNavigationSettings(navigationStudio.settings)
+                    val miniStudioSettings = skinMiniSettings(miniPlayerStudio.settings)
+                    // The Liquid Glass skin fuses the bottom chrome into one glass group once the
+                    // adaptive dock has compacted: two orbs and a narrow pill, exactly as the
+                    // expanded dock shrinks away. Other skins keep today's stacked layout.
+                    val fusedGlassDockEnabled = DerbisIsLiquidGlass &&
+                        navStudioSettings.style == NavStyle.LiquidGlass &&
+                        miniStudioSettings.style == MiniPlayerStyle.LiquidGlass &&
+                        miniPlayerVisible &&
+                        !dockSideBySide
+                    val fusedOrbSize = miniStudioSettings.activeTuning().heightDp.dp.coerceIn(52.dp, 68.dp)
+                    val fusedTabEntry = rememberDerbisTabEntries().firstOrNull { it.tab == backgroundTab }
                     val dockLink = rememberConnectedDockLink(
                         navigation = navigationStudio.settings,
                         attached = miniPlayerVisible && !dockSideBySide && !state.showSettings,
                         compaction = dockCompaction,
                         animated = state.animationsEnabled
                     )
-                    val miniPlayerSlot: @Composable () -> Unit = {
+                    val miniPlayerSlot: @Composable (() -> Float) -> Unit = { miniCompaction ->
                         AnimatedVisibility(
                             visible = miniPlayerVisible,
                             enter = miniEnter,
@@ -2604,12 +2740,12 @@ fun DerbisApp(
                                         drag = onExpansionDrag,
                                         end = { velocity -> settleExpansion(velocity, false) }
                                     )
-                                    val miniStudio = skinMiniSettings(miniPlayerStudio.settings)
+                                    val miniStudio = miniStudioSettings
                                     if (miniStudio.style == MiniPlayerStyle.Original) {
                                         MiniPlayer(
                                             model = miniModel,
                                             morphAnchors = morphAnchors,
-                                            compaction = compactionProvider,
+                                            compaction = miniCompaction,
                                             artworkHidden = { artworkMorphActive },
                                             playbackActions = miniPlaybackActions,
                                             expansionActions = miniExpansionActions,
@@ -2621,11 +2757,10 @@ fun DerbisApp(
                                             tuning = miniStudio.activeTuning(),
                                             model = miniModel,
                                             morphAnchors = morphAnchors,
-                                            compaction = compactionProvider,
+                                            compaction = miniCompaction,
                                             artworkHidden = { artworkMorphActive },
                                             playbackActions = miniPlaybackActions,
                                             expansionActions = miniExpansionActions,
-                                            glass = dockGlass,
                                             link = dockLink.takeIf { miniStudio.style == MiniPlayerStyle.Connected && !state.showSettings }
                                         )
                                     }
@@ -2633,11 +2768,59 @@ fun DerbisApp(
                             }
                         }
                     }
-                    val bottomTabsSlot: @Composable () -> Unit = {
-                        val selectDockTab: (DerbisTab) -> Unit = { tab ->
-                            if (state.showSettings) viewModel.closeSettings()
-                            viewModel.selectTab(tab)
+                    val selectDockTab: (DerbisTab) -> Unit = { tab ->
+                        if (state.showSettings) viewModel.closeSettings()
+                        viewModel.selectTab(tab)
+                    }
+                    // Shortcuts and custom tabs dispatch real actions; builtin slots behave like tabs.
+                    val dispatchDockAction: (DerbisDockEntry) -> Unit = { entry ->
+                        when (entry.action) {
+                            DerbisDockActions.Playlists -> {
+                                if (state.showSettings) viewModel.closeSettings()
+                                viewModel.selectTab(DerbisTab.Library)
+                                viewModel.requestLibrarySection("playlists")
+                            }
+                            DerbisDockActions.Downloads -> {
+                                if (state.showSettings) viewModel.closeSettings()
+                                viewModel.selectTab(DerbisTab.Library)
+                                viewModel.requestLibrarySection("downloads")
+                            }
+                            DerbisDockActions.Favorites -> {
+                                if (state.showSettings) viewModel.closeSettings()
+                                viewModel.selectTab(DerbisTab.Library)
+                                viewModel.requestLibrarySection("favorites")
+                            }
+                            DerbisDockActions.NowPlaying -> {
+                                if (state.showSettings) viewModel.closeSettings()
+                                viewModel.selectTab(DerbisTab.Player)
+                            }
+                            DerbisDockActions.Stats -> {
+                                if (state.showSettings) viewModel.closeSettings()
+                                viewModel.openListeningInsights()
+                            }
+                            DerbisDockActions.Artists -> {
+                                if (state.showSettings) viewModel.closeSettings()
+                                viewModel.selectTab(DerbisTab.Library)
+                                viewModel.requestLibrarySection("artists")
+                            }
+                            DerbisDockActions.Recent -> {
+                                if (state.showSettings) viewModel.closeSettings()
+                                viewModel.selectTab(DerbisTab.Library)
+                                viewModel.requestLibrarySection("recent")
+                            }
+                            DerbisDockActions.Local -> {
+                                if (state.showSettings) viewModel.closeSettings()
+                                viewModel.selectTab(DerbisTab.Library)
+                                viewModel.requestLibrarySection("local")
+                            }
+                            DerbisDockActions.Jam -> {
+                                if (state.showSettings) viewModel.closeSettings()
+                                viewModel.openJam()
+                            }
+                            else -> entry.tab?.let(selectDockTab)
                         }
+                    }
+                    val bottomTabsSlot: @Composable () -> Unit = {
                         Box(
                             modifier = if (miniMaxWidth.isFinite()) {
                                 Modifier.widthIn(max = miniMaxWidth.dp)
@@ -2645,12 +2828,14 @@ fun DerbisApp(
                                 Modifier
                             }
                         ) {
-                            val navStudio = skinNavigationSettings(navigationStudio.settings)
+                            val navStudio = navStudioSettings
                             if (navStudio.style == NavStyle.Original) {
                                 BottomTabs(
                                     selected = backgroundTab,
                                     compaction = compactionProvider,
-                                    onSelect = selectDockTab
+                                    onSelect = selectDockTab,
+                                    dock = tabBarEditor.config,
+                                    onDockAction = dispatchDockAction
                                 )
                             } else {
                                 StyledBottomTabs(
@@ -2659,19 +2844,17 @@ fun DerbisApp(
                                     selected = backgroundTab,
                                     compaction = compactionProvider,
                                     onSelect = selectDockTab,
-                                    glass = dockGlass,
-                                    link = dockLink.takeIf { navStudio.style == NavStyle.ConnectedDock }
+                                    link = dockLink.takeIf { navStudio.style == NavStyle.ConnectedDock },
+                                    dock = tabBarEditor.config,
+                                    onDockAction = dispatchDockAction
                                 )
                             }
                         }
                     }
                     if (state.showSettings) {
-                        miniPlayerSlot()
+                        miniPlayerSlot(compactionProvider)
                         Spacer(modifier = Modifier.navigationBarsPadding())
                     } else {
-                        if (!dockSideBySide) {
-                            miniPlayerSlot()
-                        }
                         val dockModifier = if (miniMaxWidth.isFinite()) {
                             Modifier.widthIn(max = miniMaxWidth.dp)
                         } else {
@@ -2683,22 +2866,55 @@ fun DerbisApp(
                                     modifier = Modifier.fillMaxWidth(),
                                     verticalAlignment = Alignment.Top
                                 ) {
-                                    Box(modifier = Modifier.weight(DerbisLandscapeDockMiniWeight)) { miniPlayerSlot() }
+                                    Box(modifier = Modifier.weight(DerbisLandscapeDockMiniWeight)) { miniPlayerSlot(compactionProvider) }
                                     Box(modifier = Modifier.weight(1f)) { bottomTabsSlot() }
                                 }
                             } else {
                                 bottomTabsSlot()
                             }
                         }
-                        if (skinNavigationSettings(navigationStudio.settings).style == NavStyle.Original) {
-                            DerbisAdaptiveDockSurface(glass = dockGlass, modifier = dockModifier, content = dockContent)
+                        if (dockSideBySide) {
+                            // Landscape keeps the side-by-side row inside one dock surface.
+                            if (navStudioSettings.style == NavStyle.Original) {
+                                DerbisAdaptiveDockSurface(modifier = dockModifier, content = dockContent)
+                            } else {
+                                StyledDockSurface(
+                                    style = navStudioSettings.style,
+                                    tuning = navStudioSettings.activeTuning(),
+                                    modifier = dockModifier,
+                                    content = dockContent
+                                )
+                            }
                         } else {
-                            StyledDockSurface(
-                                style = skinNavigationSettings(navigationStudio.settings).style,
-                                tuning = skinNavigationSettings(navigationStudio.settings).activeTuning(),
-                                glass = dockGlass,
+                            // Portrait: one glass group. With the orbs at zero width this is the
+                            // plain full-width mini player the app has always shown.
+                            LiquidGlassBottomChrome(
+                                enabled = fusedGlassDockEnabled,
+                                compaction = compactionProvider,
+                                orbSize = fusedOrbSize,
+                                // .dock — the Liquid Glass scroll-hide shows Home and Settings at
+                                // the corners of the pill; other skins keep expand/Search orbs.
+                                startIcon = if (DerbisIsLiquidGlass) Icons.Rounded.Home else (fusedTabEntry?.selectedIcon ?: Icons.Rounded.Home),
+                                startLabel = if (DerbisIsLiquidGlass) currentStrings.home else (fusedTabEntry?.label ?: currentStrings.home),
+                                onStart = if (DerbisIsLiquidGlass) { { selectDockTab(DerbisTab.Home) } } else { { dockState.expand() } },
+                                endIcon = if (DerbisIsLiquidGlass) Icons.Rounded.Settings else Icons.Rounded.Search,
+                                endLabel = if (DerbisIsLiquidGlass) currentStrings.settings else currentStrings.search,
+                                onEnd = if (DerbisIsLiquidGlass) { { viewModel.openSettings() } } else { { selectDockTab(DerbisTab.Search) } },
+                                animated = state.animationsEnabled,
                                 modifier = dockModifier,
-                                content = dockContent
+                                mini = miniPlayerSlot,
+                                dock = {
+                                    if (navStudioSettings.style == NavStyle.Original) {
+                                        DerbisAdaptiveDockSurface(modifier = dockModifier, content = dockContent)
+                                    } else {
+                                        StyledDockSurface(
+                                            style = navStudioSettings.style,
+                                            tuning = navStudioSettings.activeTuning(),
+                                            modifier = dockModifier,
+                                            content = dockContent
+                                        )
+                                    }
+                                }
                             )
                         }
                     }
@@ -2706,30 +2922,80 @@ fun DerbisApp(
                 }
             }
 
-            if (!playerVisible && state.currentTrack != null && state.interfaceSettings.derbisNotchEnabled) {
-                DerbisMusicNotch(
-                    track = state.currentTrack,
-                    lyrics = state.lyrics,
-                    lyricsSynced = state.lyricsSynced,
-                    positionMs = state.positionMs,
-                    durationMs = state.durationMs,
-                    isPlaying = state.isPlaying,
-                    style = state.interfaceSettings.derbisNotchStyle,
-                    onStyleChange = { chosen ->
-                        viewModel.setInterfaceSettings(
-                            state.interfaceSettings.copy(derbisNotchStyle = chosen)
-                        )
-                    },
-                    onTogglePlay = viewModel::togglePlay,
-                    onPrevious = viewModel::previous,
-                    onNext = viewModel::next,
-                    onOpen = viewModel::openPlayerScreen,
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .statusBarsPadding()
-                        .padding(top = 4.dp)
-                        .zIndex(42f)
+            // Music only: the island never appears over video, and it is off until the listener
+            // turns it on in Settings.
+            val notchSettings = state.interfaceSettings.derbisNotch
+            // Centre is the default and the only placement that needs no side inset; the side
+            // options exist for phones whose cutout is not in the middle.
+            val notchCorner = when (notchSettings.alignment) {
+                com.yasuda.derbis.domain.NotchAlignment.Start -> Alignment.TopStart
+                com.yasuda.derbis.domain.NotchAlignment.End -> Alignment.TopEnd
+                com.yasuda.derbis.domain.NotchAlignment.Center -> Alignment.TopCenter
+            }
+            // The island drops out of the cutout and back into it instead of blinking on when a
+            // track starts or the player closes. Origin is the top edge, so it grows downwards
+            // from where a real island would live.
+            val notchDropIn = tween<Float>(durationMillis = if (state.animationsEnabled) 220 else 0)
+            // slideInVertically animates an IntOffset, so it needs its own spec for the same timing.
+            val notchSlideIn = tween<androidx.compose.ui.unit.IntOffset>(
+                durationMillis = if (state.animationsEnabled) 220 else 0
+            )
+            androidx.compose.animation.AnimatedVisibility(
+                visible = !playerVisible && !state.showSettings && !state.isVideoMode &&
+                    state.currentTrack != null && state.interfaceSettings.derbisNotchEnabled,
+                modifier = Modifier
+                    .align(notchCorner)
+                    .derbisSafeTopPadding()
+                    .padding(
+                        top = (NotchBaseTopDp + notchSettings.offsetYDp).dp,
+                        start = if (notchSettings.alignment == com.yasuda.derbis.domain.NotchAlignment.Start) {
+                            NotchSideInsetDp.dp
+                        } else {
+                            0.dp
+                        },
+                        end = if (notchSettings.alignment == com.yasuda.derbis.domain.NotchAlignment.End) {
+                            NotchSideInsetDp.dp
+                        } else {
+                            0.dp
+                        }
+                    )
+                    .zIndex(42f),
+                enter = androidx.compose.animation.fadeIn(animationSpec = notchDropIn) +
+                    androidx.compose.animation.scaleIn(
+                        initialScale = 0.88f,
+                        transformOrigin = TransformOrigin(0.5f, 0f),
+                        animationSpec = notchDropIn
+                    ) + androidx.compose.animation.slideInVertically(
+                        animationSpec = notchSlideIn,
+                        initialOffsetY = { height -> -height / 2 }
+                    ),
+                exit = androidx.compose.animation.fadeOut(
+                    animationSpec = tween(durationMillis = if (state.animationsEnabled) 140 else 0)
+                ) + androidx.compose.animation.scaleOut(
+                    targetScale = 0.88f,
+                    transformOrigin = TransformOrigin(0.5f, 0f),
+                    animationSpec = tween(durationMillis = if (state.animationsEnabled) 160 else 0)
                 )
+            ) {
+                state.currentTrack?.let { notchTrack ->
+                    DerbisMusicNotch(
+                        preview = NotchPreview(
+                            title = notchTrack.title,
+                            artist = notchTrack.artist,
+                            artworkUrl = notchTrack.largeThumbnailUrl.ifBlank { notchTrack.thumbnailUrl },
+                            lyrics = state.lyrics,
+                            lyricsSynced = state.lyricsSynced,
+                            positionMs = state.positionMs,
+                            durationMs = state.durationMs,
+                            isPlaying = state.isPlaying
+                        ),
+                        settings = notchSettings,
+                        onTogglePlay = viewModel::togglePlay,
+                        onPrevious = viewModel::previous,
+                        onNext = viewModel::next,
+                        onOpen = viewModel::openPlayerScreen
+                    )
+                }
             }
 
             if (playerVisible) {
@@ -2745,7 +3011,10 @@ fun DerbisApp(
                         .fillMaxSize()
                         .graphicsLayer {
                             val expansion = expansionProvider()
-                            alpha = playerSurfaceAlpha(expansion)
+                            // The lyric page is its own opaque surface: while it is open the player
+                            // deck is taken out of the composite completely, so no transport row,
+                            // seek bar, quality badge or artwork can ghost through the lyrics.
+                            alpha = if (state.showLyrics) 0f else playerSurfaceAlpha(expansion)
                             val origin = morphAnchors.miniCardBounds
                             val container = playerContainerBounds(expansion, origin, size.width, size.height)
                             val scale = if (size.width > 0f) container.width / size.width else 1f
@@ -2827,7 +3096,7 @@ fun DerbisApp(
                     .padding(horizontal = 16.dp)
                     .then(
                         if (downloadHudOverPlayer) {
-                            Modifier.statusBarsPadding().padding(top = DerbisPlayerDesign.MinimumTouchTarget + DerbisPlayerDesign.SpaceLg)
+                            Modifier.derbisSafeTopPadding().padding(top = DerbisPlayerDesign.MinimumTouchTarget + DerbisPlayerDesign.SpaceLg)
                         } else {
                             Modifier.navigationBarsPadding().padding(bottom = downloadHudBottomPadding(state, dockSideBySide))
                         }
@@ -2918,6 +3187,8 @@ fun DerbisApp(
                     lastFmAuthorizationPending = state.lastFmAuthorizationPending,
                     listenBrainzConfigured = state.listenBrainzConfigured,
                     audDConfigured = state.audDConfigured,
+                    subsonicSummary = subsonicSummary,
+                    subsonicTest = subsonicTest,
                     networkSettings = state.networkSettings,
                     networkProxyPasswordSet = state.networkProxyPasswordSet,
                     networkTesting = state.networkTesting,
@@ -2948,8 +3219,26 @@ fun DerbisApp(
                     onOpenNavigationStudio = {
                         viewModel.openNavigationStudio()
                     },
+                    onOpenTabBarEditor = {
+                        viewModel.openTabBarEditor()
+                    },
                     onOpenAudioSettings = viewModel::openAudioQualityPanel,
                     onInterfaceSettings = viewModel::setInterfaceSettings,
+                    // A fresh Spotify session invalidates whatever Canvas was refused before it.
+                    onRefreshMotionArtwork = viewModel::refreshCurrentMotionArtwork,
+                    // The customize sheet previews the real island, so it needs the real track.
+                    notchPreview = state.currentTrack?.let { notchTrack ->
+                        NotchPreview(
+                            title = notchTrack.title,
+                            artist = notchTrack.artist,
+                            artworkUrl = notchTrack.largeThumbnailUrl.ifBlank { notchTrack.thumbnailUrl },
+                            lyrics = state.lyrics,
+                            lyricsSynced = state.lyricsSynced,
+                            positionMs = state.positionMs,
+                            durationMs = state.durationMs,
+                            isPlaying = state.isPlaying
+                        )
+                    },
                     onAmbientSettings = viewModel::updateAmbientSettings,
                     onOpenAmbient = {
                         viewModel.closeSettings()
@@ -3039,6 +3328,10 @@ fun DerbisApp(
                     },
                     onRemoveProfilePhoto = viewModel::clearProfilePhoto,
                     onOpenYoutubeMusic = { viewModel.closeSettings(); showYoutubeMusic = true },
+                    onSaveSubsonic = viewModel::saveSubsonicServer,
+                    onTestSubsonic = viewModel::testSubsonicServer,
+                    onClearSubsonic = viewModel::clearSubsonicServer,
+                    onRefreshSubsonic = viewModel::refreshSubsonicSummary,
                     onClose = viewModel::closeSettings
                 )
             }
@@ -3099,7 +3392,12 @@ fun DerbisApp(
                 )
             }
 
-            AnimatedVisibility(visible = state.showLyrics, enter = panelEnter, exit = panelExit) {
+            AnimatedVisibility(
+                visible = state.showLyrics,
+                modifier = Modifier.zIndex(41f),
+                enter = panelEnter,
+                exit = panelExit
+            ) {
                 LyricsOverlay(
                     state = state,
                     onTranslation = viewModel::setLyricsTranslationEnabled,
@@ -3133,6 +3431,9 @@ fun DerbisApp(
                     onSelect = viewModel::setAudioQuality,
                     highQualityAudioMode = state.highQualityAudioMode,
                     onHighQualityAudioMode = viewModel::setHighQualityAudioMode,
+                    dolbyAtmosEnabled = state.audioSettings.dolbyAtmosEnabled,
+                    dolbyAtmosSupported = remember { DerbisDolbyAtmos.decoderAvailable },
+                    onDolbyAtmos = viewModel::setDolbyAtmosEnabled,
                     onEqualizerEnabled = viewModel::setEqualizerEnabled,
                     onPreset = viewModel::setEqualizerPreset,
                     onBandLevel = viewModel::setEqualizerBand,
@@ -3140,12 +3441,13 @@ fun DerbisApp(
                     onVirtualizer = viewModel::setVirtualizer,
                     onDerbis360Enabled = viewModel::setDerbis360Enabled,
                     onDerbis360Experience = viewModel::setDerbis360Experience,
+                    onKaraokeMode = viewModel::setKaraokeMode,
+                    onMonoEnabled = viewModel::setMonoEnabled,
                     onPreamp = viewModel::setPreampDb,
                     onLimiter = viewModel::setLimiterEnabled,
                     onEnhancedAudio = viewModel::setEnhancedAudioEnabled,
                     onCrossfade = viewModel::setCrossfadeSeconds,
                     onDjSoft = viewModel::setDjSoftMode,
-                    onBeatSync = viewModel::setBeatSyncEnabled,
                     onReplayGain = viewModel::setReplayGainEnabled,
                     onTempo = viewModel::setPlaybackSpeed,
                     onPitch = viewModel::setPitch,
@@ -3264,34 +3566,32 @@ fun DerbisApp(
             }
 
             AnimatedVisibility(visible = state.showArtist, enter = detailEnter, exit = pageExit) {
-                val appleStorefront = remember(state.selectedChartId) { ChartsCatalog.region(state.selectedChartId).country }
-                if (DerbisIsYouTubeMusic) YouTubeMusicArtistScreen(state, viewModel) { trackActionTarget = it } else ArtistOverlay(
-                    state = state,
-                    onPlay = viewModel::playArtistSong,
+                LiquidGlassArtistOverlay(
+                    state = state.artistRenderState(),
                     onPlayFrom = { tracks, track -> viewModel.playFrom(tracks, track) },
                     onPlayAll = { tracks -> viewModel.playAll(tracks) },
-                    onToggleFavorite = viewModel::toggleFavorite,
-                    onPlayTracksNext = viewModel::playTracksNext,
-                    onAddTracksToQueue = viewModel::addTracksToQueue,
-                    onToggleFavorites = viewModel::toggleFavorites,
-                    onExportTracks = { tracks -> viewModel.exportTracks(tracks, currentStrings.offline) },
-                    onAddTracksToPlaylist = viewModel::addTracksToPlaylist,
-                    onCreatePlaylistWithTracks = viewModel::createPlaylistWithTracks,
-                    onToggleFollow = viewModel::toggleFollowArtist,
-                    onToggleExclude = { browseId, name -> viewModel.toggleExcludeArtist(browseId, name) },
-                    onTogglePinToHome = { artist -> viewModel.toggleSpeedDialArtist(artist.name, artist.browseId, artist.thumbnailUrl) },
-                    onOpenArtist = viewModel::openArtistFromHit,
-                    onOpenRelease = viewModel::openArtistRelease,
-                    onOpenPlaylist = viewModel::openPlaylistHit,
                     onTogglePlayback = viewModel::togglePlay,
+                    onToggleFavorites = viewModel::toggleFavorites,
+                    onToggleFollow = viewModel::toggleFollowArtist,
+                    onOpenArtist = viewModel::openArtistFromHit,
+                    onAddTracksToQueue = viewModel::addTracksToQueue,
                     onOpenPlayer = viewModel::openPlayerScreen,
-                    onClose = viewModel::closeArtist,
-                    appleArtist = if (DerbisUsesAppleArtistHero) {
-                        rememberAppleArtistPage(state.artistRequestName.ifBlank { state.artistProfile?.name.orEmpty() }.ifBlank { null }, appleStorefront, currentStrings.code)
-                    } else null,
-                    onOpenAlbum = viewModel::openAlbum,
-                    onOpenApplePlaylist = { playlist -> viewModel.openApplePlaylist(playlist, appleStorefront) },
-                    onOpenArtistByName = viewModel::openArtistByName
+                    onStartRadio = viewModel::startSongRadioFrom,
+                    onSetSleepTimer = viewModel::setSleepTimerMinutes,
+                    onShareProfile = { text ->
+                        val share = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, text)
+                        }
+                        toastContext.startActivity(Intent.createChooser(share, currentStrings.share))
+                    },
+                    onDownloadAlbum = { release ->
+                        viewModel.exportArtistRelease(release, state.artistProfile?.name.orEmpty())
+                    },
+                    onLoadReleaseTracks = { release, artistName ->
+                        viewModel.loadArtistReleaseTracks(release, artistName)
+                    },
+                    onClose = viewModel::closeArtist
                 )
             }
 
@@ -3353,7 +3653,6 @@ fun DerbisApp(
                     DerbisMixStudioScreen(
                         session = session,
                         controller = viewModel.mixStudio,
-                        beatSyncAvailable = state.audioSettings.beatSyncEnabled,
                         onClose = viewModel::closeMixStudio
                     )
                 }
@@ -3453,26 +3752,7 @@ fun DerbisApp(
                     onSaveCustomTheme = viewModel::saveCustomTheme,
                     onDuplicateCustomTheme = viewModel::duplicateCustomTheme,
                     onDeleteCustomTheme = viewModel::deleteCustomTheme,
-                    onRestoreDefault = viewModel::restoreDefaultTheme,
-                    glassEnabled = state.interfaceSettings.liquidGlassEnabled,
-                    glassStyle = DerbisGlassStyle(
-                        blur = state.interfaceSettings.glassBlur,
-                        transparency = state.interfaceSettings.glassTransparency,
-                        tint = state.interfaceSettings.glassTint,
-                        refraction = state.interfaceSettings.glassRefraction,
-                        effects = state.interfaceSettings.glassEffects
-                    ),
-                    onGlassStyleChange = { glass ->
-                        viewModel.setInterfaceSettings(
-                            state.interfaceSettings.copy(
-                                glassBlur = glass.blur,
-                                glassTransparency = glass.transparency,
-                                glassTint = glass.tint,
-                                glassRefraction = glass.refraction,
-                                glassEffects = glass.effects
-                            )
-                        )
-                    }
+                    onRestoreDefault = viewModel::restoreDefaultTheme
                 )
             }
 
@@ -3517,6 +3797,14 @@ fun DerbisApp(
                     settings = navigationStudio.settings,
                     onUpdate = viewModel::setNavigationStudioSettings,
                     onClose = viewModel::closeNavigationStudio
+                )
+            }
+
+            AnimatedVisibility(visible = tabBarEditor.visible, enter = overlayEnter, exit = overlayExit) {
+                TabBarEditorOverlay(
+                    config = tabBarEditor.config,
+                    onUpdate = viewModel::setTabBarConfig,
+                    onClose = viewModel::closeTabBarEditor
                 )
             }
 
@@ -3926,54 +4214,6 @@ private fun downloadHudBottomPadding(state: DerbisUiState, dockSideBySide: Boole
     }
 }
 
-@Composable
-private fun tabBarBottomContentInset(miniPlayerVisible: Boolean, animationsEnabled: Boolean): Dp {
-    val navigationBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val navigationHeight = when {
-        DerbisIsNocturne -> (LocalNocturneNavigationHeight.current?.value ?: 64.dp) + 1.dp
-        DerbisIsPrism -> LocalNocturneNavigationHeight.current?.value ?: 80.dp
-        else -> DerbisTabBarCompactHeight
-    }
-    val collapsed = navigationHeight + navigationBarInset + DerbisBottomContentGap + LocalNavDockExtraClearance.current
-    val miniPlayerExtra = if (DerbisIsPrism) {
-        84.dp
-    } else if (derbisWindowIsCompactLandscape()) {
-        (DerbisMiniPlayerHeight - DerbisTabBarHeight).coerceAtLeast(0.dp)
-    } else {
-        DerbisMiniPlayerHeight
-    }
-    return animatedBottomContentInset(
-        collapsed = collapsed,
-        expanded = collapsed + miniPlayerExtra,
-        miniPlayerVisible = miniPlayerVisible,
-        animationsEnabled = animationsEnabled
-    )
-}
-
-@Composable
-internal fun derbisTabContentBottomPadding(miniPlayerVisible: Boolean): Dp =
-    tabBarBottomContentInset(miniPlayerVisible, LocalAnimationsEnabled.current) + 16.dp
-
-@Composable
-private fun animatedBottomContentInset(
-    collapsed: Dp,
-    expanded: Dp,
-    miniPlayerVisible: Boolean,
-    animationsEnabled: Boolean
-): Dp {
-    val effectiveAnimationsEnabled = animationsEnabled && LocalAnimationsEnabled.current
-    val inset by animateDpAsState(
-        targetValue = if (miniPlayerVisible) expanded else collapsed,
-        animationSpec = if (effectiveAnimationsEnabled) {
-            tween(durationMillis = 260, easing = FastOutSlowInEasing)
-        } else {
-            snap()
-        },
-        label = "bottomContentInset"
-    )
-    return inset
-}
-
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun DownloadProgressHud(
@@ -4083,12 +4323,30 @@ private fun DownloadProgressHud(
     }
 }
 
+private val DerbisDialogContainerColor: Color
+    get() = when {
+        DerbisIsPixel -> PixelPalette.ink
+        DerbisIsLight -> DerbisPanel
+        else -> Color(0xFF11131C)
+    }
+
+private fun Modifier.derbisDialogChrome(): Modifier =
+    if (DerbisIsPixel) {
+        padding(end = PixelDesign.shadowOffset, bottom = PixelDesign.shadowOffset)
+            .pixelHardShadow(offset = PixelDesign.shadowOffset, color = PixelPalette.outline)
+            .border(PixelDesign.border, PixelPalette.text, RectangleShape)
+    } else {
+        this
+    }
+
 @Composable
 private fun LanguageRestartDialog(onRestart: () -> Unit, onLater: () -> Unit) {
     val strings = LocalDerbisStrings.current
     AlertDialog(
         onDismissRequest = onLater,
-        containerColor = Color(0xFF11131C),
+        modifier = Modifier.derbisDialogChrome(),
+        shape = if (DerbisIsPixel) RectangleShape else AlertDialogDefaults.shape,
+        containerColor = DerbisDialogContainerColor,
         title = { Text(strings.restartRequiredTitle, color = DerbisText, fontWeight = FontWeight.Black) },
         text = { Text(strings.restartRequiredBody, color = DerbisMuted, fontWeight = FontWeight.SemiBold, lineHeight = 20.sp) },
         confirmButton = { TextButton(onClick = onRestart) { Text(strings.restartNow, color = DerbisCyan, fontWeight = FontWeight.Black) } },
@@ -4105,7 +4363,9 @@ private fun VaultRestorePreviewDialog(
     val strings = LocalDerbisStrings.current
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF11131C),
+        modifier = Modifier.derbisDialogChrome(),
+        shape = if (DerbisIsPixel) RectangleShape else AlertDialogDefaults.shape,
+        containerColor = DerbisDialogContainerColor,
         title = { Text(strings.restorePreviewTitle, color = DerbisText, fontWeight = FontWeight.Black) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -4165,7 +4425,9 @@ private fun PreUpdateBackupFailedDialog(
     val strings = LocalDerbisStrings.current
     AlertDialog(
         onDismissRequest = onContinue,
-        containerColor = Color(0xFF11131C),
+        modifier = Modifier.derbisDialogChrome(),
+        shape = if (DerbisIsPixel) RectangleShape else AlertDialogDefaults.shape,
+        containerColor = DerbisDialogContainerColor,
         title = { Text(strings.preUpdateBackupFailedTitle, color = DerbisText, fontWeight = FontWeight.Black) },
         text = { Text(strings.preUpdateBackupFailedBody, color = DerbisMuted, fontWeight = FontWeight.SemiBold, lineHeight = 20.sp) },
         confirmButton = { TextButton(onClick = onRetry) { Text(strings.preUpdateBackupRetry, color = DerbisCyan, fontWeight = FontWeight.Black) } },
@@ -4224,7 +4486,9 @@ private fun SleepTimerDialog(
     }
     AlertDialog(
         onDismissRequest = onClose,
-        containerColor = Color(0xFF11131C),
+        modifier = Modifier.derbisDialogChrome(),
+        shape = if (DerbisIsPixel) RectangleShape else AlertDialogDefaults.shape,
+        containerColor = DerbisDialogContainerColor,
         title = { Text(strings.sleepTimer, color = DerbisText, fontWeight = FontWeight.Black) },
         text = {
             Column(
@@ -4406,7 +4670,6 @@ private fun formatTimerRemaining(totalSeconds: Long): String {
     return "${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}"
 }
 
-
 @Composable
 private fun AlbumOverlay(
     state: DerbisUiState,
@@ -4490,8 +4753,8 @@ private fun AlbumOverlay(
         fallback = fallbackPalette
     )
     val lightTheme = DerbisIsLight
-    val nocturne = DerbisIsNocturne
-    val stageTarget = remember(albumPalette, lightTheme, nocturne) {
+    val pixel = DerbisIsPixel
+    val stageTarget = remember(albumPalette, lightTheme, pixel) {
         albumStageColors(Color(albumPalette.start), Color(albumPalette.end), lightTheme)
     }
     val stage = animatedImmersiveMediaColors(
@@ -4499,7 +4762,7 @@ private fun AlbumOverlay(
         animated = state.animationsEnabled,
         labelPrefix = "album"
     )
-    val motionEnabled = state.animationsEnabled && state.motionArtworkEnabled
+    val motionEnabled = state.animationsEnabled && state.motionArtworkEnabled && state.selectedTab != DerbisTab.Player
     var albumMenuExpanded by rememberSaveable(album?.browseId, album?.title) { mutableStateOf(false) }
     var albumDescriptionExpanded by rememberSaveable(album?.browseId, album?.title) { mutableStateOf(false) }
     var albumDescriptionOverflows by remember(description) { mutableStateOf(false) }
@@ -4600,7 +4863,7 @@ private fun AlbumOverlay(
             .windowInsetsPadding(DerbisHorizontalSafeInsets)
     ) {
         val split = resolvePlayerPane(maxWidth.value, maxHeight.value) == DerbisPlayerPane.SideBySide
-        val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        val statusTop = derbisSafeTopInset()
         val topBarHeight = statusTop + ALBUM_TOP_BAR_HEIGHT
         val topBarPx = with(density) { topBarHeight.toPx() }
         val heroHeight = immersiveHeroHeight(split, maxWidth, maxHeight, topBarHeight)
@@ -4633,12 +4896,21 @@ private fun AlbumOverlay(
             }
             else -> {
                 val gutter = albumContentGutter(maxWidth)
+                if (DerbisIsLiquidGlass) {
+                    // LG: the artwork palette rides the drift backdrop (approved option i).
+                    LiquidGlassDriftBackdrop(
+                        Color(albumPalette.start),
+                        Color(albumPalette.end),
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
                 ArtworkBackdropWash(
                     artworkUrl = cover,
                     tint = stage.fieldTop,
                     base = stage.base,
                     modifier = Modifier.fillMaxSize()
                 )
+                }
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
@@ -4982,7 +5254,6 @@ private fun AlbumArtworkLayer(
     MotionArtworkLayer(
         artwork = motionArtwork,
         enabled = motionEnabled,
-        isPlaying = false,
         pageMode = true,
         cornerRadius = 0.dp,
         presentation = MotionArtworkPresentation.Cinematic,
@@ -5049,6 +5320,10 @@ private fun AlbumTrackRow(
     actions: AlbumTrackRowActions,
     modifier: Modifier = Modifier
 ) {
+    if (DerbisIsLiquidGlass) {
+        AlbumTrackRowLiquidGlass(index, track, albumArtist, presentation, actions, modifier)
+        return
+    }
     if (SkinAlbumTrackRow(
             index, index == count - 1, track,
             track.artist.takeIf { albumTrackShowsArtist(track.artist, albumArtist, true) }.orEmpty(),
@@ -5126,6 +5401,138 @@ private fun AlbumTrackRow(
             presentation = presentation,
             actions = actions
         )
+    }
+}
+
+/**
+ * Liquid Glass flat track row (mirrors the queue overlay's LG row): no card chrome,
+ * on-accent film when selected, explicit badge, current-row equalizer tinted on-accent.
+ * Behavior matches the classic row — same callbacks, same semantics, same a11y wiring.
+ */
+@Composable
+private fun AlbumTrackRowLiquidGlass(
+    index: Int,
+    track: Track,
+    albumArtist: String,
+    presentation: AlbumTrackRowPresentation,
+    actions: AlbumTrackRowActions,
+    modifier: Modifier = Modifier
+) {
+    val strings = LocalDerbisStrings.current
+    val spotify = DerbisIsSpotify
+    val showArtist = remember(track.artist, albumArtist, spotify) { albumTrackShowsArtist(track.artist, albumArtist, spotify) }
+    val subtitle = albumTrackSubtitle(track.artist.takeIf { showArtist }.orEmpty(), albumTrackDownloadStatus(presentation, strings))
+    val duration = albumTrackDuration(track, spotify)
+    val selectionActive = presentation.selectionActive
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 1.dp)
+            .heightIn(min = ALBUM_TRACK_ROW_HEIGHT)
+            .then(
+                when {
+                    presentation.selected -> Modifier.background(LiquidGlassOnAccentFill)
+                    presentation.isCurrent -> Modifier.background(LiquidGlassOnAccent.copy(alpha = 0.08f))
+                    else -> Modifier
+                }
+            )
+            .semantics { this.selected = presentation.selected }
+            .derbisPressable(
+                onClick = actions.onPlay,
+                pressedScale = DerbisPressScale.Row,
+                role = if (selectionActive) Role.Checkbox else Role.Button,
+                onClickLabel = if (selectionActive) strings.selectTrack else strings.play,
+                onLongClickLabel = strings.selectTrack,
+                onLongClick = actions.onLongClick
+            )
+            .padding(start = 16.dp, end = 4.dp, top = 9.dp, bottom = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        if (!spotify || presentation.isCurrent) {
+            Box(modifier = Modifier.width(ALBUM_TRACK_INDEX_WIDTH), contentAlignment = Alignment.Center) {
+                if (presentation.isCurrent) {
+                    ActiveTrackEqualizer(color = LiquidGlassOnAccent, isPlaying = presentation.isPlaying, width = 18.dp, height = 14.dp)
+                } else {
+                    Text(
+                        text = "${index + 1}",
+                        color = LiquidGlassDim,
+                        fontFamily = LiquidGlassInter,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+        }
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(
+                text = track.title,
+                color = if (presentation.isCurrent) LiquidGlassOnAccent else LiquidGlassInk,
+                fontFamily = LiquidGlassInter,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (subtitle.isNotBlank() || presentation.isDownloaded || track.explicit) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (presentation.isDownloaded) {
+                        Icon(
+                            imageVector = Icons.Rounded.DownloadDone,
+                            contentDescription = strings.offline,
+                            tint = LiquidGlassOnAccent,
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
+                    if (track.explicit) {
+                        LgExplicitBadge(size = 14.dp)
+                    }
+                    if (subtitle.isNotBlank()) {
+                        Text(
+                            text = subtitle,
+                            color = LiquidGlassDim,
+                            fontFamily = LiquidGlassInter,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+        if (duration.isNotBlank()) {
+            Text(
+                text = duration,
+                color = LiquidGlassDim,
+                fontFamily = LiquidGlassInter,
+                fontSize = 12.sp,
+                maxLines = 1
+            )
+        }
+        if (selectionActive) {
+            Icon(
+                imageVector = if (presentation.selected) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+                contentDescription = null,
+                tint = if (presentation.selected) LiquidGlassOnAccent else LiquidGlassDim,
+                modifier = Modifier.size(25.dp)
+            )
+        } else {
+            AlbumTrackMenu(
+                track = track,
+                isFavorite = presentation.isFavorite,
+                isDownloaded = presentation.isDownloaded,
+                isDownloading = presentation.isDownloading,
+                tint = LiquidGlassDim,
+                onFavorite = actions.onFavorite,
+                onDownload = actions.onDownload,
+                onAddToPlaylist = actions.onAddToPlaylist,
+                onArtist = actions.onArtist
+            )
+        }
     }
 }
 
@@ -5349,9 +5756,9 @@ private fun ArtistOverlay(
         artworkUrl = heroArtwork,
         fallback = fallbackPalette
     )
-    val nocturne = DerbisIsNocturne
-    val atmosphereTargets = remember(artistPalette, nocturne) {
-        if (nocturne) Nocturne78Palette.black to Nocturne78Palette.cyan else {
+    val pixel = DerbisIsPixel
+    val atmosphereTargets = remember(artistPalette, pixel) {
+        if (pixel) PixelPalette.black to PixelPalette.cyan else {
         val pair = harmonizePlayerAccents(Color(artistPalette.start), Color(artistPalette.end))
         playerAmbienceOf(pair.primary, pair.secondary).tint to playerHighlightOf(pair.primary, pair.secondary)
         }
@@ -5407,7 +5814,7 @@ private fun ArtistOverlay(
             }
         }
         val heroMotion = if (awaitingAppleHero) null else state.artistMotionArtwork
-        val topBarPx = with(density) { (WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + ArtistTopBarHeight).toPx() }
+        val topBarPx = with(density) { (derbisSafeTopInset() + ArtistTopBarHeight).toPx() }
         val heroScroll: () -> Float = {
             if (artistListState.firstVisibleItemIndex == 0) {
                 artistListState.firstVisibleItemScrollOffset.toFloat()
@@ -5433,7 +5840,7 @@ private fun ArtistOverlay(
             when {
                 state.artistLoading && profile == null -> {
                     item {
-                        Spacer(modifier = Modifier.statusBarsPadding().height(56.dp))
+                        Spacer(modifier = Modifier.derbisSafeTopPadding().height(56.dp))
                         Box(modifier = Modifier.fillMaxWidth().padding(top = 150.dp), contentAlignment = Alignment.Center) {
                             DerbisLoadingIndicator(color = DerbisCyan)
                         }
@@ -5442,7 +5849,7 @@ private fun ArtistOverlay(
                 showArtistError -> {
                     item {
                         Column(
-                            modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 20.dp, vertical = 60.dp),
+                            modifier = Modifier.fillMaxWidth().derbisSafeTopPadding().padding(horizontal = 20.dp, vertical = 60.dp),
                             verticalArrangement = Arrangement.spacedBy(20.dp)
                         ) {
                             Text(strings.artistProfileUnavailable, color = DerbisMuted, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
@@ -5458,7 +5865,7 @@ private fun ArtistOverlay(
                                 artworkUrl = fittedHeroArtwork,
                                 height = heroHeight,
                                 motionArtwork = heroMotion,
-                                motionEnabled = state.animationsEnabled && state.motionArtworkEnabled,
+                                motionEnabled = state.animationsEnabled && state.motionArtworkEnabled && state.selectedTab != DerbisTab.Player,
                                 animated = animated,
                                 entrance = { heroEntrance.value },
                                 canvasQuality = state.interfaceSettings.canvasQuality,
@@ -6324,7 +6731,6 @@ private fun ArtistHero(
                 MotionArtworkLayer(
                     artwork = motionArtwork,
                     enabled = motionEnabled,
-                    isPlaying = false,
                     pageMode = true,
                     cornerRadius = 0.dp,
                     presentation = MotionArtworkPresentation.Cinematic,
@@ -6381,11 +6787,7 @@ private fun ArtistHero(
                     drawRect(scrim, alpha = collapse() * 0.55f)
                 }
         )
-        if (DerbisIsTorque) Box(
-            Modifier.align(Alignment.BottomStart).fillMaxWidth().height(190.dp)
-                .graphicsLayer { alpha = (1f - collapse() * 1.35f).coerceIn(0f, 1f) }
-                .clip(TorqueRiseShape).background(DerbisActivePalette.blue)
-        )
+
         val heroOverlay: GraphicsLayerScope.() -> Unit = {
             val progress = collapse()
             val reveal = entrance()
@@ -6422,7 +6824,7 @@ private fun ArtistHero(
                 maxLines = 1
             )
             Text(
-                text = if (DerbisIsTorque) profile.name.uppercase() else profile.name,
+                text = profile.name,
                 color = artistHeroNameColor(),
                 style = artistHeroNameStyle(nameSize),
                 maxLines = 2,
@@ -6585,7 +6987,7 @@ private fun ArtistTopBar(
                     alpha = shown
                 )
             }
-            .statusBarsPadding()
+            .derbisSafeTopPadding()
             .heightIn(min = ArtistTopBarHeight)
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -6783,7 +7185,6 @@ private val ArtistBiographyShape = RoundedCornerShape(28.dp)
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun artistBiographyBadgeShape(): Shape = MaterialShapes.Cookie9Sided.toShape()
-
 
 @Composable
 private fun BiographyInlineSource(
@@ -7128,6 +7529,37 @@ private fun QueueOverlay(
             latestRemove(QueueRemovalTarget(track = track, spaceId = state.activeQueueSpaceId, removable = true))
             dismissState.reset()
         }
+        // Shared with the Liquid Glass row: the 42dp vertical-drag reorder gesture on the overflow
+        // button. Both skins build the same detector; each skin owns when it is attached.
+        val buildReorderModifier: (Int) -> Modifier = { targetIndex ->
+            Modifier.pointerInput(entry.key) {
+                var dragIndex = targetIndex
+                detectVerticalDragGestures(
+                    onDragStart = { dragDistance = 0f; dragIndex = targetIndex },
+                    onDragCancel = { dragDistance = 0f },
+                    onDragEnd = { dragDistance = 0f },
+                    onVerticalDrag = { change, amountY ->
+                        change.consume()
+                        dragDistance += amountY
+                        val threshold = 42.dp.toPx()
+                        when {
+                            dragDistance > threshold && dragIndex < upcomingEntries.lastIndex -> {
+                                latestMove(dragIndex, dragIndex + 1)
+                                dragIndex += 1
+                                dragDistance = 0f
+                                haptics.perform(DerbisHapticAction.Reorder)
+                            }
+                            dragDistance < -threshold && dragIndex > 0 -> {
+                                latestMove(dragIndex, dragIndex - 1)
+                                dragIndex -= 1
+                                dragDistance = 0f
+                                haptics.perform(DerbisHapticAction.Reorder)
+                            }
+                        }
+                    }
+                )
+            }
+        }
         SwipeToDismissBox(
             state = dismissState,
             enableDismissFromStartToEnd = false,
@@ -7138,6 +7570,104 @@ private fun QueueOverlay(
             backgroundContent = { Box(Modifier.fillMaxSize()) },
             modifier = rowModifier.fillMaxWidth()
         ) {
+            if (DerbisIsLiquidGlass) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        // Flat Liquid Glass row: no card chrome; selection uses the on-accent film.
+                        .then(if (rowSelected) Modifier.background(LiquidGlassOnAccentFill) else Modifier)
+                        .derbisPressable(
+                            onClick = {
+                                if (selectionActive) selectedQueueKeys = if (rowSelected) selectedQueueKeys - entry.key else selectedQueueKeys + entry.key
+                                else onPlay(track)
+                            },
+                            pressedScale = DerbisPressScale.Row,
+                            role = if (selectionActive) Role.Checkbox else Role.Button,
+                            onClickLabel = if (selectionActive) strings.selectTrack else strings.play,
+                            onLongClickLabel = strings.selectTrack,
+                            onLongClick = { selectedQueueKeys = selectedQueueKeys + entry.key }
+                        )
+                        .padding(vertical = 7.dp, horizontal = 4.dp)
+                        .semantics {
+                            if (selectionActive) selected = rowSelected
+                            if (!selectionActive) {
+                                customActions = listOf(
+                                    CustomAccessibilityAction(strings.remove) {
+                                        onRemove(QueueRemovalTarget(track = track, spaceId = state.activeQueueSpaceId, removable = true))
+                                        true
+                                    }
+                                )
+                            }
+                        },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    CoverImage(
+                        track,
+                        Modifier
+                            .size(58.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .alpha(if (wasPlayed) 0.42f else 1f)
+                    )
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(
+                            track.title,
+                            color = if (wasPlayed) LiquidGlassDim.copy(alpha = 0.72f) else LiquidGlassInk,
+                            fontFamily = LiquidGlassInter,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            if (track.explicit) {
+                                LgExplicitBadge(size = 14.dp)
+                            }
+                            Text(
+                                track.artist,
+                                color = LiquidGlassDim.copy(alpha = if (wasPlayed) 0.60f else 0.92f),
+                                fontFamily = LiquidGlassInter,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                    if (isCurrent) {
+                        DerbisPlayingIndicator(
+                            playing = state.isPlaying,
+                            color = LiquidGlassOnAccent,
+                            size = 18.dp,
+                            contentDescription = strings.playing
+                        )
+                    }
+                    if (selectionActive) {
+                        Icon(
+                            if (rowSelected) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+                            contentDescription = null,
+                            tint = if (rowSelected) LiquidGlassOnAccent else LiquidGlassDim,
+                            modifier = Modifier.size(25.dp)
+                        )
+                    } else {
+                        IconButton(
+                            onClick = {
+                                onTrackActions(
+                                    QueueRemovalTarget(track = track, spaceId = state.activeQueueSpaceId, removable = !isCurrent)
+                                )
+                            },
+                            modifier = buildReorderModifier(index).size(42.dp)
+                        ) {
+                            Icon(
+                                Icons.Rounded.MoreVert,
+                                contentDescription = strings.options,
+                                tint = LiquidGlassInk,
+                                modifier = Modifier.size(25.dp)
+                            )
+                        }
+                    }
+                }
+            } else {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -7173,8 +7703,8 @@ private fun QueueOverlay(
                 CoverImage(
                     track,
                     Modifier
-                        .size(58.dp)
-                        .clip(RoundedCornerShape(6.dp))
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(12.dp))
                         .alpha(if (wasPlayed) 0.42f else 1f)
                 )
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -7222,33 +7752,14 @@ private fun QueueOverlay(
                         modifier = Modifier.size(25.dp)
                     )
                 } else {
-                    val reorderModifier = Modifier.pointerInput(entry.key) {
-                        var dragIndex = index
-                        detectVerticalDragGestures(
-                            onDragStart = { dragDistance = 0f; dragIndex = index },
-                            onDragCancel = { dragDistance = 0f },
-                            onDragEnd = { dragDistance = 0f },
-                            onVerticalDrag = { change, amountY ->
-                                change.consume()
-                                dragDistance += amountY
-                                val threshold = 42.dp.toPx()
-                                when {
-                                    dragDistance > threshold && dragIndex < upcomingEntries.lastIndex -> {
-                                        latestMove(dragIndex, dragIndex + 1)
-                                        dragIndex += 1
-                                        dragDistance = 0f
-                                        haptics.perform(DerbisHapticAction.Reorder)
-                                    }
-                                    dragDistance < -threshold && dragIndex > 0 -> {
-                                        latestMove(dragIndex, dragIndex - 1)
-                                        dragIndex -= 1
-                                        dragDistance = 0f
-                                        haptics.perform(DerbisHapticAction.Reorder)
-                                    }
-                                }
-                            }
-                        )
-                    }
+                    Text(
+                        formatQueueDuration(track.durationMs),
+                        color = Color.White.copy(alpha = 0.55f),
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.width(34.dp)
+                    )
+                    val reorderModifier = buildReorderModifier(index)
                     // Keep queue actions, including remove, behind the one ⋮ overflow button
                     // (and swipe) so every queue row remains visually focused on the track.
                     IconButton(
@@ -7267,6 +7778,7 @@ private fun QueueOverlay(
                         )
                     }
                 }
+            }
             }
         }
     }
@@ -7289,6 +7801,39 @@ private fun QueueOverlay(
 
     val currentTrack = state.currentTrack ?: currentQueueEntry?.track
     val queueFocusTrack = upcomingEntries.firstOrNull()?.track ?: currentTrack
+    if (DerbisIsLiquidGlass) {
+        LiquidGlassQueueOverlay(
+            state = state,
+            currentTrack = currentTrack,
+            currentQueueEntry = currentQueueEntry,
+            queueFocusTrack = queueFocusTrack,
+            upcomingEntries = upcomingEntries,
+            queueListState = queueListState,
+            queueTrackRow = queueTrackRow,
+            selectionActive = selectionActive,
+            allSelected = allSelected,
+            selectedCount = selectedTracks.size,
+            canRemove = removableIndices.isNotEmpty(),
+            onSelectAll = { selectedQueueKeys = upcomingEntries.map { it.key }.toSet() },
+            onClearSelection = { selectedQueueKeys = emptySet() },
+            onAddToPlaylist = { addToPlaylistTracks = selectedTracks },
+            onDownloadSelected = { onDownloadSelected(selectedTracks); selectedQueueKeys = emptySet() },
+            onRemoveSelected = { onRemoveSelected(removableIndices); selectedQueueKeys = emptySet() },
+            onPrevious = onPrevious,
+            onTogglePlay = onTogglePlay,
+            onNext = onNext,
+            onSeek = onSeek,
+            onToggleShuffle = onToggleShuffle,
+            onToggleRepeat = onToggleRepeat,
+            onToggleFavorite = onToggleFavorite,
+            onToggleRadio = onToggleRadio,
+            onOpenJam = onOpenJam,
+            onUndo = onUndo,
+            onPrepareQueuePlaylist = onPrepareQueuePlaylist,
+            onTrackActions = onTrackActions,
+            onClose = onClose
+        )
+    } else {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -7304,7 +7849,7 @@ private fun QueueOverlay(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
+                .derbisSafeTopPadding()
         ) {
             Box(
                 Modifier
@@ -7326,21 +7871,93 @@ private fun QueueOverlay(
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp)
             ) {
-                currentTrack?.let { playingTrack ->
-                    QueueReferenceCurrentTrack(
-                        track = playingTrack,
-                        isFavorite = playingTrack.id in state.favoriteIds,
-                        onToggleFavorite = { onToggleFavorite(playingTrack) },
-                        onMore = {
-                            onTrackActions(
-                                QueueRemovalTarget(
-                                    track = playingTrack,
-                                    spaceId = state.activeQueueSpaceId,
-                                    removable = currentQueueEntry?.queueIndex != state.queueCurrentIndex
-                                )
+                // Queue title row — the mock's "Queue" + playing-from subtitle + close button.
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 2.dp, bottom = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            strings.queue,
+                            color = Color.White,
+                            fontSize = 30.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = (-0.4).sp
+                        )
+                        currentTrack?.album?.takeIf { it.isNotBlank() }?.let { album ->
+                            Text(
+                                "${strings.playingFrom} $album",
+                                color = Color.White.copy(alpha = 0.62f),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
+                    }
+                    QueueGlassCloseButton(
+                        contentDescription = strings.close,
+                        onClick = onClose
                     )
+                }
+                // Endless listening card (mock) — wired to the real endless-radio engine.
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(Color.White.copy(alpha = 0.10f))
+                        .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(22.dp))
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(
+                            strings.continuousRadio,
+                            color = Color.White,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            strings.continuousRadioSubtitle,
+                            color = Color.White.copy(alpha = 0.68f),
+                            fontSize = 12.5.sp,
+                            lineHeight = 17.sp
+                        )
+                    }
+                    QueueEndlessToggle(
+                        checked = state.radioEnabled,
+                        onToggle = onToggleRadio
+                    )
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                currentTrack?.let { playingTrack ->
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(Color.White.copy(alpha = 0.10f))
+                            .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(22.dp))
+                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                    ) {
+                        QueueReferenceCurrentTrack(
+                            track = playingTrack,
+                            isFavorite = playingTrack.id in state.favoriteIds,
+                            playing = state.isPlaying,
+                            onToggleFavorite = { onToggleFavorite(playingTrack) },
+                            onMore = {
+                                onTrackActions(
+                                    QueueRemovalTarget(
+                                        track = playingTrack,
+                                        spaceId = state.activeQueueSpaceId,
+                                        removable = currentQueueEntry?.queueIndex != state.queueCurrentIndex
+                                    )
+                                )
+                            }
+                        )
+                    }
                 }
                 QueueReferenceModeControls(
                     shuffleEnabled = state.shuffleEnabled,
@@ -7349,18 +7966,6 @@ private fun QueueOverlay(
                     onShuffle = onToggleShuffle,
                     onRepeat = onToggleRepeat
                 )
-                queueFocusTrack?.let { focus ->
-                    QueueReferenceHeading(
-                        label = strings.nowPlaying,
-                        title = focus.title,
-                        endlessLabel = strings.continuousRadio,
-                        endlessEnabled = state.radioEnabled,
-                        undoAvailable = state.queueUndoAvailable,
-                        onToggleEndless = onToggleRadio,
-                        onOpenJam = onOpenJam,
-                        onUndo = onUndo
-                    )
-                }
             }
 
             // This is the only scrolling region. The bottom cluster is a sibling below it, so no
@@ -7373,6 +7978,17 @@ private fun QueueOverlay(
                     contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(0.dp)
                 ) {
+                    if (upcomingEntries.isNotEmpty()) {
+                        item(contentType = "queue-section-header") {
+                            QueueSectionHeader(
+                                label = strings.playNext.uppercase(),
+                                clearLabel = strings.clear,
+                                onClear = { onRemoveSelected(upcomingEntries.map { entry -> entry.queueIndex }) },
+                                onUndo = if (state.queueUndoAvailable) onUndo else null,
+                                onOpenJam = onOpenJam
+                            )
+                        }
+                    }
                     if (upcomingEntries.isEmpty()) {
                         item(contentType = "queue-empty") {
                             Text(
@@ -7431,6 +8047,7 @@ private fun QueueOverlay(
                 onRemove = { onRemoveSelected(removableIndices); selectedQueueKeys = emptySet() }
             )
         }
+    }
     }
 
     if (addToPlaylistTracks.isNotEmpty()) {
@@ -7518,6 +8135,7 @@ private fun QueueReferenceArtworkBackdrop(
 private fun QueueReferenceCurrentTrack(
     track: Track,
     isFavorite: Boolean,
+    playing: Boolean,
     onToggleFavorite: () -> Unit,
     onMore: () -> Unit
 ) {
@@ -7526,12 +8144,66 @@ private fun QueueReferenceCurrentTrack(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        CoverImage(track, Modifier.size(58.dp).clip(RoundedCornerShape(4.dp)))
+        // v2 qPulse: the current row's art breathes — shadow 4→18dp and a 3dp white .12 ring at 50% of 2.4s.
+        val pulseTransition = rememberInfiniteTransition(label = "queue-current-art")
+        val pulsePhase by pulseTransition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(2_400, easing = LinearEasing)),
+            label = "queue-art-pulse"
+        )
+        val wave = kotlin.math.sin(Math.PI * pulsePhase).toFloat().coerceAtLeast(0f)
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .shadow((4f + 14f * wave).dp, RoundedCornerShape(12.dp), clip = false)
+                .border(BorderStroke(3.dp, Color.White.copy(alpha = 0.12f * wave)), RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(12.dp))
+        ) {
+            CoverImage(track, Modifier.fillMaxSize())
+        }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(track.title, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(track.title, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(track.artist, color = Color.White.copy(alpha = 0.70f), fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        QueueReferenceHeaderAction(if (isFavorite) Icons.Rounded.Star else Icons.Rounded.StarBorder, "Favorite", onToggleFavorite)
+        DerbisPlayingIndicator(
+            playing = playing,
+            color = Color(0xFFA284FA),
+            size = 18.dp,
+            contentDescription = null
+        )
+        // v2 starpop: the star springs in (scale .4 rotate −35 → 1.3 → 1) when the track is loved.
+        var starPulse by remember { mutableIntStateOf(0) }
+        val starScale = remember { Animatable(1f) }
+        val starRotation = remember { Animatable(0f) }
+        LaunchedEffect(starPulse) {
+            if (starPulse == 0) return@LaunchedEffect
+            starScale.snapTo(0.4f)
+            starRotation.snapTo(-35f)
+            launch {
+                starScale.animateTo(1.3f, tween(220, easing = LinearEasing))
+                starScale.animateTo(1f, tween(330, easing = MiniBackEase15))
+            }
+            launch {
+                starRotation.animateTo(10f, tween(220, easing = LinearEasing))
+                starRotation.animateTo(0f, tween(330, easing = MiniBackEase15))
+            }
+        }
+        IconButton(
+            onClick = { if (!isFavorite) starPulse += 1; onToggleFavorite() },
+            modifier = Modifier.size(42.dp)
+        ) {
+            Icon(
+                if (isFavorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                contentDescription = "Favorite",
+                tint = Color.White,
+                modifier = Modifier.size(29.dp).graphicsLayer {
+                    scaleX = starScale.value
+                    scaleY = starScale.value
+                    rotationZ = starRotation.value
+                }
+            )
+        }
         QueueReferenceHeaderAction(Icons.Rounded.MoreVert, "More", onMore)
     }
 }
@@ -7572,73 +8244,6 @@ private fun QueueReferenceModeButton(icon: ImageVector, label: String, active: B
         contentAlignment = Alignment.Center
     ) {
         Icon(icon, label, tint = if (active) Color(0xFF12242A) else Color.White, modifier = Modifier.size(20.dp))
-    }
-}
-
-@Composable
-private fun QueueReferenceHeading(
-    label: String,
-    title: String,
-    endlessLabel: String,
-    endlessEnabled: Boolean,
-    undoAvailable: Boolean,
-    onToggleEndless: () -> Unit,
-    onOpenJam: (() -> Unit)? = null,
-    onUndo: () -> Unit
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(label, color = Color.White.copy(alpha = 0.64f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            Text(title, color = Color.White, fontSize = 23.sp, lineHeight = 28.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        if (onOpenJam != null) {
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = Color.White.copy(alpha = 0.12f),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.20f)),
-                onClick = onOpenJam,
-                modifier = Modifier.padding(end = 10.dp)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    Icon(
-                        com.yasuda.derbis.ui.components.ModernListenTogetherVector,
-                        contentDescription = "Listen Together",
-                        tint = Color.White,
-                        modifier = Modifier.size(15.dp)
-                    )
-                    Text(
-                        "Listen Together",
-                        color = Color.White,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-        }
-        if (undoAvailable) {
-            IconButton(onClick = onUndo) { Icon(Icons.AutoMirrored.Rounded.Undo, contentDescription = null, tint = Color.White) }
-        }
-        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(endlessLabel, color = Color.White.copy(alpha = 0.70f), fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-            Switch(
-                checked = endlessEnabled,
-                onCheckedChange = { onToggleEndless() },
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = Color(0xFF08212A),
-                    checkedTrackColor = Color.White.copy(alpha = 0.86f),
-                    uncheckedThumbColor = Color.White.copy(alpha = 0.72f),
-                    uncheckedTrackColor = Color.Black.copy(alpha = 0.35f),
-                    uncheckedBorderColor = Color.White.copy(alpha = 0.30f)
-                )
-            )
-        }
     }
 }
 
@@ -7719,6 +8324,566 @@ private fun QueueReferencePlaybackRail(
     }
 }
 
+/**
+ * Liquid Glass queue overlay — the `.vt` skin for the queue. Visual-only port: all state,
+ * selection, swipe-to-dismiss, drag-reorder, endless/radio loading, back handling and the
+ * add-to-playlist/download/save dialogs are shared with the classic overlay above. Only the
+ * chrome differs: drift backdrop instead of the artwork wash, Anton/Inter type, glass pills and
+ * rails built from the shared Liquid Glass reference tokens. The classic overlay is untouched.
+ */
+@Composable
+private fun LiquidGlassQueueOverlay(
+    state: DerbisUiState,
+    currentTrack: Track?,
+    currentQueueEntry: QueueEntry?,
+    queueFocusTrack: Track?,
+    upcomingEntries: List<QueueEntry>,
+    queueListState: LazyListState,
+    queueTrackRow: @Composable (Int, QueueEntry, Modifier) -> Unit,
+    selectionActive: Boolean,
+    allSelected: Boolean,
+    selectedCount: Int,
+    canRemove: Boolean,
+    onSelectAll: () -> Unit,
+    onClearSelection: () -> Unit,
+    onAddToPlaylist: () -> Unit,
+    onDownloadSelected: () -> Unit,
+    onRemoveSelected: () -> Unit,
+    onPrevious: () -> Unit,
+    onTogglePlay: () -> Unit,
+    onNext: () -> Unit,
+    onSeek: (Float) -> Unit,
+    onToggleShuffle: () -> Unit,
+    onToggleRepeat: () -> Unit,
+    onToggleFavorite: (Track) -> Unit,
+    onToggleRadio: () -> Unit,
+    onOpenJam: () -> Unit,
+    onUndo: () -> Unit,
+    onPrepareQueuePlaylist: (String) -> Unit,
+    onTrackActions: (QueueRemovalTarget) -> Unit,
+    onClose: () -> Unit
+) {
+    val strings = LocalDerbisStrings.current
+    val accentTrack = currentTrack ?: queueFocusTrack
+    val (accentA, accentB) = remember(accentTrack?.accentStart, accentTrack?.accentEnd) { trackAccent(accentTrack) }
+    val queueItemFade: FiniteAnimationSpec<Float>? = if (state.animationsEnabled) tween(DerbisMotion.Durations.Short, easing = DerbisMotion.Easings.Standard) else null
+    val queueItemPlacement: FiniteAnimationSpec<IntOffset>? = if (state.animationsEnabled) DerbisMotion.reorder.spec(visibilityThreshold = IntOffset.VisibilityThreshold) else null
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .windowInsetsPadding(DerbisHorizontalSafeInsets)
+    ) {
+        LiquidGlassDriftBackdrop(accentA, accentB, modifier = Modifier.fillMaxSize())
+        // Soft floor under the drifting field so rows keep contrast at the bottom edge.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0f to Color.Black.copy(alpha = 0.10f),
+                        0.55f to Color.Black.copy(alpha = 0.05f),
+                        1f to Color.Black.copy(alpha = 0.38f)
+                    )
+                )
+        )
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .derbisSafeTopPadding()
+        ) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp, bottom = 4.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    Modifier
+                        .width(42.dp)
+                        .height(6.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.32f))
+                        .border(0.5.dp, LiquidGlassRimBorder, CircleShape)
+                )
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+            ) {
+                currentTrack?.let { playingTrack ->
+                    LiquidGlassQueueCurrentTrack(
+                        track = playingTrack,
+                        isFavorite = playingTrack.id in state.favoriteIds,
+                        onToggleFavorite = { onToggleFavorite(playingTrack) },
+                        onMore = {
+                            onTrackActions(
+                                QueueRemovalTarget(
+                                    track = playingTrack,
+                                    spaceId = state.activeQueueSpaceId,
+                                    removable = currentQueueEntry?.queueIndex != state.queueCurrentIndex
+                                )
+                            )
+                        }
+                    )
+                }
+                LiquidGlassQueueModeControls(
+                    shuffleEnabled = state.shuffleEnabled,
+                    repeatMode = state.repeatMode,
+                    onSaveQueue = { onPrepareQueuePlaylist(state.activeQueueSpaceId) },
+                    onShuffle = onToggleShuffle,
+                    onRepeat = onToggleRepeat
+                )
+                queueFocusTrack?.let { focus ->
+                    LiquidGlassQueueHeading(
+                        label = strings.nowPlaying,
+                        title = focus.title,
+                        endlessLabel = strings.continuousRadio,
+                        endlessEnabled = state.radioEnabled,
+                        undoAvailable = state.queueUndoAvailable,
+                        onToggleEndless = onToggleRadio,
+                        onOpenJam = onOpenJam,
+                        onUndo = onUndo
+                    )
+                }
+            }
+
+            // This is the only scrolling region, same contract as the classic overlay.
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                LazyColumn(
+                    state = queueListState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(0.dp)
+                ) {
+                    if (upcomingEntries.isEmpty()) {
+                        item(contentType = "queue-empty") {
+                            Text(
+                                strings.queueEmpty,
+                                color = LiquidGlassDim,
+                                fontFamily = LiquidGlassInter,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(vertical = 24.dp)
+                            )
+                        }
+                    } else {
+                        itemsIndexed(
+                            upcomingEntries,
+                            key = { _, entry -> "queue-reference-${entry.key}" },
+                            contentType = { _, _ -> "queue-reference-track" }
+                        ) { index, entry ->
+                            queueTrackRow(
+                                index,
+                                entry,
+                                Modifier.animateItem(queueItemFade, queueItemPlacement, queueItemFade)
+                            )
+                        }
+                    }
+                }
+            }
+
+            LiquidGlassQueuePlaybackRail(
+                state = state,
+                onPrevious = onPrevious,
+                onTogglePlay = onTogglePlay,
+                onNext = onNext,
+                onSeek = onSeek,
+                onSaveQueue = { onPrepareQueuePlaylist(state.activeQueueSpaceId) },
+                onClose = onClose,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        AnimatedVisibility(
+            visible = selectionActive,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(start = 12.dp, end = 12.dp, bottom = 18.dp)
+        ) {
+            QueueSelectionBar(
+                count = selectedCount,
+                allSelected = allSelected,
+                canRemove = canRemove,
+                onSelectAll = onSelectAll,
+                onClear = onClearSelection,
+                onAddToPlaylist = onAddToPlaylist,
+                onDownload = onDownloadSelected,
+                onRemove = onRemoveSelected
+            )
+        }
+    }
+}
+
+/** The 44–58dp circular glass chrome button (the reference's `.glass-btn`). */
+@Composable
+private fun LiquidGlassQueueCircleButton(
+    onClick: () -> Unit,
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+    size: Dp = 44.dp,
+    onClickLabel: String = contentDescription,
+    content: @Composable () -> Unit
+) {
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(CircleShape)
+            .liquidGlassSurface(CircleShape, shadowDp = 8.dp, shadowAlpha = 0.28f)
+            .derbisPressable(
+                onClick = onClick,
+                pressedScale = DerbisPressScale.Control,
+                role = Role.Button,
+                onClickLabel = onClickLabel
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        content()
+    }
+}
+
+@Composable
+private fun LiquidGlassQueueCurrentTrack(
+    track: Track,
+    isFavorite: Boolean,
+    onToggleFavorite: () -> Unit,
+    onMore: () -> Unit
+) {
+    val strings = LocalDerbisStrings.current
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        CoverImage(track, Modifier.size(58.dp).clip(RoundedCornerShape(12.dp)))
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                track.title,
+                color = LiquidGlassInk,
+                fontFamily = LiquidGlassInter,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.ExtraBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                track.artist,
+                color = LiquidGlassDim,
+                fontFamily = LiquidGlassInter,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        LiquidGlassQueueCircleButton(
+            onClick = onToggleFavorite,
+            contentDescription = strings.favorite,
+            size = 44.dp
+        ) {
+            Icon(
+                if (isFavorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                contentDescription = null,
+                tint = if (isFavorite) LiquidGlassOnAccent else LiquidGlassInk,
+                modifier = Modifier.size(24.dp)
+            )
+        }
+        LiquidGlassQueueCircleButton(
+            onClick = onMore,
+            contentDescription = strings.more,
+            size = 44.dp
+        ) {
+            Icon(
+                Icons.Rounded.MoreVert,
+                contentDescription = null,
+                tint = LiquidGlassInk,
+                modifier = Modifier.size(24.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun LiquidGlassQueueModeControls(
+    shuffleEnabled: Boolean,
+    repeatMode: PlaybackRepeatMode,
+    onSaveQueue: () -> Unit,
+    onShuffle: () -> Unit,
+    onRepeat: () -> Unit
+) {
+    val strings = LocalDerbisStrings.current
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        LiquidGlassQueueModePill(Icons.AutoMirrored.Rounded.PlaylistAdd, strings.saveQueue, active = false, onClick = onSaveQueue, modifier = Modifier.weight(1f))
+        LiquidGlassQueueModePill(Icons.Rounded.Shuffle, strings.shuffle, active = shuffleEnabled, onClick = onShuffle, modifier = Modifier.weight(1f))
+        LiquidGlassQueueModePill(
+            if (repeatMode == PlaybackRepeatMode.One) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
+            strings.repeat,
+            active = repeatMode != PlaybackRepeatMode.Off,
+            onClick = onRepeat,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+/** Icon-only mode pill; the active state is the design system's on-state (#3bb8ff film + glyph). */
+@Composable
+private fun LiquidGlassQueueModePill(
+    icon: ImageVector,
+    label: String,
+    active: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val shape = RoundedCornerShape(20.dp)
+    Box(
+        modifier = modifier
+            .height(40.dp)
+            .clip(shape)
+            .then(if (active) Modifier.background(LiquidGlassOnAccentFill) else Modifier.background(LiquidGlassBrush))
+            .border(1.dp, if (active) LiquidGlassOnAccent.copy(alpha = 0.55f) else LiquidGlassRimBorder, shape)
+            .derbisPressable(
+                onClick = onClick,
+                pressedScale = DerbisPressScale.Control,
+                role = Role.Button,
+                onClickLabel = label
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            icon,
+            contentDescription = label,
+            tint = if (active) LiquidGlassOnAccent else LiquidGlassInk,
+            modifier = Modifier.size(20.dp)
+        )
+    }
+}
+
+@Composable
+private fun LiquidGlassQueueHeading(
+    label: String,
+    title: String,
+    endlessLabel: String,
+    endlessEnabled: Boolean,
+    undoAvailable: Boolean,
+    onToggleEndless: () -> Unit,
+    onOpenJam: (() -> Unit)? = null,
+    onUndo: () -> Unit
+) {
+    val strings = LocalDerbisStrings.current
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(
+                label,
+                color = LiquidGlassDim,
+                fontFamily = LiquidGlassInter,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1
+            )
+            Text(
+                title,
+                color = LiquidGlassInk,
+                fontFamily = LiquidGlassAnton,
+                fontSize = 26.sp,
+                lineHeight = 28.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        if (onOpenJam != null) {
+            val chipShape = RoundedCornerShape(12.dp)
+            Surface(
+                shape = chipShape,
+                color = Color.Transparent,
+                onClick = onOpenJam,
+                modifier = Modifier.padding(end = 10.dp).liquidGlassSurface(chipShape, shadowDp = 6.dp, shadowAlpha = 0.25f)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Icon(
+                        com.yasuda.derbis.ui.components.ModernListenTogetherVector,
+                        contentDescription = strings.jamListenTogether,
+                        tint = LiquidGlassInk,
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Text(
+                        strings.jamListenTogether,
+                        color = LiquidGlassInk,
+                        fontFamily = LiquidGlassInter,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+        if (undoAvailable) {
+            IconButton(onClick = onUndo) {
+                Icon(
+                    Icons.AutoMirrored.Rounded.Undo,
+                    contentDescription = null,
+                    tint = LiquidGlassInk
+                )
+            }
+        }
+        // Same wiring as the settings toggle rows: Material Surface supplies the Switch
+        // semantics; SkinSwitch paints the reference pill.
+        Surface(
+            checked = endlessEnabled,
+            onCheckedChange = { onToggleEndless() },
+            shape = RoundedCornerShape(50.dp),
+            color = Color.Transparent
+        ) {
+            Row(
+                modifier = Modifier.padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    endlessLabel,
+                    color = LiquidGlassDim,
+                    fontFamily = LiquidGlassInter,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1
+                )
+                SkinSwitch(endlessEnabled)
+            }
+        }
+    }
+}
+
+@Composable
+private fun LiquidGlassQueuePlaybackRail(
+    state: DerbisUiState,
+    onPrevious: () -> Unit,
+    onTogglePlay: () -> Unit,
+    onNext: () -> Unit,
+    onSeek: (Float) -> Unit,
+    onSaveQueue: () -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val strings = LocalDerbisStrings.current
+    // Bottom cluster gradient: dissolves into the backdrop instead of a hard black wash.
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(
+                Brush.verticalGradient(
+                    0f to Color.Transparent,
+                    0.24f to LiquidGlassPanelDeep.copy(alpha = 0.55f),
+                    1f to LiquidGlassPanelDeep.copy(alpha = 0.92f)
+                )
+            )
+            .navigationBarsPadding()
+            .padding(start = 26.dp, end = 26.dp, top = 8.dp, bottom = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        LgSeekbar(
+            positionMs = state.positionMs,
+            durationMs = state.durationMs,
+            onSeek = onSeek,
+            modifier = Modifier.padding(top = 6.dp)
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth().height(72.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceAround
+        ) {
+            LiquidGlassQueueCircleButton(
+                onClick = onPrevious,
+                contentDescription = strings.previous,
+                size = 54.dp
+            ) {
+                Icon(
+                    Icons.Rounded.SkipPrevious,
+                    contentDescription = null,
+                    tint = LiquidGlassInk,
+                    modifier = Modifier.size(34.dp)
+                )
+            }
+            LiquidGlassQueueCircleButton(
+                onClick = onTogglePlay,
+                contentDescription = if (state.isPlaying) strings.pause else strings.play,
+                size = 72.dp
+            ) {
+                Icon(
+                    if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    contentDescription = null,
+                    tint = LiquidGlassInk,
+                    modifier = Modifier.size(46.dp)
+                )
+            }
+            LiquidGlassQueueCircleButton(
+                onClick = onNext,
+                contentDescription = strings.next,
+                size = 54.dp
+            ) {
+                Icon(
+                    Icons.Rounded.SkipNext,
+                    contentDescription = null,
+                    tint = LiquidGlassInk,
+                    modifier = Modifier.size(34.dp)
+                )
+            }
+        }
+        PlayerOutputVolume(
+            contentColor = LiquidGlassInk,
+            mutedColor = LiquidGlassDim,
+            activeColor = LiquidGlassInk,
+            trackColor = LiquidGlassLine,
+            condensed = true
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceAround,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            CastRouteButton(modifier = Modifier.size(46.dp))
+            LiquidGlassQueueCircleButton(
+                onClick = onSaveQueue,
+                contentDescription = strings.saveQueue,
+                size = 46.dp
+            ) {
+                Icon(
+                    Icons.AutoMirrored.Rounded.PlaylistAdd,
+                    contentDescription = null,
+                    tint = LiquidGlassInk,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            LiquidGlassQueueCircleButton(
+                onClick = onClose,
+                contentDescription = strings.close,
+                size = 46.dp
+            ) {
+                Icon(
+                    Icons.Rounded.Close,
+                    contentDescription = null,
+                    tint = LiquidGlassInk,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun QueueSelectionBar(
     count: Int,
@@ -7732,6 +8897,74 @@ private fun QueueSelectionBar(
     modifier: Modifier = Modifier
 ) {
     val strings = LocalDerbisStrings.current
+    if (DerbisIsLiquidGlass) {
+        Surface(
+            color = LiquidGlassCard,
+            shape = RoundedCornerShape(24.dp),
+            border = BorderStroke(1.dp, LiquidGlassCardBorder),
+            shadowElevation = 14.dp,
+            modifier = modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onClear) {
+                        Icon(Icons.Rounded.Close, contentDescription = strings.clear, tint = LiquidGlassDim)
+                    }
+                    Text(
+                        strings.formatTrackCount(count),
+                        color = LiquidGlassInk,
+                        fontFamily = LiquidGlassInter,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = onSelectAll, enabled = !allSelected) {
+                        Text(
+                            strings.selectAll,
+                            color = if (allSelected) LiquidGlassDim.copy(alpha = 0.35f) else LiquidGlassOnAccent,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    LibrarySelectionAction(
+                        icon = Icons.AutoMirrored.Rounded.PlaylistAdd,
+                        label = strings.addToPlaylist,
+                        enabled = true,
+                        onClick = onAddToPlaylist,
+                        tint = LiquidGlassInk,
+                        modifier = Modifier.weight(1f)
+                    )
+                    LibrarySelectionAction(
+                        icon = Icons.Rounded.Download,
+                        label = strings.offline,
+                        enabled = true,
+                        onClick = onDownload,
+                        tint = LiquidGlassInk,
+                        modifier = Modifier.weight(1f)
+                    )
+                    LibrarySelectionAction(
+                        icon = Icons.Rounded.Delete,
+                        label = strings.removeFromQueue,
+                        enabled = canRemove,
+                        onClick = onRemove,
+                        // DerbisPink is the app's one destructive hue; the LG reference ships no separate token.
+                        tint = DerbisPink,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+    } else {
     Surface(
         color = DerbisPanel.copy(alpha = 0.98f),
         shape = RoundedCornerShape(24.dp),
@@ -7795,6 +9028,7 @@ private fun QueueSelectionBar(
                 )
             }
         }
+    }
     }
 }
 
@@ -7992,7 +9226,7 @@ private fun LyricsOverlay(
     val lyricsClock = rememberLyricsPlaybackClock(
         trackKey = track?.id.orEmpty(),
         reportedPositionMs = state.positionMs,
-        isPlaying = state.isPlaying,
+        isPlaying = state.lyricsClockPlaying,
         speed = state.audioSettings.playbackSpeed,
         smoothingEnabled = syncedLyrics && lyricsAnimationsEnabled
     )
@@ -8237,7 +9471,36 @@ private fun LyricsOverlay(
         }
     }
 
-    if (isSpicyLyrics && !landscapeLayout) {
+    if (DerbisIsPixel) {
+        PixelFullscreenLyrics(
+            state = state,
+            fullscreen = lyricsFullscreen,
+            onClose = onClose,
+            onSeekToMs = onSeekToMs,
+            onPrevious = onPrevious,
+            onTogglePlay = onTogglePlay,
+            onNext = onNext,
+            onToggleFavorite = onToggleFavorite,
+            onShareLyrics = { selectedLines ->
+                shareSnapshot = lyricsShareSnapshot(track, selectedLines)
+            },
+            onOpenQueue = onOpenQueue,
+            onOpenOptions = { showLyricsOptions = true },
+            lyricsOffsetMs = lyricsOffsetMs,
+            showTranslation = showTranslation,
+            showRomanization = showRomanization,
+            calibrateMode = calibrateMode,
+            onCalibrateLine = { lineStartMs ->
+                track?.id?.let { trackId ->
+                    onSetTrackOffset(
+                        trackId,
+                        calibratedLyricsTrackOffset(state.positionMs, lineStartMs, latencyOffsetMs)
+                    )
+                }
+                calibrateMode = false
+            }
+        )
+    } else if (isSpicyLyrics && !landscapeLayout) {
         SpicyFullscreenLyrics(
             state = state,
             accentStart = accentStart,
@@ -8548,7 +9811,7 @@ private fun AppleMusic13FullscreenLyrics(
     val clock = rememberLyricsPlaybackClock(
         trackKey = track?.id.orEmpty(),
         reportedPositionMs = state.positionMs,
-        isPlaying = state.isPlaying,
+        isPlaying = state.lyricsClockPlaying,
         speed = state.audioSettings.playbackSpeed,
         smoothingEnabled = state.lyricsSynced && state.animationsEnabled
     )
@@ -8657,7 +9920,7 @@ private fun AppleMusic13FullscreenLyrics(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
+                .derbisSafeTopPadding()
                 .navigationBarsPadding()
                 .padding(top = if (imageShareSelectionMode) 52.dp else 0.dp)
         ) {
@@ -8751,6 +10014,18 @@ private fun AppleMusic13FullscreenLyrics(
                         interactionTick++
                     }
             ) {
+                // The idle strip parks its Timer button 56 dp into the viewport and the full
+                // cluster stacks three floating buttons in the bottom corner, so the last verses
+                // need real clearance instead of sliding underneath them. Animated so the list
+                // does not jump when the cluster auto-hides after eight idle seconds.
+                val lyricClearance by animateDpAsState(
+                    targetValue = when {
+                        imageShareSelectionMode -> 104.dp
+                        showCluster -> 140.dp
+                        else -> 96.dp
+                    },
+                    label = "lyrics-bottom-clearance"
+                )
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
@@ -8758,7 +10033,7 @@ private fun AppleMusic13FullscreenLyrics(
                         start = 24.dp,
                         end = 24.dp,
                         top = if (imageShareSelectionMode) 22.dp else 38.dp,
-                        bottom = if (imageShareSelectionMode) 104.dp else 34.dp
+                        bottom = lyricClearance
                     ),
                     verticalArrangement = Arrangement.spacedBy(if (imageShareSelectionMode) 16.dp else 26.dp)
                 ) {
@@ -8829,6 +10104,26 @@ private fun AppleMusic13FullscreenLyrics(
                                         rubyColor = lineColor.copy(alpha = 0.85f),
                                         fontSize = 31.sp,
                                         lineHeight = 38.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontFamily = AppleMusic13SfProFallbackFont
+                                    )
+                                } else if (state.lyricsSynced) {
+                                    // Word-synced mode (preview/now-playing-player.html): each word
+                                    // eases pending → active → completed on the same clock that
+                                    // drives the lyric page scroll, using provider timings when
+                                    // available or sung-syllable estimates otherwise.
+                                    KaraokeWordTimedText(
+                                        lineText = line.text,
+                                        words = wordHighlightTimings(line),
+                                        positionProvider = lyricPositionProvider,
+                                        isActive = liveLyricActive,
+                                        fontSize = 31.sp,
+                                        lineHeight = 38.sp,
+                                        textAlign = TextAlign.Start,
+                                        inactiveColor = Color.White.copy(alpha = 0.52f),
+                                        completedColor = Color.White,
+                                        activeColor = Color.White,
+                                        pendingColor = Color.White.copy(alpha = 0.52f),
                                         fontWeight = FontWeight.ExtraBold,
                                         fontFamily = AppleMusic13SfProFallbackFont
                                     )
@@ -9163,7 +10458,6 @@ private fun AppleMusic13LyricsFloatingButton(
     }
 }
 
-
 // Kept deliberately below half opacity so high-key album art never washes out white lyrics.
 private const val AppleMusic13LyricsArtworkOpacity = 0.34f
 
@@ -9179,7 +10473,9 @@ private fun AppleMusic13LyricsArtworkBackdrop(
     val fallbackTop = remember(accentStart) { lerp(accentStart, Color.Black, 0.62f) }
     val fallbackBottom = remember(accentEnd) { lerp(accentEnd, Color.Black, 0.88f) }
 
-    Box(Modifier.fillMaxSize().background(fallbackBottom)) {
+    // Black first, then the blurred wash: the page has to be self-contained even if a caller
+    // ever hands in a low-alpha accent, so nothing from the screen underneath can bleed in.
+    Box(Modifier.fillMaxSize().background(Color.Black).background(fallbackBottom)) {
         // The image is deliberately dimmed as one uniform static layer. This preserves legibility
         // for white active lyrics on very bright album covers without restoring the old dark
         // gradient bands or introducing a moving/palette-based overlay.
@@ -9301,12 +10597,35 @@ private fun LyricsVersionDialog(
     onSelect: (com.yasuda.derbis.data.LyricsRepository.LyricsVersion) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val pixel = DerbisIsPixel
+    val light = DerbisIsLight
+    val titleColor = if (light) DerbisText else Color.White
+    val mutedColor = if (light) DerbisMuted else Color.White.copy(alpha = 0.58f)
     Dialog(onDismissRequest = onDismiss) {
         Surface(
-            color = Color(0xFF11131C),
-            shape = RoundedCornerShape(30.dp),
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)),
-            modifier = Modifier.fillMaxWidth().fillMaxHeight(0.82f)
+            color = when {
+                pixel -> PixelPalette.black
+                light -> DerbisInk
+                else -> Color(0xFF11131C)
+            },
+            shape = if (pixel) RectangleShape else RoundedCornerShape(30.dp),
+            border = if (pixel) {
+                BorderStroke(PixelDesign.border, PixelPalette.text)
+            } else {
+                BorderStroke(1.dp, if (light) DerbisAdaptiveHairline else Color.White.copy(alpha = 0.10f))
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxHeight(0.82f)
+                .then(
+                    if (pixel) {
+                        Modifier
+                            .padding(end = PixelDesign.shadowOffset, bottom = PixelDesign.shadowOffset)
+                            .pixelHardShadow(offset = PixelDesign.shadowOffset, color = PixelPalette.outline)
+                    } else {
+                        Modifier
+                    }
+                )
         ) {
             Column(
                 modifier = Modifier.padding(18.dp),
@@ -9314,21 +10633,24 @@ private fun LyricsVersionDialog(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(strings.lyricsVersions, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Black)
-                        Text(strings.changeLyrics, color = Color.White.copy(alpha = 0.58f), fontSize = 12.sp)
+                        Text(strings.lyricsVersions, color = titleColor, fontSize = 21.sp, fontWeight = FontWeight.Black)
+                        Text(strings.changeLyrics, color = mutedColor, fontSize = 12.sp)
                     }
                     CircleIconButton(
                         icon = Icons.Rounded.Close,
-                        tint = Color.White,
-                        background = Color.White.copy(alpha = 0.10f),
+                        tint = titleColor,
+                        background = if (pixel) PixelPalette.panel else if (light) DerbisPanel else Color.White.copy(alpha = 0.10f),
                         onClick = onDismiss,
                         contentDescription = strings.close
                     )
                 }
                 Surface(
-                    color = DerbisCyan.copy(alpha = 0.14f),
-                    shape = RoundedCornerShape(18.dp),
-                    border = BorderStroke(1.dp, DerbisCyan.copy(alpha = 0.28f)),
+                    color = if (pixel) PixelPalette.panel else DerbisCyan.copy(alpha = 0.14f),
+                    shape = if (pixel) RectangleShape else RoundedCornerShape(18.dp),
+                    border = BorderStroke(
+                        if (pixel) PixelDesign.border else 1.dp,
+                        if (pixel) PixelPalette.outline else DerbisCyan.copy(alpha = 0.28f)
+                    ),
                     modifier = Modifier.fillMaxWidth().pressable(onClick = onAutomatic)
                 ) {
                     Row(
@@ -9337,7 +10659,7 @@ private fun LyricsVersionDialog(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Icon(Icons.Rounded.Refresh, null, tint = DerbisCyan)
-                        Text(strings.automaticLyrics, color = Color.White, fontWeight = FontWeight.Black)
+                        Text(strings.automaticLyrics, color = titleColor, fontWeight = FontWeight.Black)
                     }
                 }
                 when {
@@ -9345,7 +10667,7 @@ private fun LyricsVersionDialog(
                         CircularProgressIndicator(color = DerbisCyan)
                     }
                     versions.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(strings.lyricsUnavailable, color = Color.White.copy(alpha = 0.64f))
+                        Text(strings.lyricsUnavailable, color = mutedColor)
                     }
                     else -> LazyColumn(
                         verticalArrangement = Arrangement.spacedBy(9.dp),
@@ -9358,11 +10680,23 @@ private fun LyricsVersionDialog(
                                 .take(2)
                                 .joinToString(" · ") { it.text }
                             Surface(
-                                color = if (version.selected) DerbisViolet.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.05f),
-                                shape = RoundedCornerShape(20.dp),
+                                color = when {
+                                    pixel && version.selected -> PixelPalette.panel
+                                    pixel -> PixelPalette.ink
+                                    version.selected -> DerbisViolet.copy(alpha = 0.18f)
+                                    light -> DerbisPanel
+                                    else -> Color.White.copy(alpha = 0.05f)
+                                },
+                                shape = if (pixel) RectangleShape else RoundedCornerShape(20.dp),
                                 border = BorderStroke(
-                                    1.dp,
-                                    if (version.selected) DerbisViolet.copy(alpha = 0.40f) else Color.White.copy(alpha = 0.07f)
+                                    if (pixel && version.selected) PixelDesign.border else 1.dp,
+                                    when {
+                                        pixel && version.selected -> PixelPalette.cyan
+                                        pixel -> PixelPalette.outline
+                                        version.selected -> DerbisViolet.copy(alpha = 0.40f)
+                                        light -> DerbisAdaptiveHairline
+                                        else -> Color.White.copy(alpha = 0.07f)
+                                    }
                                 ),
                                 modifier = Modifier.fillMaxWidth().pressable { onSelect(version) }
                             ) {
@@ -9373,7 +10707,7 @@ private fun LyricsVersionDialog(
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Text(
                                             version.result.provider,
-                                            color = if (version.selected) DerbisViolet else Color.White,
+                                            color = if (version.selected) DerbisViolet else titleColor,
                                             fontSize = 14.sp,
                                             fontWeight = FontWeight.Black,
                                             modifier = Modifier.weight(1f)
@@ -9383,14 +10717,14 @@ private fun LyricsVersionDialog(
                                                 append(if (version.result.synced) strings.synced else strings.lyrics)
                                                 append(" · ").append(version.result.confidence).append('%')
                                             },
-                                            color = Color.White.copy(alpha = 0.56f),
+                                            color = mutedColor,
                                             fontSize = 11.sp,
                                             fontWeight = FontWeight.Bold
                                         )
                                     }
                                     Text(
                                         "${version.title} — ${version.artist}",
-                                        color = Color.White.copy(alpha = 0.76f),
+                                        color = if (light) DerbisText else Color.White.copy(alpha = 0.76f),
                                         fontSize = 12.sp,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -9398,7 +10732,7 @@ private fun LyricsVersionDialog(
                                     if (preview.isNotBlank()) {
                                         Text(
                                             preview,
-                                            color = Color.White.copy(alpha = 0.48f),
+                                            color = mutedColor,
                                             fontSize = 11.sp,
                                             maxLines = 2,
                                             overflow = TextOverflow.Ellipsis
@@ -9531,8 +10865,11 @@ internal fun KaraokeWordTimedText(
     shadow: Shadow? = null
 ) {
     val timedText = remember(lineText, words) { buildTimedLyricText(lineText, words) }
-    // Inactive rows do not observe the clock and keep their normal inactive color.
-    val playbackPosition = if (isActive) positionProvider() else Long.MIN_VALUE
+    // Inactive rows do not observe the clock and keep their normal inactive color. An active row
+    // reads a little ahead: the word colour takes 115 ms to finish its tween, so a highlight
+    // sampled exactly on the timestamp *completes* after the syllable has been sung. The lead
+    // puts the middle of that fade on the word.
+    val playbackPosition = if (isActive) positionProvider() + KARAOKE_VISUAL_LEAD_MS else Long.MIN_VALUE
     val wordTransition = tween<Color>(
         durationMillis = 115,
         easing = CubicBezierEasing(0.16f, 0f, 0.10f, 1f)
@@ -9634,7 +10971,9 @@ private fun LyricsIntelligenceDialog(
     val repeatedPhrase = summary.repeatedPhrases.firstOrNull()
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF11131C),
+        modifier = Modifier.derbisDialogChrome(),
+        shape = if (DerbisIsPixel) RectangleShape else AlertDialogDefaults.shape,
+        containerColor = DerbisDialogContainerColor,
         icon = {
             Icon(
                 imageVector = Icons.Rounded.Insights,
@@ -9784,7 +11123,7 @@ private fun LyricsSyncStatus(synced: Boolean, syncedLabel: String, unsyncedLabel
 
 @Composable
 private fun DerbisBackground() {
-    if (DerbisIsNocturne) {
+    if (DerbisIsPixel) {
         Box(Modifier.fillMaxSize().background(DerbisBlack))
         return
     }
@@ -10155,7 +11494,7 @@ private fun HomeScreen(
         animationsEnabled = state.animationsEnabled
     )
     val compactHome = state.interfaceSettings.compactHome
-    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val statusBarTop = derbisSafeTopInset()
     val homeTopPadding = 8.dp
     val stagedSpotlight = spotlightHeroData?.takeIf { speedDialPins.isEmpty() && !offlineHomeVisible }
     val spotlightHero: @Composable ((@Composable () -> Unit)?, Dp) -> Unit = { header, bleed ->
@@ -10188,7 +11527,9 @@ private fun HomeScreen(
         DerbisHomeAtmosphere(
             isLight = DerbisIsLight,
             accent = rememberNowPlayingAccent(state.currentTrack, DerbisCyan),
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize(),
+            glassSettings = state.interfaceSettings,
+            glassArtworkUrl = state.currentTrack?.largeThumbnailUrl ?: state.currentTrack?.thumbnailUrl
         )
         LazyColumn(
             state = homeListState,
@@ -10618,7 +11959,6 @@ private fun HomeScreen(
                     }
                 }
             }
-
 
             if (
                 showDeferredHomeSections && state.interfaceSettings.showResonance &&
@@ -11144,7 +12484,7 @@ private class StudioHomeLook(
 @Composable
 private fun rememberStudioHomeLook(homeStudio: DerbisHomeStudioSettings, state: DerbisUiState): StudioHomeLook {
     val homeStyle = when {
-        DerbisIsNocturne -> HomeStyle.Minimal
+        DerbisIsPixel -> HomeStyle.Minimal
         DerbisIsPrism -> HomeStyle.Minimal
         else -> homeStudio.style
     }
@@ -11153,9 +12493,9 @@ private fun rememberStudioHomeLook(homeStudio: DerbisHomeStudioSettings, state: 
         homeStudio.activeLayout().let { if (prismHome) it.copy(density = HomeDensity.Balanced, dynamicPalette = false) else it }
     }
     val homeRenderOrder = remember(studioLayout) { studioLayout.renderOrder() }
-    val nocturne = DerbisIsNocturne
+    val pixel = DerbisIsPixel
     val spotifyHome = DerbisIsSpotify
-    val styleSpec = remember(homeStyle, studioLayout.density, nocturne, spotifyHome) { homeStyleSpec(homeStyle, studioLayout.density, nocturne, spotifyHome) }
+    val styleSpec = remember(homeStyle, studioLayout.density, pixel, spotifyHome) { homeStyleSpec(homeStyle, studioLayout.density, pixel, spotifyHome) }
     val homeAnimationsEnabled = state.animationsEnabled && studioLayout.motion != HomeMotion.Reduced
     val studioPlacementSpec = remember(studioLayout.motion) {
         if (studioLayout.motion == HomeMotion.Expressive) {
@@ -11475,7 +12815,7 @@ private fun StudioHomeContent(
     val homeRadio = LocalHomeRadio.current
     val homeDiscovery = LocalHomeDiscovery.current
     with(c) {
-        val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        val statusBarTop = derbisSafeTopInset()
         val homeTopPadding = 8.dp
         val homeLocalAnimations = LocalAnimationsEnabled.current && studioLayout.motion != HomeMotion.Reduced
         // One continuous pixel offset survives LazyColumn item changes.
@@ -11521,7 +12861,9 @@ private fun StudioHomeContent(
                     showExpressivePortrait = homeStyle == HomeStyle.ExpressiveMax &&
                         spotlightHeroData != null &&
                         !studioLayout.isHidden(HomeSectionId.Spotlight),
-                    expressiveScrollPx = { portraitScroll.floatValue }
+                    expressiveScrollPx = { portraitScroll.floatValue },
+                    glassSettings = state.interfaceSettings,
+                    glassArtworkUrl = state.currentTrack?.largeThumbnailUrl ?: state.currentTrack?.thumbnailUrl
                 )
                 LazyColumn(
                     state = homeListState,
@@ -11600,7 +12942,11 @@ private fun LazyListScope.studioHomeHeaderItems(
                         onSettings = viewModel::openSettings,
                         hero = mergedStudioHero(),
                         topBleed = statusBarTop + homeTopPadding,
-                        onOpenZone = viewModel::openExploreZone
+                        onOpenZone = viewModel::openExploreZone,
+                        jamActive = state.jam.isActive,
+                        jamCount = state.jam.session?.participants?.size?.coerceAtLeast(1) ?: 1,
+                        onOpenJam = viewModel::openJam,
+                        onOpenThemeStudio = viewModel::openThemeStudio
                     )
                     if (homeStyle == HomeStyle.Flow && flowShortcutTracks.isNotEmpty()) {
                         StudioFlowShortcuts(
@@ -11672,7 +13018,6 @@ private fun LazyListScope.studioHomeSections(
         }
     }
 }
-
 
 @Composable
 private fun StudioHomeOverlays(c: StudioHomeContext, homeBottomInset: Dp) {
@@ -12652,7 +13997,15 @@ private fun HomeStudioHost(
     val homeRadio = HomeRadioState(radioStations, renderSnapshot.state.liveRadioStation?.uuid, renderSnapshot.state.isPlaying,
         !homeStudio.activeLayout().isHidden(HomeSectionId.FavoriteRadio), viewModel::playLiveRadio)
     CompositionLocalProvider(LocalHomeRadio provides homeRadio) {
-        if (homeStudio.usesClassicOriginalHome() && !DerbisSkinManagesLayout) {
+        if (DerbisIsLiquidGlass) {
+            GlassMusicHomeScreen(
+                viewModel = viewModel,
+                renderSnapshot = renderSnapshot,
+                homeListState = homeListState,
+                onPullRefresh = onPullRefresh,
+                onTrackActions = onTrackActions
+            )
+        } else if (homeStudio.usesClassicOriginalHome() && !DerbisSkinManagesLayout) {
             HomeScreen(
                 viewModel = viewModel,
                 renderSnapshot = renderSnapshot,
@@ -14366,20 +15719,20 @@ private data class ResonanceAppearance(val shape: Shape, val quoteShape: Shape, 
 
 @Composable
 private fun rememberResonanceAppearance(toneIndex: Int): ResonanceAppearance {
-    val nocturne = DerbisIsNocturne
+    val pixel = DerbisIsPixel
     val colors = MaterialTheme.colorScheme
     val tone = ResonanceBubbleTones[toneIndex.coerceAtLeast(0) % ResonanceBubbleTones.size]
-    return remember(nocturne, colors, tone) {
-        if (nocturne) {
-            val shape = RoundedCornerShape(Nocturne78Design.cardCorner)
-            ResonanceAppearance(shape, RoundedCornerShape(Nocturne78Design.artworkCorner), colors.surfaceContainer, Modifier.border(1.dp, colors.outline, shape))
+    return remember(pixel, colors, tone) {
+        if (pixel) {
+            val shape = RoundedCornerShape(PixelDesign.cardCorner)
+            ResonanceAppearance(shape, RoundedCornerShape(PixelDesign.artworkCorner), colors.surfaceContainer, Modifier.border(1.dp, colors.outline, shape))
         } else ResonanceAppearance(ResonanceCardShape, ResonanceBubbleShape, lerp(colors.surfaceContainerHighest, tone, 0.30f), Modifier)
     }
 }
 
 @Composable
 private fun resonancePlayShape(playing: Boolean): Shape =
-    if (DerbisIsNocturne) RoundedCornerShape(Nocturne78Design.controlCorner)
+    if (DerbisIsPixel) RoundedCornerShape(PixelDesign.controlCorner)
     else rememberDerbisPlayMorphShape(playing = playing, animated = LocalAnimationsEnabled.current)
 
 @Composable
@@ -14450,15 +15803,15 @@ private fun ResonanceQuoteHeader(
 
 @Composable
 private fun ResonanceQuoteText(text: String, muted: Boolean) {
-    val nocturne = DerbisIsNocturne
+    val pixel = DerbisIsPixel
     val size = if (muted) 13.sp else 16.sp
     Text(
         text = text,
         color = if (muted) DerbisMuted else DerbisText,
         fontSize = size,
         lineHeight = DerbisTypeRhythm.lineHeight(size),
-        fontFamily = if (nocturne && !muted) FontFamily.Serif else null,
-        fontWeight = if (nocturne || muted) FontWeight.Medium else FontWeight.SemiBold,
+        fontFamily = if (pixel) PixelifyFont else null,
+        fontWeight = if (pixel) FontWeight.Bold else if (muted) FontWeight.Medium else FontWeight.SemiBold,
         maxLines = 3,
         overflow = TextOverflow.Ellipsis
     )
@@ -14856,9 +16209,9 @@ private fun StudioHomeOrbitHeader(
                 )
             }
             Text(
-                text = if (DerbisIsTorque) strings.personalOrbitTitle.uppercase() else strings.personalOrbitTitle,
+                text = strings.personalOrbitTitle,
                 color = DerbisText,
-                style = if (DerbisIsTorque) MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, letterSpacing = 2.sp) else when (style) {
+                style = when (style) {
                     HomeStyle.Editorial -> MaterialTheme.typography.headlineSmall.copy(fontFamily = FontFamily.Serif)
                     HomeStyle.Minimal -> MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Medium)
                     HomeStyle.Immersive -> MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Black)
@@ -16125,10 +17478,23 @@ private fun SearchScreen(viewModel: SearchViewModel, state: DerbisUiState, onTra
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .statusBarsPadding()
+            .derbisSafeTopPadding()
             .padding(horizontal = 18.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        // Liquid Glass (.vt): Anton 44/1 display title above the field.
+        if (DerbisIsLiquidGlass) {
+            Text(
+                strings.search,
+                color = DerbisText,
+                fontFamily = LiquidGlassAnton,
+                fontWeight = FontWeight.Normal,
+                fontSize = 44.sp,
+                lineHeight = 44.sp,
+                letterSpacing = 0.44.sp,
+                modifier = Modifier.padding(top = 6.dp, bottom = 10.dp).semantics { heading() }
+            )
+        }
         SearchHeader(
             query = state.query,
             placeholder = if (filter == SearchFilter.Lyrics) "${strings.lyrics}..." else activePlaceholder,
@@ -16944,14 +18310,18 @@ private fun SearchHeader(
         animationSpec = if (animationsEnabled) DerbisMotion.standard() else snap(),
         label = "search-field-icon"
     )
-    val fieldCorner = derbisExpressiveToggleCorner(
-        checked = fieldFocused,
-        unchecked = searchFieldCorner(28.dp),
-        checkedCorner = searchFieldCorner(20.dp),
-        label = "search-field-corner"
-    )
-
     val liquidGlassField = DerbisIsLiquidGlass
+    // Liquid Glass (.sbox): r16 field, no expressive corner morph.
+    val fieldCorner = if (liquidGlassField) {
+        16.dp
+    } else {
+        derbisExpressiveToggleCorner(
+            checked = fieldFocused,
+            unchecked = searchFieldCorner(28.dp),
+            checkedCorner = searchFieldCorner(20.dp),
+            label = "search-field-corner"
+        )
+    }
     val fieldShape = RoundedCornerShape(fieldCorner)
     val fieldGlassModifier = if (liquidGlassField) {
         Modifier.derbisGlass(
@@ -16988,7 +18358,7 @@ private fun SearchHeader(
             shape = fieldShape,
             modifier = Modifier
                 .weight(1f)
-                .heightIn(min = 60.dp)
+                .heightIn(min = if (liquidGlassField) 48.dp else 60.dp)
                 .then(fieldGlassModifier)
         ) {
             Row(
@@ -17019,12 +18389,12 @@ private fun SearchHeader(
                     interactionSource = fieldInteraction,
                     singleLine = true,
                     textStyle = TextStyle(
-                        color = if (DerbisIsTorque) Color(0xFF111111) else if (DerbisIsSpotify) SpotifyDesign.searchFieldText else DerbisText,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 16.sp,
-                        letterSpacing = (-0.1).sp
+                        color = if (DerbisIsSpotify) SpotifyDesign.searchFieldText else DerbisText,
+                        fontWeight = if (liquidGlassField) FontWeight.Normal else FontWeight.SemiBold,
+                        fontSize = if (liquidGlassField) 15.sp else 16.sp,
+                        letterSpacing = if (liquidGlassField) 0.sp else (-0.1).sp
                     ),
-                    cursorBrush = SolidColor(if (DerbisIsTorque) DerbisActivePalette.blue else if (DerbisIsSpotify) SpotifyDesign.greenPress else DerbisCyan),
+                    cursorBrush = SolidColor(if (DerbisIsSpotify) SpotifyDesign.greenPress else DerbisCyan),
                     decorationBox = { innerTextField ->
                         Box(contentAlignment = Alignment.CenterStart) {
                             if (query.isEmpty()) {
@@ -17036,7 +18406,7 @@ private fun SearchHeader(
                                     BasicText(
                                         text = text,
                                         style = TextStyle(
-                                            color = if (DerbisIsTorque || DerbisIsSpotify) Color(0xFF5A5A5A) else DerbisMuted.copy(alpha = 0.82f),
+                                            color = if (DerbisIsSpotify) Color(0xFF5A5A5A) else DerbisMuted.copy(alpha = 0.82f),
                                             fontWeight = FontWeight.Medium,
                                             fontSize = 15.sp
                                         ),
@@ -17062,16 +18432,35 @@ private fun SearchHeader(
                         enter = if (animationsEnabled) fadeIn() + scaleIn(initialScale = 0.7f) else fadeIn(snap()),
                         exit = if (animationsEnabled) fadeOut() + scaleOut(targetScale = 0.7f) else fadeOut(snap())
                     ) {
-                        IconButton(
-                            onClick = onClear,
-                            modifier = Modifier.size(38.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Close,
-                                contentDescription = strings.clear,
-                                tint = DerbisMuted,
-                                modifier = Modifier.size(18.dp)
-                            )
+                        if (liquidGlassField) {
+                            // Liquid Glass (.qx): 30px circle, white@.14.
+                            Box(
+                                modifier = Modifier
+                                    .size(30.dp)
+                                    .clip(RoundedCornerShape(50))
+                                    .background(Color.White.copy(alpha = 0.14f))
+                                    .clickable(onClick = onClear),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Close,
+                                    contentDescription = strings.clear,
+                                    tint = DerbisMuted,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
+                        } else {
+                            IconButton(
+                                onClick = onClear,
+                                modifier = Modifier.size(38.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Close,
+                                    contentDescription = strings.clear,
+                                    tint = DerbisMuted,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -17195,7 +18584,7 @@ private fun RecentSearchesRow(
                     )
                 } else {
                     Modifier.background(
-                        if (DerbisIsPrism && !DerbisIsTorque) Color.Transparent
+                        if (DerbisIsPrism) Color.Transparent
                         else if (DerbisSkinManagesLayout) DerbisPanel
                         else scheme.secondaryContainer.copy(alpha = if (DerbisIsLight) 0.62f else 0.34f)
                     )
@@ -17636,7 +19025,7 @@ private fun DownloadsFolderOverlay(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding(),
+                .derbisSafeTopPadding(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = derbisTabContentBottomPadding(state.currentTrack != null)),
             verticalArrangement = Arrangement.spacedBy(downloadsStyle.gap)
         ) {
@@ -17709,7 +19098,7 @@ private fun LibraryScreen(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding(),
+                .derbisSafeTopPadding(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = derbisTabContentBottomPadding(state.currentTrack != null)),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
@@ -18876,7 +20265,9 @@ private fun PlaylistCreateDialog(onDismiss: () -> Unit, onConfirm: (String) -> U
     var name by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = DerbisPanel,
+        modifier = Modifier.derbisDialogChrome(),
+        shape = if (DerbisIsPixel) RectangleShape else AlertDialogDefaults.shape,
+        containerColor = if (DerbisIsPixel) PixelPalette.ink else DerbisPanel,
         title = { Text(LocalDerbisStrings.current.newPlaylist, color = DerbisText, fontWeight = FontWeight.Black) },
         text = {
             OutlinedTextField(
@@ -18924,7 +20315,9 @@ private fun AddToPlaylistDialog(
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = DerbisPanel,
+        modifier = Modifier.derbisDialogChrome(),
+        shape = if (DerbisIsPixel) RectangleShape else AlertDialogDefaults.shape,
+        containerColor = if (DerbisIsPixel) PixelPalette.ink else DerbisPanel,
         title = { Text(LocalDerbisStrings.current.addToPlaylist, color = DerbisText, fontWeight = FontWeight.Black) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -19013,7 +20406,7 @@ private fun PlaylistDetailOverlay(viewModel: DerbisViewModel, state: DerbisUiSta
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding(),
+                .derbisSafeTopPadding(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = derbisTabContentBottomPadding(state.currentTrack != null)),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -19246,7 +20639,6 @@ private fun PlayerArtworkCanvas(
             MotionArtworkLayer(
                 artwork = motionArtwork,
                 enabled = animationsEnabled,
-                isPlaying = isPlaying,
                 cornerRadius = cornerRadius,
                 presentation = MotionArtworkPresentation.Card,
                 quality = canvasQuality,
@@ -19299,7 +20691,6 @@ private fun PlayerImmersiveMotionCanvas(
         MotionArtworkLayer(
             artwork = motionArtwork,
             enabled = animationsEnabled,
-            isPlaying = isPlaying,
             cornerRadius = 0.dp,
             presentation = MotionArtworkPresentation.Immersive,
             quality = canvasQuality,
@@ -19528,7 +20919,18 @@ private fun PlayerQuickActionsBar(
                     onDismissRequest = { optionsExpanded = false },
                     modifier = Modifier
                         .width(if (compact) 276.dp else 296.dp)
-                        .background(Color(0xFF15161A), DerbisPlayerDesign.ShapeMd)
+                        .background(
+                            when {
+                                DerbisIsPixel -> PixelPalette.ink
+                                DerbisIsLight -> DerbisPanel
+                                else -> Color(0xFF15161A)
+                            },
+                            if (DerbisIsPixel) RectangleShape else DerbisPlayerDesign.ShapeMd
+                        )
+                        .then(
+                            if (DerbisIsPixel) Modifier.border(PixelDesign.border, PixelPalette.outline, RectangleShape)
+                            else Modifier
+                        )
                 ) {
                     Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
                         PlayerOptionsRow(
@@ -20288,7 +21690,6 @@ private fun PlayerInlineLyricsSection(
     }
 }
 
-
 internal data class MiniPlayerModel(
     val track: Track,
     val isPlaying: Boolean,
@@ -20793,6 +22194,8 @@ private fun SettingsOverlay(
     lastFmAuthorizationPending: Boolean,
     listenBrainzConfigured: Boolean,
     audDConfigured: Boolean,
+    subsonicSummary: SubsonicServerSummary,
+    subsonicTest: SubsonicTestState,
     networkSettings: DerbisNetworkSettings,
     networkProxyPasswordSet: Boolean,
     networkTesting: Boolean,
@@ -20811,8 +22214,11 @@ private fun SettingsOverlay(
     onOpenMiniPlayerStudio: () -> Unit = {},
     navigationStyle: NavStyle = NavStyle.Original,
     onOpenNavigationStudio: () -> Unit = {},
+    onOpenTabBarEditor: () -> Unit = {},
     onOpenAudioSettings: () -> Unit,
     onInterfaceSettings: (DerbisInterfaceSettings) -> Unit,
+    onRefreshMotionArtwork: () -> Unit,
+    notchPreview: NotchPreview?,
     onAmbientSettings: (DerbisAmbientSettings) -> Unit,
     onOpenAmbient: () -> Unit,
     onIncludeArtist: (ExcludedArtist) -> Unit,
@@ -20858,13 +22264,49 @@ private fun SettingsOverlay(
     onPickProfilePhoto: () -> Unit,
     onRemoveProfilePhoto: () -> Unit,
     onOpenYoutubeMusic: () -> Unit,
+    onSaveSubsonic: (String, String, String) -> Unit,
+    onTestSubsonic: (String, String, String) -> Unit,
+    onClearSubsonic: () -> Unit,
+    onRefreshSubsonic: () -> Unit,
     onClose: () -> Unit
 ) {
     val strings = LocalDerbisStrings.current
+    // Imported font (.ttf/.otf) — the same Taurus font choice iOS ships. The picked file is
+    // copied into filesDir/DerbisImportedFonts; typography resolves it via derbisTypographyFor.
+    val importedFontContext = LocalContext.current
+    val importedFontName = remember(interfaceSettings.fontPreset) {
+        com.yasuda.derbis.ui.theme.importedFontDisplayName()
+    }
+    val fontImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val context = importedFontContext
+        val imported = uri != null && runCatching {
+            val dir = java.io.File(context.filesDir, "DerbisImportedFonts").apply { mkdirs() }
+            val target = java.io.File(dir, "custom_font.ttf")
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                java.io.FileOutputStream(target).use { output -> input.copyTo(output) }
+            } ?: error("Cannot read the picked file")
+            val displayName = context.contentResolver
+                .query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
+                ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+                ?: "Imported font"
+            java.io.File(dir, "name.txt").writeText(displayName)
+            true
+        }.getOrDefault(false)
+        if (imported) {
+            com.yasuda.derbis.ui.theme.resetImportedFontCache()
+            onInterfaceSettings(interfaceSettings.copy(fontPreset = DerbisFontPreset.Custom))
+        }
+    }
     val automationCopy = strings.automationCopy()
     var languageExpanded by remember { mutableStateOf(false) }
     var activeCategory by rememberSaveable { mutableStateOf<String?>(null) }
+    var activeOverview by rememberSaveable { mutableStateOf<String?>(null) }
+    val overviewListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
     var settingsQuery by rememberSaveable { mutableStateOf("") }
+    var previousSettingsQuery by rememberSaveable { mutableStateOf("") }
+    val settingsPageStates = rememberSaveableStateHolder()
+    var lgToastMessage by remember { mutableStateOf<String?>(null) }
+    var skinShowcaseOpen by remember { mutableStateOf(false) }
     val batteryContext = LocalContext.current
     val batteryLifecycleOwner = LocalLifecycleOwner.current
     var batteryCheckToken by remember { mutableStateOf(0) }
@@ -20872,6 +22314,7 @@ private fun SettingsOverlay(
         batteryContext.getSystemService(PowerManager::class.java)
         ?.isIgnoringBatteryOptimizations(batteryContext.packageName) == true
     }
+    var showNotchCustomize by rememberSaveable { mutableStateOf(false) }
     var selectedDownloadFolderName by remember(downloadSettings.destinationTreeUri) { mutableStateOf<String?>(null) }
     LaunchedEffect(downloadSettings.destinationTreeUri, batteryCheckToken) {
         selectedDownloadFolderName = if (downloadSettings.destinationTreeUri.isBlank()) {
@@ -20889,12 +22332,23 @@ private fun SettingsOverlay(
         batteryLifecycleOwner.lifecycle.addObserver(observer)
         onDispose { batteryLifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    BackHandler(enabled = backEnabled && activeCategory != null) { activeCategory = null }
+    fun navigateSettingsBack() {
+        if (activeCategory != null) activeCategory = null else activeOverview = null
+    }
+    BackHandler(enabled = backEnabled && (activeCategory != null || activeOverview != null)) {
+        navigateSettingsBack()
+    }
+    LaunchedEffect(settingsQuery) {
+        if (previousSettingsQuery != settingsQuery) {
+            overviewListState.scrollToItem(0)
+            previousSettingsQuery = settingsQuery
+        }
+    }
     val categoryLocale = remember(strings.code) { Locale.forLanguageTag(strings.code.replace('_', '-')) }
     fun categoryTitle(value: String): String = settingsCategoryTitle(value, categoryLocale)
     val categories = remember(strings.code, DerbisActivePalette) {
         listOf(
-            SettingsCategoryMeta("skins", com.yasuda.derbis.ui.i18n.DerbisSkinStrings.forCode(strings.code).title, "Derbis Default · Nocturne 78 · Liquid Glass · Torque · Ivory · Spotify Style · Apple Music Style · TIDAL Style · YouTube Music Style", Icons.Rounded.Style, DerbisViolet, SettingsHubGroup.Appearance),
+            SettingsCategoryMeta("skins", com.yasuda.derbis.ui.i18n.DerbisSkinStrings.forCode(strings.code).title, "Derbis Default · Pixel · Liquid Glass · Spotify Style · Apple Music Style · TIDAL Style · YouTube Music Style", Icons.Rounded.Style, DerbisViolet, SettingsHubGroup.Appearance),
             SettingsCategoryMeta("design", categoryTitle(strings.design), "${strings.theme} · ${strings.animations} · ${strings.dynamicColor}", Icons.Rounded.Palette, DerbisViolet, SettingsHubGroup.Appearance),
             SettingsCategoryMeta("home", categoryTitle(strings.homeInterfaceSection), "${strings.compactHome} · ${strings.newReleases} · ${strings.top50Charts}", Icons.Rounded.Home, DerbisViolet, SettingsHubGroup.Appearance),
             SettingsCategoryMeta("player", categoryTitle(strings.player), "${strings.playerGestureHorizontalSwipe} · ${strings.sponsorBlock} · ${strings.skipSilence}", Icons.Rounded.PlayArrow, DerbisPink, SettingsHubGroup.Listening),
@@ -20910,6 +22364,29 @@ private fun SettingsOverlay(
             SettingsCategoryMeta("app", categoryTitle(strings.app), "${strings.updates} · ${BuildConfig.VERSION_NAME}", Icons.Rounded.Info, DerbisOrange, SettingsHubGroup.System)
         )
     }
+    val overviewCategories = SettingsOverview.entries.map { section ->
+        val firstCategory = categories.first { it.id == section.categoryIds.first() }
+        firstCategory.copy(
+            id = section.route,
+            title = settingsOverviewTitle(section, strings.code),
+            summary = if (section == SettingsOverview.App) "${strings.language} · ${strings.preferences}" else "",
+            icon = when (section) {
+                SettingsOverview.Playback -> Icons.Rounded.GraphicEq
+                SettingsOverview.Appearance -> Icons.Rounded.Palette
+                SettingsOverview.Downloads -> Icons.Rounded.Download
+                SettingsOverview.Connections -> Icons.Rounded.Link
+                SettingsOverview.Backup -> Icons.Rounded.History
+                SettingsOverview.App -> Icons.Rounded.Info
+            }
+        )
+    }
+    fun openSettingsCategory(category: SettingsCategoryMeta) {
+        when (category.id) {
+            "audio" -> onOpenAudioSettings()
+            "youtube_music" -> onOpenYoutubeMusic()
+            else -> activeCategory = category.id
+        }
+    }
     val settingsSearchIndex = remember(strings.code) {
         SettingsSearchIndex(
             entries = settingsSearchEntries(
@@ -20924,14 +22401,28 @@ private fun SettingsOverlay(
     val settingsSearchResults = remember(settingsQuery, settingsSearchIndex) {
         settingsSearchIndex.search(settingsQuery)
     }
+    // Liquid Glass settings pages are opaque (music-home.html §5): #07070d under accent-tinted
+    // glows — two on the hub (.stp), four on the config pages (.dsp). Home must never show
+    // through. The accent follows the current artwork, like the reference's cols().
+    val lgSettingsSeed = LocalNavArtworkSeed.current
+    val lgSettingsAccent = lgSettingsSeed?.primary ?: LiquidGlassAccentFallback
+    val lgSettingsA2 = lgSettingsSeed?.secondary ?: LiquidGlassAccentFallback2
     Box(
         modifier = Modifier
         .fillMaxSize()
-        .background(if (SkinChrome.active) SolidColor(DerbisBlack) else Brush.verticalGradient(listOf(DerbisInk, DerbisBlack)))
+        .then(
+            if (DerbisIsLiquidGlass) {
+                Modifier.liquidGlassSettingsBackdrop(lgSettingsAccent, lgSettingsA2, expanded = activeCategory != null || activeOverview != null)
+            } else if (SkinChrome.active) {
+                Modifier.background(SolidColor(DerbisBlack))
+            } else {
+                Modifier.background(Brush.verticalGradient(listOf(DerbisInk, DerbisBlack)))
+            }
+        )
         .windowInsetsPadding(DerbisHorizontalSafeInsets)
     ) {
         AnimatedContent(
-            targetState = activeCategory,
+            targetState = activeCategory ?: activeOverview,
             label = "settingsNav",
             transitionSpec = {
                 if (animationsEnabled) {
@@ -20941,8 +22432,11 @@ private fun SettingsOverlay(
                 }
             }
         ) { current ->
-            val meta = categories.firstOrNull { it.id == current }
-            val settingsListState = remember(current) { LazyListState() }
+            settingsPageStates.SaveableStateProvider(current ?: "settings_overview") {
+            val overview = SettingsOverview.forRoute(current)
+            val meta = (categories + overviewCategories).firstOrNull { it.id == current }
+            val detailListState = rememberSaveable(current, saver = LazyListState.Saver) { LazyListState() }
+            val settingsListState = if (current == null) overviewListState else detailListState
             val bottomContentInset = animatedBottomContentInset(
                 collapsed = DerbisBottomContentGap,
                 expanded = DerbisMiniPlayerHeight + DerbisBottomContentGap,
@@ -20950,49 +22444,68 @@ private fun SettingsOverlay(
                 animationsEnabled = animationsEnabled
             )
             CompositionLocalProvider(LocalSettingsAccent provides meta?.accent) {
+            Box(Modifier.fillMaxSize()) {
             LazyColumn(
                 state = settingsListState,
                 modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
+                .derbisSafeTopPadding()
                 .navigationBarsPadding(),
                 contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = maxOf(40.dp, bottomContentInset)),
                 verticalArrangement = Arrangement.spacedBy(if (current == null) 0.dp else SettingsGroupGap)
             ) {
                 if (current == null) {
                     item {
-                        SettingsHubHeader(onClose)
+                        LiquidGlassStaggeredItem(0) {
+                            SettingsHubHeader(onClose)
+                        }
                         Spacer(modifier = Modifier.height(14.dp))
                     }
                     item {
+                        LiquidGlassStaggeredItem(1) {
                         BasicTextField(
                             value = settingsQuery,
                             onValueChange = { settingsQuery = it },
                             singleLine = true,
-                            textStyle = TextStyle(color = DerbisText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
-                            cursorBrush = SolidColor(DerbisCyan),
+                            textStyle = TextStyle(
+                                color = if (DerbisIsLiquidGlass) LiquidGlassInk else DerbisText,
+                                fontSize = if (DerbisIsLiquidGlass) 16.sp else 15.sp,
+                                fontWeight = if (DerbisIsLiquidGlass) FontWeight.Normal else FontWeight.SemiBold
+                            ),
+                            cursorBrush = SolidColor(if (DerbisIsLiquidGlass) LiquidGlassOnAccent else DerbisCyan),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .semantics { contentDescription = strings.settingsSearchPlaceholder }
                                 .padding(bottom = 16.dp)
-                                .background(DerbisAdaptiveCard, if (SkinChrome.active) SkinChrome.fieldShape else CircleShape)
-                                .padding(horizontal = 18.dp, vertical = 16.dp),
+                                .then(
+                                    if (DerbisIsLiquidGlass) {
+                                        Modifier.liquidGlassSurface(RoundedCornerShape(16.dp), 6.dp, 0.22f)
+                                    } else {
+                                        Modifier.background(DerbisAdaptiveCard, if (SkinChrome.active) SkinChrome.fieldShape else CircleShape)
+                                    }
+                                )
+                                .padding(horizontal = if (DerbisIsLiquidGlass) 14.dp else 18.dp, vertical = if (DerbisIsLiquidGlass) 13.dp else 16.dp),
                             decorationBox = { innerTextField ->
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Icon(Icons.Rounded.Search, null, tint = DerbisCyan, modifier = Modifier.size(20.dp))
+                                    if (DerbisIsLiquidGlass) {
+                                        LgGlyphSearch(LiquidGlassDim, 19.dp)
+                                    } else {
+                                        Icon(Icons.Rounded.Search, null, tint = DerbisCyan, modifier = Modifier.size(20.dp))
+                                    }
                                     Box(modifier = Modifier.weight(1f)) {
-                                        if (settingsQuery.isBlank()) Text(strings.settingsSearchPlaceholder, color = DerbisMuted, fontSize = 15.sp)
+                                        if (settingsQuery.isBlank()) Text(strings.settingsSearchPlaceholder, color = if (DerbisIsLiquidGlass) LiquidGlassDim else DerbisMuted, fontSize = if (DerbisIsLiquidGlass) 16.sp else 15.sp)
                                         innerTextField()
                                     }
                                     if (settingsQuery.isNotBlank()) {
                                         IconButton(onClick = { settingsQuery = "" }, modifier = Modifier.size(48.dp)) {
-                                            Icon(Icons.Rounded.Close, strings.clear, tint = DerbisMuted)
+                                            if (DerbisIsLiquidGlass) LgGlyphClose(LiquidGlassDim, 18.dp, strokeWidth = 2.6f) else Icon(Icons.Rounded.Close, strings.clear, tint = DerbisMuted)
                                         }
                                     }
                                 }
                             }
                         )
                         Spacer(modifier = Modifier.height(10.dp))
+                        }
                     }
                     if (settingsQuery.isNotBlank()) {
                         if (settingsSearchResults.isEmpty()) {
@@ -21021,45 +22534,54 @@ private fun SettingsOverlay(
                             }
                         }
                     } else {
-                    item(key = "settings_studios") {
-                        val studioContext = LocalContext.current
-                        SettingsStudioShelf(
-                            title = strings.settingsHubCopy[SettingsHubText.Studios],
-                            subtitle = strings.settingsHubCopy[SettingsHubText.StudiosHint],
-                            entries = listOf(
-                                SettingsStudioEntry("skins", com.yasuda.derbis.ui.i18n.DerbisSkinStrings.forCode(strings.code).title, Icons.Rounded.Style, DerbisPink, MaterialShapes.Cookie7Sided) { activeCategory = "skins" },
-                                SettingsStudioEntry("theme", strings.themeStudio, Icons.Rounded.Palette, DerbisViolet, MaterialShapes.Cookie9Sided, onOpenThemeStudio),
-                                SettingsStudioEntry("home", strings.homeStudioCopy.title, Icons.Rounded.Home, DerbisCyan, MaterialShapes.Clover4Leaf, onOpenHomeStudio),
-                                SettingsStudioEntry("mini_player", strings.miniPlayerStudioCopy[MiniStudioText.Title], Icons.Rounded.SmartDisplay, DerbisPink, MaterialShapes.Sunny, onOpenMiniPlayerStudio),
-                                SettingsStudioEntry("navigation", strings.navigationStudioCopy[NavStudioText.Title], Icons.Rounded.Dashboard, DerbisBlue, MaterialShapes.Pill, onOpenNavigationStudio),
-                                SettingsStudioEntry("lyrics", strings.lyricsStudio, Icons.Rounded.AutoAwesome, DerbisOrange, MaterialShapes.SoftBurst, onOpenLyricsStudio),
-                                SettingsStudioEntry("widget", strings.widgetStudioCopy[WidgetStudioText.Title], Icons.Rounded.Widgets, DerbisCyan, MaterialShapes.Gem) {
-                                    studioContext.startActivity(WidgetStudioActivity.intent(studioContext))
-                                }
-                            ).filterNot { skinManagesStudio(it.id) }
-                        )
-                    }
-                    SettingsHubGroup.entries.forEach { group ->
-                        val groupCategories = categories.filter { it.group == group }
-                        if (groupCategories.isEmpty()) return@forEach
-                        item(key = "settings_group_${group.name}") {
-                            SettingsHubGroupLabel(settingsHubGroupTitle(group, strings))
-                        }
-                        itemsIndexed(groupCategories, key = { _, item -> item.id }) { index, category ->
-                            SettingsCategoryCard(
-                                meta = category,
-                                index = index,
-                                count = groupCategories.size
-                            ) {
-                                when (category.id) {
-                                    "audio" -> onOpenAudioSettings()
-                                    "youtube_music" -> onOpenYoutubeMusic()
-                                    else -> activeCategory = category.id
+                    var hubStagger = 2
+                    overviewCategories.chunked(3).forEachIndexed { index, rows ->
+                        val stagger = hubStagger++
+                        item(key = "settings_overview_group_$index") {
+                            LiquidGlassStaggeredItem(stagger) {
+                                Column(Modifier.padding(top = if (index == 0) 0.dp else 20.dp)) {
+                                    SettingsHubGroupCard(rows) { category ->
+                                        val section = SettingsOverview.forRoute(category.id) ?: return@SettingsHubGroupCard
+                                        if (section.destination == section.route) {
+                                            activeOverview = section.route
+                                        } else {
+                                            openSettingsCategory(categories.first { it.id == section.destination })
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
-                    item { SettingsHubFooter(onExitApplication) }
+                    item {
+                        LiquidGlassStaggeredItem(hubStagger) {
+                            Text(
+                                "Derbis · ${BuildConfig.VERSION_NAME.removeSuffix("-pr-diagnostics")}",
+                                color = if (DerbisIsLiquidGlass) LiquidGlassDim else DerbisMuted,
+                                fontSize = 12.sp,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp)
+                            )
+                        }
+                    }
+                    }
+                } else if (overview != null) {
+                    item {
+                        SettingsDetailHeader(
+                            title = meta?.title.orEmpty(),
+                            summary = meta?.summary.orEmpty(),
+                            icon = meta?.icon ?: Icons.Rounded.Settings,
+                            accent = meta?.accent ?: DerbisCyan,
+                            onBack = ::navigateSettingsBack
+                        )
+                    }
+                    item(key = "settings_section_${overview.route}") {
+                        SettingsHubGroupCard(
+                            overview.categoryIds.map { id ->
+                                val category = categories.first { it.id == id }
+                                category.copy(summary = if (id == "skins") interfaceSettings.skin.displayName() else "")
+                            },
+                            onClick = ::openSettingsCategory
+                        )
                     }
                 } else {
                     item {
@@ -21068,7 +22590,7 @@ private fun SettingsOverlay(
                             summary = meta?.summary.orEmpty(),
                             icon = meta?.icon ?: Icons.Rounded.Settings,
                             accent = meta?.accent ?: DerbisCyan,
-                            onBack = { activeCategory = null }
+                            onBack = ::navigateSettingsBack
                         )
                     }
                     settingsGroupedItems { when (current) {
@@ -21128,6 +22650,16 @@ private fun SettingsOverlay(
                         "integrations" -> {
                             item { DeviceIntegrationSettingsPanel() }
                             item {
+                                SubsonicServerTile(
+                                    summary = subsonicSummary,
+                                    test = subsonicTest,
+                                    onSave = onSaveSubsonic,
+                                    onTest = onTestSubsonic,
+                                    onClear = onClearSubsonic,
+                                    onRefresh = onRefreshSubsonic
+                                )
+                            }
+                            item {
                                 IntegrationSettingsPanel(
                                     lastFmConfigured,
                                     lastFmAuthorizationPending,
@@ -21140,19 +22672,35 @@ private fun SettingsOverlay(
                                     onClearListenBrainz,
                                     onSaveAudD,
                                     onClearAudD,
-                                    motionArtworkEnabled = interfaceSettings.motionArtworkEnabled,
-                                    onToggleMotionArtwork = {
-                                        onInterfaceSettings(interfaceSettings.copy(motionArtworkEnabled = it))
-                                    }
+                                    // The panel reads the live state flag, which the Interface
+                                    // toggle keeps in step with the interface snapshot.
+                                    motionArtworkEnabled = motionArtworkEnabled,
+                                    onRefreshMotionArtwork = onRefreshMotionArtwork
                                 )
                             }
                         }
                         "skins" -> {
-                            item {
-                                SettingsSkinSelection(interfaceSettings, onInterfaceSettings)
+                            if (DerbisIsLiquidGlass) {
+                                item(key = "skin-showcase", contentType = "skin-showcase") {
+                                    SettingsButton(
+                                        icon = Icons.Rounded.Style,
+                                        title = com.yasuda.derbis.ui.i18n.DerbisSkinStrings.forCode(strings.code).title,
+                                        subtitle = interfaceSettings.skin.displayName(),
+                                        onClick = { skinShowcaseOpen = true }
+                                    )
+                                }
+                            } else {
+                                item {
+                                    SettingsSkinSelection(interfaceSettings, onInterfaceSettings)
+                                }
                             }
                         }
                         "design" -> {
+                            if (DerbisIsLiquidGlass) {
+                                standaloneItem("glass-background") {
+                                    GlassBackgroundSettingsSection(interfaceSettings, onInterfaceSettings)
+                                }
+                            }
                             item {
                                 SettingsButton(
                                     icon = Icons.Rounded.Palette,
@@ -21183,9 +22731,12 @@ private fun SettingsOverlay(
                                     icon = Icons.Rounded.SmartDisplay,
                                     title = strings.miniPlayerStudioCopy[MiniStudioText.Title],
                                     subtitle = miniPlayerStyleName(miniPlayerStyle) + " · " + strings.miniPlayerStudioCopy[MiniStudioText.Subtitle],
-                                    enabled = interfaceSettings.skin == DerbisSkin.Default,
+                                    enabled = interfaceSettings.skin == DerbisSkin.Default || interfaceSettings.skin == DerbisSkin.Pixel,
                                     onClick = onOpenMiniPlayerStudio
                                 )
+                            }
+                            item {
+                                SettingsAppIconSection()
                             }
                             item {
                                 SettingsButton(
@@ -21194,6 +22745,16 @@ private fun SettingsOverlay(
                                     subtitle = navigationStyleName(navigationStyle) + " · " + strings.navigationStudioCopy[NavStudioText.Subtitle],
                                     enabled = interfaceSettings.skin == DerbisSkin.Default,
                                     onClick = onOpenNavigationStudio
+                                )
+                            }
+                            item {
+                                SettingsButton(
+                                    icon = Icons.Rounded.GridView,
+                                    title = strings.tabBarCopy[TabBarText.Title],
+                                    subtitle = strings.tabBarCopy[TabBarText.Subtitle],
+                                    enabled = interfaceSettings.skin == DerbisSkin.Default ||
+                                        interfaceSettings.skin == DerbisSkin.LiquidGlass,
+                                    onClick = onOpenTabBarEditor
                                 )
                             }
                             item {
@@ -21216,6 +22777,24 @@ private fun SettingsOverlay(
                                     onSelect = { value ->
                                         onInterfaceSettings(
                                             interfaceSettings.copy(fontPreset = DerbisFontPreset.from(value))
+                                        )
+                                    }
+                                )
+                            }
+                            item {
+                                SettingsButton(
+                                    icon = Icons.Rounded.AddCircleOutline,
+                                    title = "Import custom font",
+                                    subtitle = importedFontName ?: "Pick a .ttf or .otf file — applied across Derbis",
+                                    onClick = {
+                                        fontImportLauncher.launch(
+                                            arrayOf(
+                                                "font/ttf",
+                                                "font/otf",
+                                                "application/x-font-ttf",
+                                                "application/x-font-opentype",
+                                                "application/octet-stream"
+                                            )
                                         )
                                     }
                                 )
@@ -21252,6 +22831,26 @@ private fun SettingsOverlay(
                             }
                             item {
                                 SettingsChoiceRow(
+                                    icon = Icons.Rounded.Explicit,
+                                    title = strings.explicitFilterTitle,
+                                    subtitle = strings.explicitFilterSubtitle,
+                                    options = DerbisExplicitFilter.entries.map { option ->
+                                        option.storageValue to explicitFilterLabel(option, strings)
+                                    },
+                                    selected = interfaceSettings.explicitFilter.storageValue,
+                                    onSelect = { value ->
+                                        onInterfaceSettings(
+                                            interfaceSettings.copy(
+                                                explicitFilter = DerbisExplicitFilter.entries
+                                                    .firstOrNull { it.storageValue == value }
+                                                    ?: DerbisExplicitFilter.Default
+                                            )
+                                        )
+                                    }
+                                )
+                            }
+                            item {
+                                SettingsChoiceRow(
                                     icon = Icons.Rounded.Speed,
                                     title = strings.visualPerformance,
                                     subtitle = visualPerformanceSubtitle(interfaceSettings.visualPerformance, strings),
@@ -21262,6 +22861,22 @@ private fun SettingsOverlay(
                                     onSelect = { value ->
                                         onInterfaceSettings(
                                             interfaceSettings.copy(visualPerformance = DerbisVisualPerformance.from(value))
+                                        )
+                                    }
+                                )
+                            }
+                            item {
+                                SettingsChoiceRow(
+                                    icon = Icons.Rounded.Image,
+                                    title = strings.artworkQualityTitle,
+                                    subtitle = artworkQualitySubtitle(interfaceSettings.artworkQuality, strings),
+                                    options = DerbisArtworkQuality.entries.map { band ->
+                                        band.name to artworkQualityLabel(band, strings)
+                                    },
+                                    selected = interfaceSettings.artworkQuality.name,
+                                    onSelect = { value ->
+                                        onInterfaceSettings(
+                                            interfaceSettings.copy(artworkQuality = DerbisArtworkQuality.from(value))
                                         )
                                     }
                                 )
@@ -21314,6 +22929,15 @@ private fun SettingsOverlay(
                             })
                         }
                         "home" -> {
+                            if (DerbisIsLiquidGlass) {
+                                standaloneItem("glass-home-skin-managed") {
+                                    SettingsInfoCard(
+                                        icon = Icons.Rounded.Home,
+                                        title = strings.glassHomeSkinManagedTitle,
+                                        subtitle = strings.glassHomeSkinManagedNote
+                                    )
+                                }
+                            }
                             item {
                                 SettingsButton(
                                     icon = Icons.Rounded.Dashboard,
@@ -21418,12 +23042,12 @@ private fun SettingsOverlay(
                                     subtitle = strings.playerVisualModeSubtitle,
                                     options = listOf(
                                         PlayerVisualMode.CanvasCard.name to strings.playerVisualModeCanvasCard,
-                                        PlayerVisualMode.CanvasImmersive.name to strings.playerVisualModeCanvasImmersive,
                                         PlayerVisualMode.AppleMusic13.name to strings.playerDeckAppleMusic13,
                                         PlayerVisualMode.Pulse.name to strings.playerDeckPulse,
-                                        PlayerVisualMode.Halo.name to strings.playerDeckHalo,
-                                        PlayerVisualMode.Folio.name to strings.playerDeckFolio,
-                                        PlayerVisualMode.Flow.name to strings.playerDeckFlow
+                                        PlayerVisualMode.Flow.name to strings.playerDeckFlow,
+                                        PlayerVisualMode.Frost.name to strings.playerDeckFrost,
+                                        PlayerVisualMode.DerbisOne.name to strings.playerDeckDerbisOne,
+                                        PlayerVisualMode.Vinyl.name to strings.playerDeckVinyl
                                     ),
                                     selected = interfaceSettings.playerVisualMode.name,
                                     onSelect = { value ->
@@ -21440,59 +23064,18 @@ private fun SettingsOverlay(
                                 )
                             }
                             item {
-                                SettingsChoiceRow(
-                                    icon = Icons.Rounded.Palette,
-                                    title = strings.playerBackground,
-                                    subtitle = strings.playerBackgroundSubtitle,
-                                    options = listOf(
-                                        PlayerBackgroundMode.Dynamic.name to strings.playerBackgroundDynamic,
-                                        PlayerBackgroundMode.LiquidFerrofluid.name to strings.playerBackgroundLiquidFerrofluid,
-                                        PlayerBackgroundMode.ReactiveAura.name to strings.playerBackgroundReactiveAura,
-                                        PlayerBackgroundMode.Blur.name to strings.playerBackgroundBlur,
-                                        PlayerBackgroundMode.Dark.name to strings.playerBackgroundDark,
-                                        PlayerBackgroundMode.PureBlack.name to strings.playerBackgroundPureBlack,
-                                        PlayerBackgroundMode.Aurora.name to strings.playerBackgroundAurora,
-                                        PlayerBackgroundMode.Gradient.name to strings.playerBackgroundGradient
-                                    ),
-                                    selected = interfaceSettings.playerBackground.name,
-                                    onSelect = { value ->
-                                        onInterfaceSettings(
-                                            interfaceSettings.copy(playerBackground = PlayerBackgroundMode.from(value))
-                                        )
-                                    }
-                                )
-                            }
-                            if (interfaceSettings.playerBackground == PlayerBackgroundMode.ReactiveAura) {
-                                item {
-                                    SettingsChoiceRow(
-                                        icon = Icons.Rounded.AutoAwesome,
-                                        title = strings.playerBackgroundReactiveAura,
-                                        subtitle = "${reactiveAuraPresetLabel(ReactiveAuraPreset.Recommended, strings)} · ${strings.reactiveAuraRecommended}",
-                                        options = ReactiveAuraPreset.entries.map { preset ->
-                                            preset.name to reactiveAuraPresetLabel(preset, strings)
-                                        },
-                                        selected = interfaceSettings.reactiveAuraPreset.name,
-                                        onSelect = { value ->
-                                            onInterfaceSettings(
-                                                interfaceSettings.copy(reactiveAuraPreset = ReactiveAuraPreset.from(value))
-                                            )
-                                        }
-                                    )
-                                }
-                            }
-                            item {
                                 PlayerColorModeSetting(
                                     settings = interfaceSettings,
                                     onSettings = onInterfaceSettings
                                 )
                             }
-                            }, nocturne = {
+                            }, pixel = {
                                 item {
                                     SettingsTile {
                                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                             Text(strings.playerVisualMode, color = DerbisMuted, style = MaterialTheme.typography.labelLarge)
                                             Text(DerbisSkinLabel, color = DerbisText, style = MaterialTheme.typography.titleMedium)
-                                            Text(if (DerbisIsPrism) com.yasuda.derbis.ui.i18n.DerbisSkinStrings.managedForCode(strings.code, DerbisSkinLabel) else com.yasuda.derbis.ui.i18n.DerbisSkinStrings.forCode(strings.code).nocturneBody, color = DerbisMuted)
+                                            Text(if (DerbisIsPrism) com.yasuda.derbis.ui.i18n.DerbisSkinStrings.managedForCode(strings.code, DerbisSkinLabel) else com.yasuda.derbis.ui.i18n.DerbisSkinStrings.forCode(strings.code).pixelBody, color = DerbisMuted)
                                         }
                                     }
                                 }
@@ -21508,8 +23091,20 @@ private fun SettingsOverlay(
                             }
                             item {
                                 SettingsToggle(
+                                    icon = Icons.Rounded.Swipe,
+                                    title = strings.playerGestureHorizontalSwipe,
+                                    subtitle = strings.playerGestureHorizontalSwipeSubtitle,
+                                    checked = interfaceSettings.swipeTrackChangeEnabled,
+                                    onCheckedChange = {
+                                        onInterfaceSettings(interfaceSettings.copy(swipeTrackChangeEnabled = it))
+                                    }
+                                )
+                            }
+                            standaloneItem { SettingsSectionLabel(strings.derbisNotch) }
+                            item {
+                                SettingsToggle(
                                     icon = Icons.Rounded.PictureInPictureAlt,
-                                    title = strings.derbisNotch,
+                                    title = strings.derbisNotchEnable,
                                     subtitle = strings.derbisNotchHint,
                                     checked = interfaceSettings.derbisNotchEnabled,
                                     onCheckedChange = {
@@ -21519,16 +23114,17 @@ private fun SettingsOverlay(
                                     }
                                 )
                             }
-                            item {
-                                SettingsToggle(
-                                    icon = Icons.Rounded.Swipe,
-                                    title = strings.playerGestureHorizontalSwipe,
-                                    subtitle = strings.playerGestureHorizontalSwipeSubtitle,
-                                    checked = interfaceSettings.swipeTrackChangeEnabled,
-                                    onCheckedChange = {
-                                        onInterfaceSettings(interfaceSettings.copy(swipeTrackChangeEnabled = it))
-                                    }
-                                )
+                            if (interfaceSettings.derbisNotchEnabled) {
+                                item {
+                                    SettingsButton(
+                                        icon = Icons.Rounded.Tune,
+                                        title = strings.derbisNotchCustomize,
+                                        // One line, live, so the row says what the island will do
+                                        // without opening the sheet.
+                                        subtitle = notchSummary(interfaceSettings.derbisNotch, strings),
+                                        onClick = { showNotchCustomize = true }
+                                    )
+                                }
                             }
                             standaloneItem { SettingsSectionLabel(strings.ambientSettingsTitle) }
                             item {
@@ -21968,6 +23564,17 @@ private fun SettingsOverlay(
                                 )
                             }
                             item {
+                                SettingsToggle(
+                                    icon = Icons.Rounded.Subtitles,
+                                    title = strings.statusBarLyricsTitle,
+                                    subtitle = strings.statusBarLyricsSubtitle,
+                                    checked = interfaceSettings.statusBarLyrics,
+                                    onCheckedChange = { enabled ->
+                                        onInterfaceSettings(interfaceSettings.copy(statusBarLyrics = enabled))
+                                    }
+                                )
+                            }
+                            item {
                                 SettingsInfoCard(
                                     icon = Icons.Rounded.Insights,
                                     title = strings.lyricsAnalysisCompact,
@@ -22216,7 +23823,203 @@ private fun SettingsOverlay(
                             standaloneItem { SettingsHubFooter(onExitApplication) }
                         }
                     } }
+                    if (current != null && DerbisIsLiquidGlass) {
+                        // .plreset — reset only the settings this page owns, back to the
+                        // shipped defaults. User data (excluded artists, downloads, profile,
+                        // backup location, library) is intentionally not touched. Pages that
+                        // hold no resettable settings (jam, system, app) get no button.
+                        val toastContext = batteryContext
+                        val designReset: () -> Unit = {
+                            onInterfaceSettings(
+                                interfaceSettings.copy(
+                                    glassBackgroundMode = DerbisBackgroundMode.Glow,
+                                    glassBackgroundIntensity = DerbisInterfaceSettings.DEFAULT_GLASS_BACKGROUND_INTENSITY,
+                                    glassBackgroundBlur = DerbisInterfaceSettings.DEFAULT_GLASS_BACKGROUND_BLUR,
+                                    glassBackgroundBrightness = DerbisInterfaceSettings.DEFAULT_GLASS_BACKGROUND_BRIGHTNESS,
+                                    glassBackgroundMotion = true,
+                                    glassBackgroundImage = "",
+                                    glassAccentHue = -1,
+                                    glassAccentLightness = DerbisInterfaceSettings.DEFAULT_GLASS_ACCENT_LIGHTNESS,
+                                    fontPreset = DerbisFontPreset.Outfit,
+                                    visualPerformance = DerbisVisualPerformance.Full,
+                                    artworkQuality = DerbisArtworkQuality.Medium,
+                                    liquidGlassEnabled = true,
+                                    liteMode = false,
+                                    forceHighRefreshRate = false,
+                                    blockAiContent = false,
+                                    explicitFilter = DerbisExplicitFilter.Default,
+                                    glassBlur = DerbisInterfaceSettings.DEFAULT_GLASS_LEVEL,
+                                    glassTransparency = DerbisInterfaceSettings.DEFAULT_GLASS_LEVEL,
+                                    glassTint = DerbisInterfaceSettings.DEFAULT_GLASS_LEVEL,
+                                    glassRefraction = true,
+                                    glassEffects = DerbisGlassEffects.Automatic,
+                                    motionArtworkWifiOnly = false,
+                                    motionArtworkEnabled = false
+                                )
+                            )
+                            onAnimations(true)
+                            onMotionArtwork(false)
+                            onDynamicColor(true)
+                        }
+                        val pageReset: (() -> Unit)? = when (current) {
+                            "network" -> { { onNetworkSettings(DerbisNetworkSettings(), "") } }
+                            "integrations" -> { { onInterfaceSettings(interfaceSettings.copy(dataSaverEnabled = false)) } }
+                            "skins" -> { { onInterfaceSettings(interfaceSettings.copy(skin = DerbisSkin.Default)) } }
+                            "design" -> designReset
+                            "home" -> { {
+                                onInterfaceSettings(interfaceSettings.copy(
+                                    compactHome = false,
+                                    showPersonalOrbit = true,
+                                    showResonance = true,
+                                    showNewReleases = true,
+                                    releaseNotificationsEnabled = false,
+                                    showAlbumsForYou = true,
+                                    showTrendingArtists = true,
+                                    showCharts = true,
+                                    pureBlack = false
+                                ))
+                            } }
+                            "player" -> { {
+                                onInterfaceSettings(interfaceSettings.copy(
+                                    playerVisualMode = PlayerVisualMode.Flow,
+                                    hapticFeedback = true,
+                                    swipeTrackChangeEnabled = true,
+                                    playerGesturesEnabled = true,
+                                    doubleTapAction = PlayerDoubleTapAction.Seek,
+                                    doubleTapSeekSeconds = 10,
+                                    longPressAction = PlayerLongPressAction.Speed,
+                                    longPressSpeed = 2f,
+                                    verticalSwipeAction = PlayerVerticalSwipeAction.BrightnessAndVolume,
+                                    derbisNotchEnabled = false,
+                                    derbisNotch = DerbisNotchSettings(),
+                                    playerBackground = PlayerBackgroundMode.Dynamic,
+                                    playerColorMode = PlayerColorMode.Dynamic,
+                                    playerColorAccent = PlayerColorMode.DEFAULT_ACCENT,
+                                    reactiveAuraPreset = ReactiveAuraPreset.Recommended,
+                                    reactiveAuraIntensity = DerbisInterfaceSettings.DEFAULT_REACTIVE_AURA_INTENSITY,
+                                    enhanceVideoMetadata = false
+                                ))
+                                onAmbientSettings(DerbisAmbientSettings())
+                                onAutomationSettings(DerbisAutomationSettings())
+                                onSponsorBlock(true)
+                                onSkipSilence(false)
+                            } }
+                            "downloads" -> { {
+                                onDownloadSettings(DerbisDownloadSettings(destinationTreeUri = downloadSettings.destinationTreeUri))
+                                onSmartOfflineSettings(
+                                    DerbisSmartOfflineSettings().copy(
+                                        excludedArtists = smartOfflineSettings.excludedArtists,
+                                        excludedPlaylists = smartOfflineSettings.excludedPlaylists,
+                                        lastRefreshAt = smartOfflineSettings.lastRefreshAt
+                                    )
+                                )
+                                onAdvancedQueuePrefetch(ADVANCED_QUEUE_PREFETCH_OFF)
+                                onAdvancedQueuePrefetchOnMobileData(false)
+                            } }
+                            "lyrics" -> { {
+                                onInterfaceSettings(interfaceSettings.copy(statusBarLyrics = false))
+                                onLyricsProviderOrdering(LyricsProviderOrdering())
+                            } }
+                            "backup" -> { { onBackupSettings(DerbisBackupSettings()) } }
+                            else -> null
+                        }
+                        if (pageReset != null) {
+                            item {
+                                // .plreset: full-width 52px, 22px radius, 1.5px white@.28
+                                // hairline, #ff6b6b label, .05 film.
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 22.dp)
+                                        .height(52.dp)
+                                        .clip(RoundedCornerShape(22.dp))
+                                        .background(Color.White.copy(alpha = 0.05f))
+                                        .border(1.5.dp, Color.White.copy(alpha = 0.28f), RoundedCornerShape(22.dp))
+                                        .clickable {
+                                            pageReset()
+                                            lgToastMessage = com.yasuda.derbis.ui.i18n.settingsResetDone(strings.code)
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        Icon(
+                                            Icons.AutoMirrored.Rounded.Undo,
+                                            contentDescription = null,
+                                            tint = Color(0xFFFF6B6B),
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                        Text(
+                                            com.yasuda.derbis.ui.i18n.settingsResetLabel(strings.code),
+                                            color = Color(0xFFFF6B6B),
+                                            fontSize = 16.sp,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        // .plnote — the auto-save assurance the reference shows at the bottom
+                        // of every .dsp page.
+                        item {
+                            Text(
+                                com.yasuda.derbis.ui.i18n.settingsSaveAutomatically(strings.code),
+                                color = LiquidGlassDim,
+                                fontSize = 12.5.sp,
+                                lineHeight = 19.sp,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth().padding(top = 12.dp).padding(horizontal = 6.dp)
+                            )
+                        }
+                    }
                 }
+            }
+            // .sk-h — the sticky collapsed bar for settings detail pages: appears once the
+            // list is scrolled (rgba(9,9,18,.55) film + hairline, title fades/rises in).
+            if (current != null && DerbisIsLiquidGlass) {
+                LiquidGlassStickyHeader(
+                    title = meta?.title.orEmpty(),
+                    visible = settingsListState.firstVisibleItemIndex > 0 || settingsListState.firstVisibleItemScrollOffset > 64,
+                    onBack = ::navigateSettingsBack
+                )
+            }
+            // .toast — pinned above the dock while settings is open.
+            if (DerbisIsLiquidGlass) {
+                com.yasuda.derbis.ui.theme.LiquidGlassToast(
+                    message = lgToastMessage,
+                    bottomPadding = 96.dp,
+                    onDismiss = { lgToastMessage = null }
+                )
+            }
+            // Outside the list on purpose: a dialog hosted by a lazy item would close itself the
+            // moment that row scrolled away.
+            if (skinShowcaseOpen && DerbisIsLiquidGlass) {
+                com.yasuda.derbis.ui.theme.DerbisSkinShowcaseOverlay(
+                    applied = interfaceSettings.skin,
+                    onApply = { skin ->
+                        onInterfaceSettings(
+                            interfaceSettings.copy(
+                                skin = skin,
+                                liquidGlassEnabled = skin == DerbisSkin.LiquidGlass || interfaceSettings.liquidGlassEnabled
+                            )
+                        )
+                    },
+                    onClose = { skinShowcaseOpen = false }
+                )
+            }
+            if (showNotchCustomize) {
+                NotchCustomizeSheet(
+                    settings = interfaceSettings.derbisNotch,
+                    onSettings = { updated ->
+                        onInterfaceSettings(interfaceSettings.copy(derbisNotch = updated))
+                    },
+                    preview = notchPreview,
+                    onDismiss = { showNotchCustomize = false }
+                )
+            }
+            }
             }
             }
         }
@@ -22249,6 +24052,54 @@ private fun SettingsSearchResultRow(title: String, description: String, category
     }
 }
 
+/**
+ * Opens the Discord authorization page in the Discord app, so the user approves Derbis where
+ * they are already signed in. Falls back to a browser when Discord is missing or refuses it.
+ *
+ * The app is asked in three ways, cheapest first: Discord's own `discord://` router (the page the
+ * app shows internally), then the https page addressed at the Discord packages, then any browser.
+ * Sending only the https URL to `com.discord` is what used to bounce people into a browser,
+ * because the app does not claim every discord.com path as an App Link.
+ */
+private fun openDiscordAuthorization(context: Context, uri: Uri) {
+    // Launch, do not ask permission first. Since Android 11 a package that is not named in the
+    // manifest's <queries> block is invisible to resolveActivity(), so the old
+    // "if (candidate.resolveActivity(manager) == null) continue" skipped every Discord candidate on
+    // a modern phone and quietly fell through to a browser tab. startActivity() itself is not
+    // restricted by package visibility - it either opens Discord or throws.
+    val discord = com.yasuda.derbis.feature.discord.DerbisDiscordRichPresence
+    val flag = Intent.FLAG_ACTIVITY_NEW_TASK
+    val packages = listOf("com.discord", "com.discord.beta", "com.discord.preview")
+    val deepLink = discord.authorizationDeepLink(uri)
+
+    // Discord's own app first: the consent screen then opens inside an account that is already
+    // signed in, and the redirect comes straight back to this app.
+    val candidates = buildList {
+        deepLink?.let { link ->
+            // Named Discord builds first, then whoever else answers discord:// on a phone whose
+            // Discord is packaged under a name this list does not know.
+            packages.forEach { pkg -> add(Intent(Intent.ACTION_VIEW, link).setPackage(pkg).addFlags(flag)) }
+            add(Intent(Intent.ACTION_VIEW, link).addFlags(flag))
+        }
+        // Then the https page, which Discord's app also claims on Android when App Links verify.
+        packages.forEach { pkg -> add(Intent(Intent.ACTION_VIEW, uri).setPackage(pkg).addFlags(flag)) }
+        // Last, the page in whatever browser is installed. Always works, never hands back a code.
+        add(Intent(Intent.ACTION_VIEW, uri).addFlags(flag))
+    }
+
+    for (candidate in candidates) {
+        val launched = runCatching { context.startActivity(candidate) }
+        if (launched.isSuccess) return
+    }
+    // Nothing could take it: say so instead of leaving the panel stuck on "Connecting".
+    discord.cancelAuthorization(context)
+    android.widget.Toast.makeText(
+        context,
+        "Could not open Discord sign-in. Install Discord or a browser and try again.",
+        android.widget.Toast.LENGTH_LONG
+    ).show()
+}
+
 @Composable
 private fun DiscordRichPresenceSettingsPanel() {
     val context = LocalContext.current
@@ -22260,7 +24111,6 @@ private fun DiscordRichPresenceSettingsPanel() {
     var lyricsInPresence by remember(context) {
         mutableStateOf(discord.isLyricsEnabled(context))
     }
-    var showLoginSheet by remember { mutableStateOf(false) }
     var isTestingConnection by remember { mutableStateOf(false) }
     var testDiagnosticMessage by remember { mutableStateOf("") }
 
@@ -22271,17 +24121,49 @@ private fun DiscordRichPresenceSettingsPanel() {
         presenceEnabled = connection.isConnected && discord.isEnabled(context)
         lyricsInPresence = discord.isLyricsEnabled(context)
     }
+    val authorizeDiscord: () -> Unit = {
+        discord.beginAuthorization(context)?.let { uri -> openDiscordAuthorization(context, uri) }
+    }
+    // A sign-in nobody finished must not hold the panel hostage: while the panel waits, it checks
+    // the engine's deadline and goes back to "not signed in" when it passes, instead of sitting
+    // on a card with every control greyed out.
+    LaunchedEffect(connection.status) {
+        if (connection.status == com.yasuda.derbis.feature.discord.DerbisDiscordConnectionStatus.SigningIn) {
+            while (true) {
+                delay(15_000)
+                if (discord.hasStaleSignIn()) {
+                    discord.cancelAuthorization(context)
+                    break
+                }
+            }
+        }
+    }
 
     Text("Discord", color = DerbisText, fontWeight = FontWeight.Black, fontSize = 17.sp)
+    val discordInstalled = remember(context) { discord.isDiscordAppAvailable(context) }
+    if (!discordInstalled) {
+        Text(
+            text = "The Discord app is not installed on this phone. Sign-in opens in your browser " +
+                "and still comes back to Derbis.",
+            color = DerbisMuted,
+            fontSize = 12.sp,
+            lineHeight = 17.sp,
+            modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)
+        )
+    }
 
     when (connection.status) {
         com.yasuda.derbis.feature.discord.DerbisDiscordConnectionStatus.Unavailable,
         com.yasuda.derbis.feature.discord.DerbisDiscordConnectionStatus.Disconnected -> {
             SettingsButton(
-                icon = Icons.Rounded.AccountCircle,
+                icon = DiscordBrandVector,
                 title = "Connect Discord",
-                subtitle = "Sign in via Normal Web Login or User Token for Rich Presence",
-                onClick = { showLoginSheet = true }
+                subtitle = connection.detail.ifBlank {
+                    if (discordInstalled) "Sign in with your Discord account inside the Discord app"
+                    else "Sign in with your Discord account in the browser"
+                },
+                brandTint = DiscordBrandColor,
+                onClick = authorizeDiscord
             )
             SettingsButton(
                 icon = Icons.Rounded.Refresh,
@@ -22296,22 +24178,57 @@ private fun DiscordRichPresenceSettingsPanel() {
                 }
             )
         }
-        com.yasuda.derbis.feature.discord.DerbisDiscordConnectionStatus.SigningIn,
+        com.yasuda.derbis.feature.discord.DerbisDiscordConnectionStatus.SigningIn -> {
+            // Still waiting on Discord. Tapping opens it again - the deep link can land on the
+            // home screen if the app was backgrounded - and both ways out are here, because a
+            // card that only says "Connecting" can otherwise never be left.
+            SettingsButton(
+                icon = DiscordBrandVector,
+                title = "Connecting Discord",
+                subtitle = connection.detail.ifBlank {
+                    if (discordInstalled) "Approve Derbis in Discord to finish signing in."
+                    else "Approve Derbis in the browser to finish signing in."
+                },
+                brandTint = DiscordBrandColor,
+                onClick = authorizeDiscord
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, top = 2.dp, bottom = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(onClick = authorizeDiscord) {
+                    Text(
+                        text = if (discordInstalled) "Open Discord again" else "Open sign-in again",
+                        color = DerbisPink,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                TextButton(onClick = { discord.cancelAuthorization(context) }) {
+                    Text("Cancel", color = DerbisMuted, fontSize = 13.sp)
+                }
+            }
+        }
         com.yasuda.derbis.feature.discord.DerbisDiscordConnectionStatus.Connecting -> {
             SettingsButton(
-                icon = Icons.Rounded.AccountCircle,
+                icon = DiscordBrandVector,
                 title = "Connecting Discord",
                 subtitle = connection.detail.ifBlank { "Verifying session with Discord..." },
                 enabled = false,
+                brandTint = DiscordBrandColor,
                 onClick = {}
             )
         }
         com.yasuda.derbis.feature.discord.DerbisDiscordConnectionStatus.Error -> {
             SettingsButton(
-                icon = Icons.Rounded.AccountCircle,
+                icon = DiscordBrandVector,
                 title = "Reconnect Discord",
                 subtitle = connection.detail.ifBlank { "Discord connection failed. Tap to reconnect." },
-                onClick = { showLoginSheet = true }
+                brandTint = DiscordBrandColor,
+                onClick = authorizeDiscord
             )
             SettingsButton(
                 icon = Icons.Rounded.Refresh,
@@ -22327,14 +24244,26 @@ private fun DiscordRichPresenceSettingsPanel() {
             )
         }
         com.yasuda.derbis.feature.discord.DerbisDiscordConnectionStatus.Connected -> {
+            val pixel = DerbisIsPixel
+            val cardShape = if (pixel) RectangleShape else RoundedCornerShape(16.dp)
+            val cardFill = if (pixel) PixelPalette.ink else Color(0xFF16181F)
+            val cardBorder = if (pixel) PixelPalette.outline else Color(0xFF262835)
+            val avatarShape = if (pixel) RectangleShape else CircleShape
+            val avatarWell = if (pixel) PixelPalette.panelSoft else Color(0xFF2C2E38)
+            val nameColor = if (pixel) PixelPalette.text else Color.White
+            val subColor = if (pixel) PixelPalette.muted else Color.LightGray
+            val pillShape = if (pixel) RectangleShape else RoundedCornerShape(8.dp)
+            val pillFill = if (pixel) PixelPalette.panel else Color(0xFF1B3D2F)
+            val pillText = if (pixel) PixelPalette.cyan else Color(0xFF4CAF50)
+
             // User profile card
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 6.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Color(0xFF16181F))
-                    .border(1.dp, Color(0xFF262835), RoundedCornerShape(16.dp))
+                    .clip(cardShape)
+                    .background(cardFill)
+                    .border(1.dp, cardBorder, cardShape)
                     .padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -22343,18 +24272,23 @@ private fun DiscordRichPresenceSettingsPanel() {
                         model = connection.avatarUrl,
                         contentDescription = "Discord Avatar",
                         modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
+                            .size(if (pixel) 40.dp else 44.dp)
+                            .clip(avatarShape)
                     )
                 } else {
                     Box(
                         modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .background(Color(0xFF2C2E38)),
+                            .size(if (pixel) 40.dp else 44.dp)
+                            .clip(avatarShape)
+                            .background(avatarWell),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Rounded.AccountCircle, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
+                        Icon(
+                            imageVector = DiscordBrandVector,
+                            contentDescription = null,
+                            tint = DiscordBrandColor,
+                            modifier = Modifier.size(24.dp)
+                        )
                     }
                 }
 
@@ -22364,25 +24298,25 @@ private fun DiscordRichPresenceSettingsPanel() {
                     Text(
                         text = connection.globalName.ifBlank { connection.username.ifBlank { "Discord User" } },
                         fontWeight = FontWeight.Bold,
-                        color = Color.White,
+                        color = nameColor,
                         fontSize = 15.sp
                     )
                     Text(
                         text = if (connection.username.isNotBlank()) "@${connection.username}" else "Connected",
-                        color = Color.LightGray,
+                        color = subColor,
                         fontSize = 12.sp
                     )
                 }
 
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color(0xFF1B3D2F))
+                        .clip(pillShape)
+                        .background(pillFill)
                         .padding(horizontal = 8.dp, vertical = 4.dp)
                 ) {
                     Text(
                         text = if (connection.latencyMs > 0L) "${connection.latencyMs} ms" else "Active",
-                        color = Color(0xFF4CAF50),
+                        color = pillText,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -22390,10 +24324,11 @@ private fun DiscordRichPresenceSettingsPanel() {
             }
 
             SettingsToggle(
-                icon = Icons.Rounded.AccountCircle,
+                icon = DiscordBrandVector,
                 title = "Discord Rich Presence",
-                subtitle = "Show current track, cover art, artist icon, progress bar, and clickable links",
+                subtitle = "Show Listening in Derbis on your profile: track, cover art, artist icon, progress bar and links",
                 checked = presenceEnabled,
+                brandTint = DiscordBrandColor,
                 onCheckedChange = { value ->
                     presenceEnabled = value
                     discord.setEnabled(context, value)
@@ -22435,27 +24370,24 @@ private fun DiscordRichPresenceSettingsPanel() {
         }
     }
 
-    if (showLoginSheet) {
-        com.yasuda.derbis.feature.discord.DiscordLoginSheet(
-            onDismiss = { showLoginSheet = false },
-            onSuccess = {
-                showLoginSheet = false
-                presenceEnabled = true
-            }
-        )
-    }
 }
 
 @Composable
 private fun SpotifyConnectionSettingsPanel(
     motionArtworkEnabled: Boolean,
-    onToggleMotionArtwork: (Boolean) -> Unit
+    onRefreshMotionArtwork: () -> Unit
 ) {
     val context = LocalContext.current
     val strings = LocalDerbisStrings.current
     val spotifyState by com.yasuda.derbis.data.spotify.DerbisSpotifyConnection.state.collectAsStateWithLifecycle()
+    val spotifySession by DerbisSpotifySession.state.collectAsStateWithLifecycle()
+    var showSpotifyCanvasSheet by remember { mutableStateOf(false) }
+    // Connect goes straight into the sign-in browser; the Developer chip opens the same sheet on
+    // its status card instead.
+    var spotifyCanvasInBrowser by remember { mutableStateOf(false) }
     LaunchedEffect(context) {
-        com.yasuda.derbis.data.spotify.DerbisSpotifyConnection.initialize(context)
+        DerbisSpotifyConnection.initialize(context)
+        DerbisSpotifySession.initialize(context)
     }
     val subtitle = when (spotifyState.status) {
         com.yasuda.derbis.data.spotify.SpotifyConnectionStatus.Connected ->
@@ -22467,57 +24399,141 @@ private fun SpotifyConnectionSettingsPanel(
         com.yasuda.derbis.data.spotify.SpotifyConnectionStatus.Unavailable ->
             spotifyState.detail
         com.yasuda.derbis.data.spotify.SpotifyConnectionStatus.Disconnected ->
-            "Connect your account with Spotify’s official sign-in"
+            "Sign in to Spotify in the in-app browser"
     }
-    Text("Spotify", color = DerbisText, fontWeight = FontWeight.Black, fontSize = 17.sp)
-    SettingsButton(
-        icon = Icons.Rounded.AccountCircle,
-        title = if (spotifyState.isConnected) "Disconnect Spotify" else "Connect Spotify",
-        subtitle = subtitle,
-        enabled = spotifyState.status != com.yasuda.derbis.data.spotify.SpotifyConnectionStatus.Connecting
+    // The developer door sits in the upper right of the section, where a session is advertised
+    // without giving it a whole row of its own.
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        if (spotifyState.isConnected) {
-            com.yasuda.derbis.data.spotify.DerbisSpotifyConnection.disconnect(context)
-        } else {
-            val authorizationUri = com.yasuda.derbis.data.spotify.DerbisSpotifyConnection.begin(context)
-            if (authorizationUri != null) {
-                runCatching {
-                    context.startActivity(Intent(Intent.ACTION_VIEW, authorizationUri))
-                }.onFailure {
-                    com.yasuda.derbis.data.spotify.DerbisSpotifyConnection.disconnect(context)
+        Text(
+            text = "Spotify",
+            color = DerbisText,
+            fontWeight = FontWeight.Black,
+            fontSize = 17.sp,
+            modifier = Modifier.weight(1f)
+        )
+        Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(99.dp))
+                .clickable {
+                    spotifyCanvasInBrowser = false
+                    showSpotifyCanvasSheet = true
                 }
-            }
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Code,
+                contentDescription = strings.spotifyCanvasDeveloper,
+                tint = if (spotifySession.hasCookie) Color(0xFF1ED760) else DerbisMuted,
+                modifier = Modifier.size(15.dp)
+            )
+            Text(
+                text = if (spotifySession.hasCookie) {
+                    SpotifyCookie.masked(DerbisSpotifySession.cookie())
+                } else {
+                    strings.spotifyCanvasDeveloper
+                },
+                color = if (spotifySession.hasCookie) Color(0xFF1ED760) else DerbisMuted,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1
+            )
         }
     }
-
-    val isConnected = spotifyState.isConnected
-    val motionSubtitle = when {
-        !isConnected -> strings.motionArtworkSpotifyRequired
+    // One Spotify card, not two. The account row and the Canvas row were answering the same
+    // question - is there a Spotify session? - in two different places, so a connected account
+    // showed "Connected" with an "UNLOCKED" card under it, and a disconnected one showed a
+    // sign-in row with a "Canvas locked" card under it. They are one surface now: what the
+    // session is on top, what it unlocks underneath, and the one action that changes it on the
+    // right.
+    //
+    // Canvas needs a Spotify session, and there are two ways to have one: the official OAuth
+    // connection (when the build carries a client id) or the web session held by the sheet.
+    val canvasUnlocked = spotifyState.isConnected || spotifySession.hasCookie
+    val connecting = spotifyState.status ==
+        com.yasuda.derbis.data.spotify.SpotifyConnectionStatus.Connecting
+    val unlockedLine = when {
         motionArtworkEnabled -> strings.motionArtworkUnlocked
-        else -> "Disabled · Static album covers only"
+        else -> "Session ready · turn on Animated Artwork in Settings → Interface"
     }
+    val cardSubtitle = when {
+        spotifyState.isConnected ->
+            spotifyState.displayName.ifBlank { "Connected" } + " · " + unlockedLine
+        spotifySession.hasCookie -> "Web session · " + unlockedLine
+        connecting -> subtitle
+        else -> strings.motionArtworkSpotifyRequired
+    }
+    // Connect signs in inside Derbis. A browser Derbis does not own cannot hand back the sp_dc
+    // cookie, and that cookie is the only way to the Canvas, so the sign-in opens here: full
+    // screen browser on Spotify's login page, cookie read from its own jar on the way out.
+    val disconnectAction: () -> Unit = {
+        if (spotifyState.isConnected) {
+            DerbisSpotifyConnection.disconnect(context)
+        }
+        if (spotifySession.hasCookie) {
+            DerbisSpotifySession.clear(context)
+            clearSpotifyWebCookies()
+            SpotifyOfficialCanvas.invalidate()
+            SpotifyTokenProvider.invalidate()
+            com.yasuda.derbis.feature.motion.MotionArtworkRuntime.bumpSessionGeneration()
+        }
+    }
+    val cardTapAction: () -> Unit = {
+        spotifyCanvasInBrowser = !canvasUnlocked
+        showSpotifyCanvasSheet = true
+    }
+
+    val pixel = DerbisIsPixel
+    val spotifySkin = DerbisIsSpotify
+    val cardShape = if (pixel) RectangleShape else RoundedCornerShape(18.dp)
+    val cardBg = when {
+        pixel -> PixelPalette.ink
+        spotifySkin -> SpotifyBrandBlack
+        canvasUnlocked -> SpotifyBrandColor.copy(alpha = 0.08f)
+        else -> Color.White.copy(alpha = 0.04f)
+    }
+    val cardBorder = when {
+        pixel -> PixelPalette.outline
+        spotifySkin -> Color(0xFF2A2A2A)
+        canvasUnlocked -> SpotifyBrandColor.copy(alpha = 0.32f)
+        else -> Color.White.copy(alpha = 0.10f)
+    }
+    val plateShape = if (pixel) RectangleShape else CircleShape
+    val plateBg = when {
+        // Spotify green on the blush band measures 1.8:1; on Spotify's own black it is 7.2:1.
+        pixel -> SpotifyBrandBlack
+        spotifySkin -> SpotifyBrandColor.copy(alpha = 0.20f)
+        canvasUnlocked -> SpotifyBrandColor.copy(alpha = 0.20f)
+        else -> Color.White.copy(alpha = 0.08f)
+    }
+    val chipShape = if (pixel) RectangleShape else RoundedCornerShape(99.dp)
+    val chipBg = when {
+        pixel && canvasUnlocked -> PixelPalette.panel
+        pixel -> PixelPalette.cyan.copy(alpha = 0.14f)
+        spotifySkin -> SpotifyBrandColor.copy(alpha = 0.20f)
+        canvasUnlocked -> SpotifyBrandColor.copy(alpha = 0.20f)
+        else -> Color(0xFFFF5E3A).copy(alpha = 0.15f)
+    }
+    val chipText = when {
+        pixel -> PixelPalette.cyan
+        spotifySkin -> SpotifyBrandColor
+        canvasUnlocked -> SpotifyBrandColor
+        else -> Color(0xFFFF5E3A)
+    }
+    val connectText = if (pixel) PixelPalette.cyan else SpotifyBrandColor
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(
-                if (isConnected) Color(0xFF1ED760).copy(alpha = 0.08f) else Color.White.copy(alpha = 0.04f)
-            )
-            .border(
-                1.dp,
-                if (isConnected) Color(0xFF1ED760).copy(alpha = 0.35f) else Color.White.copy(alpha = 0.10f),
-                RoundedCornerShape(18.dp)
-            )
-            .clickable(enabled = !isConnected) {
-                val authorizationUri = com.yasuda.derbis.data.spotify.DerbisSpotifyConnection.begin(context)
-                if (authorizationUri != null) {
-                    runCatching {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, authorizationUri))
-                    }
-                }
-            }
-            .padding(16.dp)
+            .clip(cardShape)
+            .background(cardBg)
+            .border(1.dp, cardBorder, cardShape)
+            .clickable(enabled = !connecting, onClick = cardTapAction)
+            .padding(horizontal = 16.dp, vertical = 14.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -22527,71 +24543,84 @@ private fun SpotifyConnectionSettingsPanel(
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .clip(CircleShape)
-                    .background(
-                        if (isConnected) Color(0xFF1ED760).copy(alpha = 0.22f) else Color.White.copy(alpha = 0.08f)
-                    ),
+                    .clip(plateShape)
+                    .background(plateBg),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = if (isConnected) Icons.Rounded.AutoAwesome else Icons.Rounded.Lock,
+                    imageVector = SpotifyBrandVector,
                     contentDescription = null,
-                    tint = if (isConnected) Color(0xFF1ED760) else DerbisMuted,
+                    tint = SpotifyBrandColor,
                     modifier = Modifier.size(22.dp)
                 )
             }
 
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                Text(
+                    text = strings.motionArtworkEnabled,
+                    color = DerbisText,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = cardSubtitle,
+                    color = DerbisMuted,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Box(
+                    modifier = Modifier
+                        .padding(top = 4.dp)
+                        .clip(chipShape)
+                        .background(chipBg)
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
                 ) {
                     Text(
-                        text = strings.motionArtworkEnabled,
-                        color = if (isConnected) DerbisText else DerbisMuted,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold
+                        text = when {
+                            connecting -> "CONNECTING"
+                            canvasUnlocked -> "UNLOCKED"
+                            else -> "LOGIN REQUIRED"
+                        },
+                        color = chipText,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 0.6.sp,
+                        maxLines = 1,
+                        softWrap = false
                     )
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(99.dp))
-                            .background(
-                                if (isConnected) Color(0xFF1ED760).copy(alpha = 0.20f)
-                                else Color(0xFFFF5E3A).copy(alpha = 0.15f)
-                            )
-                            .padding(horizontal = 7.dp, vertical = 2.dp)
-                    ) {
-                        Text(
-                            text = if (isConnected) "UNLOCKED" else "LOGIN REQUIRED",
-                            color = if (isConnected) Color(0xFF1ED760) else Color(0xFFFF5E3A),
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Black,
-                            letterSpacing = 0.6.sp
-                        )
-                    }
                 }
-
-                Text(
-                    text = motionSubtitle,
-                    color = if (isConnected) DerbisMuted else Color.White.copy(alpha = 0.45f),
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp
-                )
             }
 
-            Switch(
-                checked = isConnected && motionArtworkEnabled,
-                onCheckedChange = { onToggleMotionArtwork(it) },
-                enabled = isConnected,
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = DerbisInk,
-                    checkedTrackColor = Color(0xFF1ED760),
-                    disabledCheckedTrackColor = Color.White.copy(alpha = 0.12f),
-                    disabledUncheckedTrackColor = Color.White.copy(alpha = 0.06f),
-                    disabledUncheckedThumbColor = DerbisMuted.copy(alpha = 0.4f)
-                )
+            // Tapping Disconnect clears whichever Spotify session unlocked Canvas; when locked,
+            // tapping Connect opens the sign-in browser directly.
+            Text(
+                text = if (canvasUnlocked) "Disconnect" else "Connect",
+                color = if (canvasUnlocked) DerbisMuted else connectText,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier
+                    .clip(chipShape)
+                    .clickable(
+                        enabled = !connecting,
+                        onClick = if (canvasUnlocked) disconnectAction else cardTapAction
+                    )
+                    .padding(horizontal = 10.dp, vertical = 6.dp)
             )
         }
+    }
+
+    if (showSpotifyCanvasSheet) {
+        SpotifyCanvasSheet(
+            onDismiss = { showSpotifyCanvasSheet = false },
+            onSessionSaved = onRefreshMotionArtwork,
+            startInBrowser = spotifyCanvasInBrowser
+        )
     }
 }
 
@@ -22603,7 +24632,7 @@ private fun IntegrationSettingsPanel(
     onSaveListenBrainz: (String) -> Unit, onClearListenBrainz: () -> Unit,
     onSaveAudD: (String) -> Unit, onClearAudD: () -> Unit,
     motionArtworkEnabled: Boolean,
-    onToggleMotionArtwork: (Boolean) -> Unit
+    onRefreshMotionArtwork: () -> Unit
 ) {
     val strings = LocalDerbisStrings.current
     var lastFmKey by remember { mutableStateOf("") }
@@ -22614,7 +24643,7 @@ private fun IntegrationSettingsPanel(
         DiscordRichPresenceSettingsPanel()
         SpotifyConnectionSettingsPanel(
             motionArtworkEnabled = motionArtworkEnabled,
-            onToggleMotionArtwork = onToggleMotionArtwork
+            onRefreshMotionArtwork = onRefreshMotionArtwork
         )
         Text("Last.fm", color = DerbisText, fontWeight = FontWeight.Black, fontSize = 17.sp)
         OutlinedTextField(
@@ -22711,6 +24740,8 @@ private fun IntegrationSettingsPanel(
 private fun SettingsHubFooter(onExitApplication: () -> Unit) {
     val strings = LocalDerbisStrings.current
     val context = LocalContext.current
+    LaunchedEffect(context) { DerbisAppIconManager.initialize(context) }
+    val activeIcon by DerbisAppIconManager.selected.collectAsStateWithLifecycle()
     val footerVersion = BuildConfig.VERSION_NAME.removeSuffix("-pr-diagnostics")
     Column(
         modifier = Modifier
@@ -22718,8 +24749,25 @@ private fun SettingsHubFooter(onExitApplication: () -> Unit) {
             .padding(top = 24.dp, bottom = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        TextButton(onClick = onExitApplication) {
-            Text(com.yasuda.derbis.ui.i18n.settingsFooterExitApplication(strings.code))
+        if (DerbisIsLiquidGlass) {
+            // .stexit: 15px/600, #ff6b6b, glass film, 16px radius.
+            Box(
+                modifier = Modifier
+                    .liquidGlassStx(RoundedCornerShape(16.dp))
+                    .clickable(onClick = onExitApplication)
+                    .padding(horizontal = 28.dp, vertical = 13.dp)
+            ) {
+                Text(
+                    com.yasuda.derbis.ui.i18n.settingsFooterExitApplication(strings.code),
+                    color = Color(0xFFFF6B6B),
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        } else {
+            TextButton(onClick = onExitApplication) {
+                Text(com.yasuda.derbis.ui.i18n.settingsFooterExitApplication(strings.code))
+            }
         }
         Box(
             modifier = Modifier
@@ -22728,19 +24776,36 @@ private fun SettingsHubFooter(onExitApplication: () -> Unit) {
                 .background(DerbisAdaptiveHairline)
         )
         Spacer(modifier = Modifier.height(18.dp))
+        if (activeIcon != DerbisAppIcon.Original) {
+            Box(
+                modifier = Modifier
+                    .border(
+                        width = if (DerbisIsPixel) PixelDesign.border else 1.dp,
+                        color = if (DerbisIsPixel) PixelPalette.outline else DerbisAdaptiveHairline,
+                        shape = if (DerbisIsPixel) RectangleShape else RoundedCornerShape(12.dp)
+                    )
+                    .clip(if (DerbisIsPixel) RectangleShape else RoundedCornerShape(12.dp))
+            ) {
+                PixelAppIconTilePreview(icon = activeIcon, size = 56.dp)
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+        } else if (DerbisIsPixel) {
+            PixelDerbisLogoMark(size = 36.dp, contentDescription = null)
+            Spacer(modifier = Modifier.height(10.dp))
+        }
         Text(
             "DERBIS $footerVersion",
-            color = DerbisMuted.copy(alpha = 0.86f),
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Black,
-            letterSpacing = 2.sp
+            color = (if (DerbisIsLiquidGlass) LiquidGlassDim else DerbisMuted).copy(alpha = 0.86f),
+            fontSize = if (DerbisIsLiquidGlass) 12.sp else 11.sp,
+            fontWeight = if (DerbisIsLiquidGlass) FontWeight.SemiBold else FontWeight.Black,
+            letterSpacing = 2.2.sp
         )
         Spacer(modifier = Modifier.height(13.dp))
         Text(
             "Developer/Author: Yasuda",
-            color = DerbisText,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Black,
+            color = if (DerbisIsLiquidGlass) LiquidGlassInk else DerbisText,
+            fontSize = if (DerbisIsLiquidGlass) 16.sp else 14.sp,
+            fontWeight = if (DerbisIsLiquidGlass) FontWeight.SemiBold else FontWeight.Black,
             letterSpacing = 0.3.sp
         )
         Spacer(modifier = Modifier.height(12.dp))
@@ -22816,6 +24881,20 @@ private class SettingsStudioEntry(
 @Composable
 private fun SettingsHubGroupLabel(text: String) {
     val locale = LocalConfiguration.current.locales[0]
+    if (DerbisIsLiquidGlass) {
+        // .sg>h4: 12.5px / 600 / .06em / uppercase / dim, indented 16px.
+        Text(
+            text.uppercase(locale),
+            color = LiquidGlassDim,
+            fontSize = 12.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 0.75.sp,
+            modifier = Modifier
+                .padding(start = 16.dp, top = 24.dp, bottom = 8.dp)
+                .semantics { heading() }
+        )
+        return
+    }
     Text(
         SkinChrome.label(text, locale),
         color = if (SkinChrome.labelsUppercase) DerbisCyan else DerbisMuted,
@@ -22834,16 +24913,16 @@ private fun SettingsStudioShelf(title: String, subtitle: String, entries: List<S
     Column(modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
         Text(
             title,
-            color = DerbisText,
+            color = if (DerbisIsLiquidGlass) LiquidGlassInk else DerbisText,
             fontSize = 20.sp,
-            fontWeight = if (SkinChrome.active) FontWeight.Medium else FontWeight.Black,
+            fontWeight = if (DerbisIsLiquidGlass) FontWeight.SemiBold else if (SkinChrome.active) FontWeight.Medium else FontWeight.Black,
             modifier = Modifier
                 .padding(start = 4.dp)
                 .semantics { heading() }
         )
         Text(
             subtitle,
-            color = DerbisMuted,
+            color = if (DerbisIsLiquidGlass) LiquidGlassDim else DerbisMuted,
             fontSize = 13.sp,
             fontWeight = FontWeight.Medium,
             modifier = Modifier.padding(start = 4.dp, top = 2.dp, bottom = 12.dp)
@@ -22856,9 +24935,12 @@ private fun SettingsStudioShelf(title: String, subtitle: String, entries: List<S
             items(entries, key = { it.id }) { entry ->
                 Surface(
                     onClick = entry.onClick,
-                    shape = RoundedCornerShape(if (SkinChrome.active) SkinChrome.outerCorner else 22.dp),
-                    color = if (SkinChrome.active) DerbisAdaptiveCard else entry.accent.copy(alpha = 0.12f),
-                    modifier = Modifier.width(180.dp).heightIn(min = 80.dp)
+                    shape = RoundedCornerShape(if (DerbisIsLiquidGlass) 22.dp else if (SkinChrome.active) SkinChrome.outerCorner else 22.dp),
+                    color = if (DerbisIsLiquidGlass) Color.Transparent else if (SkinChrome.active) DerbisAdaptiveCard else entry.accent.copy(alpha = 0.12f),
+                    modifier = Modifier
+                        .width(180.dp)
+                        .heightIn(min = 80.dp)
+                        .then(if (DerbisIsLiquidGlass) Modifier.liquidGlassCard0(RoundedCornerShape(22.dp)) else Modifier)
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
@@ -22868,18 +24950,18 @@ private fun SettingsStudioShelf(title: String, subtitle: String, entries: List<S
                         Box(
                             modifier = Modifier
                                 .size(42.dp)
-                                .clip(if (SkinChrome.active) SkinChrome.iconShape else entry.shape.toShape())
-                                .background(if (SkinChrome.active) SkinChrome.iconBackground else entry.accent),
+                                .clip(if (DerbisIsLiquidGlass) RoundedCornerShape(12.dp) else if (SkinChrome.active) SkinChrome.iconShape else entry.shape.toShape())
+                                .background(if (DerbisIsLiquidGlass) entry.accent else if (SkinChrome.active) SkinChrome.iconBackground else entry.accent),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(entry.icon, null, tint = if (SkinChrome.active) SkinChrome.iconTint else DerbisBlack, modifier = Modifier.size(22.dp))
+                            Icon(entry.icon, null, tint = if (DerbisIsLiquidGlass) Color.White else if (SkinChrome.active) SkinChrome.iconTint else DerbisBlack, modifier = Modifier.size(22.dp))
                         }
                         Text(
                             text = entry.title,
-                            color = DerbisText,
+                            color = if (DerbisIsLiquidGlass) LiquidGlassInk else DerbisText,
                             fontSize = 14.sp,
                             lineHeight = 18.sp,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = if (DerbisIsLiquidGlass) FontWeight.SemiBold else FontWeight.Bold,
                             softWrap = true,
                             modifier = Modifier.weight(1f)
                         )
@@ -22890,35 +24972,251 @@ private fun SettingsStudioShelf(title: String, subtitle: String, entries: List<S
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/**
+ * music-home.html §5/§7: direct children of an open page animate in with a 22px rise, a
+ * spring overshoot and an ~50ms stagger — never a bare fade. Reduce Motion disables it.
+ */
 @Composable
-private fun SettingsCategoryCard(meta: SettingsCategoryMeta, index: Int, count: Int, onClick: () -> Unit) {
-    SettingsTile(
-        onClick = onClick,
-        groupIndex = index,
-        groupCount = count,
-        modifier = Modifier.padding(bottom = if (index < count - 1) 2.dp else 0.dp)
+private fun LiquidGlassStaggeredItem(index: Int, content: @Composable () -> Unit) {
+    val animated = LocalAnimationsEnabled.current
+    if (!DerbisIsLiquidGlass || !animated) {
+        content()
+        return
+    }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val offsetPx = with(density) { 22.dp.toPx() }
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        progress.animateTo(
+            1f,
+            tween(durationMillis = 700, delayMillis = 140 + index * 50, easing = LiquidGlassSpring)
+        )
+    }
+    Box(
+        Modifier.graphicsLayer {
+            alpha = progress.value
+            translationY = (1f - progress.value) * offsetPx
+        }
+    ) { content() }
+}
+
+/** Shared quiet navigation rows; skin-aware surfaces with wrapping, accessible labels. */
+@Composable
+private fun SettingsHubGroupCard(categories: List<SettingsCategoryMeta>, onClick: (SettingsCategoryMeta) -> Unit) {
+    val glass = DerbisIsLiquidGlass
+    val shape = if (DerbisIsPixel) RectangleShape else RoundedCornerShape(18.dp)
+    val ink = if (glass) LiquidGlassInk else DerbisText
+    val muted = if (glass) LiquidGlassDim else DerbisMuted
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .then(if (glass) Modifier.liquidGlassCard0(shape) else Modifier.background(DerbisAdaptiveCard))
     ) {
-        Row(
-            modifier = Modifier.padding(start = 14.dp, end = 12.dp, top = 14.dp, bottom = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            SettingsTileIcon(icon = meta.icon, accent = meta.accent, shape = MaterialShapes.Cookie4Sided.toShape())
-            SettingsTileText(
-                title = meta.title,
-                subtitle = meta.summary,
-                modifier = Modifier.weight(1f),
-                maxTitleLines = Int.MAX_VALUE,
-                maxSubtitleLines = Int.MAX_VALUE
-            )
-            Icon(
-                Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                null,
-                tint = DerbisMuted.copy(alpha = 0.7f),
-                modifier = Modifier.size(22.dp)
+        categories.forEachIndexed { index, meta ->
+            if (index > 0) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = 58.dp)
+                        .height(Dp.Hairline)
+                        .background(if (glass) Color.White.copy(alpha = 0.10f) else DerbisAdaptiveHairline)
+                )
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp)
+                    .clickable(role = androidx.compose.ui.semantics.Role.Button) { onClick(meta) }
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(18.dp)
+            ) {
+                Icon(meta.icon, contentDescription = null, tint = muted, modifier = Modifier.size(24.dp))
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(
+                        meta.title,
+                        color = ink,
+                        fontSize = 16.sp,
+                        lineHeight = 22.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                    if (meta.summary.isNotBlank()) {
+                        Text(
+                            meta.summary,
+                            color = muted,
+                            fontSize = 13.sp,
+                            lineHeight = 18.sp
+                        )
+                    }
+                }
+                Icon(
+                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = muted.copy(alpha = 0.7f),
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+    }
+}
+
+/** music-home.html `.stx` — 46px circle of shared glass for close/back, press = scale .9 + rotate(90°). */
+@Composable
+private fun LiquidGlassCircleButton(
+    glyph: @Composable () -> Unit,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val animated = LocalAnimationsEnabled.current
+    val scale by animateFloatAsState(
+        if (pressed && animated) 0.9f else 1f,
+        tween(300, easing = LiquidGlassPress),
+        label = "lg-circle-button-scale"
+    )
+    val rotation by animateFloatAsState(
+        if (pressed && animated) 90f else 0f,
+        tween(300, easing = LiquidGlassPress),
+        label = "lg-circle-button-rotation"
+    )
+    Box(
+        modifier = modifier
+            .size(46.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+                rotationZ = rotation
+            }
+            .liquidGlassStx(CircleShape)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = androidx.compose.ui.semantics.Role.Button,
+                onClick = onClick
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(modifier = Modifier.size(22.dp).semantics { this.contentDescription = contentDescription }, contentAlignment = androidx.compose.ui.Alignment.Center) {
+            glyph()
+        }
+    }
+}
+
+/**
+ * music-home.html `.sk-h` — the sticky collapsed bar on settings detail pages. Appears once the
+ * page is scrolled: rgba(9,9,18,.55) film with a hairline, 46px glass circle back button, and the
+ * page title (17px/700) fading and rising into place.
+ */
+@Composable
+private fun LiquidGlassStickyHeader(title: String, visible: Boolean, onBack: () -> Unit) {
+    AnimatedVisibility(
+        visible = visible,
+        modifier = Modifier
+            .fillMaxWidth()
+            .derbisSafeTopPadding(),
+        enter = fadeIn(tween(250, easing = LiquidGlassPage)) + slideInVertically(tween(350, easing = LiquidGlassSpring)) { -it },
+        exit = fadeOut(tween(200))
+    ) {
+        val strings = LocalDerbisStrings.current
+        val titleAlpha by animateFloatAsState(
+            if (visible) 1f else 0f,
+            tween(250, easing = LiquidGlassPage),
+            label = "lg-sticky-title-alpha"
+        )
+        val titleOffset by animateFloatAsState(
+            if (visible) 0f else 6f,
+            tween(350, easing = LiquidGlassSpring),
+            label = "lg-sticky-title-y"
+        )
+        Column {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color(0x8C090912))
+                    .padding(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                LiquidGlassCircleButton(
+                    glyph = { LgGlyphBack(LiquidGlassInk, 20.dp) },
+                    contentDescription = strings.back,
+                    onClick = onBack
+                )
+                Text(
+                    title,
+                    color = LiquidGlassInk,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 8.dp)
+                        .graphicsLayer {
+                            alpha = titleAlpha
+                            translationY = titleOffset * density
+                        }
+                        .semantics { heading() }
+                )
+                Spacer(Modifier.size(46.dp))
+            }
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(Color.White.copy(alpha = 0.09f))
             )
         }
+    }
+}
+
+/**
+ * The Liquid Glass settings hub icons: small rounded tiles with the mock's iOS-style gradients,
+ * white glyphs and an inset highlight. Other skins keep the expressive cookie shapes.
+ */
+private fun glassSettingsGradient(metaId: String): Pair<Color, Color> = when (metaId) {
+    "skins" -> Color(0xFFFF6482) to Color(0xFFFF2D55)
+    "design" -> Color(0xFFD48CFF) to Color(0xFFA54BE0)
+    "home" -> Color(0xFF5AC8FA) to Color(0xFF0A84FF)
+    "player" -> Color(0xFF5FE08A) to Color(0xFF26B84F)
+    "audio" -> Color(0xFFFFB84D) to Color(0xFFFF8A00)
+    "lyrics" -> Color(0xFF8E8CFF) to Color(0xFF5856D6)
+    "jam" -> Color(0xFF7FDCFF) to Color(0xFF32ADE6)
+    "downloads" -> Color(0xFF6BB8FF) to Color(0xFF2A7BFF)
+    "backup" -> Color(0xFFA1A1AA) to Color(0xFF636366)
+    "youtube_music" -> Color(0xFFFF6B62) to Color(0xFFFF3B30)
+    "integrations" -> Color(0xFFD9B88A) to Color(0xFFA2845E)
+    "system" -> Color(0xFFB0B0B8) to Color(0xFF7C7C84)
+    "network" -> Color(0xFF5AC8FA) to Color(0xFF0A84FF)
+    "app" -> Color(0xFF8E8E96) to Color(0xFF48484A)
+    else -> Color(0xFF8E8E96) to Color(0xFF48484A)
+}
+
+@Composable
+private fun GlassSettingsGlyph(metaId: String) {
+    val (start, end) = glassSettingsGradient(metaId)
+    val shape = RoundedCornerShape(10.dp)
+    // music-home.html .si .ic: linear-gradient(160deg, c0, c1), white glyph,
+    // shadow inset 0 1px 0 white@.35 + 0 2px 6px black@.3.
+    Box(
+        modifier = Modifier
+            .size(36.dp)
+            .shadow(6.dp, shape, ambientColor = Color.Black.copy(alpha = 0.3f), spotColor = Color.Black.copy(alpha = 0.3f))
+            .clip(shape)
+            .background(
+                Brush.linearGradient(
+                    listOf(start, end),
+                    // 160deg in CSS is mostly downward with a 20deg rightward lean.
+                    start = androidx.compose.ui.geometry.Offset(0f, 0f),
+                    end = androidx.compose.ui.geometry.Offset(12.3f, 33.8f)
+                )
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        LgSettingsHubGlyph(metaId, Color.White, 22.dp)
     }
 }
 
@@ -22941,21 +25239,37 @@ private fun SettingsTile(
     val count = groupCount ?: slot?.count ?: 1
     val first = index == 0
     val last = index == count - 1
-    val shape = settingsTileShape(interactionSource, first, last)
     val liquidGlass = DerbisIsLiquidGlass
+    // music-home.html: on the design pages every row is its own fully-rounded .dr tile —
+    // never grouped corners, never a shared card — separated by a 10px gap.
+    val shape = if (liquidGlass) RoundedCornerShape(22.dp) else settingsTileShape(interactionSource, first, last)
+    val lgSeed = LocalNavArtworkSeed.current
+    val lgAccent = lgSeed?.primary ?: LiquidGlassAccentFallback
+    val lgA2 = lgSeed?.secondary ?: LiquidGlassAccentFallback2
+    val animated = LocalAnimationsEnabled.current
+    val staggerProgress = remember { Animatable(if (liquidGlass && animated) 0f else 1f) }
+    LaunchedEffect(Unit) {
+        if (liquidGlass && animated) {
+            staggerProgress.animateTo(
+                1f,
+                tween(durationMillis = 700, delayMillis = 140 + minOf(index, 10) * 50, easing = LiquidGlassSpring)
+            )
+        }
+    }
+    val staggerOffsetPx = with(androidx.compose.ui.platform.LocalDensity.current) { 22.dp.toPx() }
     val tileModifier = modifier
         .fillMaxWidth()
-        .then(if (SkinChrome.active) Modifier.padding(vertical = 1.dp) else Modifier)
         .then(
             if (liquidGlass) {
-                Modifier.derbisGlass(
-                    shape = shape,
-                    baseTint = Color.White,
-                    fallbackColor = color.copy(alpha = 0.72f),
-                    fallbackBorderColor = Color.White.copy(alpha = 0.28f),
-                    intensity = DerbisGlassIntensity.Subtle,
-                    artworkTint = DerbisActivePalette.cyan
-                )
+                Modifier
+                    .graphicsLayer {
+                        alpha = staggerProgress.value
+                        translationY = (1f - staggerProgress.value) * staggerOffsetPx
+                    }
+                    .padding(bottom = 10.dp)
+                    .liquidGlassSettingsTile(shape, lgAccent, lgA2)
+            } else if (SkinChrome.active) {
+                Modifier.padding(vertical = 1.dp)
             } else {
                 Modifier
             }
@@ -22987,7 +25301,25 @@ private fun SettingsTile(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun SettingsTileIcon(icon: ImageVector, accent: Color, shape: Shape = MaterialShapes.Cookie4Sided.toShape()) {
+private fun SettingsTileIcon(
+    icon: ImageVector,
+    accent: Color,
+    shape: Shape = MaterialShapes.Cookie4Sided.toShape(),
+    brandTint: Color? = null
+) {
+    if (DerbisIsLiquidGlass) {
+        // .dsp .dr .ic: 42px / 14px radius / white@.13 fill / #3bb8ff glyph.
+        Box(
+            modifier = Modifier
+                .size(42.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(Color.White.copy(alpha = 0.13f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, null, tint = LiquidGlassOnAccent, modifier = Modifier.size(22.dp))
+        }
+        return
+    }
     Box(
         modifier = Modifier
             .size(if (DerbisIsAppleMusic) 30.dp else 44.dp)
@@ -22995,7 +25327,12 @@ private fun SettingsTileIcon(icon: ImageVector, accent: Color, shape: Shape = Ma
             .background(if (SkinChrome.active) SkinChrome.iconBackground else accent.copy(alpha = 0.18f)),
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, null, tint = if (SkinChrome.active) SkinChrome.iconTint else accent, modifier = Modifier.size(if (DerbisIsAppleMusic) 19.dp else 22.dp))
+        Icon(
+            icon,
+            null,
+            tint = brandTint ?: if (SkinChrome.active) SkinChrome.iconTint else accent,
+            modifier = Modifier.size(if (DerbisIsAppleMusic) 19.dp else 22.dp)
+        )
     }
 }
 
@@ -23007,19 +25344,22 @@ private fun SettingsTileText(
     maxTitleLines: Int = 2,
     maxSubtitleLines: Int = 3
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+    val liquidGlass = DerbisIsLiquidGlass
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(if (liquidGlass) 2.dp else 3.dp)) {
         Text(
             title,
-            color = DerbisText,
-            fontSize = if (DerbisIsAppleMusic) 17.sp else 16.sp,
-            fontWeight = if (DerbisIsAppleMusic) FontWeight.Normal else if (SkinChrome.active) FontWeight.Medium else FontWeight.Bold,
+            // .dsp .dr b: 17px / 500 / #fff
+            color = if (liquidGlass) LiquidGlassInk else DerbisText,
+            fontSize = if (liquidGlass || DerbisIsAppleMusic) 17.sp else 16.sp,
+            fontWeight = if (liquidGlass) FontWeight.Medium else if (DerbisIsAppleMusic) FontWeight.Normal else if (SkinChrome.active) FontWeight.Medium else FontWeight.Bold,
             maxLines = maxTitleLines,
             overflow = TextOverflow.Ellipsis
         )
         if (subtitle.isNotBlank()) {
             Text(
                 subtitle,
-                color = DerbisMuted,
+                // .dsp .dr .tx span: rgba(255,255,255,.62)
+                color = if (liquidGlass) Color.White.copy(alpha = 0.62f) else DerbisMuted,
                 fontSize = 13.sp,
                 lineHeight = 18.sp,
                 fontWeight = FontWeight.Medium,
@@ -23069,6 +25409,19 @@ private fun SettingsDetailHeader(title: String, summary: String, icon: ImageVect
                     overflow = TextOverflow.Ellipsis
                 )
             }
+        }
+        if (DerbisIsLiquidGlass) {
+            // .dsp .dr .ic: 42px / 14px radius / white@.13 / #3bb8ff glyph.
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color.White.copy(alpha = 0.13f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(icon, null, tint = LiquidGlassOnAccent, modifier = Modifier.size(22.dp))
+            }
+            return
         }
         Box(
             modifier = Modifier
@@ -23152,6 +25505,28 @@ private fun visualPerformanceLabel(mode: DerbisVisualPerformance, strings: Derbi
     DerbisVisualPerformance.Full -> strings.visualPerformanceFull
     DerbisVisualPerformance.Auto -> strings.visualPerformanceAuto
     DerbisVisualPerformance.Smooth -> strings.visualPerformanceSmooth
+}
+
+private fun artworkQualityLabel(band: DerbisArtworkQuality, strings: DerbisStrings): String = when (band) {
+    DerbisArtworkQuality.Low -> strings.artworkQualityLow
+    DerbisArtworkQuality.Medium -> strings.artworkQualityMedium
+    DerbisArtworkQuality.High -> strings.artworkQualityHigh
+}
+
+/**
+ * States the trade-off instead of implying it: the number is the ceiling the CDN is actually
+ * asked for, and the sentence says what lives at that size.
+ */
+private fun artworkQualitySubtitle(band: DerbisArtworkQuality, strings: DerbisStrings): String = when (band) {
+    DerbisArtworkQuality.Low -> strings.artworkQualityLowSubtitle
+    DerbisArtworkQuality.Medium -> strings.artworkQualityMediumSubtitle
+    DerbisArtworkQuality.High -> strings.artworkQualityHighSubtitle
+}
+
+private fun explicitFilterLabel(filter: DerbisExplicitFilter, strings: DerbisStrings): String = when (filter) {
+    DerbisExplicitFilter.Off -> strings.explicitFilterShowAll
+    DerbisExplicitFilter.HideExplicit -> strings.explicitFilterHide
+    DerbisExplicitFilter.OnlyExplicit -> strings.explicitFilterOnly
 }
 
 private fun visualPerformanceSubtitle(mode: DerbisVisualPerformance, strings: DerbisStrings): String = when (mode) {
@@ -23403,6 +25778,171 @@ private fun String.smartOfflineEntries(): Set<String> = split(',')
     .filter(String::isNotBlank)
     .toSet()
 
+/**
+ * The home-server row: three fields and a Test button.
+ *
+ * Test exists because the only other way to discover a wrong password is to save it and wait for
+ * a search to quietly come back without the server's results, which looks exactly like having no
+ * server at all.
+ *
+ * The password field is write-only: the stored secret is never read back into it. Once saved, the
+ * row says what it knows (host, user, state) and leaves the field empty for the next edit.
+ */
+@Composable
+private fun SubsonicServerTile(
+    summary: SubsonicServerSummary,
+    test: SubsonicTestState,
+    onSave: (String, String, String) -> Unit,
+    onTest: (String, String, String) -> Unit,
+    onClear: () -> Unit,
+    onRefresh: () -> Unit
+) {
+    val strings = LocalDerbisStrings.current
+    var open by remember { mutableStateOf(false) }
+    // The saved summary is read when the row appears, so it is current even if the server was
+    // configured on another screen or restored from a backup since this composable was composed.
+    LaunchedEffect(Unit) { onRefresh() }
+    SettingsTile(onClick = { open = true }) {
+        Row(
+            modifier = Modifier.padding(start = 14.dp, end = 12.dp, top = 14.dp, bottom = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            SettingsTileIcon(icon = Icons.Rounded.Storage, accent = LocalSettingsAccent.current ?: DerbisCyan)
+            SettingsTileText(
+                title = strings.subsonicHomeServer,
+                subtitle = when {
+                    summary.isConfigured && summary.enabled -> summary.displayHost
+                    summary.isConfigured -> strings.subsonicTileOff + " · " + summary.displayHost
+                    else -> strings.subsonicTileSubtitle
+                },
+                modifier = Modifier.weight(1f)
+            )
+            Icon(
+                Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                null,
+                tint = DerbisMuted.copy(alpha = 0.7f),
+                modifier = Modifier.size(22.dp)
+            )
+        }
+    }
+
+    if (!open) return
+    // Keyed on the saved values: the summary is read off the main thread when the row appears, so
+    // without the keys the fields could be seeded with the empty summary and stay empty.
+    var serverUrl by remember(summary.serverUrl) { mutableStateOf(summary.serverUrl) }
+    var username by remember(summary.username) { mutableStateOf(summary.username) }
+    var password by remember { mutableStateOf("") }
+    val testing = test is SubsonicTestState.Testing
+    val canSubmit = serverUrl.isNotBlank() && username.isNotBlank() && password.isNotBlank()
+
+    AlertDialog(
+        onDismissRequest = { open = false },
+        modifier = Modifier.derbisDialogChrome(),
+        shape = if (DerbisIsPixel) RectangleShape else AlertDialogDefaults.shape,
+        containerColor = if (DerbisIsPixel) PixelPalette.ink else DerbisPanel,
+        title = { Text(strings.subsonicHomeServer, color = DerbisText, fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    strings.subsonicPanelBody,
+                    color = DerbisMuted,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                OutlinedTextField(
+                    serverUrl,
+                    { serverUrl = it },
+                    label = { Text(strings.subsonicServerAddress) },
+                    placeholder = { Text(strings.subsonicAddressHint) },
+                    singleLine = true,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = DerbisText,
+                        unfocusedTextColor = DerbisText,
+                        focusedBorderColor = DerbisCyan,
+                        unfocusedBorderColor = DerbisMuted.copy(alpha = 0.4f),
+                        cursorColor = DerbisCyan
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    username,
+                    { username = it },
+                    label = { Text(strings.subsonicUsername) },
+                    singleLine = true,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = DerbisText,
+                        unfocusedTextColor = DerbisText,
+                        focusedBorderColor = DerbisCyan,
+                        unfocusedBorderColor = DerbisMuted.copy(alpha = 0.4f),
+                        cursorColor = DerbisCyan
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    password,
+                    { password = it },
+                    label = { Text(if (summary.hasPassword) strings.subsonicPasswordSaved else strings.subsonicPassword) },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = DerbisText,
+                        unfocusedTextColor = DerbisText,
+                        focusedBorderColor = DerbisCyan,
+                        unfocusedBorderColor = DerbisMuted.copy(alpha = 0.4f),
+                        cursorColor = DerbisCyan
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                val status = when (val state = test) {
+                    SubsonicTestState.Idle -> ""
+                    SubsonicTestState.Testing -> strings.subsonicContacting
+                    is SubsonicTestState.Ok -> strings.subsonicConnected + " · " + state.label
+                    is SubsonicTestState.Failed -> state.serverMessage.ifBlank {
+                        when (state.reason) {
+                            SubsonicFailure.IncompleteForm -> strings.subsonicFillAll
+                            SubsonicFailure.Rejected -> strings.subsonicRejected
+                            SubsonicFailure.Unreachable -> strings.subsonicUnreachable
+                        }
+                    }
+                }
+                if (status.isNotBlank()) {
+                    Text(
+                        status,
+                        color = if (test is SubsonicTestState.Ok) DerbisCyan else DerbisText,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(
+                        onClick = { onTest(serverUrl, username, password) },
+                        enabled = canSubmit && !testing
+                    ) {
+                        Text(if (testing) strings.subsonicTesting else strings.subsonicTest, fontWeight = FontWeight.Bold)
+                    }
+                    if (summary.isConfigured) {
+                        TextButton(onClick = { onClear(); open = false }) {
+                            Text(strings.subsonicRemove, color = DerbisPink, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onSave(serverUrl, username, password); open = false },
+                enabled = canSubmit
+            ) {
+                Text(strings.subsonicSave, color = DerbisCyan, fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = { open = false }) { Text(strings.subsonicCancel, color = DerbisMuted) }
+        }
+    )
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SettingsChoiceRow(
@@ -23562,24 +26102,32 @@ private fun PlayerColorModePreview(mode: PlayerColorMode, customAccent: Int) {
 private fun SettingsChoiceChip(label: String, active: Boolean, onClick: () -> Unit) {
     val corner = derbisExpressiveToggleCorner(active, unchecked = 12.dp, checkedCorner = 22.dp, label = "settingsChoiceCorner")
     val skinned = SkinChrome.active
-    val selectedBorder = if (DerbisIsTorque || DerbisIsIvory) DerbisActivePalette.blue else SkinChrome.chipSelectedContent
+    val liquidGlass = DerbisIsLiquidGlass
+    val selectedBorder = SkinChrome.chipSelectedContent
     Surface(
         selected = active,
         onClick = onClick,
-        shape = if (skinned) SkinChrome.chipShape else RoundedCornerShape(corner),
+        // .dchip: height 38px, radius 999px, border white@.18 (.22 in .dsp), 13.5px/600.
+        shape = if (liquidGlass) CircleShape else if (skinned) SkinChrome.chipShape else RoundedCornerShape(corner),
         color = settingsChoiceContainer(active),
         contentColor = settingsChoiceContent(active),
-        border = if (skinned) BorderStroke(1.dp, if (active) selectedBorder else DerbisAdaptiveHairline) else null
+        border = if (liquidGlass) {
+            BorderStroke(1.dp, if (active) LiquidGlassOnAccent else Color.White.copy(alpha = 0.22f))
+        } else if (skinned) {
+            BorderStroke(1.dp, if (active) selectedBorder else DerbisAdaptiveHairline)
+        } else {
+            null
+        }
     ) {
         Row(
-            modifier = Modifier.heightIn(min = 40.dp).padding(horizontal = 16.dp, vertical = 9.dp),
+            modifier = Modifier.heightIn(min = if (liquidGlass) 38.dp else 40.dp).padding(horizontal = 16.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             AnimatedVisibility(visible = active) {
-                Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(16.dp))
+                Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(if (liquidGlass) 14.dp else 16.dp))
             }
-            Text(label, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Text(label, fontSize = if (liquidGlass) 13.5.sp else 13.sp, fontWeight = if (liquidGlass) FontWeight.SemiBold else FontWeight.Bold)
         }
     }
 }
@@ -23639,15 +26187,24 @@ private fun SettingsSectionLabel(text: String) {
             if (character.isLowerCase()) character.titlecase(locale) else character.toString()
         }
     }
-    if (DerbisIsIvory) {
+    if (DerbisIsLiquidGlass) {
+        // music-home.html `.dsec h2`: 22px/700, ls -.01em — section lead-ins inside Design.
         Text(
-            title, color = IvoryDesign.onInk, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 18.dp, bottom = 8.dp).fillMaxWidth().heightIn(min = 52.dp)
-                .clip(RoundedCornerShape(PrismDesign.controlCorner)).background(IvoryDesign.ink)
-                .wrapContentHeight(Alignment.CenterVertically).padding(horizontal = 18.dp).semantics { heading() }
+            title,
+            color = LiquidGlassInk,
+            fontSize = 22.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = (-0.22).sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 4.dp, top = 22.dp, bottom = 10.dp)
+                .semantics { heading() }
         )
         return
     }
+
     if (DerbisIsSpotify) {
         SpotifySettingsHeading(title)
         return
@@ -23661,7 +26218,7 @@ private fun SettingsSectionLabel(text: String) {
     }
     Text(
         SkinChrome.label(title, locale),
-        color = if (DerbisIsPrism && !DerbisIsTorque) DerbisMuted else DerbisCyan,
+        color = if (DerbisIsPrism) DerbisMuted else DerbisCyan,
         fontSize = if (SkinChrome.labelsUppercase) 12.sp else 14.sp,
         fontWeight = if (SkinChrome.active) FontWeight.Medium else FontWeight.Bold,
         letterSpacing = if (SkinChrome.labelsUppercase) 1.6.sp else 0.2.sp,
@@ -23672,16 +26229,23 @@ private fun SettingsSectionLabel(text: String) {
 }
 
 @Composable
-private fun SettingsToggle(icon: ImageVector, title: String, subtitle: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+private fun SettingsToggle(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    brandTint: Color? = null,
+    onCheckedChange: (Boolean) -> Unit
+) {
     SettingsTile(checked = checked, onCheckedChange = onCheckedChange) {
         Row(
             modifier = Modifier.padding(start = 14.dp, end = 16.dp, top = 14.dp, bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            SettingsTileIcon(icon = icon, accent = LocalSettingsAccent.current ?: DerbisCyan)
+            SettingsTileIcon(icon = icon, accent = LocalSettingsAccent.current ?: DerbisCyan, brandTint = brandTint)
             SettingsTileText(title = title, subtitle = subtitle, modifier = Modifier.weight(1f))
-            if (DerbisIsNocturne || DerbisIsTorque || DerbisIsIvory || DerbisIsSpotify || DerbisIsAppleMusic || DerbisIsYouTubeMusic) SkinSwitch(checked) else Switch(
+            if (DerbisIsPixel || DerbisIsSpotify || DerbisIsAppleMusic || DerbisIsYouTubeMusic || DerbisIsLiquidGlass) SkinSwitch(checked) else Switch(
                 checked = checked,
                 onCheckedChange = null,
                 thumbContent = if (checked) {
@@ -23703,7 +26267,14 @@ private fun SettingsToggle(icon: ImageVector, title: String, subtitle: String, c
 }
 
 @Composable
-private fun SettingsButton(icon: ImageVector, title: String, subtitle: String, enabled: Boolean = true, onClick: () -> Unit) {
+private fun SettingsButton(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    enabled: Boolean = true,
+    brandTint: Color? = null,
+    onClick: () -> Unit
+) {
     SettingsTile(onClick = onClick, enabled = enabled) {
         Row(
             modifier = Modifier
@@ -23712,7 +26283,7 @@ private fun SettingsButton(icon: ImageVector, title: String, subtitle: String, e
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            SettingsTileIcon(icon = icon, accent = LocalSettingsAccent.current ?: DerbisPink)
+            SettingsTileIcon(icon = icon, accent = LocalSettingsAccent.current ?: DerbisPink, brandTint = brandTint)
             SettingsTileText(title = title, subtitle = subtitle, modifier = Modifier.weight(1f))
             Icon(
                 Icons.AutoMirrored.Rounded.KeyboardArrowRight,
@@ -23874,10 +26445,22 @@ internal fun DerbisLogoMark(
     size: Dp = 58.dp,
     contentDescription: String? = "Derbis"
 ) {
-    com.yasuda.derbis.ui.components.DerbisVectorLogo(
-        size = size,
-        tint = Color.White
-    )
+    if (DerbisIsPixel) {
+        PixelDerbisLogoMark(size = size, contentDescription = contentDescription)
+        return
+    }
+    Box(modifier = Modifier.size(size), contentAlignment = Alignment.Center) {
+        com.yasuda.derbis.ui.components.DerbisVectorLogo(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    scaleX = 1.45f
+                    scaleY = 1.45f
+                },
+            size = size,
+            tint = Color.White
+        )
+    }
 }
 
 @Composable
@@ -23897,10 +26480,17 @@ internal fun HomeLogoBadge() {
         modifier = Modifier.size(DerbisHomeDesign.SettingsControlHeight),
         contentAlignment = Alignment.Center
     ) {
-        com.yasuda.derbis.ui.components.DerbisVectorLogo(
-            size = DerbisHomeDesign.SettingsControlHeight * 0.72f,
-            tint = Color.White
-        )
+        if (DerbisIsPixel) {
+            PixelDerbisLogoMark(
+                size = DerbisHomeDesign.SettingsControlHeight * 0.68f,
+                contentDescription = null
+            )
+        } else {
+            com.yasuda.derbis.ui.components.DerbisVectorLogo(
+                size = DerbisHomeDesign.SettingsControlHeight * 0.72f,
+                tint = Color.White
+            )
+        }
     }
 }
 
@@ -26231,7 +28821,7 @@ private fun SearchGroupedRow(index: Int, count: Int, content: @Composable () -> 
         modifier = Modifier
             .fillMaxWidth()
             .clip(derbisGroupedListShape(index, count))
-            .background(if (DerbisIsPrism && !DerbisIsTorque) Color.Transparent else if (DerbisSkinManagesLayout) DerbisPanel else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.62f))
+            .background(if (DerbisIsPrism) Color.Transparent else if (DerbisSkinManagesLayout) DerbisPanel else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.62f))
             .padding(horizontal = 10.dp, vertical = 2.dp)
     ) {
         content()
@@ -26249,9 +28839,9 @@ private fun SearchSectionHeader(title: String, showAll: Boolean, onShowAll: () -
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            text = if (DerbisIsTorque || DerbisIsNocturne) title.uppercase() else title,
+            text = if (DerbisIsPixel) title.uppercase() else title,
             color = DerbisText,
-            fontSize = if (DerbisIsTorque || DerbisIsNocturne) 18.sp else 24.sp,
+            fontSize = if (DerbisIsPixel) 18.sp else 24.sp,
             lineHeight = 28.sp,
             fontWeight = searchSectionTitleWeight(),
             letterSpacing = searchSectionTitleSpacing(),
@@ -26916,14 +29506,12 @@ internal fun MiniPlayer(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                     if (!liveRadio) {
-                        PlayerRoundIconButton(
-                            icon = Icons.Rounded.SkipNext,
+                        MiniPlayerNextButton(
                             contentDescription = strings.next,
-                            size = 42.dp,
-                            iconSize = 24.dp,
                             tint = miniPrimaryContent,
                             background = Color.White.copy(alpha = 0.10f),
-                            borderColor = Color.Transparent,
+                            size = 42.dp,
+                            iconSize = 24.dp,
                             onClick = playbackActions.next
                         )
                     }
@@ -26947,6 +29535,64 @@ internal fun MiniPlayer(
     }
 }
 
+/** Mini-player skip-next with the v2 mtap pop: 30% → scale .7 / translateX −3px, back at 100%, .45s. */
+@Composable
+private fun MiniPlayerNextButton(
+    contentDescription: String?,
+    tint: Color,
+    background: Color,
+    size: Dp,
+    iconSize: Dp,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var tapPulse by remember { mutableIntStateOf(0) }
+    val dip = remember { Animatable(0f) }
+    val dipOffsetPx = with(LocalDensity.current) { 3.dp.toPx() }
+    LaunchedEffect(tapPulse) {
+        if (tapPulse == 0) return@LaunchedEffect
+        dip.snapTo(0f)
+        dip.animateTo(1f, tween(135, easing = LinearEasing))
+        dip.animateTo(0f, tween(315, easing = MiniBackEase16))
+    }
+    Box(
+        modifier = modifier
+            .sizeIn(minWidth = DerbisPlayerDesign.MinimumTouchTarget, minHeight = DerbisPlayerDesign.MinimumTouchTarget)
+            .pressable(onClick = { tapPulse += 1; onClick() }),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier.size(size).background(background, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                Icons.Rounded.SkipNext,
+                contentDescription = contentDescription,
+                tint = tint,
+                modifier = Modifier.size(iconSize).graphicsLayer {
+                    val d = dip.value
+                    scaleX = 1f - 0.3f * d
+                    scaleY = 1f - 0.3f * d
+                    translationX = -dipOffsetPx * d
+                }
+            )
+        }
+    }
+}
+
+/** v2 press pops use cubic-bezier(.3,1.5,.45,1) / (.3,1.6,.45,1) ≈ back-overshoot c = 1.5 / 1.6. */
+private val MiniBackEase15 = Easing { x ->
+    val c = 1.5f
+    val t = x - 1f
+    1f + (c + 1f) * t * t * t + c * t * t
+}
+
+private val MiniBackEase16 = Easing { x ->
+    val c = 1.6f
+    val t = x - 1f
+    1f + (c + 1f) * t * t * t + c * t * t
+}
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun MiniPlayerToggleButton(
@@ -26963,11 +29609,25 @@ internal fun MiniPlayerToggleButton(
     val morphShape = rememberDerbisPlayMorphShape(playing = isPlaying, animated = animated)
     val ringTrack = Color.White.copy(alpha = 0.14f)
     val ringStroke = with(LocalDensity.current) { Stroke(width = MiniPlayerRingStroke.toPx(), cap = StrokeCap.Round) }
+    // v2 mplay: on tap the glyph pops in — scale .5 rotate(-90) opacity .3 → none, .5s back-ease.
+    var tapPulse by remember { mutableIntStateOf(0) }
+    val popScale = remember { Animatable(1f) }
+    val popRotation = remember { Animatable(0f) }
+    val popAlpha = remember { Animatable(1f) }
+    LaunchedEffect(tapPulse) {
+        if (tapPulse == 0) return@LaunchedEffect
+        popScale.snapTo(0.5f)
+        popRotation.snapTo(-90f)
+        popAlpha.snapTo(0.3f)
+        launch { popScale.animateTo(1f, tween(500, easing = MiniBackEase15)) }
+        launch { popRotation.animateTo(0f, tween(500, easing = MiniBackEase15)) }
+        launch { popAlpha.animateTo(1f, tween(500, easing = MiniBackEase15)) }
+    }
     Box(
         modifier = modifier
             .size(MiniPlayerToggleRing)
             .semantics(mergeDescendants = true) {}
-            .pressable(onClick = onToggle),
+            .pressable(onClick = { tapPulse += 1; onToggle() }),
         contentAlignment = Alignment.Center
     ) {
         when {
@@ -27007,7 +29667,12 @@ internal fun MiniPlayerToggleButton(
                 playing = isPlaying,
                 color = PlayerDarkSurface,
                 contentDescription = if (isPlaying) strings.pause else strings.play,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(20.dp).graphicsLayer {
+                    scaleX = popScale.value
+                    scaleY = popScale.value
+                    rotationZ = popRotation.value
+                    alpha = popAlpha.value
+                }
             )
         }
     }
@@ -27233,7 +29898,7 @@ private fun ExploreScreen(
             ) { addToPlaylistTarget = it }
         } else LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize().statusBarsPadding(),
+            modifier = Modifier.fillMaxSize().derbisSafeTopPadding(),
             contentPadding = PaddingValues(top = 14.dp, bottom = exploreBottomInset),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
@@ -27463,7 +30128,7 @@ private fun ExploreMoodRailRow(
                             title = zone.label,
                             identity = zone.id,
                             artworkUrl = artworkUrl,
-                            accentColors = if (DerbisIsNocturne) DerbisPanel to DerbisPanelSoft else Color(zone.accentStart) to Color(zone.accentEnd),
+                            accentColors = if (DerbisIsPixel) DerbisPanel to DerbisPanelSoft else Color(zone.accentStart) to Color(zone.accentEnd),
                             modifier = Modifier
                                 .weight(1f)
                                 .height(100.dp),
@@ -27566,7 +30231,6 @@ private fun ExploreOverlays(
             onDestinationChange = onDestinationChange
         )
     }
-
 
     if (liveRadioOpen) {
         LiveRadioScreen(
@@ -27847,7 +30511,7 @@ private fun DerbisExploreShortcutTile(
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
         label = "explore-shortcut-rotation"
     )
-    val nocturne = DerbisIsNocturne
+    val pixel = DerbisIsPixel
     val skinned = DerbisSkinManagesLayout
     val iconShape = if (skinned) SkinChrome.iconShape else entry.polygon.toShape()
     val tileShape = exploreShortcutShape()
@@ -27899,7 +30563,7 @@ private fun DerbisExploreShortcutTile(
         BasicText(
             text = entry.label,
             style = MaterialTheme.typography.titleSmall.copy(fontWeight = if (skinned) FontWeight.Medium else FontWeight.Bold, color = colors.onSurface),
-            maxLines = if (nocturne) 2 else 1,
+            maxLines = if (pixel) 2 else 1,
             overflow = TextOverflow.Ellipsis,
             autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = 14.sp),
             modifier = Modifier.weight(1f)
@@ -28136,6 +30800,11 @@ private fun VideoGlassCard(
 
 @Composable
 private fun BottomTabsScrim() {
+    val light = DerbisIsLight
+    // The fade matches the skin's canvas instead of crushing to black, so content scrolling
+    // underneath stays legible (and light skins never get a black band) while keeping the dock
+    // readable. DerbisTabScrimHeight for reach, deliberately gentle stops for subtlety.
+    val canvas = homeCanvasColor(light)
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -28144,8 +30813,8 @@ private fun BottomTabsScrim() {
                 Brush.verticalGradient(
                     listOf(
                         Color.Transparent,
-                        DerbisBlack.copy(alpha = 0.34f),
-                        DerbisBlack.copy(alpha = 0.72f)
+                        canvas.copy(alpha = if (light) 0.32f else 0.28f),
+                        canvas.copy(alpha = if (light) 0.64f else 0.52f)
                     )
                 )
             )
@@ -28156,16 +30825,18 @@ private fun BottomTabsScrim() {
 internal fun BottomTabs(
     selected: DerbisTab,
     compaction: () -> Float,
-    onSelect: (DerbisTab) -> Unit
+    onSelect: (DerbisTab) -> Unit,
+    dock: com.yasuda.derbis.domain.DerbisTabBarConfig? = null,
+    onDockAction: ((DerbisDockEntry) -> Unit)? = null
 ) {
-    val entries = rememberDerbisTabEntries()
+    val entries = rememberDockEntries(dock ?: com.yasuda.derbis.domain.DerbisTabBarConfig.default())
     val animationsEnabled = LocalAnimationsEnabled.current
     val haptics = LocalDerbisHaptics.current
     val isLight = DerbisIsLight
     val selectedTint = DerbisText
-    val selectedIndex = entries.indexOfFirst { it.tab == selected }.coerceAtLeast(0)
+    val selectedIndex = entries.indexOfFirst { derbisDockEntrySelected(it, derbisDockSelectionKey(selected)) }
     val indicatorPosition by animateFloatAsState(
-        targetValue = selectedIndex.toFloat(),
+        targetValue = (if (selectedIndex >= 0) selectedIndex else 0).toFloat(),
         animationSpec = if (animationsEnabled) {
             spring(dampingRatio = 0.76f, stiffness = Spring.StiffnessMediumLow)
         } else {
@@ -28173,7 +30844,11 @@ internal fun BottomTabs(
         },
         label = "tab-indicator-position"
     )
-    val indicatorColor = selectedTint.copy(alpha = if (isLight) 0.08f else 0.11f)
+    val indicatorColor = if (selectedIndex >= 0) {
+        selectedTint.copy(alpha = if (isLight) 0.08f else 0.11f)
+    } else {
+        Color.Transparent
+    }
 
     Column(modifier = Modifier.fillMaxWidth()) {
             BoxWithConstraints(
@@ -28208,8 +30883,9 @@ internal fun BottomTabs(
                     verticalAlignment = Alignment.Top
                 ) {
                     entries.forEach { entry ->
-                        val isSelected = entry.tab == selected
-                        TabButton(
+                        key(entry.key) {
+                        val isSelected = derbisDockEntrySelected(entry, derbisDockSelectionKey(selected))
+                        DockTabButton(
                             entry = entry,
                             isSelected = isSelected,
                             selectedTint = selectedTint,
@@ -28218,16 +30894,16 @@ internal fun BottomTabs(
                                 if (!isSelected) {
                                     haptics.perform(DerbisHapticAction.SeekSnap)
                                 }
-                                onSelect(entry.tab)
+                                entry.tab?.let(onSelect) ?: onDockAction?.invoke(entry)
                             }
                         )
+                        }
                     }
                 }
             }
             Spacer(modifier = Modifier.navigationBarsPadding())
     }
 }
-
 
 @Composable
 private fun PageHeader(title: String, subtitle: String) {
@@ -28248,7 +30924,6 @@ private fun PageHeader(title: String, subtitle: String) {
         Text(subtitle, color = DerbisMuted, fontSize = 14.5.sp, fontWeight = FontWeight.Medium, lineHeight = 19.sp)
     }
 }
-
 
 @Composable
 private fun QuickChips(languageCode: String, onClick: (String) -> Unit) {
@@ -28421,11 +31096,6 @@ private fun GlassMessage(text: String, color: Color) {
     }
 }
 
-
-
-
-
-
 @Composable
 private fun LyricsButton(loading: Boolean, available: Boolean, onClick: () -> Unit) {
     Box(
@@ -28461,7 +31131,6 @@ private fun LyricsButton(loading: Boolean, available: Boolean, onClick: () -> Un
     }
 }
 
-
 private fun progressOf(positionMs: Long, durationMs: Long): Float {
     if (durationMs <= 0L) return 0f
     return (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
@@ -28478,39 +31147,37 @@ private fun formatDuration(ms: Long): String {
 private fun LazyListScope.skinSettingsItems(
     skin: DerbisSkin,
     defaults: LazyListScope.() -> Unit,
-    nocturne: LazyListScope.() -> Unit = {}
+    pixel: LazyListScope.() -> Unit = {}
 ) {
-    if (skin == DerbisSkin.Default) defaults() else nocturne()
+    if (skin == DerbisSkin.Default) defaults() else pixel()
 }
 
 private fun skinHomeStyleLabel(style: HomeStyle): String =
     if (DerbisSkinManagesLayout) DerbisSkinLabel else homeStyleName(style)
 
-private fun skinManagesStudio(id: String): Boolean =
-    DerbisSkinManagesLayout && id in setOf("theme", "mini_player", "navigation")
+private fun skinManagesStudio(id: String): Boolean {
+    if (DerbisIsPixel && id == "mini_player") return false
+    return DerbisSkinManagesLayout && id in setOf("theme", "mini_player", "navigation")
+}
 
 private fun searchFieldContainer(focused: Boolean, scheme: androidx.compose.material3.ColorScheme): Color = when {
-    DerbisIsTorque -> Color(0xFFF1F1F1)
     DerbisIsSpotify -> SpotifyDesign.searchField
     DerbisIsYouTubeMusic -> YouTubeMusicDesign.surfaceHigh
     DerbisIsAppleMusic -> AppleMusicDesign.fill
-    DerbisIsIvory -> DerbisActivePalette.ink
     DerbisIsPrism -> if (focused) scheme.surfaceContainerHigh else scheme.surfaceContainer
     else -> if (focused) scheme.surfaceContainerHighest else scheme.surfaceContainerHigh
 }
 
 private fun searchFieldIconTint(active: Boolean, scheme: androidx.compose.material3.ColorScheme): Color = when {
-    DerbisIsTorque -> Color(0xFF111111)
     DerbisIsSpotify -> SpotifyDesign.searchFieldText
     DerbisIsYouTubeMusic -> YouTubeMusicDesign.textSecondary
     DerbisIsAppleMusic -> AppleMusicDesign.secondaryLabel
-    DerbisIsIvory -> DerbisText
     DerbisIsPrism -> if (active) scheme.primary else scheme.onSurfaceVariant
     else -> if (active) scheme.onPrimaryContainer else scheme.onSurfaceVariant
 }
 
 private fun searchFieldCorner(fallback: Dp): Dp = when {
-    DerbisIsNocturne -> Nocturne78Design.cardCorner
+    DerbisIsPixel -> PixelDesign.cardCorner
     DerbisIsSpotify -> SpotifyDesign.corner
     DerbisIsYouTubeMusic -> 20.dp
     DerbisIsAppleMusic -> AppleMusicDesign.cornerL
@@ -28530,6 +31197,38 @@ private fun searchFocusRing(scheme: androidx.compose.material3.ColorScheme, focu
 @Composable
 private fun SettingsHubHeader(onClose: () -> Unit) {
     val strings = LocalDerbisStrings.current
+    if (DerbisIsLiquidGlass) {
+        // music-home.html: .sth — title 34px/700 (Inter, the skin loads no Anton here),
+        // subtitle dim 14px/500, round .stx close (46px glass circle).
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 4.dp, top = 10.dp, end = 2.dp, bottom = 0.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    strings.settings,
+                    color = LiquidGlassInk,
+                    fontSize = 34.sp,
+                    lineHeight = 36.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.68).sp,
+                    modifier = Modifier.semantics { heading() }
+                )
+                Text(
+                    strings.settingsSubtitle,
+                    color = LiquidGlassDim,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            LiquidGlassCircleButton(glyph = { LgGlyphClose(LiquidGlassInk, 22.dp, strokeWidth = 2.4f) }, contentDescription = strings.close, onClick = onClose)
+        }
+        return
+    }
     if (SkinChrome.active) PrismPageHeader(strings.settings, strings.settingsSubtitle) {
         IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) { Icon(Icons.Rounded.Close, strings.close, tint = DerbisText) }
     } else Row(
@@ -28564,14 +31263,112 @@ private fun SettingsSkinSelection(interfaceSettings: DerbisInterfaceSettings, on
             )
         }
     )
-    if (interfaceSettings.skin == DerbisSkin.LiquidGlass) {
-        PrismSettingsPanel(interfaceSettings.prism) { onInterfaceSettings(interfaceSettings.copy(prism = it)) }
+    // The Liquid Glass skin is opinionated: its appearance, its player layout and its
+    // translucent effects are part of the material, not options, so those rows are not
+    // rendered. The stored preferences are untouched — the fallbacks they feed (prismPalette's
+    // translucency branch, prismGlassColor's opaque path, the reduced-transparency and
+    // low-RAM/battery accessibility fallbacks) stay wired and apply internally as before.
+    // See PrismSettingsPanel for the removed rows; it is intentionally no longer called.
+
+    if (interfaceSettings.skin == DerbisSkin.Pixel) {
+        Spacer(modifier = Modifier.height(14.dp))
+        SettingsAppIconSection()
     }
-    if (interfaceSettings.skin == DerbisSkin.Torque) {
-        TorqueSettingsPanel(interfaceSettings.torque) { onInterfaceSettings(interfaceSettings.copy(torque = it)) }
-    }
-    if (interfaceSettings.skin == DerbisSkin.Ivory) {
-        IvorySettingsPanel(interfaceSettings.ivory) { onInterfaceSettings(interfaceSettings.copy(ivory = it)) }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SettingsAppIconSection() {
+    val context = LocalContext.current
+    LaunchedEffect(context) { DerbisAppIconManager.initialize(context) }
+    val selected by DerbisAppIconManager.selected.collectAsStateWithLifecycle()
+    val pixel = DerbisIsPixel
+    val cardShape = if (pixel) RectangleShape else RoundedCornerShape(if (SkinChrome.active) SkinChrome.outerCorner else 22.dp)
+    val cardFill = if (pixel) PixelPalette.ink else DerbisAdaptiveCard
+    val cardBorder = if (pixel) PixelPalette.outline else DerbisAdaptiveHairline
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(cardShape)
+            .background(cardFill)
+            .border(if (pixel) PixelDesign.border else 1.dp, cardBorder, cardShape)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(
+                text = "App icon",
+                color = DerbisText,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = "Choose which icon the launcher draws: the shipped mark, the pixel mark, or one of the eight Derbis pixel mascots.",
+                color = DerbisMuted,
+                fontSize = 12.5.sp,
+                lineHeight = 17.sp
+            )
+        }
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            DerbisAppIcon.entries.forEach { entry ->
+                val isSelected = entry == selected
+                val tileShape = if (pixel) RectangleShape else RoundedCornerShape(14.dp)
+                val borderWidth = if (isSelected) 2.dp else 1.dp
+                val borderColor = when {
+                    isSelected && pixel -> PixelPalette.cyan
+                    isSelected -> DerbisCyan
+                    pixel -> PixelPalette.outline
+                    else -> DerbisAdaptiveHairline
+                }
+                Column(
+                    modifier = Modifier
+                        .width(84.dp)
+                        .clickable(role = Role.RadioButton) {
+                            DerbisAppIconManager.select(context, entry)
+                        }
+                        .semantics {
+                            contentDescription = entry.label
+                            this.selected = isSelected
+                        },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(84.dp)
+                            .clip(tileShape)
+                            .background(Color(0xFFFFEDF1))
+                            .border(borderWidth, borderColor, tileShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        PixelAppIconTilePreview(
+                            icon = entry,
+                            size = if (entry == DerbisAppIcon.Original) 84.dp else 72.dp
+                        )
+                    }
+                    Text(
+                        text = entry.label.uppercase(),
+                        color = if (isSelected) (if (pixel) PixelPalette.cyan else DerbisCyan) else DerbisMuted,
+                        fontSize = 10.sp,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                        letterSpacing = 0.8.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+        Text(
+            text = "Switching an alias asks your home launcher to redraw the shortcut; some launchers refresh after returning to the home screen.",
+            color = DerbisMuted.copy(alpha = 0.82f),
+            fontSize = 11.sp,
+            lineHeight = 15.sp
+        )
     }
 }
 
@@ -28588,26 +31385,30 @@ private fun settingsTileShape(interactionSource: MutableInteractionSource, first
 }
 
 private fun settingsChoiceContainer(active: Boolean): Color =
-    if (SkinChrome.active) {
+    if (DerbisIsLiquidGlass) {
+        if (active) LiquidGlassOnAccentFill else Color.White.copy(alpha = 0.06f)
+    } else if (SkinChrome.active) {
         if (active) SkinChrome.chipSelectedContainer else Color.Transparent
     } else if (active) DerbisCyan else Color.White.copy(alpha = 0.06f)
 
 private fun settingsChoiceContent(active: Boolean): Color =
-    if (SkinChrome.active) {
+    if (DerbisIsLiquidGlass) {
+        if (active) LiquidGlassOnAccent else LiquidGlassInk
+    } else if (SkinChrome.active) {
         if (active) SkinChrome.chipSelectedContent else DerbisText
     } else if (active) DerbisBlack else DerbisText
 
 private fun exploreShortcutShape(): Shape = when {
     DerbisIsPrism -> PrismDesign.cut(PrismDesign.surfaceCorner)
-    DerbisIsNocturne -> RoundedCornerShape(Nocturne78Design.cardCorner)
+    DerbisIsPixel -> RoundedCornerShape(PixelDesign.cardCorner)
     else -> RoundedCornerShape(22.dp)
 }
 
 private fun artistPlayBackground(playContainer: Color, playShape: Shape): Modifier =
     when {
         DerbisIsPrism -> Modifier.clip(CircleShape).background(PrismAccent.gradient())
-        DerbisIsNocturne -> Modifier.clip(RoundedCornerShape(Nocturne78Design.controlCorner)).background(DerbisPanelSoft)
-            .border(1.dp, DerbisCyan, RoundedCornerShape(Nocturne78Design.controlCorner))
+        DerbisIsPixel -> Modifier.clip(RoundedCornerShape(PixelDesign.controlCorner)).background(DerbisPanelSoft)
+            .border(1.dp, DerbisCyan, RoundedCornerShape(PixelDesign.controlCorner))
         else -> Modifier.background(playContainer, playShape)
     }
 
@@ -28636,7 +31437,6 @@ private fun albumTrackShowsArtist(trackArtist: String, albumArtist: String, spot
 
 @Composable
 internal fun artistHeroNameSpacing(): TextUnit = when {
-    DerbisIsTorque -> 2.sp
     DerbisIsSpotify -> (-1.4).sp
     else -> DerbisType.heroTitle.letterSpacing
 }
@@ -28654,15 +31454,13 @@ private fun artistShuffleIconSize(): Dp = if (DerbisIsSpotify) 28.dp else 22.dp
 private fun artistPlaySize(): Dp = if (DerbisIsSpotify) SpotifyDesign.playButton else 62.dp
 
 private fun searchSectionTitleWeight(): FontWeight = when {
-    DerbisIsTorque || DerbisIsSpotify -> FontWeight.Bold
-    DerbisIsIvory -> FontWeight.SemiBold
+    DerbisIsSpotify -> FontWeight.Bold
     DerbisSkinManagesLayout -> FontWeight.Normal
     else -> FontWeight.Black
 }
 
 private fun searchSectionTitleSpacing(): TextUnit = when {
-    DerbisIsTorque || DerbisIsNocturne -> 1.8.sp
-    DerbisIsIvory -> 0.2.sp
+    DerbisIsPixel -> 1.8.sp
     DerbisIsSpotify -> (-0.4).sp
     else -> (-0.3).sp
 }
@@ -28670,7 +31468,7 @@ private fun searchSectionTitleSpacing(): TextUnit = when {
 private fun artistPlayContent(fallback: Color): Color = when {
     DerbisIsSpotify || DerbisIsYouTubeMusic -> Color.Black
     DerbisIsPrism -> Color.White
-    DerbisIsNocturne -> DerbisCyan
+    DerbisIsPixel -> DerbisCyan
     else -> fallback
 }
 
@@ -28678,3 +31476,121 @@ private fun artistBiographyBackground(accentBrush: Brush): Modifier =
     Modifier.clip(if (DerbisSkinManagesLayout) RoundedCornerShape(SkinChrome.outerCorner) else ArtistBiographyShape)
         .background(DerbisPanel)
         .then(if (DerbisSkinManagesLayout) Modifier else Modifier.background(accentBrush))
+
+/* ============================== Queue (mock) primitives ============================== */
+
+internal fun formatQueueDuration(durationMs: Long): String {
+    if (durationMs <= 0L) return ""
+    val totalSeconds = durationMs / 1000L
+    val minutes = totalSeconds / 60L
+    val seconds = totalSeconds % 60L
+    return "$minutes:${seconds.toString().padStart(2, '0')}"
+}
+
+@Composable
+private fun QueueGlassCloseButton(contentDescription: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(38.dp)
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.14f))
+            .border(1.dp, Color.White.copy(alpha = 0.22f), CircleShape)
+            .clickable(role = Role.Button, onClickLabel = contentDescription) { onClick() }
+            .semantics { this.contentDescription = contentDescription },
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.size(18.dp)) {
+            val s = size.minDimension / 24f
+            fun pt(x: Float, y: Float) = Offset(x * s, y * s)
+            drawLine(Color.White, pt(6f, 6f), pt(18f, 18f), 2.4f * s, cap = StrokeCap.Round)
+            drawLine(Color.White, pt(18f, 6f), pt(6f, 18f), 2.4f * s, cap = StrokeCap.Round)
+        }
+    }
+}
+
+@Composable
+private fun QueueEndlessToggle(
+    checked: Boolean,
+    onToggle: () -> Unit
+) {
+    val accent = Color(0xFFA284FA)
+    val knob by animateDpAsState(
+        targetValue = if (checked) 23.dp else 3.dp,
+        animationSpec = spring(dampingRatio = 0.65f, stiffness = 500f),
+        label = "endless-toggle-knob"
+    )
+    Box(
+        modifier = Modifier
+            .width(52.dp)
+            .height(32.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(if (checked) accent else Color.White.copy(alpha = 0.28f))
+            .clickable(role = Role.Switch) { onToggle() },
+        contentAlignment = Alignment.CenterStart
+    ) {
+        Box(
+            modifier = Modifier
+                .offset(x = knob)
+                .size(26.dp)
+                .clip(CircleShape)
+                .background(Color.White)
+        )
+    }
+}
+
+@Composable
+private fun QueueSectionHeader(
+    label: String,
+    clearLabel: String,
+    onClear: () -> Unit,
+    onUndo: (() -> Unit)?,
+    onOpenJam: (() -> Unit)?,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(start = 4.dp, end = 2.dp, top = 12.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            label,
+            color = Color.White.copy(alpha = 0.55f),
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 0.8.sp
+        )
+        Spacer(modifier = Modifier.weight(1f))
+        if (onUndo != null) {
+            IconButton(onClick = onUndo, modifier = Modifier.size(34.dp)) {
+                Icon(
+                    Icons.AutoMirrored.Rounded.Undo,
+                    contentDescription = null,
+                    tint = Color.White.copy(alpha = 0.85f),
+                    modifier = Modifier.size(19.dp)
+                )
+            }
+        }
+        if (onOpenJam != null) {
+            IconButton(onClick = onOpenJam, modifier = Modifier.size(34.dp)) {
+                Icon(
+                    com.yasuda.derbis.ui.components.ModernListenTogetherVector,
+                    contentDescription = null,
+                    tint = Color.White.copy(alpha = 0.85f),
+                    modifier = Modifier.size(17.dp)
+                )
+            }
+        }
+        TextButton(
+            onClick = onClear,
+            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
+        ) {
+            Text(
+                clearLabel,
+                color = Color(0xFFA284FA),
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}

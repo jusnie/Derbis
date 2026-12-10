@@ -10,12 +10,15 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-class VisualizerAudioProcessor : AudioProcessor {
+class VisualizerAudioProcessor(
+    private val nowNanos: () -> Long = System::nanoTime
+) : AudioProcessor {
 
     companion object {
         private val _waveformState = MutableStateFlow(FloatArray(0))
         val waveformState: StateFlow<FloatArray> = _waveformState.asStateFlow()
         private const val BARS_COUNT = 60
+        private const val WAVEFORM_INTERVAL_NS = 33_333_333L // At most 30 UI updates/second.
 
         fun clearWaveform() {
             _waveformState.value = FloatArray(0)
@@ -28,6 +31,7 @@ class VisualizerAudioProcessor : AudioProcessor {
     private var buffer: ByteBuffer = AudioProcessor.EMPTY_BUFFER
     private var outputBuffer: ByteBuffer = AudioProcessor.EMPTY_BUFFER
     private var inputEnded = false
+    private var lastWaveformAtNs: Long? = null
 
     override fun configure(inputAudioFormat: AudioFormat): AudioFormat {
         if (inputAudioFormat.encoding != C.ENCODING_PCM_16BIT && inputAudioFormat.encoding != C.ENCODING_PCM_FLOAT) {
@@ -51,7 +55,14 @@ class VisualizerAudioProcessor : AudioProcessor {
             return
         }
 
-        extractWaveform(inputBuffer.asReadOnlyBuffer())
+        // Avoid allocating/publishing a UI waveform for every decoder buffer on the audio
+        // thread. Keep publishing without collectors: WaveSeek also polls waveformState.value.
+        val now = nowNanos()
+        val previous = lastWaveformAtNs
+        if (previous == null || now - previous >= WAVEFORM_INTERVAL_NS) {
+            extractWaveform(inputBuffer.asReadOnlyBuffer())
+            lastWaveformAtNs = now
+        }
 
         val output = replaceOutputBuffer(size)
         output.put(inputBuffer)
@@ -136,6 +147,7 @@ class VisualizerAudioProcessor : AudioProcessor {
     }
 
     private fun clearBufferedState() {
+        lastWaveformAtNs = null
         outputBuffer = AudioProcessor.EMPTY_BUFFER
         inputEnded = false
     }

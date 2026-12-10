@@ -1,0 +1,102 @@
+name: Player UI visual audit
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [arena/b05b2e2f-derbis]
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    if: ${{ github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, '[player-audit]') }}
+    permissions:
+      contents: write
+    concurrency:
+      group: player-ui-audit-bounded-${{ github.ref }}
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+      - name: Install Android build prerequisites
+        run: |
+          set -euo pipefail
+          yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" \
+            "platform-tools" "platforms;android-37.0" "build-tools;36.0.0" \
+            "ndk;28.2.13676358" "cmake;3.22.1"
+      - name: Compile direct-capture audit APK
+        run: |
+          chmod +x gradlew
+          set +e
+          ./gradlew :app:assembleDebug \
+            --no-daemon --stacktrace --console=plain -PderbisUpdateTrack=test -PderbisVisualAudit=true -PderbisPlayerVisualAudit=true 2>&1 | tee audit-build.log
+          status=${PIPESTATUS[0]}
+          if [[ "$status" -ne 0 ]]; then
+            python3 - <<'PYERROR'
+          from pathlib import Path
+          lines = Path('audit-build.log').read_text(errors='replace').splitlines()
+          selected = []
+          for i, line in enumerate(lines):
+              if line.startswith('e: ') or 'What went wrong' in line or 'Could not' in line:
+                  selected.append('\n'.join(lines[i:i+7]))
+          for line in selected[:8]:
+              line = line.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+              print('::error::' + line[:5000])
+          PYERROR
+          fi
+          exit "$status"
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Capture production Now Playing on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_2
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -memory 2048
+          script: bash .github/scripts/capture-player.sh
+      - name: Run shared player unit contracts after capture
+        run: |
+          mkdir -p app/build/artist-audit-tests
+          cp app/src/test/java/com/yasuda/derbis/ui/player/SharedMusicPlayerPolicyTest.kt app/build/artist-audit-tests/
+          cp app/src/test/java/com/yasuda/derbis/ui/player/AppleMusic13PlayerPresentationContractTest.kt app/build/artist-audit-tests/
+          set +e
+          ./gradlew :app:testDebugUnitTest --tests 'com.yasuda.derbis.ui.player.SharedMusicPlayerPolicyTest' --tests 'com.yasuda.derbis.ui.player.AppleMusic13PlayerPresentationContractTest' --no-daemon --console=plain -PderbisUpdateTrack=test -PderbisVisualAudit=true -PderbisPlayerVisualAudit=true -PderbisArtistContractTestsOnly=true > audit-unit.log 2>&1
+          status=$?
+          tail -n 100 audit-unit.log
+          grep -E -A 5 '(^e: |FAILED|What went wrong|^> |Exception|error:)' audit-unit.log | head -c 20000 > audit-output/unit-errors.txt
+          exit "$status"
+      # Artifact storage redirects are unavailable to the audit sandbox. Export the small
+      # captures as Git blobs too, without creating commits or changing any branch tree.
+      # SHA notices let the agent retrieve the exact bytes via api.github.com.
+      - name: Expose screenshot bytes through GitHub API
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/export-artist-audit.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-player-audit
+          retention-days: 7
+          path: |
+            audit-build.log
+            audit-output/
+            app/build/reports/androidTests/
+            app/build/outputs/androidTest-results/
+            app/build/reports/tests/testDebugUnitTest/
