@@ -31,6 +31,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
+import com.yasuda.derbis.ui.preferredPlayerArtworkUrl
 import com.yasuda.derbis.ui.InstantArtworkPlaceholder
 import com.yasuda.derbis.ui.components.derbisMarquee
 import com.yasuda.derbis.ui.MotionArtworkLayer
