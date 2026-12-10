@@ -38,12 +38,20 @@ class PlayerAuditActivity : ComponentActivity() {
         )
         val status = File(getExternalFilesDir(null), "player-audit-status.txt")
         status.writeText("loading")
-        val skin = if (intent.getStringExtra("skin") == "apple") DerbisSkin.AppleMusicStyle else DerbisSkin.LiquidGlass
+        val skin = when (intent.getStringExtra("skin")) {
+            "spotify" -> DerbisSkin.SpotifyStyle
+            "apple" -> DerbisSkin.AppleMusicStyle
+            else -> DerbisSkin.LiquidGlass
+        }
         val root = ViewModelProvider(this)[DerbisViewModel::class.java]
         val player = PlayerViewModel(root)
         var state by mutableStateOf<DerbisUiState?>(null)
         lifecycleScope.launch {
             try {
+                if (skin == DerbisSkin.SpotifyStyle) {
+                    renderSpotifyFixture(root, player, status)
+                    return@launch
+                }
                 val music = YoutubeMusicRepository(applicationContext)
                 val album = music.searchAlbumsPage("1989 (Taylor's Version) Taylor Swift", languageCode = "en").items.firstOrNull {
                     it.title.contains("1989") && it.artist.contains("Taylor Swift", ignoreCase = true)
@@ -99,4 +107,55 @@ class PlayerAuditActivity : ComponentActivity() {
             }
         }
     }
+
+    /** Original deterministic visual fixture, not catalog playback or third-party song lyrics. */
+    private fun renderSpotifyFixture(root: DerbisViewModel, player: PlayerViewModel, status: File) {
+        val cover = File(cacheDir, "classic-audit-art.png")
+        val bitmap = android.graphics.Bitmap.createBitmap(720, 720, android.graphics.Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(bitmap)
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        paint.shader = android.graphics.LinearGradient(0f, 0f, 720f, 720f,
+            intArrayOf(0xFF506E74.toInt(), 0xFF172936.toInt()), null, android.graphics.Shader.TileMode.CLAMP)
+        canvas.drawRect(0f, 0f, 720f, 720f, paint)
+        paint.shader = null
+        paint.color = 0xFFE7BE86.toInt()
+        canvas.drawCircle(370f, 315f, 180f, paint)
+        paint.color = 0xFF273F4B.toInt()
+        canvas.drawRect(0f, 380f, 720f, 720f, paint)
+        paint.color = 0xFFFCF0DE.toInt()
+        paint.textSize = 54f
+        paint.typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
+        canvas.drawText("AFTER THE RAIN", 48f, 620f, paint)
+        cover.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        bitmap.recycle()
+        val mode = intent.getStringExtra("fixture") ?: "synced"
+        val track = com.yasuda.derbis.domain.Track(
+            id = "classic-audit", title = if (mode == "long") "After the Rain — A Very Long Title for Small Screens" else "After the Rain",
+            artist = "Derbis Studio", album = "Midnight Windows", durationMs = 210_000,
+            streamUrl = "", videoUrl = "", thumbnailUrl = cover.toURI().toString(), largeThumbnailUrl = cover.toURI().toString(),
+            source = "Visual audit", moodTags = emptySet(), energy = 40, vocal = 50, replayScore = 0, cacheScore = 0,
+            accentStart = 0xFF506E74.toInt(), accentEnd = 0xFF172936.toInt()
+        )
+        val text = listOf("The city opens slowly", "A silver line across the street", "We watch the morning find us", "And hear the rain beneath our feet", "The windows catch the daylight", "The last cloud drifts away", "We carry all this quiet", "Into another day")
+        val lines = if (mode == "empty" || mode == "loading") emptyList() else text.mapIndexed { i, line ->
+            com.yasuda.derbis.domain.LyricLine(i * 10_000L, (i + 1) * 10_000L - 1L, line)
+        }
+        val initial = root.state.value
+        val rendered = initial.copy(currentTrack = track, queue = listOf(track), isPlaying = false, isResolving = false,
+            positionMs = 22_000, bufferedPositionMs = 90_000, durationMs = track.durationMs, isVideoMode = false,
+            animationsEnabled = false, motionArtworkEnabled = false, activeLyric = lines.getOrNull(2),
+            lyrics = lines, lyricsLoading = mode == "loading", lyricsSynced = mode != "unsynced", lyricsProvider = if (lines.isEmpty()) "" else "Original visual-audit fixture",
+            interfaceSettings = initial.interfaceSettings.copy(skin = DerbisSkin.SpotifyStyle, playerVisualMode = PlayerVisualMode.Artwork))
+        DerbisThemeController.apply(presetId = "cosmic", skin = DerbisSkin.SpotifyStyle, systemDark = true)
+        File(getExternalFilesDir(null), "player-audit-source.txt").writeText("Production SpotifyClassicPlayerScene. Original generated artwork/lyrics fixture. Fixed paused 22s. State=$mode. Native visual capture, NOT playback E2E or live-provider validation.")
+        setContent {
+            DerbisTheme(animationsEnabled = false) {
+                val anchors = rememberPlayerMorphAnchors { 1f }
+                DerbisNowPlaying(viewModel = player, state = rendered, morphAnchors = anchors, morphActive = { false },
+                    collapseActions = PlayerCollapseActions({}, {}, {}, {}))
+            }
+        }
+        status.writeText("ready")
+    }
+
 }

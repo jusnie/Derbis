@@ -292,7 +292,7 @@ private fun DerbisNowPlayingContent(
         reportedPositionMs = lyricsOffsetPosition(state.positionMs, lyricsEffectiveOffsetMs),
         isPlaying = state.lyricsClockPlaying,
         speed = state.playbackSpeed,
-        smoothingEnabled = animated && appleMusicDeck && (state.activeLyric != null || state.lyricsSynced)
+        smoothingEnabled = animated && (appleMusicDeck || DerbisIsSpotify) && (state.activeLyric != null || state.lyricsSynced)
     )
     val lyricsEngine = remember { LyricsEngine() }
 
@@ -1367,7 +1367,21 @@ private fun DerbisNowPlayingContent(
         // LiquidGlassPlayerScene portrait. The Liquid Glass skin already did not arm.
         val sceneArmWanted = DerbisIsYouTubeMusic ||
             (DerbisIsPrism && !DerbisIsTidal && !DerbisIsLiquidGlass && !appleMusicPlayer)
-        if (sceneArmWanted && track != null && (!state.isVideoMode || appleMusicPlayer) && !liveRadio && (playerPane != DerbisPlayerPane.SideBySide || appleMusicPlayer)) {
+        if (DerbisIsSpotify && track != null && !state.isVideoMode && !liveRadio) {
+            SpotifyClassicPlayerScene(
+                track = track, state = state, viewModel = viewModel, slots = deckSlots,
+                positionProvider = { appleMusicLyricsClock.positionMs },
+                effectiveOffsetMs = lyricsEffectiveOffsetMs,
+                onCollapse = collapseActions.collapse,
+                onMore = { showActions = true },
+                onAddToPlaylist = { onOpenPlaylistDialog?.invoke(track) ?: run { showActions = true } },
+                onArtist = { artistIndex ->
+                    playerArtistHits.getOrNull(artistIndex)?.let(viewModel::openArtist)
+                        ?: viewModel.openArtist(track, artistIndex)
+                },
+                modifier = deckModifier
+            )
+        } else if (sceneArmWanted && track != null && (!state.isVideoMode || appleMusicPlayer) && !liveRadio && (playerPane != DerbisPlayerPane.SideBySide || appleMusicPlayer)) {
             if (DerbisIsYouTubeMusic) {
                 YouTubeMusicPlayerScene(
                     track, deckSlots, artworkCap, state.isPlaying,

@@ -543,6 +543,8 @@ class PlayerViewModel(root: DerbisViewModel) : DerbisScreenViewModel(root, ::pla
     fun toggleEndlessListening() = root.toggleEndlessListening()
     fun setKaraokeMode(value: Boolean) = root.setKaraokeMode(value)
     fun setLyricsTranslationEnabled(value: Boolean) = root.setLyricsTranslationEnabled(value)
+    fun adjustLyricsTrackOffset(trackId: String, deltaMs: Long) = root.adjustLyricsTrackOffset(trackId, deltaMs)
+    fun setLyricsTrackOffset(trackId: String, offsetMs: Long) = root.setLyricsTrackOffset(trackId, offsetMs)
 }
 
 class DerbisScreenViewModelFactory internal constructor(

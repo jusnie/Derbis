@@ -1,0 +1,77 @@
+package com.yasuda.derbis.ui.player
+
+import com.yasuda.derbis.domain.LyricLine
+import java.io.File
+import org.junit.Assert.*
+import org.junit.Test
+
+class SpotifyClassicPlayerTest {
+    private val line = LyricLine(10_000, 20_000, "Original test line")
+    @Test fun portraitUsesReferenceGuttersAndSquareSize() {
+        assertEquals(353f, spotifyClassicGeometry(393f, 820f, 1f).artworkDp, 0.001f)
+        assertFalse(spotifyClassicGeometry(393f, 820f, 1f).wide)
+    }
+    @Test fun artworkAndGapsAreBoundedOnTablets() {
+        val result = spotifyClassicGeometry(1000f, 1400f, 1f)
+        assertEquals(480f, result.artworkDp, 0.001f)
+        assertTrue(result.artworkGapDp in 30f..72f)
+    }
+    @Test fun shortPortraitKeepsMinimumGapAndAllowsPageScrolling() {
+        val result = spotifyClassicGeometry(320f, 500f, 1f)
+        assertEquals(280f, result.artworkDp, 0.001f)
+        assertEquals(30f, result.artworkGapDp, 0.001f)
+    }
+    @Test fun largeFontDoesNotEnlargeArtworkOrCreateNegativeGaps() {
+        val normal = spotifyClassicGeometry(393f, 820f, 1f)
+        val large = spotifyClassicGeometry(393f, 820f, 2f)
+        assertEquals(normal.artworkDp, large.artworkDp, 0f)
+        assertTrue(large.artworkGapDp >= 30f && large.artworkGapDp <= normal.artworkGapDp)
+    }
+    @Test fun landscapeUsesTwoColumnsAndBoundedArtwork() {
+        val result = spotifyClassicGeometry(820f, 393f, 1f)
+        assertTrue(result.wide)
+        assertTrue(result.artworkDp in 0f..293f)
+    }
+    @Test fun zeroSizeDoesNotProduceNegativeArtwork() {
+        assertEquals(0f, spotifyClassicGeometry(0f, 0f, 1f).artworkDp, 0f)
+    }
+    @Test fun tapToSeekAddsTheSameEffectiveOffsetTheClockSubtracts() {
+        assertEquals(0.12f, spotifyClassicSeekFraction(line, true, 2_000, 100_000)!!, 0.0001f)
+        assertEquals(0.08f, spotifyClassicSeekFraction(line, true, -2_000, 100_000)!!, 0.0001f)
+    }
+    @Test fun seekIsClampedAndNeverInventsTiming() {
+        assertEquals(0f, spotifyClassicSeekFraction(line, true, -30_000, 100_000)!!, 0f)
+        assertEquals(1f, spotifyClassicSeekFraction(line, true, 200_000, 100_000)!!, 0f)
+        assertNull(spotifyClassicSeekFraction(line, false, 0, 100_000))
+        assertNull(spotifyClassicSeekFraction(line, true, 0, 0))
+    }
+    @Test fun instrumentalAndMetadataAreNotSeekTargets() {
+        assertNull(spotifyClassicSeekFraction(line.copy(isInstrumental = true), true, 0, 100_000))
+        assertNull(spotifyClassicSeekFraction(line.copy(isMetadata = true), true, 0, 100_000))
+    }
+    @Test fun lyricSharingKeepsRealTextAndTranslationsWithoutMarkers() {
+        val translated = line.copy(translated = "Original translation")
+        assertEquals(listOf(translated), spotifyClassicShareLines(listOf(translated, line.copy(isMetadata = true), line.copy(isInstrumental = true), line.copy(text = " "))))
+    }
+    @Test fun spotifyIsScopedToNormalMusicAndPreservesOtherScenes() {
+        val source = read("ui/player/DerbisNowPlaying.kt")
+        assertTrue(source.contains("if (DerbisIsSpotify && track != null && !state.isVideoMode && !liveRadio)"))
+        assertTrue(source.contains("effectiveOffsetMs = lyricsEffectiveOffsetMs"))
+        assertTrue(source.contains("onAddToPlaylist = { onOpenPlaylistDialog?.invoke(track)"))
+        assertTrue(source.contains("else if (sceneArmWanted"))
+    }
+    @Test fun bottomCardUsesRealStateAndExistingShareAndFullscreenDestinations() {
+        val source = read("ui/player/SpotifyClassicPlayer.kt")
+        assertTrue(source.contains(".height(300.dp)"))
+        assertTrue(source.contains("state.lyricsProvider"))
+        assertTrue(source.contains("state.lyricsLoading"))
+        assertTrue(source.contains("state.lyricsTranslationEnabled"))
+        assertTrue(source.contains("LyricsShareSheet(captured)"))
+        assertTrue(source.contains("onClick = vm::openLyrics"))
+        assertTrue(source.contains("slots.dockActions(track)"))
+        assertTrue(source.contains("slots.stage(track"))
+        assertFalse(source.contains("slotsPlaceholder"))
+    }
+    private fun read(path: String): String = generateSequence(File(System.getProperty("user.dir"))) { it.parentFile }
+        .map { File(it, "app/src/main/java/com/yasuda/derbis/$path") }.first(File::isFile).readText()
+}

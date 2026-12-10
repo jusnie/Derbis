@@ -18,3 +18,17 @@ SimpMusic’s `NowPlayingContentAppleMusic.kt`, `AppleMusicShared.kt`, `AppleMus
 
 Derbis is distributed under the GNU General Public License v3.0; the complete license text is available in the repository’s
 [`LICENSE`](LICENSE).
+
+## SimpMusic Classic / Spotify-style Now Playing
+
+`SpotifyClassicPlayer.kt`, `SpotifyClassicPolicy.kt`, and the Spotify transport/seekbar in
+`SpotifyPlayer.kt` adapt the visual structure and dimensions of SimpMusic Classic's
+`NowPlayingContentSpotify.kt`, `PlayerControlLayout.kt`, and `ArtworkShape` from revision
+[`5f4321aa`](https://github.com/maxrave-dev/SimpMusic/tree/5f4321aa05db535af1f6359f87eeceeb0fb82b3d).
+
+- Copyright: SimpMusic contributors; Derbis adaptations by Derbis contributors.
+- License: GNU General Public License v3.0 (see `LICENSE`).
+- Local adaptations: existing Derbis playback/Canvas, lyrics clock and latency calibration,
+  original sharing flow, translated labels, larger accessible touch targets, compact/wide layouts,
+  and preservation of Derbis-only actions. Spotify green is retained; no Spotify-owned font or
+  artwork assets are imported. Provider-specific voting/login features are not simulated.

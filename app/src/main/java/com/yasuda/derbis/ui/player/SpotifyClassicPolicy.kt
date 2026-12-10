@@ -1,0 +1,26 @@
+package com.yasuda.derbis.ui.player
+
+import com.yasuda.derbis.domain.LyricLine
+
+/** Classic's 20dp gutters, square stage and minimum 30dp artwork gaps, bounded for tablets. */
+internal data class SpotifyClassicGeometry(val artworkDp: Float, val artworkGapDp: Float, val wide: Boolean)
+
+internal fun spotifyClassicGeometry(widthDp: Float, heightDp: Float, fontScale: Float): SpotifyClassicGeometry {
+    val width = widthDp.coerceAtLeast(0f)
+    val height = heightDp.coerceAtLeast(0f)
+    val wide = width > height && width >= 600f
+    val artwork = if (wide) minOf((width - 72f) * 0.43f, height - 100f, 440f)
+        else minOf((width - 40f).coerceAtLeast(0f), 480f)
+    val info = 278f + (fontScale.coerceAtLeast(1f) - 1f) * 84f
+    val gap = if (wide) 30f else ((height - 64f - artwork - info - 30f) / 2f).coerceIn(30f, 72f)
+    return SpotifyClassicGeometry(artwork.coerceAtLeast(0f), gap, wide)
+}
+
+/** No invented timing for plain lyrics. Offset has the same sign as the full lyrics page. */
+internal fun spotifyClassicSeekFraction(line: LyricLine, synced: Boolean, offsetMs: Long, durationMs: Long): Float? {
+    if (!synced || durationMs <= 0L || line.isMetadata || line.isInstrumental) return null
+    return ((line.startMs.toDouble() + offsetMs.toDouble()) / durationMs.toDouble()).toFloat().coerceIn(0f, 1f)
+}
+
+internal fun spotifyClassicShareLines(lines: List<LyricLine>): List<LyricLine> =
+    playerLyricsCardLines(lines).filterNot { it.isInstrumental }
