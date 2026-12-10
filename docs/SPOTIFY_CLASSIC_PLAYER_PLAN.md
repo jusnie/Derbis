@@ -18,7 +18,7 @@ Source adaptation and native Derbis captures are not proof of pixel equality wit
 
 ## Status
 
-Plan recorded; implementation and validation in progress.
+Implementation pushed. Native fixture rendering reviewed; see final validation below. Shared lyrics-clock regression gate remains red and live playback/Canvas E2E is not claimed.
 
 ## Reference recheck / refinement
 
@@ -29,3 +29,16 @@ First hosted build `48492258524`: production Kotlin compilation succeeded and 54
 Native run `48495318217` (ae59f7e): production APK built, 55/57 tests passed (13/13 Classic); the same two shared clock/JVM failures remain. Six native hosts launched without logged fatal errors. Manual inspection rejected the initial capture evidence: top captures raced image decoding/insets and the supposed bottom-lyrics images still showed the player. The fixture script now waits for settling, swipes twice, and **asserts the Lyrics heading is actually visible**, rather than equating launch success with UI coverage. API export uses one manifest annotation to avoid GitHub dropping blobs after its ten-annotation-per-step limit. Further wiring review preserves artwork gestures when Spotify has a Flow visual-mode preference, uses fullscreen rather than legacy artwork-flip lyrics for Classic, locks transport/seek direction to LTR, observes audio-rendering-only changes in player projection, and cancels the lyric manual-scroll release timer when a new drag starts. These refinements require another native run.
 
 Settled native review `48498176463` (9eaa5c5): APK/production Kotlin builds and all 13 Classic tests pass; selected suite remains 55/57 because of the same two pre-existing shared clock/JVM failures. Downloaded all 35 evidence files through the manifest and **manually inspected** the settled portrait player, timed bottom lyrics/current-line contrast and provider/footer, untimed lyrics (all white/no invented highlight), searching state, and 320dp/1.5x text bottom card. Original fixture artwork is now visible. Large text wraps inside the card; the intentional 300dp nested list clips at its scroll boundary, not into the provider footer. Landscape also renders the artwork/info two-column layout and real lyrics; however the two-swipe script overshoots the heading in the short viewport, causing the strict heading assertion to fail although the list and footer are visible. Adjust capture to one swipe in landscape and rerun; this is a harness correction, not an excuse to mark the run green. Existing larger Derbis touch targets and provider-specific omissions remain intentional adaptations, not a pixel-identical claim. Playback/phone listening and user-enabled live Canvas remain unverified by these paused fixtures.
+
+
+## Final validation
+
+Code revision: `8d40244152a68b51df6ed46c56311a8660a4e4bc`.
+Hosted evidence: https://github.com/jusnie/Derbis/actions/runs/48501472708
+
+- Android Kotlin compilation and audit APK assembly completed. All **13/13 Classic tests** pass. Selected regression total: **55/57**; the same two existing `LyricsPlaybackClockTest` failures described above remain. The overall job is therefore **failure**, not green.
+- The **native capture step succeeded for all six configurations**, including the corrected landscape heading assertion. No `FATAL EXCEPTION` or `VerifyError` was found in any of the six per-fixture AndroidRuntime logs. This is a fixture/render assertion, not a pixel-match assertion.
+- Manually opened the final native PNGs, including portrait artwork/metadata/transport, synced lyrics with highlighted current line and provider footer, loading, unavailable/change-lyrics, unsynced lyrics, 320dp width with 1.5x text, and landscape player/bottom card. Artwork is decoded before capture; the bottom captures now actually show lyrics. Long text wraps/ellipsizes as specified; smaller/landscape viewports scroll rather than overlapping the lyrics footer.
+- All 35 screenshots/diagnostics are retrievable from the run's single `ARTIST_AUDIT_MANIFEST` annotation (Git blob IDs) and normal seven-day workflow artifact. Local inspection copies: `.report/spotify-classic/native-8d40244/`; large generated captures are intentionally not committed.
+- This is a pinned-source Classic adaptation, **not certified pixel equality with a running SimpMusic instance**. Intentional differences: 48dp accessible targets, Derbis-specific actions kept, fullscreen icon rather than upstream's compact text button, honest loading/unavailable card, bounded tablet artwork, responsive landscape, and no fabricated provider voting/AI/account-only data. Existing engine, provider, queue/download/account implementations and other skins remain in place.
+- **Not verified by this audit:** real device listening, live-provider lyric retrieval, running seek/share/fullscreen E2E, or enabled live Canvas playback. These fixtures use original generated cover/lyrics and paused 22-second state.
