@@ -9102,7 +9102,8 @@ internal enum class LyricsViewMode {
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
-private fun LyricsOverlay(
+// Module-visible so the debug visual-audit host can capture this exact production surface.
+internal fun LyricsOverlay(
     state: DerbisUiState,
     onTranslation: (Boolean) -> Unit,
     onLoadVersions: () -> Unit,

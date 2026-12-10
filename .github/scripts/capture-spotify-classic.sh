@@ -28,6 +28,7 @@ capture() {
     echo "::error::Classic native fixture not ready: $name / $status"
     exit 1
   fi
+  if [[ "$fixture" != fullscreen ]]; then
   # Swipe along the page gutter, not over the nested lyrics list.
   local x=$((width - 24)) y1=$((height * 83 / 100)) y2=$((height * 24 / 100))
   adb shell input swipe "$x" "$y1" "$x" "$y2" 700
@@ -38,6 +39,7 @@ capture() {
     adb shell input swipe "$x" "$y1" "$x" "$y2" 700
   fi
   sleep 2
+  fi
   timeout 15s adb exec-out screencap -p > "audit-output/player-audit/$name-lyrics.png"
   timeout 20s adb shell uiautomator dump /sdcard/classic-window.xml >/dev/null
   timeout 5s adb exec-out cat /sdcard/classic-window.xml > "audit-output/player-audit/$name-window.txt"
@@ -51,10 +53,14 @@ text = (base / f'{name}-runtime.txt').read_text()
 assert 'FATAL EXCEPTION' not in text and 'VerifyError' not in text, text
 root = ET.fromstring((base / f'{name}-window.txt').read_text())
 assert any(n.get('content-desc') for n in root.iter('node')), 'No accessible native controls'
-assert any(n.get('text') == 'Lyrics' for n in root.iter('node')), 'Bottom lyrics card not actually visible after scrolling'
+if fixture == 'fullscreen':
+    assert any('We watch the morning find us' in n.get('text', '') for n in root.iter('node')), 'Expanded production lyrics not visible'
+else:
+    assert any(n.get('text') == 'Lyrics' for n in root.iter('node')), 'Bottom lyrics card not actually visible after scrolling'
 print(f'::notice::CLASSIC_CAPTURE {name}: native fixture ready, accessible controls, no logged fatal. Screenshot review still required.')
 PY
 }
+capture spotify-classic-expanded fullscreen 1080 2340 1.0
 capture spotify-classic synced 1080 2340 1.0
 capture spotify-classic-loading loading 1080 2340 1.0
 capture spotify-classic-empty empty 1080 2340 1.0
