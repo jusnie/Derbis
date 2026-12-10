@@ -31,8 +31,12 @@ capture() {
   # Swipe along the page gutter, not over the nested lyrics list.
   local x=$((width - 24)) y1=$((height * 83 / 100)) y2=$((height * 24 / 100))
   adb shell input swipe "$x" "$y1" "$x" "$y2" 700
-  sleep 1
-  adb shell input swipe "$x" "$y1" "$x" "$y2" 700
+  # The landscape viewport is shorter than the 300dp lyrics list: a second full
+  # swipe would push the card heading offscreen, not improve coverage.
+  if ((height > width)); then
+    sleep 1
+    adb shell input swipe "$x" "$y1" "$x" "$y2" 700
+  fi
   sleep 2
   timeout 15s adb exec-out screencap -p > "audit-output/player-audit/$name-lyrics.png"
   timeout 20s adb shell uiautomator dump /sdcard/classic-window.xml >/dev/null
