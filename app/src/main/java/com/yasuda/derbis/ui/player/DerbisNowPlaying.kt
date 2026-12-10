@@ -485,7 +485,8 @@ private fun DerbisNowPlayingContent(
             )
         }
         val deckMode = if (liveRadio) PlayerVisualMode.Artwork else resolvePlayerDeckVisualMode(visualMode, deckLayout)
-        val deckOwnsStageGestures = !DerbisIsSpotify && deckLayout != PlayerDeckLayout.Derbis
+        val deckOwnsStageGestures = !(DerbisIsSpotify && !state.isVideoMode && !liveRadio) &&
+            deckLayout != PlayerDeckLayout.Derbis
         // The immersive portrait stage (Derbis layout, stacked pane, ordinary tracks) runs the
         // sharp cover edge-to-edge behind the controls, so there is no square hero for the
         // lyrics face to flip — suppress the flip there; lyrics stay one tap away as usual.
