@@ -150,17 +150,38 @@ class PlayerAuditActivity : ComponentActivity() {
                         i * 10_000L + (j + 1) * 10_000L / tokens.size, word)
                 } else emptyList())
         }
+        val motionAudit = mode.startsWith("canvas")
+        val motionOn = motionAudit && mode != "canvas-disabled"
+        if (motionAudit) root.setMotionArtworkEnabled(motionOn)
         val initial = root.state.value
+        val motionFile = File(getExternalFilesDir(null), "motion-audit/" + when (mode) {
+            "canvas-hls" -> "square.m3u8"
+            "canvas-invalid" -> "missing.mp4"
+            else -> "portrait.mp4"
+        })
+        val motion = if (motionAudit && mode != "canvas-missing") com.yasuda.derbis.feature.motion.MotionArtwork(
+            identityKey = com.yasuda.derbis.feature.motion.MotionArtworkIdentityKey.create(track),
+            provider = "generated-runtime-audit", url = motionFile.toURI().toString(),
+            mimeType = if (mode == "canvas-hls") "application/x-mpegURL" else "video/mp4",
+            width = 360, height = if (mode == "canvas-hls") 360 else 640,
+            confidence = 100, expiresAtMs = Long.MAX_VALUE, lastVerifiedAtMs = System.currentTimeMillis(), configEpoch = 0L,
+        ) else null
         val rendered = initial.copy(currentTrack = track, queue = listOf(track), isPlaying = false, isResolving = false,
             positionMs = 22_000, bufferedPositionMs = 90_000, durationMs = track.durationMs, isVideoMode = false,
-            animationsEnabled = false, motionArtworkEnabled = false, activeLyric = lines.getOrNull(2),
+            animationsEnabled = motionAudit, motionArtworkEnabled = motionOn, motionArtwork = motion, activeLyric = lines.getOrNull(2),
             lyrics = lines, lyricsTranslationEnabled = lyricMode.startsWith("rich"), lyricsLoading = lyricMode == "loading", lyricsSynced = lyricMode != "unsynced", lyricsProvider = if (lines.isEmpty()) "" else "Original visual-audit fixture",
-            interfaceSettings = initial.interfaceSettings.copy(skin = DerbisSkin.SpotifyStyle, playerVisualMode = PlayerVisualMode.Artwork))
+            interfaceSettings = initial.interfaceSettings.copy(skin = DerbisSkin.SpotifyStyle, playerVisualMode = PlayerVisualMode.Artwork,
+                motionArtworkEnabled = motionOn, liteMode = mode == "canvas-lite"))
         DerbisThemeController.apply(presetId = "cosmic", skin = DerbisSkin.SpotifyStyle, systemDark = true)
         val surface = if (fullscreen) "SpotifyClassicFullscreenLyrics via LyricsOverlay (SimpMusic Classic adaptation)" else "SpotifyClassicPlayerScene"
         File(getExternalFilesDir(null), "player-audit-source.txt").writeText("Production $surface. Original generated artwork/lyrics fixture. Fixed paused 22s. State=$mode. Direct-host native visual capture; callbacks inert, NOT navigation/playback E2E or live-provider validation.")
+        if (motionAudit) File(getExternalFilesDir(null), "player-audit-source.txt").appendText(
+            "\nMotion fixture: generated local file, NOT a live provider match. mode=$mode fileExists=${motionFile.exists()} " +
+            "enabled=$motionOn lite=${rendered.interfaceSettings.liteMode} " +
+            "networkAllowed=${com.yasuda.derbis.feature.motion.MotionArtworkNetworkPolicy.canUseMotionArtwork(this)} " +
+            "localAllowed=${com.yasuda.derbis.feature.motion.MotionArtworkNetworkPolicy.canAnimateLocally(this)}")
         setContent {
-            DerbisTheme(animationsEnabled = false) {
+            DerbisTheme(animationsEnabled = motionAudit) {
                 val anchors = rememberPlayerMorphAnchors { 1f }
                 if (fullscreen) {
                     // Same production overlay the app opens via openLyrics(). Only the host and

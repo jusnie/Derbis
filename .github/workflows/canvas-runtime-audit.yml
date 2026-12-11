@@ -1,0 +1,107 @@
+name: Canvas and animated artwork runtime audit
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [arena/b05b2e2f-derbis]
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    if: ${{ github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, '[canvas-audit]') }}
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    concurrency:
+      group: canvas-runtime-${{ github.ref }}
+      cancel-in-progress: true
+    env:
+      QEMU_AUDIO_DRV: pa
+      DERBIS_AUDIT_SCRIPT: .github/scripts/capture-canvas-runtime.sh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+      - name: Install Android and audio-capture prerequisites
+        run: |
+          set -euo pipefail
+          yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-37.0" "build-tools;36.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
+          sudo apt-get update -qq
+          sudo apt-get install -y pulseaudio pulseaudio-utils ffmpeg
+          python3 -m pip install pillow
+          mkdir -p "$RUNNER_TEMP/derbis-pulse"
+          chmod 700 "$RUNNER_TEMP/derbis-pulse"
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/derbis-pulse"
+          echo "XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR" >> "$GITHUB_ENV"
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=derbis_audit rate=48000 channels=2
+          pactl set-default-sink derbis_audit
+          pactl set-sink-volume derbis_audit 100%
+      - name: Build production player and run isolated regression tests
+        run: |
+          mkdir -p audit-output app/build/artist-audit-tests
+          cp app/src/test/java/com/yasuda/derbis/ui/player/SpotifyClassicPlayerTest.kt app/build/artist-audit-tests/
+          cp app/src/test/java/com/yasuda/derbis/ui/MotionArtworkLayerTest.kt app/build/artist-audit-tests/
+          cp app/src/test/java/com/yasuda/derbis/ui/MotionArtworkScalingTest.kt app/build/artist-audit-tests/
+          cp app/src/test/java/com/yasuda/derbis/ui/StaticArtworkPresentationContractTest.kt app/build/artist-audit-tests/
+          cp app/src/test/java/com/yasuda/derbis/feature/motion/MotionArtworkNetworkPolicyTest.kt app/build/artist-audit-tests/
+          cp app/src/test/java/com/yasuda/derbis/feature/motion/MotionArtworkIdentityParityTest.kt app/build/artist-audit-tests/
+          chmod +x gradlew
+          set +e
+          ./gradlew :app:testDebugUnitTest :app:assembleDebug  \
+            --no-daemon --stacktrace --console=plain --continue \
+            -PderbisUpdateTrack=test -PderbisVisualAudit=true -PderbisPlayerVisualAudit=true -PderbisArtistContractTestsOnly=true > background-build.log 2>&1
+          status=$?
+          tail -n 70 background-build.log
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          suites = [ET.parse(p).getroot() for p in Path('app/build/test-results/testDebugUnitTest').glob('TEST-*.xml')]
+          totals = {k: sum(int(s.get(k, '0')) for s in suites) for k in ('tests', 'failures', 'errors', 'skipped')}
+          print('::notice::PLAYBACK_TOTAL ' + str(totals))
+          for suite in suites:
+              for failure in suite.iter('failure'):
+                  print('::error::' + (failure.text or '')[:4000].replace('%', '%25').replace('\n', '%0A'))
+          lines = Path('background-build.log').read_text(errors='replace').splitlines()
+          errors = []
+          for i, line in enumerate(lines):
+              if line.startswith('e: ') or 'What went wrong' in line or 'Could not' in line:
+                  text = '\n'.join(lines[i:i+8])[:4500]
+                  errors.append(text)
+                  print('::error::' + text.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A'))
+          Path('audit-output/background-build-errors.txt').write_text('\n\n'.join(errors))
+          PY
+          exit "$status"
+      # Keep the test failure visible, but still inspect the APK if an independent JVM test fails.
+      - name: Enable emulator acceleration
+        if: ${{ !cancelled() && hashFiles('app/build/outputs/apk/debug/*.apk') != '' }}
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Exercise production Canvas and animated artwork playback
+        if: ${{ !cancelled() && hashFiles('app/build/outputs/apk/debug/*.apk') != '' }}
+        run: bash .github/scripts/launch-background-playback-audit.sh
+      - name: Expose bounded runtime evidence through GitHub API
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/export-artist-audit.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: canvas-animated-artwork-runtime
+          retention-days: 7
+          path: |
+            background-build.log
+            audit-output/
+            app/build/test-results/testDebugUnitTest/
