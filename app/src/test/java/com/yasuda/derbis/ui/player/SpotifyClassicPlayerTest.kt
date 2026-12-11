@@ -162,7 +162,7 @@ class SpotifyClassicPlayerTest {
     @Test fun artistCardRejectsAStaleUnrelatedArtistProfile() {
         val track = com.yasuda.derbis.domain.Track(
             id = "test", title = "Test", artist = "First Artist", album = "Test", durationMs = 1000,
-            streamUrl = "", videoUrl = "", thumbnailUrl = "album-cover", source = "Test", moodTags = emptySet(),
+            streamUrl = "", videoUrl = "", thumbnailUrl = "album-cover", largeThumbnailUrl = "album-cover", source = "Test", moodTags = emptySet(),
             energy = 0, vocal = 0, replayScore = 0, cacheScore = 0, accentStart = 0, accentEnd = 0)
         val profile = com.yasuda.derbis.domain.ArtistProfile(
             browseId = "UCfirst", name = "First Artist", subscribers = "Real audience", monthlyListeners = "",

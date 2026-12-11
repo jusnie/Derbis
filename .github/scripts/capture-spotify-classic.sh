@@ -93,6 +93,7 @@ else:
 print(f'::notice::CLASSIC_CAPTURE {name}: native fixture ready, accessible controls, no logged fatal. Screenshot review still required.')
 PY
 }
+capture spotify-classic-artist artist 1080 2340 1.0
 capture spotify-classic-expanded fullscreen 1080 2340 1.0
 capture spotify-classic-expanded-rich fullscreen-rich 1080 2340 1.0
 capture spotify-classic-expanded-rich-rtl fullscreen-rich-rtl 1080 2340 1.0
@@ -108,4 +109,3 @@ capture spotify-classic-unsynced unsynced 1080 2340 1.0
 capture spotify-classic-large long 840 1800 1.5
 capture spotify-classic-wide synced 2340 1080 1.0
 
-capture spotify-classic-artist artist 1080 2340 1.0
