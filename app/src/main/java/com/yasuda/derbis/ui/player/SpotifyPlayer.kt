@@ -32,6 +32,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -130,7 +132,9 @@ private fun SpotifyModeToggle(icon: ImageVector, label: String, active: Boolean,
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun SpotifySeekbar(positionMs: Long, bufferedMs: Long, durationMs: Long, onSeek: (Float) -> Unit, modifier: Modifier = Modifier) {
+internal fun SpotifySeekbar(positionMs: Long, bufferedMs: Long, durationMs: Long, onSeek: (Float) -> Unit, modifier: Modifier = Modifier,
+    timeFontSize: TextUnit = 11.sp, timeColor: Color = SpotifyDesign.subdued, timeFontWeight: FontWeight? = null
+) {
     var dragging by remember(durationMs) { mutableStateOf<Float?>(null) }
     val fraction = if (durationMs > 0L) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
     val sliderState = rememberSliderState(value = dragging ?: fraction, trackRange = 0f..1f)
@@ -152,8 +156,8 @@ internal fun SpotifySeekbar(positionMs: Long, bufferedMs: Long, durationMs: Long
             }
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(formatSeekbarMillis(dragging?.let { (durationMs * it).toLong() } ?: positionMs), style = MaterialTheme.typography.labelSmall, fontSize = 11.sp, color = SpotifyDesign.subdued)
-            Text(formatSeekbarMillis(durationMs), style = MaterialTheme.typography.labelSmall, fontSize = 11.sp, color = SpotifyDesign.subdued)
+            Text(formatSeekbarMillis(dragging?.let { (durationMs * it).toLong() } ?: positionMs), style = MaterialTheme.typography.labelSmall, fontSize = timeFontSize, color = timeColor, fontWeight = timeFontWeight)
+            Text(formatSeekbarMillis(durationMs), style = MaterialTheme.typography.labelSmall, fontSize = timeFontSize, color = timeColor, fontWeight = timeFontWeight)
         }
     }
 }

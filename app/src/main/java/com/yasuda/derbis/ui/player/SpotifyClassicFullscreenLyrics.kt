@@ -177,7 +177,8 @@ internal fun SpotifyClassicFullscreenLyrics(
                             key(track.id) {
                                 SpotifySeekbar(state.positionMs, state.bufferedPositionMs, state.durationMs,
                                     { fraction -> reveal(); onSeekToMs((fraction * state.durationMs).toLong()) },
-                                    Modifier.padding(horizontal = 40.dp))
+                                    Modifier.padding(horizontal = 40.dp), timeFontSize = 13.sp,
+                                    timeColor = Color.White, timeFontWeight = FontWeight.Normal)
                             }
                             AnimatedVisibility(controls) {
                                 SpotifyTransport(state.isPlaying, state.isResolving, state.shuffleEnabled, state.repeatMode,
