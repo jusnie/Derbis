@@ -87,7 +87,7 @@ class SpotifyClassicPlayerTest {
     }
     @Test fun expandedSpotifyRoutesToSourceAdaptationWithoutReplacingOtherSkins() {
         val root = read("ui/DerbisApp.kt")
-        assertTrue(root.contains("if (DerbisIsSpotify && !isSpicyLyrics && !state.isVideoMode && track?.isLiveRadio() != true)"))
+        assertTrue(root.contains("if (DerbisIsSpotify && !isSpicyLyrics && track != null && !state.isVideoMode && !track.isLiveRadio())"))
         assertTrue(root.contains("SpotifyClassicFullscreenLyrics("))
         assertTrue(root.contains("else if (DerbisIsPixel)"))
         assertTrue(root.contains("SpicyFullscreenLyrics("))

@@ -9478,7 +9478,7 @@ internal fun LyricsOverlay(
         }
     }
 
-    if (DerbisIsSpotify && !isSpicyLyrics && !state.isVideoMode && track?.isLiveRadio() != true) {
+    if (DerbisIsSpotify && !isSpicyLyrics && track != null && !state.isVideoMode && !track.isLiveRadio()) {
         SpotifyClassicFullscreenLyrics(
             state = state.copy(lyrics = visibleLyrics), offsetMs = lyricsOffsetMs,
             showRomanization = showRomanization, showFurigana = showFurigana,
