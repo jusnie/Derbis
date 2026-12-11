@@ -45,6 +45,7 @@ class PlayerAuditActivity : ComponentActivity() {
         val skin = when (intent.getStringExtra("skin")) {
             "spotify" -> DerbisSkin.SpotifyStyle
             "apple" -> DerbisSkin.AppleMusicStyle
+            "tidal" -> DerbisSkin.TidalStyle
             else -> DerbisSkin.LiquidGlass
         }
         val root = ViewModelProvider(this)[DerbisViewModel::class.java]
@@ -52,8 +53,8 @@ class PlayerAuditActivity : ComponentActivity() {
         var state by mutableStateOf<DerbisUiState?>(null)
         lifecycleScope.launch {
             try {
-                if (skin == DerbisSkin.SpotifyStyle) {
-                    renderSpotifyFixture(root, player, status)
+                if (skin == DerbisSkin.SpotifyStyle || skin == DerbisSkin.TidalStyle) {
+                    renderSpotifyFixture(root, player, status, skin)
                     return@launch
                 }
                 val music = YoutubeMusicRepository(applicationContext)
@@ -113,7 +114,7 @@ class PlayerAuditActivity : ComponentActivity() {
     }
 
     /** Original deterministic visual fixture, not catalog playback or third-party song lyrics. */
-    private fun renderSpotifyFixture(root: DerbisViewModel, player: PlayerViewModel, status: File) {
+    private fun renderSpotifyFixture(root: DerbisViewModel, player: PlayerViewModel, status: File, skin: DerbisSkin) {
         val cover = File(cacheDir, "classic-audit-art.png")
         val bitmap = android.graphics.Bitmap.createBitmap(720, 720, android.graphics.Bitmap.Config.ARGB_8888)
         val canvas = android.graphics.Canvas(bitmap)
@@ -192,10 +193,11 @@ class PlayerAuditActivity : ComponentActivity() {
             animationsEnabled = motionAudit, motionArtworkEnabled = motionOn, motionArtwork = motion, activeLyric = lines.getOrNull(2),
             artistProfile = auditArtist,
             lyrics = lines, lyricsTranslationEnabled = lyricMode.startsWith("rich"), lyricsLoading = lyricMode == "loading", lyricsSynced = lyricMode != "unsynced", lyricsProvider = if (lines.isEmpty()) "" else "Original visual-audit fixture",
-            interfaceSettings = initial.interfaceSettings.copy(skin = DerbisSkin.SpotifyStyle, playerVisualMode = PlayerVisualMode.Artwork,
+            interfaceSettings = initial.interfaceSettings.copy(skin = skin,
+                playerVisualMode = if (skin == DerbisSkin.TidalStyle) PlayerVisualMode.TidalMusic else PlayerVisualMode.Artwork,
                 motionArtworkEnabled = motionOn, liteMode = mode == "canvas-lite"))
-        DerbisThemeController.apply(presetId = "cosmic", skin = DerbisSkin.SpotifyStyle, systemDark = true)
-        val surface = if (fullscreen) "SpotifyClassicFullscreenLyrics via LyricsOverlay (SimpMusic Classic adaptation)" else "SpotifyClassicPlayerScene"
+        DerbisThemeController.apply(presetId = "cosmic", skin = skin, systemDark = true)
+        val surface = if (skin == DerbisSkin.TidalStyle) "TidalMusicPlayerScene" else if (fullscreen) "SpotifyClassicFullscreenLyrics via LyricsOverlay (SimpMusic Classic adaptation)" else "SpotifyClassicPlayerScene"
         File(getExternalFilesDir(null), "player-audit-source.txt").writeText("Production $surface. Original generated artwork/lyrics fixture. Fixed paused 22s. State=$mode. Direct-host native visual capture; callbacks inert, NOT navigation/playback E2E or live-provider validation.")
         if (motionAudit) File(getExternalFilesDir(null), "player-audit-source.txt").appendText(
             "\nMotion fixture: generated local file, NOT a live provider match. mode=$mode fileExists=${motionFile.exists()} " +

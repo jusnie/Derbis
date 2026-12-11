@@ -1436,6 +1436,14 @@ private fun DerbisNowPlayingContent(
                 shuffleOn = state.shuffleEnabled,
                 repeatMode = state.repeatMode,
                 labels = playerControlLabels,
+                isFavorite = track.id in state.favoriteIds,
+                onFavorite = { viewModel.toggleFavorite(track) },
+                onArtist = { artistIndex ->
+                    playerArtistHits.getOrNull(artistIndex)?.let(viewModel::openArtist)
+                        ?: viewModel.openArtist(track, artistIndex)
+                },
+                onCollapse = collapseActions.collapse,
+                onMore = { showActions = true },
                 onShuffle = viewModel::toggleShuffle,
                 onPrevious = viewModel::previous,
                 onTogglePlay = viewModel::togglePlay,
