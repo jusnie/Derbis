@@ -87,3 +87,36 @@ ANR only; any app ANR/error dialog still fails. Strengthen the image check to
 require the generated video pattern's strong colours, not merely pixel changes
 from a modal. Do not loosen the brightness/variation assertion or hide dialogs
 with system-wide settings. Runtime rerun pending.
+
+## Verified result — `bca2765`
+
+[Run 48814026110](https://github.com/jusnie/Derbis/actions/runs/48814026110), job
+`150084748405`, is **green**: compiled/assembled and **58/58 targeted tests pass**.
+All seven runtime checks pass on the production Spotify Classic scene:
+
+| Check | Native result |
+| --- | --- |
+| Portrait MP4 Canvas | First frame, visible generated pattern, frame delta 2.549/255; nonblank stddev 93.117 |
+| Square HLS animated artwork | First frame, visible generated pattern, frame delta 19.431/255; stddev 119.207 |
+| Background → resume | Lifecycle gate closed; first-frame count increased 6 → 7 after resume |
+| Animated artwork disabled | No decoder preparation; stable cover (delta 0) |
+| Lite Mode | No decoder preparation; stable cover (delta 0) |
+| No match | No decoder preparation; stable cover (delta 0) |
+| Invalid local media | Real player error, no first frame; stable nonblank cover (delta 0) |
+
+Downloaded 48 evidence files (12 PNGs, logs, results, and an actual six-second
+native screen recording) to ignored `.report/canvas-runtime/native-bca2765/`.
+Reviewed MP4 immersive Canvas, square HLS hero and invalid-file fallback captures:
+the generated pattern is visibly rendered; the line-only seekbar is also present.
+No launcher-dialog dismissal was needed on this successful run, and no native app
+fatal was logged. The separate evidence page is the `canvas-check-bca2765/`
+subdirectory of the local 4184 preview, labeled with this exact revision.
+
+**Conclusion:** MP4/HLS decoding, visible rendering, looping, lifecycle behavior
+and the tested gates/fallbacks work in this Android emulator check. The generated
+fixtures deliberately bypass provider lookup; **live Spotify/Apple matching,
+HTTP cache/network playback and coverage for individual songs remain unverified**.
+The native checks do not certify every skin/device or song-audio playback. This
+58-test targeted suite also does not erase the known failures in the broader
+lyrics-clock suite. Settings must have Animations + Animated artwork enabled and
+Lite Mode off; no-match tracks intentionally remain static.
