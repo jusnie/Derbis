@@ -176,23 +176,63 @@ class SpotifyClassicPlayerTest {
         val source = read("ui/player/SpotifyClassicPlayer.kt")
         assertFalse(source.contains("openYoutubeComments"))
         assertFalse(source.contains("ChatBubbleOutline"))
+        val resources = read("ui/player/ClassicIconMotion.kt")
         listOf("audio_details", "headphones", "playlist_add", "queue", "lyrics_timing", "share", "expand").forEach { name ->
-            assertTrue(name, source.contains("painterResource(R.drawable.ic_classic_$name)"))
+            assertTrue(name, resources.contains("R.drawable.ic_classic_$name"))
             val icon = generateSequence(File(System.getProperty("user.dir"))) { it.parentFile }
                 .map { File(it, "app/src/main/res/drawable/ic_classic_$name.xml") }.first(File::isFile).readText()
             assertTrue(name, icon.contains("android:viewportWidth=\"24\""))
             assertTrue(name, icon.contains("Original Derbis iOS-inspired icon"))
+            assertTrue("Named animated parts: $name", icon.contains("<group android:name="))
             assertTrue(name, icon.contains("android:strokeWidth=\"2.25\""))
             assertTrue(name, icon.contains("android:strokeLineCap=\"round\""))
             if (name == "queue") assertTrue(icon.contains("android:autoMirrored=\"true\""))
         }
         val expanded = read("ui/player/SpotifyClassicFullscreenLyrics.kt")
-        listOf("audio_details", "queue", "share", "lyrics_timing").forEach {
-            assertTrue("Expanded lyrics shares $it", expanded.contains("painterResource(R.drawable.ic_classic_$it)"))
+        listOf("AudioDetails", "Queue", "Share", "Timing").forEach {
+            assertTrue("Expanded lyrics shares $it", expanded.contains("ClassicMotionIcon.$it"))
+        }
+        listOf("AudioDetails", "Headphones", "PlaylistAdd", "Queue", "Timing", "Share", "Expand").forEach {
+            assertTrue("Classic touch motion: $it", source.contains("ClassicMotionIcon.$it"))
         }
         listOf("vm::openAudioQualityPanel", "vm::openMixLab", "onClick = onAddToPlaylist", "vm::openQueue", "CastRouteButton(modifier = Modifier.size(48.dp))").forEach {
             assertTrue("Retain action: $it", source.contains(it))
         }
+    }
+    @Test fun iconPartsMoveInsteadOfScalingOrFading() {
+        assertEquals(-1.25f, classicIconPartMotion(ClassicMotionIcon.Share, "arrow", 1f).y, 0f)
+        assertEquals(ClassicIconPartMotion(), classicIconPartMotion(ClassicMotionIcon.Share, "box", 1f))
+        assertEquals(135f, classicIconPartMotion(ClassicMotionIcon.Timing, "hand", 1f).degrees, 0f)
+        assertEquals(ClassicIconPartMotion(), classicIconPartMotion(ClassicMotionIcon.Timing, "body", 1f))
+        assertTrue(classicIconPartMotion(ClassicMotionIcon.Queue, "line1", 1f).x > 0f)
+        assertTrue(classicIconPartMotion(ClassicMotionIcon.Queue, "line2", 1f).x < 0f)
+        assertEquals(ClassicIconPartMotion(), classicIconPartMotion(ClassicMotionIcon.Queue, "bullets", 1f))
+        assertEquals(-classicIconPartMotion(ClassicMotionIcon.Expand, "upper", 1f).x,
+            classicIconPartMotion(ClassicMotionIcon.Expand, "lower", 1f).x, 0f)
+    }
+    @Test fun touchMotionReturnsEveryIconPartToItsRestingPositionAndClampsInput() {
+        val parts = listOf("body", "detail", "headset", "lines", "plus", "line1", "line2", "line3", "bullets", "hand", "box", "arrow", "upper", "lower")
+        ClassicMotionIcon.entries.forEach { icon -> parts.forEach { part ->
+            val rest = classicIconPartMotion(icon, part, 0f)
+            assertEquals(0f, rest.x, 0f)
+            assertEquals(0f, rest.y, 0f)
+            assertEquals(0f, rest.degrees, 0f)
+            assertEquals(rest, classicIconPartMotion(icon, part, -1f))
+            assertEquals(classicIconPartMotion(icon, part, 1f), classicIconPartMotion(icon, part, 2f))
+        } }
+    }
+    @Test fun iconTouchPreservesReducedMotionImmediateActionsAndAccessibleTargets() {
+        val source = read("ui/player/ClassicMotionIconButton.kt")
+        listOf("PressInteraction.Press", "PressInteraction.Cancel", "if (!pressHandled) play()",
+            "LocalAnimationsEnabled.current", "modifier.size(48.dp)", "Role.Button", "contentDescription = label",
+            "indication = null", "amount.animateTo(0f", "onClick()", "LayoutDirection.Rtl").forEach {
+            assertTrue("Touch contract: $it", source.contains(it))
+        }
+        assertFalse(source.contains("scaleX ="))
+        assertFalse(source.contains("scaleY ="))
+        assertFalse(source.contains("animateFloatAsState"))
+        assertFalse(source.contains("infiniteRepeatable"))
+        assertFalse(source.contains("delay("))
     }
     private fun read(path: String): String = generateSequence(File(System.getProperty("user.dir"))) { it.parentFile }
         .map { File(it, "app/src/main/java/com/yasuda/derbis/$path") }.first(File::isFile).readText()

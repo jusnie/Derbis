@@ -44,8 +44,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.res.painterResource
-import com.yasuda.derbis.R
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -227,13 +225,13 @@ private fun SpotifyClassicInfo(
             vm::toggleShuffle, vm::previous, vm::togglePlay, vm::next, vm::toggleRepeat, Modifier.padding(horizontal = 12.dp))
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = vm::openAudioQualityPanel, modifier = Modifier.size(48.dp)) { Icon(painterResource(R.drawable.ic_classic_audio_details), s.audioQuality, tint = Color.White, modifier = Modifier.size(24.dp)) }
-            IconButton(onClick = vm::openMixLab, modifier = Modifier.size(48.dp)) { Icon(painterResource(R.drawable.ic_classic_headphones), s.audioEngine, tint = Color.White, modifier = Modifier.size(24.dp)) }
+            ClassicMotionIconButton(ClassicMotionIcon.AudioDetails, s.audioQuality, onClick = vm::openAudioQualityPanel, animationsEnabled = state.animationsEnabled)
+            ClassicMotionIconButton(ClassicMotionIcon.Headphones, s.audioEngine, onClick = vm::openMixLab, animationsEnabled = state.animationsEnabled)
             CastRouteButton(modifier = Modifier.size(48.dp))
             Spacer(Modifier.weight(1f))
             // The existing actions sheet owns the real add-to-playlist flow.
-            IconButton(onClick = onAddToPlaylist, modifier = Modifier.size(48.dp)) { Icon(painterResource(R.drawable.ic_classic_playlist_add), s.addToPlaylist, tint = Color.White, modifier = Modifier.size(24.dp)) }
-            IconButton(onClick = vm::openQueue, modifier = Modifier.size(48.dp)) { Icon(painterResource(R.drawable.ic_classic_queue), s.queue, tint = Color.White, modifier = Modifier.size(24.dp)) }
+            ClassicMotionIconButton(ClassicMotionIcon.PlaylistAdd, s.addToPlaylist, onClick = onAddToPlaylist, animationsEnabled = state.animationsEnabled)
+            ClassicMotionIconButton(ClassicMotionIcon.Queue, s.queue, onClick = vm::openQueue, animationsEnabled = state.animationsEnabled)
         }
     }
 }
@@ -254,15 +252,15 @@ private fun SpotifyClassicLyricsCard(
         Column(Modifier.padding(15.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(s.lyrics, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                if (state.lyricsSynced && lines.isNotEmpty()) IconButton(onClick = { showOffset = !showOffset }) {
-                    Icon(painterResource(R.drawable.ic_classic_lyrics_timing), s.lyricsCalibrate, tint = Color.White, modifier = Modifier.size(20.dp))
-                }
-                IconButton(onClick = { selected = emptySet(); shareSelecting = true }, enabled = shareable.isNotEmpty()) {
-                    Icon(painterResource(R.drawable.ic_classic_share), s.shareLyrics, tint = Color.White.copy(alpha = if (shareable.isEmpty()) 0.4f else 1f), modifier = Modifier.size(20.dp))
-                }
-                IconButton(onClick = vm::openLyrics) {
-                    Icon(painterResource(R.drawable.ic_classic_expand), s.playerLyricsOpenFull, tint = Color.White, modifier = Modifier.size(20.dp))
-                }
+                if (state.lyricsSynced && lines.isNotEmpty()) ClassicMotionIconButton(
+                    ClassicMotionIcon.Timing, s.lyricsCalibrate, onClick = { showOffset = !showOffset },
+                    animationsEnabled = state.animationsEnabled, iconSize = 20.dp)
+
+                ClassicMotionIconButton(ClassicMotionIcon.Share, s.shareLyrics,
+                    onClick = { selected = emptySet(); shareSelecting = true },
+                    animationsEnabled = state.animationsEnabled, enabled = shareable.isNotEmpty(), iconSize = 20.dp)
+                ClassicMotionIconButton(ClassicMotionIcon.Expand, s.playerLyricsOpenFull, onClick = vm::openLyrics,
+                    animationsEnabled = state.animationsEnabled, iconSize = 20.dp)
             }
             if (showOffset && state.lyricsSynced) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

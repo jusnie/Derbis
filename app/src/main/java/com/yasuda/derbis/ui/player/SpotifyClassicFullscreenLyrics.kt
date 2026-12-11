@@ -37,8 +37,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.painterResource
-import com.yasuda.derbis.R
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
@@ -153,9 +151,8 @@ internal fun SpotifyClassicFullscreenLyrics(
                             Icon(if (track.id in state.favoriteIds) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                                 s.favoritesPlain, tint = Color.White, modifier = Modifier.size(28.dp))
                         }
-                        if (shareable.isNotEmpty()) IconButton(onClick = { sharing = true; selected = emptySet(); reveal() }) {
-                            Icon(painterResource(R.drawable.ic_classic_share), s.shareLyrics, tint = Color.White)
-                        }
+                        if (shareable.isNotEmpty()) ClassicMotionIconButton(ClassicMotionIcon.Share, s.shareLyrics,
+                            onClick = { sharing = true; selected = emptySet(); reveal() }, animationsEnabled = state.animationsEnabled)
                         }
                         IconButton(onClick = { reveal(); onOpenOptions() }) { Icon(Icons.Rounded.MoreVert, s.options, tint = Color.White) }
                     }
@@ -163,18 +160,16 @@ internal fun SpotifyClassicFullscreenLyrics(
                         IconToggleButton(track.id in state.favoriteIds, { onToggleFavorite(); reveal() }) {
                             Icon(if (track.id in state.favoriteIds) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, s.favoritesPlain, tint = Color.White, modifier = Modifier.size(28.dp))
                         }
-                        if (shareable.isNotEmpty()) IconButton(onClick = { sharing = true; selected = emptySet(); reveal() }) {
-                            Icon(painterResource(R.drawable.ic_classic_share), s.shareLyrics, tint = Color.White)
-                        }
+                        if (shareable.isNotEmpty()) ClassicMotionIconButton(ClassicMotionIcon.Share, s.shareLyrics,
+                            onClick = { sharing = true; selected = emptySet(); reveal() }, animationsEnabled = state.animationsEnabled)
                     }
                     Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 50.dp)) {
                         ClassicFullscreenLines(state, position, offsetMs, showRomanization, showFurigana,
                             calibrating, onCalibrate, onSeekToMs, Modifier.fillMaxSize())
-                        if (state.lyricsSynced && state.lyrics.isNotEmpty()) FilledTonalIconButton(
-                            onClick = { reveal(); onOpenTiming() },
-                            colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = Color.White.copy(alpha = 0.15f), contentColor = Color.White),
-                            modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = 12.dp)
-                        ) { Icon(painterResource(R.drawable.ic_classic_lyrics_timing), s.lyricsCalibrate) }
+                        if (state.lyricsSynced && state.lyrics.isNotEmpty()) ClassicMotionIconButton(ClassicMotionIcon.Timing, s.lyricsCalibrate,
+                            onClick = { reveal(); onOpenTiming() }, animationsEnabled = state.animationsEnabled,
+                            containerColor = Color.White.copy(alpha = 0.15f),
+                            modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = 12.dp))
                     }
                     // Always-visible seek/time; only the transport and info/queue row auto-hide.
                     Column(Modifier.heightIn(max = controlCap).verticalScroll(rememberScrollState())) {
@@ -201,8 +196,8 @@ internal fun SpotifyClassicFullscreenLyrics(
                             exit = if (state.animationsEnabled) shrinkVertically(tween(300)) else ExitTransition.None
                         ) {
                             Row(Modifier.fillMaxWidth().padding(horizontal = 28.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                                IconButton(onClick = { reveal(); onOpenInfo() }) { Icon(painterResource(R.drawable.ic_classic_audio_details), s.audioQuality, tint = Color.White) }
-                                IconButton(onClick = { reveal(); onOpenQueue() }) { Icon(painterResource(R.drawable.ic_classic_queue), s.queue, tint = Color.White) }
+                                ClassicMotionIconButton(ClassicMotionIcon.AudioDetails, s.audioQuality, onClick = { reveal(); onOpenInfo() }, animationsEnabled = state.animationsEnabled)
+                                ClassicMotionIconButton(ClassicMotionIcon.Queue, s.queue, onClick = { reveal(); onOpenQueue() }, animationsEnabled = state.animationsEnabled)
                             }
                         }
                         Spacer(Modifier.height(20.dp))

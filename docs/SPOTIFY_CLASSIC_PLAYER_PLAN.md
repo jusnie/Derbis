@@ -207,3 +207,29 @@ Phosphor license/attribution for the replaced production paths; the historical
 review page still identifies its original source. Update regression contracts.
 The fresh design review compares the previous Bold family to these new vectors;
 it is not a native capture. Native compile and capture for this revision pending.
+
+### Touch-driven glyph motion, not pop/fade
+
+User requested moving icons on touch, explicitly excluding pop/scale/fade.
+`ClassicMotionIconButton` reads the named groups in the existing vector resources
+and moves only their parts: information detail tilts inside its stationary ring,
+headphones rock, playlist plus turns, queue lines slide in opposite directions,
+the timer hand rotates inside a fixed case, share arrow travels upward inside a
+fixed box, and expand arrows move diagonally apart. Resting geometry is unchanged.
+
+Physical Press starts a finite 170ms outward/250ms return gesture; Release lets a
+short tap complete, Cancel settles home in 110ms, and repeat touches restart it.
+Semantic clicks without a physical Press also trigger the gesture. Button actions
+run immediately on successful click, with no delay for animation. No touch scale,
+alpha animation, ripple or idle loop. Preserve 48dp button targets, localized
+labels, disabled behavior, mirrored RTL queue and existing callbacks. Honor both
+the player animation setting and LocalAnimationsEnabled; disabling snaps home.
+The system duration scale is honored by Compose Animatable. Cast remains native.
+Both Classic utility/lyrics controls and expanded lyrics use the same component.
+
+Add regression coverage for resting/clamped part transforms, stationary housings,
+opposing queue/expand movement, shared use, reduced-motion and immediate-action
+source contracts. Local Kotlin parsing, XML checks and whitespace checks pass.
+Native compile/runtime verification for this revision is pending. The touchable
+browser preview uses the same SVG groups, transform magnitudes and timing to
+review the intended movement, but is not proof of Android touch execution.

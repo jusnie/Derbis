@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Original Derbis iOS-inspired icon. Not an Apple SF Symbols asset. -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp" android:height="24dp"
-    android:viewportWidth="24" android:viewportHeight="24">
-    <path android:pathData="M7.5,8.5 L6,8.5 Q4.5,8.5 4.5,10 L4.5,19 Q4.5,20.5 6,20.5 L18,20.5 Q19.5,20.5 19.5,19 L19.5,10 Q19.5,8.5 18,8.5 L16.5,8.5 M12,14 L12,2.5 M8,6.5 L12,2.5 L16,6.5" android:fillColor="#00000000"
-        android:strokeColor="#FFFFFFFF" android:strokeWidth="2.25"
-        android:strokeLineCap="round" android:strokeLineJoin="round" />
+<!-- Original Derbis iOS-inspired icon; named parts enable touch motion. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <group android:name="box">
+        <path android:pathData="M7.5,8.5 L6,8.5 Q4.5,8.5 4.5,10 L4.5,19 Q4.5,20.5 6,20.5 L18,20.5 Q19.5,20.5 19.5,19 L19.5,10 Q19.5,8.5 18,8.5 L16.5,8.5" android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="2.25" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    </group>
+    <group android:name="arrow">
+        <path android:pathData="M12,14 L12,2.5 M8,6.5 L12,2.5 L16,6.5" android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="2.25" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    </group>
 </vector>
