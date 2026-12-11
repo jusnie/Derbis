@@ -8,6 +8,7 @@ import android.net.Uri
 import androidx.media3.common.C
 import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.cache.CacheDataSink
 import androidx.media3.datasource.cache.CacheDataSource
@@ -140,7 +141,7 @@ internal object CanvasMediaCache {
             .setFragmentSize(FRAGMENT_SIZE_BYTES)
         return CacheDataSource.Factory()
             .setCache(simpleCache)
-            .setUpstreamDataSourceFactory(upstream)
+            .setUpstreamDataSourceFactory(DefaultDataSource.Factory(appContext, upstream))
             .setCacheWriteDataSinkFactory(sink)
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
     }

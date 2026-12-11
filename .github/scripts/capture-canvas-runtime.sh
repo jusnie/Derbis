@@ -17,6 +17,19 @@ adb shell settings put system font_scale 1.0
 adb shell settings put global animator_duration_scale 1
 adb shell dumpsys connectivity > "$out/canvas-network.txt"
 
+# Restrict diagnostics to the app; a full system dump on a just-booted emulator
+# can overflow/disconnect while Play Services floods its buffers.
+app_log() {
+  local destination=$1 pid
+  pid=$(timeout 5s adb shell pidof -s "$package" | tr -d '\r')
+  [[ -n "$pid" ]] || { echo "::error::Canvas app process missing"; return 1; }
+  for log_attempt in 1 2 3; do
+    if timeout 15s adb logcat -d --pid="$pid" > "$destination" 2> "$out/canvas-logcat-error.txt"; then return 0; fi
+    sleep 1
+  done
+  echo "::error::Cannot retrieve Canvas runtime log"
+  return 1
+}
 capture() {
   local mode=$1
   adb shell am force-stop "$package"
@@ -30,9 +43,10 @@ capture() {
   done
   [[ "$status" == ready ]] || { echo "::error::Canvas fixture failed: $mode $status"; exit 1; }
   sleep 3
+  timeout 10s adb pull "/sdcard/Android/data/$package/files/player-audit-source.txt" "$out/$mode-source.txt"
   if [[ "$mode" == canvas || "$mode" == canvas-hls ]]; then
     for attempt in $(seq 1 20); do
-      timeout 10s adb logcat -d > "$out/$mode-runtime.txt"
+      app_log "$out/$mode-runtime.txt"
       grep -q 'Canvas player FIRST_FRAME' "$out/$mode-runtime.txt" && break
       sleep 1
     done
@@ -45,7 +59,7 @@ capture() {
   timeout 15s adb exec-out screencap -p > "$out/$mode-frame-a.png"
   sleep 1.3
   timeout 15s adb exec-out screencap -p > "$out/$mode-frame-b.png"
-  timeout 15s adb logcat -d > "$out/$mode-runtime.txt"
+  app_log "$out/$mode-runtime.txt"
   timeout 10s adb pull "/sdcard/Android/data/$package/files/player-audit-source.txt" "$out/$mode-source.txt"
   python3 - "$mode" <<'PY'
 import sys
@@ -85,11 +99,11 @@ PY
     timeout 10s adb pull /sdcard/canvas-runtime.mp4 "$out/canvas-runtime.mp4"
     adb shell input keyevent KEYCODE_HOME
     sleep 3
-    timeout 10s adb logcat -d > "$out/canvas-background.txt"
+    app_log "$out/canvas-background.txt"
     # Reuse the activity instance after Home, testing its real lifecycle observer.
     adb shell am start -W --activity-single-top -n "$package/com.yasuda.derbis.ui.PlayerAuditActivity"
     sleep 5
-    timeout 10s adb logcat -d > "$out/canvas-resumed.txt"
+    app_log "$out/canvas-resumed.txt"
     python3 - <<'PY'
 from pathlib import Path
 p = Path('audit-output/player-audit')

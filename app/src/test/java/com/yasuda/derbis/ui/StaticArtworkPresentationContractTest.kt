@@ -41,6 +41,14 @@ class StaticArtworkPresentationContractTest {
         assertTrue(app.contains("title = strings.motionArtwork"))
     }
 
+    @Test
+    fun `Canvas cache keeps HTTP security while supporting local artwork inputs`() {
+        val cache = source("feature/motion/CanvasMediaCache.kt")
+        assertTrue(cache.contains("DefaultDataSource.Factory(appContext, upstream)"))
+        assertTrue(cache.contains("OkHttpDataSource.Factory(okHttp)"))
+        assertTrue(cache.contains("DerbisHttpClientFactory.media(appContext)"))
+    }
+
     private fun source(relativePath: String): String = sequenceOf(
         Path.of("app/src/main/java/com/yasuda/derbis/$relativePath"),
         Path.of("src/main/java/com/yasuda/derbis/$relativePath")

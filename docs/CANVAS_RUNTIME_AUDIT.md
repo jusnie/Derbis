@@ -36,3 +36,21 @@ not certified by generated local video playback.** The environment's outbound
 allowlist does not permit directly probing those provider hosts here.
 
 Status: local Kotlin/shell/YAML/whitespace checks pass. Hosted native check pending.
+
+## First hosted attempt
+
+Run `48799994209` at `39875ff` compiled/assembled and passed **57/57 selected
+unit tests**. Native verification was inconclusive: the full-system logcat dump
+returned exit 255 with only a partial startup log; no first-frame result or
+screenshot was obtained. Do not count this as either working playback or an app
+crash (the AndroidRuntime crash file was empty).
+
+Narrow/retry runtime log retrieval to the app PID and pull fixture configuration
+before polling. Source review also identified that the cache's upstream factory
+was HTTP-only; a `file:` fixture cannot exercise that input. Wrap the *same*
+secured OkHttp upstream in Media3 `DefaultDataSource.Factory`, the standard
+scheme dispatcher, retaining the cache, HTTPS client and all policy gates.
+This permits local artwork inputs without a cleartext exception or replacement
+player. It is a transport-compatibility change for local media, **not evidence of
+a problem/fix with live HTTPS Canvas**. Added a regression contract for the
+wrapper and preserved HTTP factory. Native rerun pending.
