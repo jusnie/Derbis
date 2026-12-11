@@ -129,30 +129,32 @@ class PlayerAuditActivity : ComponentActivity() {
         cover.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
         bitmap.recycle()
         val mode = intent.getStringExtra("fixture") ?: "synced"
+        val fullscreen = mode.startsWith("fullscreen")
+        val lyricMode = mode.removePrefix("fullscreen-")
         val track = com.yasuda.derbis.domain.Track(
-            id = "classic-audit", title = if (mode == "long") "After the Rain — A Very Long Title for Small Screens" else "After the Rain",
+            id = "classic-audit", title = if (lyricMode == "long") "After the Rain — A Very Long Title for Small Screens" else "After the Rain",
             artist = "Derbis Studio", album = "Midnight Windows", durationMs = 210_000,
             streamUrl = "", videoUrl = "", thumbnailUrl = cover.toURI().toString(), largeThumbnailUrl = cover.toURI().toString(),
             source = "Visual audit", moodTags = emptySet(), energy = 40, vocal = 50, replayScore = 0, cacheScore = 0,
             accentStart = 0xFF506E74.toInt(), accentEnd = 0xFF172936.toInt()
         )
         val text = listOf("The city opens slowly", "A silver line across the street", "We watch the morning find us", "And hear the rain beneath our feet", "The windows catch the daylight", "The last cloud drifts away", "We carry all this quiet", "Into another day")
-        val lines = if (mode == "empty" || mode == "loading") emptyList() else text.mapIndexed { i, line ->
+        val lines = if (lyricMode == "empty" || lyricMode == "loading") emptyList() else text.mapIndexed { i, line ->
             com.yasuda.derbis.domain.LyricLine(i * 10_000L, (i + 1) * 10_000L - 1L, line)
         }
         val initial = root.state.value
         val rendered = initial.copy(currentTrack = track, queue = listOf(track), isPlaying = false, isResolving = false,
             positionMs = 22_000, bufferedPositionMs = 90_000, durationMs = track.durationMs, isVideoMode = false,
             animationsEnabled = false, motionArtworkEnabled = false, activeLyric = lines.getOrNull(2),
-            lyrics = lines, lyricsLoading = mode == "loading", lyricsSynced = mode != "unsynced", lyricsProvider = if (lines.isEmpty()) "" else "Original visual-audit fixture",
+            lyrics = lines, lyricsLoading = lyricMode == "loading", lyricsSynced = lyricMode != "unsynced", lyricsProvider = if (lines.isEmpty()) "" else "Original visual-audit fixture",
             interfaceSettings = initial.interfaceSettings.copy(skin = DerbisSkin.SpotifyStyle, playerVisualMode = PlayerVisualMode.Artwork))
         DerbisThemeController.apply(presetId = "cosmic", skin = DerbisSkin.SpotifyStyle, systemDark = true)
-        val surface = if (mode == "fullscreen") "LyricsOverlay (existing expanded lyrics, not a Classic redesign)" else "SpotifyClassicPlayerScene"
+        val surface = if (fullscreen) "SpotifyClassicFullscreenLyrics via LyricsOverlay (SimpMusic Classic adaptation)" else "SpotifyClassicPlayerScene"
         File(getExternalFilesDir(null), "player-audit-source.txt").writeText("Production $surface. Original generated artwork/lyrics fixture. Fixed paused 22s. State=$mode. Direct-host native visual capture; callbacks inert, NOT navigation/playback E2E or live-provider validation.")
         setContent {
             DerbisTheme(animationsEnabled = false) {
                 val anchors = rememberPlayerMorphAnchors { 1f }
-                if (mode == "fullscreen") {
+                if (fullscreen) {
                     // Same production overlay the app opens via openLyrics(). Only the host and
                     // paused data are fixtures; no second implementation of the expanded UI.
                     LyricsOverlay(

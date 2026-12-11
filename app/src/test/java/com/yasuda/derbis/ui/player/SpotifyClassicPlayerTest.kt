@@ -78,6 +78,29 @@ class SpotifyClassicPlayerTest {
             assertTrue("Player projection must observe $it", source.contains("$it = state.$it"))
         }
     }
+    @Test fun fullscreenUsesClassicHistoryCurrentAndFutureTreatment() {
+        assertEquals(SpotifyClassicLineFocus(true, false), spotifyClassicFullscreenLineFocus(1, 2, true))
+        assertEquals(SpotifyClassicLineFocus(true, true), spotifyClassicFullscreenLineFocus(2, 2, true))
+        assertEquals(SpotifyClassicLineFocus(false, false), spotifyClassicFullscreenLineFocus(3, 2, true))
+        assertEquals(SpotifyClassicLineFocus(false, false), spotifyClassicFullscreenLineFocus(0, -1, true))
+        assertEquals(SpotifyClassicLineFocus(true, true), spotifyClassicFullscreenLineFocus(4, -1, false))
+    }
+    @Test fun expandedSpotifyRoutesToSourceAdaptationWithoutReplacingOtherSkins() {
+        val root = read("ui/DerbisApp.kt")
+        assertTrue(root.contains("if (DerbisIsSpotify && !isSpicyLyrics)"))
+        assertTrue(root.contains("SpotifyClassicFullscreenLyrics("))
+        assertTrue(root.contains("else if (DerbisIsPixel)"))
+        assertTrue(root.contains("SpicyFullscreenLyrics("))
+        assertTrue(root.contains("AppleMusic13FullscreenLyrics("))
+        val scene = read("ui/player/SpotifyClassicFullscreenLyrics.kt")
+        listOf("padding(horizontal = 50.dp)", "delay(4_000)", "size(45.dp)", "14.sp", "11.sp",
+            "23.sp else 20.sp", "Color.LightGray.copy(alpha = 0.35f)", "centerLyricsItem(",
+            "onOpenTiming()", "onShare(", "SpotifyClassicTypography", "skipPartiallyExpanded = true",
+            "RectangleShape", "lyricsOffsetPosition(", "LYRICS_SHARE_MAX_LINES").forEach {
+            assertTrue("Missing Classic contract: $it", scene.contains(it))
+        }
+        assertFalse(scene.contains("AppleMusic13FullscreenLyrics"))
+    }
     private fun read(path: String): String = generateSequence(File(System.getProperty("user.dir"))) { it.parentFile }
         .map { File(it, "app/src/main/java/com/yasuda/derbis/$path") }.first(File::isFile).readText()
 }

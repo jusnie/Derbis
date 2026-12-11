@@ -42,3 +42,11 @@ The font's embedded notice additionally credits Vietnamese localization to Vntyp
 FontZin.Com. Those embedded notices are preserved. The font is licensed under the
 SIL Open Font License 1.1, **not GPL**; the full license and copyright are included in
 `app/src/main/assets/licenses/Poppins-OFL.txt`.
+
+The Spotify-skin expanded lyrics adaptation in
+`ui/player/SpotifyClassicFullscreenLyrics.kt` additionally derives presentation from
+SimpMusic `ui/component/FullscreenLyricsContent.kt`, `LyricsView.kt` (including the
+Android sheet host and Classic line renderer), and `ui/theme/Typo.kt` at the same
+pinned GPLv3 revision. Upstream SimpMusic contributors retain copyright. Derbis
+adapts the UI to its own lyrics/provider/playback contracts; the optional renderer
+and accessibility differences are recorded in `docs/SPOTIFY_CLASSIC_PLAYER_PLAN.md`.

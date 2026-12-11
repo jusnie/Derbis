@@ -3418,7 +3418,10 @@ fun DerbisApp(
                     onOpenQueue = viewModel::openQueue,
                     onOpenLyricsStudio = viewModel::openLyricsStudio,
                     onUpdateLyricsStudioSettings = viewModel::setLyricsStudioSettings,
-                    onClose = viewModel::closeLyrics
+                    onClose = viewModel::closeLyrics,
+                    onToggleShuffle = viewModel::toggleShuffle,
+                    onToggleRepeat = viewModel::toggleRepeat,
+                    onOpenInfo = viewModel::openAudioQualityPanel
                 )
             }
 
@@ -9121,7 +9124,10 @@ internal fun LyricsOverlay(
     onOpenQueue: () -> Unit = {},
     onOpenLyricsStudio: () -> Unit = {},
     onUpdateLyricsStudioSettings: (DerbisLyricsStudioSettings) -> Unit = {},
-    onClose: () -> Unit
+    onClose: () -> Unit,
+    onToggleShuffle: () -> Unit = {},
+    onToggleRepeat: () -> Unit = {},
+    onOpenInfo: () -> Unit = {}
 ) {
     val strings = LocalDerbisStrings.current
     val track = state.currentTrack
@@ -9472,7 +9478,25 @@ internal fun LyricsOverlay(
         }
     }
 
-    if (DerbisIsPixel) {
+    if (DerbisIsSpotify && !isSpicyLyrics) {
+        SpotifyClassicFullscreenLyrics(
+            state = state.copy(lyrics = visibleLyrics), offsetMs = lyricsOffsetMs,
+            showRomanization = showRomanization, showFurigana = showFurigana,
+            calibrating = calibrateMode,
+            onCalibrate = { lineStartMs ->
+                track?.id?.let { onSetTrackOffset(it, calibratedLyricsTrackOffset(state.positionMs, lineStartMs, latencyOffsetMs)) }
+                calibrateMode = false
+            },
+            onSeekToMs = onSeekToMs, onPrevious = onPrevious, onTogglePlay = onTogglePlay, onNext = onNext,
+            onToggleShuffle = onToggleShuffle, onToggleRepeat = onToggleRepeat,
+            onToggleFavorite = { track?.let(onToggleFavorite) },
+            onShare = { shareSnapshot = lyricsShareSnapshot(track, it) },
+            onOpenQueue = { onClose(); onOpenQueue() },
+            onOpenOptions = { showLyricsOptions = true },
+            onOpenTiming = { showSyncSheet = true },
+            onOpenInfo = { onClose(); onOpenInfo() }, onClose = onClose
+        )
+    } else if (DerbisIsPixel) {
         PixelFullscreenLyrics(
             state = state,
             fullscreen = lyricsFullscreen,

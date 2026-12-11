@@ -28,7 +28,7 @@ capture() {
     echo "::error::Classic native fixture not ready: $name / $status"
     exit 1
   fi
-  if [[ "$fixture" != fullscreen ]]; then
+  if [[ "$fixture" != fullscreen* ]]; then
   # Swipe along the page gutter, not over the nested lyrics list.
   local x=$((width - 24)) y1=$((height * 83 / 100)) y2=$((height * 24 / 100))
   adb shell input swipe "$x" "$y1" "$x" "$y2" 700
@@ -39,6 +39,11 @@ capture() {
     adb shell input swipe "$x" "$y1" "$x" "$y2" 700
   fi
   sleep 2
+  else
+    # Top is the upstream four-second auto-hidden state; reveal the transport for
+    # a second actual native capture (do not manufacture the visible controls).
+    adb shell input tap "$((width - 16))" "$((height / 2))"
+    sleep 0.8
   fi
   timeout 15s adb exec-out screencap -p > "audit-output/player-audit/$name-lyrics.png"
   timeout 20s adb shell uiautomator dump /sdcard/classic-window.xml >/dev/null
@@ -53,16 +58,27 @@ text = (base / f'{name}-runtime.txt').read_text()
 assert 'FATAL EXCEPTION' not in text and 'VerifyError' not in text, text
 root = ET.fromstring((base / f'{name}-window.txt').read_text())
 assert any(n.get('content-desc') for n in root.iter('node')), 'No accessible native controls'
-if fixture == 'fullscreen':
+if fixture.startswith('fullscreen'):
     # Word-timed renderer exposes separate Text nodes/merged fragments, not one line string.
     visible_text = ' '.join(n.get('text', '') for n in root.iter('node'))
-    assert 'morning' in visible_text and 'After the Rain' in visible_text, 'Expanded production lyrics/header not visible'
+    assert 'After the Rain' in visible_text, 'Expanded header not visible'
+    if fixture.endswith('loading'):
+        assert 'Searching for lyrics' in visible_text, 'Expanded loading state missing'
+    elif fixture.endswith('empty'):
+        assert 'No lyrics for this track' in visible_text, 'Expanded unavailable state missing'
+    else:
+        assert 'morning' in visible_text, 'Expanded lyrics not visible'
 else:
     assert any(n.get('text') == 'Lyrics' for n in root.iter('node')), 'Bottom lyrics card not actually visible after scrolling'
 print(f'::notice::CLASSIC_CAPTURE {name}: native fixture ready, accessible controls, no logged fatal. Screenshot review still required.')
 PY
 }
 capture spotify-classic-expanded fullscreen 1080 2340 1.0
+capture spotify-classic-expanded-loading fullscreen-loading 1080 2340 1.0
+capture spotify-classic-expanded-empty fullscreen-empty 1080 2340 1.0
+capture spotify-classic-expanded-unsynced fullscreen-unsynced 1080 2340 1.0
+capture spotify-classic-expanded-large fullscreen-long 840 1800 1.5
+capture spotify-classic-expanded-wide fullscreen 2340 1080 1.0
 capture spotify-classic synced 1080 2340 1.0
 capture spotify-classic-loading loading 1080 2340 1.0
 capture spotify-classic-empty empty 1080 2340 1.0

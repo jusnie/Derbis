@@ -24,3 +24,8 @@ internal fun spotifyClassicSeekFraction(line: LyricLine, synced: Boolean, offset
 
 internal fun spotifyClassicShareLines(lines: List<LyricLine>): List<LyricLine> =
     playerLyricsCardLines(lines).filterNot { it.isInstrumental }
+
+/** Classic distinguishes history (large, dim), current (large, white), future (small, dim). */
+internal data class SpotifyClassicLineFocus(val large: Boolean, val current: Boolean)
+internal fun spotifyClassicFullscreenLineFocus(index: Int, active: Int, synced: Boolean) =
+    SpotifyClassicLineFocus(large = !synced || index <= active, current = !synced || index == active)
