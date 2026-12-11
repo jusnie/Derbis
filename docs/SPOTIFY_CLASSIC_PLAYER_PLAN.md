@@ -66,3 +66,34 @@ Hosted run [48747579643](https://github.com/jusnie/Derbis/actions/runs/487475796
 Downloaded all 24 native PNGs and reviewed the six expanded revealed-controls states. Portrait has the actual source-derived compact header, Poppins, 23/20sp line hierarchy, palette gradient and white seek/transport. Large-text reflows the header actions, wraps/centers the active line, and retains reachable playback controls. Loading/empty retain transport and show their real messages; unsynced lines remain uniformly white. Landscape uses the source's uncapped Android sheet width and stacked content, with a scrollable short-screen footer (info/queue below the initial viewport). The old default fullscreen has been replaced in the local gallery with these actual captures.
 
 These are paused, direct-host production composables with inert fixture callbacks: evidence of rendering/accessibility-tree/no-fatal assertions, **not live provider, tap-to-seek, navigation, playback or share-export E2E certification**. Real action wiring is source-tested. All 24 PNG blob IDs were recovered from the annotation; the expanded evidence set pushed the single manifest past GitHub's 4096-character annotation limit, so trailing diagnostic IDs are truncated. The complete workflow artifact `spotify-classic-native-ui` (ID `16504890134`) remains the archive; the local recovered evidence is `.report/spotify-classic/native-0f438e2/` and the refreshed gallery is `.report/spotify-classic/viewer/`.
+
+### Classic renderer correction (after user requested the actual lyric style)
+
+The earlier fullscreen port still used `KaraokeWordTimedText`, imposed `1.35×`
+leading, and left the bottom card on a different 23sp/white-subtitle row. Those
+were not an exact adaptation of upstream Classic. New
+`SpotifyClassicLyricsLine.kt` is now used by **both** card and expanded lyrics:
+
+- Dedicated 23sp/20sp Poppins Bold plain-line crossfade, 12dp top/bottom spacing,
+  white current/dim LightGray .35 history and future. Explicit text styles and a
+  default `LocalTextStyle` remove inherited Material leading/letter spacing.
+- Classic rich-sync 23sp `FlowRow`, 4dp gaps, dim .35 noncurrent words, .60 pending
+  current-line words and linear per-character colour interpolation to white.
+  Shaped/RTL words retain their glyphs and use a whole-word clipped wipe. No
+  Derbis karaoke dependency, Apple blur/glow/scale or character-rise animation.
+- Source-style 13sp romanization and yellow/dim-yellow translations aligned to
+  the original text's bidi edge. Optional Derbis Japanese ruby is retained as an
+  explicit opt-in extension (and retains that renderer's own leading).
+- Derbis's offset-corrected playback clock drives progress directly; unlike an
+  unconditionally running wall-clock tween this stops while paused, respects
+  playback speed, and resets on seeks. End intervals follow next-word start then
+  line end, estimating only an unknown final duration. No minimum-syllable floor.
+- Card active lines now center rather than always anchoring at the top. Existing
+  tap-to-seek, calibration, sharing and manual-scroll grace periods are retained.
+
+Added regression cases for short-word wipe/clamping/backward seek, character
+handover, final-word fallback, and source routing. Expanded the native audit
+from 12 to 14 configurations with Latin/RTL rich-sync and translated fixtures.
+Replaced oversized annotation manifests with a bounded manifest-blob reference
+so the complete capture/diagnostic set can be recovered. Local Kotlin syntax,
+shell syntax and whitespace checks pass; native compilation/captures pending.

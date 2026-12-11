@@ -76,13 +76,17 @@ if fixture.startswith('fullscreen'):
     elif fixture.endswith('empty'):
         assert 'No lyrics for this track' in visible_text, 'Expanded unavailable state missing'
     else:
-        assert 'morning' in visible_text, 'Expanded lyrics not visible'
+        assert ('المطر' if fixture.endswith('rich-rtl') else 'morning') in visible_text, 'Expanded lyrics not visible'
+        if 'rich' in fixture:
+            assert 'Original translation fixture' in visible_text, 'Classic rich translation missing'
 else:
     assert any(n.get('text') == 'Lyrics' for n in root.iter('node')), 'Bottom lyrics card not actually visible after scrolling'
 print(f'::notice::CLASSIC_CAPTURE {name}: native fixture ready, accessible controls, no logged fatal. Screenshot review still required.')
 PY
 }
 capture spotify-classic-expanded fullscreen 1080 2340 1.0
+capture spotify-classic-expanded-rich fullscreen-rich 1080 2340 1.0
+capture spotify-classic-expanded-rich-rtl fullscreen-rich-rtl 1080 2340 1.0
 capture spotify-classic-expanded-loading fullscreen-loading 1080 2340 1.0
 capture spotify-classic-expanded-empty fullscreen-empty 1080 2340 1.0
 capture spotify-classic-expanded-unsynced fullscreen-unsynced 1080 2340 1.0

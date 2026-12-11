@@ -39,10 +39,22 @@ for path in files:
     with urlopen(request, timeout=60) as response:
         result = json.load(response)
     manifest[path.name] = result['sha']
-# GitHub only retains ten annotations per step. A single bounded manifest preserves
-# every capture/diagnostic ID instead of silently losing all but the first ten.
+# An annotation is truncated at 4096 characters. Large capture sets export the
+# complete manifest as one blob and put only its ID in the annotation.
 if manifest:
-    print('::notice::ARTIST_AUDIT_MANIFEST ' + json.dumps(manifest, separators=(',', ':')))
+    serialized = json.dumps(manifest, separators=(',', ':'))
+    if len(serialized) <= 3500:
+        print('::notice::ARTIST_AUDIT_MANIFEST ' + serialized)
+    else:
+        request = Request(
+            f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/git/blobs",
+            data=json.dumps({'content': serialized, 'encoding': 'utf-8'}).encode(),
+            headers={'Authorization': f"Bearer {os.environ['GH_TOKEN']}", 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json'},
+            method='POST',
+        )
+        with urlopen(request, timeout=60) as response:
+            manifest_sha = json.load(response)['sha']
+        print('::notice::ARTIST_AUDIT_MANIFEST_BLOB ' + manifest_sha)
 # Surface test failures even if the emulator cannot produce a screenshot.
 for path in Path('app/build/outputs/androidTest-results').rglob('*.xml'):
     import xml.etree.ElementTree as ET

@@ -36,3 +36,19 @@ internal fun spotifyClassicToggleShareSelection(selected: Set<Int>, index: Int, 
     index in selected || selected.size < com.yasuda.derbis.ui.lyrics.LYRICS_SHARE_MAX_LINES -> selected + index
     else -> selected
 }
+
+/** Classic rich-sync keeps each wipe inside its own timing interval, including short syllables. */
+internal fun spotifyClassicWordProgress(nowMs: Long, startMs: Long, endMs: Long): Float =
+    ((nowMs.toDouble() - startMs.toDouble()) / (endMs.toDouble() - startMs.toDouble()).coerceAtLeast(1.0)).toFloat().coerceIn(0f, 1f)
+
+internal fun spotifyClassicCharacterProgress(wordProgress: Float, index: Int, count: Int): Float =
+    (wordProgress * count.coerceAtLeast(1) - index).coerceIn(0f, 1f)
+
+internal fun spotifyClassicWordEnd(line: LyricLine, index: Int): Long {
+    line.words.getOrNull(index + 1)?.let { return it.startMs }
+    val word = line.words[index]
+    if (line.endMs != Long.MAX_VALUE && line.endMs > word.startMs) return line.endMs
+    val previous = line.words.getOrNull(index - 1)
+    val duration = if (previous != null && previous.startMs < word.startMs) word.startMs - previous.startMs else 500L
+    return if (Long.MAX_VALUE - duration < word.startMs) Long.MAX_VALUE else word.startMs + duration
+}

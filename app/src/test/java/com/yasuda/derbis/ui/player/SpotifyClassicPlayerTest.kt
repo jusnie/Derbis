@@ -94,7 +94,7 @@ class SpotifyClassicPlayerTest {
         assertTrue(root.contains("AppleMusic13FullscreenLyrics("))
         val scene = read("ui/player/SpotifyClassicFullscreenLyrics.kt")
         listOf("padding(horizontal = 50.dp)", "delay(4_000)", "size(45.dp)", "14.sp", "11.sp",
-            "23.sp else 20.sp", "Color.LightGray.copy(alpha = 0.35f)", "centerLyricsItem(",
+            "SpotifyClassicLyricsLine(", "centerLyricsItem(",
             "onOpenTiming()", "onShare(", "SpotifyClassicTypography", "skipPartiallyExpanded = true",
             "RectangleShape", "lyricsOffsetPosition(", "LYRICS_SHARE_MAX_LINES").forEach {
             assertTrue("Missing Classic contract: $it", scene.contains(it))
@@ -107,6 +107,34 @@ class SpotifyClassicPlayerTest {
         assertEquals(five - 2, spotifyClassicToggleShareSelection(five, 2, false))
         assertEquals(five, spotifyClassicToggleShareSelection(five, 2, true))
         assertEquals(setOf(1), spotifyClassicToggleShareSelection(emptySet(), 1, true))
+    }
+    @Test fun classicRowsDoNotDelegateToDerbisKaraokeOrInheritMaterialLeading() {
+        val source = read("ui/player/SpotifyClassicLyricsLine.kt")
+        listOf("if (large) 23.sp else 20.sp", "Spacer(Modifier.height(12.dp))", "Arrangement.spacedBy(4.dp)",
+            "Color.LightGray.copy(alpha = 0.35f)", "Color.LightGray.copy(alpha = 0.6f)",
+            "LocalTextStyle provides TextStyle.Default", "TextDirection.ContentOrLtr", "Color.Yellow",
+            "spotifyClassicCharacterProgress(").forEach { assertTrue(it, source.contains(it)) }
+        assertFalse(source.contains("KaraokeWordTimedText"))
+        assertFalse(read("ui/player/SpotifyClassicFullscreenLyrics.kt").contains("KaraokeWordTimedText"))
+        assertTrue(read("ui/player/SpotifyClassicPlayer.kt").contains("SpotifyClassicLyricsLine("))
+    }
+    @Test fun classicWipeIsLinearClampedAndRespectsShortSyllablesAndSeeking() {
+        assertEquals(0f, spotifyClassicWordProgress(999, 1000, 1040), 0f)
+        assertEquals(0.5f, spotifyClassicWordProgress(1020, 1000, 1040), 0.0001f)
+        assertEquals(1f, spotifyClassicWordProgress(1040, 1000, 1040), 0f)
+        assertEquals(0f, spotifyClassicWordProgress(1000, 1000, 1040), 0f)
+        assertEquals(1f, spotifyClassicWordProgress(5000, 1000, 1040), 0f)
+        assertEquals(1f, spotifyClassicCharacterProgress(0.5f, 0, 3), 0f)
+        assertEquals(0.5f, spotifyClassicCharacterProgress(0.5f, 1, 3), 0.0001f)
+        assertEquals(0f, spotifyClassicCharacterProgress(0.5f, 2, 3), 0f)
+    }
+    @Test fun classicWordEndsUseNextStartAndEstimateOnlyMissingLastEnds() {
+        val words = listOf(com.yasuda.derbis.domain.LyricWord(1000, 1005, "First"), com.yasuda.derbis.domain.LyricWord(1040, 1050, "last"))
+        val timed = line.copy(endMs = 1100, words = words)
+        assertEquals(1040L, spotifyClassicWordEnd(timed, 0))
+        assertEquals(1100L, spotifyClassicWordEnd(timed, 1))
+        assertEquals(1080L, spotifyClassicWordEnd(timed.copy(endMs = Long.MAX_VALUE), 1))
+        assertEquals(1500L, spotifyClassicWordEnd(timed.copy(endMs = 0, words = words.take(1)), 0))
     }
     private fun read(path: String): String = generateSequence(File(System.getProperty("user.dir"))) { it.parentFile }
         .map { File(it, "app/src/main/java/com/yasuda/derbis/$path") }.first(File::isFile).readText()

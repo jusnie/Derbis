@@ -32,6 +32,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import com.yasuda.derbis.ui.preferredPlayerArtworkUrl
+import com.yasuda.derbis.ui.centerLyricsItem
 import com.yasuda.derbis.ui.InstantArtworkPlaceholder
 import com.yasuda.derbis.ui.components.derbisMarquee
 import com.yasuda.derbis.ui.MotionArtworkLayer
@@ -338,6 +339,8 @@ private fun SpotifyClassicLyricsList(state: DerbisUiState, positionProvider: () 
     var manual by remember { mutableStateOf(false) }
     var dragging by remember { mutableStateOf(false) }
     var released by remember { mutableIntStateOf(0) }
+    var listHeight by remember { mutableIntStateOf(0) }
+    var positioned by remember(lines) { mutableStateOf(false) }
     LaunchedEffect(list) {
         list.interactionSource.interactions.collect { interaction ->
             when (interaction) {
@@ -347,20 +350,22 @@ private fun SpotifyClassicLyricsList(state: DerbisUiState, positionProvider: () 
         }
     }
     LaunchedEffect(released, dragging) { if (released > 0 && !dragging) { delay(2_600); manual = false } }
-    LaunchedEffect(active, manual, lines) {
-        if (active in lines.indices && !manual) {
-            if (state.animationsEnabled) list.animateScrollToItem(active) else list.scrollToItem(active)
+    LaunchedEffect(active, manual, lines, listHeight) {
+        if (active in lines.indices && !manual && listHeight > 0) {
+            withFrameNanos { }
+            centerLyricsItem(list, active, state.animationsEnabled && positioned, 0.5f)
+            positioned = true
         }
     }
-    LazyColumn(state = list, contentPadding = PaddingValues(top = 18.dp, bottom = 100.dp), verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxSize()) {
+    LazyColumn(state = list, modifier = Modifier.fillMaxSize().onSizeChanged { listHeight = it.height }) {
         itemsIndexed(lines, key = { i, line -> "$i:${line.startMs}" }) { index, line ->
             val fraction = spotifyClassicSeekFraction(line, state.lyricsSynced, offsetMs, state.durationMs)
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).clickable(enabled = fraction != null, role = Role.Button) { fraction?.let(onSeek) }.padding(vertical = 4.dp)) {
-                Text(line.text, color = if (!state.lyricsSynced || index == active) Color.White else Color.White.copy(alpha = 0.45f),
-                    fontSize = 23.sp, lineHeight = 31.sp, fontWeight = FontWeight.Bold)
-                if (state.lyricsTranslationEnabled && line.translated.isNotBlank()) Text(line.translated,
-                    color = Color.White.copy(alpha = 0.78f), fontSize = 15.sp, lineHeight = 21.sp)
-            }
+            SpotifyClassicLyricsLine(
+                line = line, focus = spotifyClassicFullscreenLineFocus(index, active, state.lyricsSynced),
+                synced = state.lyricsSynced, position = currentPosition,
+                animationsEnabled = state.animationsEnabled, showTranslation = state.lyricsTranslationEnabled,
+                modifier = Modifier.fillMaxWidth().clickable(enabled = fraction != null, role = Role.Button) { fraction?.let(onSeek) },
+            )
         }
     }
 }

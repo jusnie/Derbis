@@ -10,7 +10,6 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -48,10 +47,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.yasuda.derbis.data.KanjiFurigana
 import com.yasuda.derbis.domain.LyricLine
 import com.yasuda.derbis.ui.InstantArtworkPlaceholder
-import com.yasuda.derbis.ui.KaraokeWordTimedText
 import com.yasuda.derbis.ui.artwork.SeamlessArtworkImage
 import com.yasuda.derbis.ui.centerLyricsItem
 import com.yasuda.derbis.ui.components.PlayerControlLabels
@@ -275,33 +272,16 @@ private fun ClassicFullscreenLines(
         } else LazyColumn(state = list, modifier = Modifier.fillMaxSize().onSizeChanged { height = it.height }) {
             itemsIndexed(lines, key = { i, line -> "$i:${line.startMs}" }) { index, line ->
                 val focus = spotifyClassicFullscreenLineFocus(index, active, state.lyricsSynced)
-                val bold = focus.large || line.words.isNotEmpty()
-                val current = focus.current
                 val target = spotifyClassicSeekFraction(line, state.lyricsSynced, offsetMs, state.durationMs)
-                Crossfade(bold, animationSpec = if (state.animationsEnabled) tween(300) else snap(), label = "classic-line-size") { large ->
-                    Column(Modifier.fillMaxWidth().clickable(enabled = target != null) {
+                SpotifyClassicLyricsLine(
+                    line = line, focus = focus, synced = state.lyricsSynced, position = currentPosition,
+                    animationsEnabled = state.animationsEnabled, showTranslation = state.lyricsTranslationEnabled,
+                    showRomanization = romanization, showFurigana = furigana,
+                    modifier = Modifier.fillMaxWidth().clickable(enabled = target != null) {
                         if (calibrating) onCalibrate(line.startMs)
                         else target?.let { onSeek((it.toDouble() * state.durationMs).toLong()) }
-                    }.padding(vertical = 12.dp)) {
-                        val size = if (large) 23.sp else 20.sp
-                        val color = if (current) Color.White else Color.LightGray.copy(alpha = 0.35f)
-                        when {
-                            furigana && KanjiFurigana.containsKanji(line.text) -> FuriganaRubyLine(
-                                lineText = line.text, baseColor = color, rubyColor = color, fontSize = size,
-                                lineHeight = size * 1.35f, fontWeight = FontWeight.Bold)
-                            state.lyricsSynced && line.words.isNotEmpty() -> KaraokeWordTimedText(
-                                line.text, line.words, currentPosition, current, size, size * 1.35f,
-                                androidx.compose.ui.text.style.TextAlign.Start, color, Color.White, Color.White,
-                                Color.LightGray.copy(alpha = 0.6f), FontWeight.Bold,
-                                fontFamily = MaterialTheme.typography.bodyLarge.fontFamily)
-                            else -> Text(line.text, color = color, fontSize = size, lineHeight = size * 1.35f, fontWeight = FontWeight.Bold)
-                        }
-                        if (romanization && line.romanized.isNotBlank()) Text(line.romanized, fontSize = 13.sp,
-                            color = if (current) Color.White.copy(alpha = 0.7f) else Color.LightGray.copy(alpha = 0.3f))
-                        if (state.lyricsTranslationEnabled && line.translated.isNotBlank()) Text(line.translated, fontSize = 13.sp,
-                            color = if (current) Color.Yellow else Color(0xFF97971A).copy(alpha = 0.3f))
-                    }
-                }
+                    },
+                )
             }
             item {
                 Text(state.lyricsProvider, fontSize = 11.sp, color = Color.White.copy(alpha = 0.7f), modifier = Modifier.padding(vertical = 16.dp))

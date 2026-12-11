@@ -140,13 +140,21 @@ class PlayerAuditActivity : ComponentActivity() {
         )
         val text = listOf("The city opens slowly", "A silver line across the street", "We watch the morning find us", "And hear the rain beneath our feet", "The windows catch the daylight", "The last cloud drifts away", "We carry all this quiet", "Into another day")
         val lines = if (lyricMode == "empty" || lyricMode == "loading") emptyList() else text.mapIndexed { i, line ->
-            com.yasuda.derbis.domain.LyricLine(i * 10_000L, (i + 1) * 10_000L - 1L, line)
+            val rich = lyricMode == "rich" || lyricMode == "rich-rtl"
+            val original = if (lyricMode == "rich-rtl") "نسمع المطر في الصباح" else line
+            val tokens = original.split(" ")
+            com.yasuda.derbis.domain.LyricLine(i * 10_000L, (i + 1) * 10_000L - 1L, original,
+                translated = if (rich) "Original translation fixture" else "",
+                words = if (rich) tokens.mapIndexed { j, word ->
+                    com.yasuda.derbis.domain.LyricWord(i * 10_000L + j * 10_000L / tokens.size,
+                        i * 10_000L + (j + 1) * 10_000L / tokens.size, word)
+                } else emptyList())
         }
         val initial = root.state.value
         val rendered = initial.copy(currentTrack = track, queue = listOf(track), isPlaying = false, isResolving = false,
             positionMs = 22_000, bufferedPositionMs = 90_000, durationMs = track.durationMs, isVideoMode = false,
             animationsEnabled = false, motionArtworkEnabled = false, activeLyric = lines.getOrNull(2),
-            lyrics = lines, lyricsLoading = lyricMode == "loading", lyricsSynced = lyricMode != "unsynced", lyricsProvider = if (lines.isEmpty()) "" else "Original visual-audit fixture",
+            lyrics = lines, lyricsTranslationEnabled = lyricMode.startsWith("rich"), lyricsLoading = lyricMode == "loading", lyricsSynced = lyricMode != "unsynced", lyricsProvider = if (lines.isEmpty()) "" else "Original visual-audit fixture",
             interfaceSettings = initial.interfaceSettings.copy(skin = DerbisSkin.SpotifyStyle, playerVisualMode = PlayerVisualMode.Artwork))
         DerbisThemeController.apply(presetId = "cosmic", skin = DerbisSkin.SpotifyStyle, systemDark = true)
         val surface = if (fullscreen) "SpotifyClassicFullscreenLyrics via LyricsOverlay (SimpMusic Classic adaptation)" else "SpotifyClassicPlayerScene"

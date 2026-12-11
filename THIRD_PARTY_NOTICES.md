@@ -50,3 +50,11 @@ Android sheet host and Classic line renderer), and `ui/theme/Typo.kt` at the sam
 pinned GPLv3 revision. Upstream SimpMusic contributors retain copyright. Derbis
 adapts the UI to its own lyrics/provider/playback contracts; the optional renderer
 and accessibility differences are recorded in `docs/SPOTIFY_CLASSIC_PLAYER_PLAN.md`.
+
+`ui/player/SpotifyClassicLyricsLine.kt` further adapts the Classic-only
+`LyricsLineItem`, `RichSyncLyricsLineItem`, `AnimatedWord`/`ShapedLyricsWord`
+branches and `LyricText.kt` bidi alignment at that same GPLv3 revision.
+The shared Derbis clock replaces upstream's separate wall-clock interpolation;
+Classic's no-glow character-colour wipe, 4dp word flow, plain-line size crossfade,
+subtitle colours and spacing are retained. Shaped-script handling is extended to
+combining/non-Latin words; optional Japanese ruby remains a Derbis extension.
