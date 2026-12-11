@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Phosphor Icons Bold (headphones), MIT. See assets/licenses/phosphor-icons.txt. -->
+<!-- Original Derbis iOS-inspired icon. Not an Apple SF Symbols asset. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp"
-    android:viewportWidth="256" android:viewportHeight="256">
-    <path android:fillColor="#FFFFFFFF" android:pathData="M204.73,51.85A108.07,108.07,0,0,0,20,128v56a28,28,0,0,0,28,28H64a28,28,0,0,0,28-28V144a28,28,0,0,0-28-28H44.84A84.05,84.05,0,0,1,128,44h.64a83.7,83.7,0,0,1,82.52,72H192a28,28,0,0,0-28,28v40a28,28,0,0,0,28,28h16a28,28,0,0,0,28-28V128A107.34,107.34,0,0,0,204.73,51.85ZM64,140a4,4,0,0,1,4,4v40a4,4,0,0,1-4,4H48a4,4,0,0,1-4-4V140Zm148,44a4,4,0,0,1-4,4H192a4,4,0,0,1-4-4V144a4,4,0,0,1,4-4h20Z" />
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M4.25,14 L4.25,11.25 A7.75,7.75 0,0 1,19.75,11.25 L19.75,14" android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF" android:strokeWidth="2.25"
+        android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M4.4,11.75 L5.4,11.75 Q7,11.75 7,13.35 L7,18.65 Q7,20.25 5.4,20.25 L4.4,20.25 Q2.8,20.25 2.8,18.65 L2.8,13.35 Q2.8,11.75 4.4,11.75 Z M18.6,11.75 L19.6,11.75 Q21.2,11.75 21.2,13.35 L21.2,18.65 Q21.2,20.25 19.6,20.25 L18.6,20.25 Q17,20.25 17,18.65 L17,13.35 Q17,11.75 18.6,11.75 Z" android:fillColor="#FFFFFFFF" />
 </vector>

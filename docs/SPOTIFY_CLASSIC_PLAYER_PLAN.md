@@ -194,3 +194,16 @@ comments stay removed. Include upstream MIT notice in app assets. Update the
 resource contract test for the filled Bold family. The separate review sheet
 shows actual SVGs at 24px plus enlarged views and the previous thin set; it is
 not a native Android screenshot. Android verification for this revision pending.
+
+### Clarification: iOS-like, not Phosphor Bold
+
+User clarified “like ios”. Replace Phosphor Bold with original iOS-inspired
+24-unit vectors: medium 2.25-unit rounded strokes, solid headphone cushions,
+list/bullet queue, upward arrow exiting a rounded share box, and familiar
+information/timing/diagonal-expand silhouettes. Do not bundle or claim Apple's
+SF Symbols assets. Keep the current icon sizing, all callback/accessibility
+contracts and queue mirroring. Comments remain removed. Remove the unused
+Phosphor license/attribution for the replaced production paths; the historical
+review page still identifies its original source. Update regression contracts.
+The fresh design review compares the previous Bold family to these new vectors;
+it is not a native capture. Native compile and capture for this revision pending.

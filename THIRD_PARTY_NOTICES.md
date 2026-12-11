@@ -65,13 +65,9 @@ combining/non-Latin words; optional Japanese ruby remains a Derbis extension.
 panel. Artist identity lookup, loading/missing-photo placeholder and navigation
 use Derbis services; no upstream photo or audience data is bundled.
 
-## Phosphor Icons Bold — Classic player icons
+## Classic utility icons
 
-The seven `app/src/main/res/drawable/ic_classic_*.xml` resources derive from
-[Phosphor Icons](https://github.com/phosphor-icons/core), pinned to revision
-`2b75f3ad12b420c9504ef05df8d2564a28f8500e`: Bold `info`, `headphones`, `list-plus`,
-`queue`, `timer`, `share-network`, and `arrows-out-simple`. The SVG filled paths
-are converted to Android VectorDrawable XML without changing their geometry;
-queue keeps Android auto-mirroring. Copyright (c) 2023 Phosphor Icons, MIT.
-The full copyright and permission notice ships in
-`app/src/main/assets/licenses/phosphor-icons.txt`.
+The current seven `app/src/main/res/drawable/ic_classic_*.xml` resources use
+original Derbis iOS-inspired geometry. They are not Apple SF Symbols assets
+and do not embed Apple artwork. They replace the Phosphor Bold resources
+previously used for this player.

@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Phosphor Icons Bold (arrows-out-simple), MIT. See assets/licenses/phosphor-icons.txt. -->
+<!-- Original Derbis iOS-inspired icon. Not an Apple SF Symbols asset. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp"
-    android:viewportWidth="256" android:viewportHeight="256">
-    <path android:fillColor="#FFFFFFFF" android:pathData="M220,48V96a12,12,0,0,1-24,0V77l-39.51,39.52a12,12,0,0,1-17-17L179,60H160a12,12,0,0,1,0-24h48A12,12,0,0,1,220,48ZM99.51,139.51,60,179V160a12,12,0,0,0-24,0v48a12,12,0,0,0,12,12H96a12,12,0,0,0,0-24H77l39.52-39.51a12,12,0,0,0-17-17Z" />
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M9.5,4 L4,4 L4,9.5 M4,4 L10,10 M14.5,20 L20,20 L20,14.5 M20,20 L14,14" android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF" android:strokeWidth="2.25"
+        android:strokeLineCap="round" android:strokeLineJoin="round" />
 </vector>
