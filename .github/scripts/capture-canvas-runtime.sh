@@ -38,6 +38,33 @@ app_log() {
   echo "::error::Cannot retrieve Canvas runtime log"
   return 1
 }
+# Reject app ANRs; only dismiss a known emulator launcher ANR, saving its evidence.
+# A launcher dialog can dim/freeze our surface even after Media3 decoded a frame.
+guard_system_dialogs() {
+  local mode=$1 action
+  for dialog_attempt in 1 2 3; do
+    timeout 15s adb shell uiautomator dump /sdcard/canvas-audit-window.xml >/dev/null
+    timeout 5s adb exec-out cat /sdcard/canvas-audit-window.xml > "$out/$mode-window.txt"
+    action=$(python3 - "$out/$mode-window.txt" <<'PYDIALOG'
+import sys,re,xml.etree.ElementTree as E
+root=E.parse(sys.argv[1]).getroot()
+texts=' '.join(n.get('text','') for n in root.iter('node'))
+if 'responding' in texts or 'keeps stopping' in texts:
+    assert 'Pixel Launcher' in texts, 'Application error dialog: '+texts
+    close=next(n for n in root.iter('node') if n.get('text')=='Close app')
+    x1,y1,x2,y2=map(int,re.findall(r'\d+',close.get('bounds')))
+    print((x1+x2)//2,(y1+y2)//2)
+PYDIALOG
+)
+    if [[ -z "$action" ]]; then return 0; fi
+    cp "$out/$mode-window.txt" "$out/$mode-launcher-anr.txt"
+    echo "Known emulator Pixel Launcher ANR: close launcher, never suppress an app ANR"
+    adb shell input tap $action
+    sleep 3
+  done
+  echo "::error::Persistent emulator dialog"
+  return 1
+}
 capture() {
   local mode=$1
   adb shell am force-stop "$package"
@@ -62,8 +89,9 @@ capture() {
   elif [[ "$mode" == canvas-invalid ]]; then
     sleep 12
   fi
+  guard_system_dialogs "$mode"
   # Avoid measuring the initial cover/video crossfade as evidence of continued animation.
-  sleep 2
+  sleep 3
   timeout 15s adb exec-out screencap -p > "$out/$mode-frame-a.png"
   sleep 1.3
   timeout 15s adb exec-out screencap -p > "$out/$mode-frame-b.png"
@@ -89,6 +117,8 @@ if mode in ('canvas', 'canvas-hls'):
     assert 'Canvas player ERROR' not in log, 'Decoder/player error'
     assert delta > 2.0, f'Video surface static: mean pixel delta={delta}'
     assert variation > 12.0, f'Video appears blank: stddev={variation}'
+    strong_colours = sum(max(rgb)-min(rgb) > 70 for rgb in a.getdata()) / (a.width*a.height)
+    assert strong_colours > 0.05, f'Generated video pattern not actually visible: ratio={strong_colours}'
 elif mode == 'canvas-invalid':
     assert 'Canvas player ERROR' in log, 'Invalid asset did not exercise error callback'
     assert 'Canvas player FIRST_FRAME' not in log, 'Invalid asset unexpectedly rendered'

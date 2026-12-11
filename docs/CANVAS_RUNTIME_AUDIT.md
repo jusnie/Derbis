@@ -71,3 +71,19 @@ startup does not plant a Timber debug tree. The explicitly opted-in debug audit
 host now installs the diagnostic tree and creates its own fixture directory;
 the script initializes that host **before** pushing media. Production startup
 and scoped-storage permissions remain unchanged. Native rerun pending.
+
+## Third hosted attempt
+
+Run `48809595981` at `0163fc1`: **58/58 tests pass** and Media3 now emits real
+MP4 `FIRST_FRAME` callbacks (including another after a loop). The file exists
+and network/local gates are open. However, screenshots show an emulator **Pixel
+Launcher isn't responding** system modal obscuring/dimming the app; the native
+pixel assertion correctly fails rather than declaring the decoded frames to be
+visible animation. No app fatal is recorded. This is not a successful native
+visual audit, and HLS/gate/lifecycle checks have not yet run.
+
+Keep the failed screenshots. Add an XML-guarded dismissal for that exact launcher
+ANR only; any app ANR/error dialog still fails. Strengthen the image check to
+require the generated video pattern's strong colours, not merely pixel changes
+from a modal. Do not loosen the brightness/variation assertion or hide dialogs
+with system-wide settings. Runtime rerun pending.
