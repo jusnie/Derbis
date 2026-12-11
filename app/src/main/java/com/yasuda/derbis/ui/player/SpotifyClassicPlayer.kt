@@ -217,7 +217,7 @@ private fun SpotifyClassicInfo(
         Spacer(Modifier.height(12.dp))
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         key(track.id) {
-            SpotifySeekbar(state.positionMs, state.bufferedPositionMs, state.durationMs, vm::seekTo, Modifier.padding(horizontal = 20.dp))
+            SpotifySeekbar(state.positionMs, state.bufferedPositionMs, state.durationMs, vm::seekTo, Modifier.padding(horizontal = 20.dp), showThumb = false)
         }
         }
         slots.error()

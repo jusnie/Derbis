@@ -133,7 +133,8 @@ private fun SpotifyModeToggle(icon: ImageVector, label: String, active: Boolean,
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SpotifySeekbar(positionMs: Long, bufferedMs: Long, durationMs: Long, onSeek: (Float) -> Unit, modifier: Modifier = Modifier,
-    timeFontSize: TextUnit = 11.sp, timeColor: Color = SpotifyDesign.subdued, timeFontWeight: FontWeight? = null
+    timeFontSize: TextUnit = 11.sp, timeColor: Color = SpotifyDesign.subdued, timeFontWeight: FontWeight? = null,
+    showThumb: Boolean = true
 ) {
     var dragging by remember(durationMs) { mutableStateOf<Float?>(null) }
     val fraction = if (durationMs > 0L) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
@@ -146,7 +147,12 @@ internal fun SpotifySeekbar(positionMs: Long, bufferedMs: Long, durationMs: Long
             state = sliderState, onValueChange = { dragging = it },
             onValueChangeFinished = { dragging?.let(onSeek); dragging = null },
             enabled = durationMs > 0L, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { contentDescription = seekLabel },
-            thumb = { Box(Modifier.size(if (dragging != null) 12.dp else 8.dp).clip(CircleShape).background(Color.White)) },
+            // A zero-width thumb leaves a continuous line with no knob or thumb gap.
+            // Keep the Slider itself for touch/keyboard/accessibility seeking.
+            thumb = {
+                if (showThumb) Box(Modifier.size(if (dragging != null) 12.dp else 8.dp).clip(CircleShape).background(Color.White))
+                else Spacer(Modifier.size(0.dp))
+            },
             track = { state ->
                 Box(Modifier.fillMaxWidth().height(5.dp).clip(shape).background(Color.White.copy(alpha = 0.3f))) {
                     val buffered = if (durationMs > 0L) (bufferedMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f

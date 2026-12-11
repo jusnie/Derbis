@@ -121,3 +121,14 @@ not live playback/provider/navigation/share E2E or animation smoothness; the wip
 math is unit-tested. The new local gallery is
 `.report/spotify-classic/renderer-preview-a715237/`, separately served on 4184
 with no-store headers; the original 4183 gallery entry point is also refreshed.
+
+### Requested line-only Spotify song progress
+
+Spotify Classic Now Playing and expanded lyrics explicitly disable the seekbar
+thumb, both idle and dragging. The zero-size thumb leaves only the existing
+continuous played/buffered track; the Slider retains its 48dp minimum touch area,
+seek callbacks, elapsed time and accessibility semantics. The shared helper's
+thumb remains enabled by default so Prism/other callers do not change. Added a
+regression contract for both Spotify call sites and preserved seeking. Local
+Kotlin syntax/whitespace checks pass; Android validation and refreshed native
+screenshots are pending (the `a715237` gallery still shows the previous dot).

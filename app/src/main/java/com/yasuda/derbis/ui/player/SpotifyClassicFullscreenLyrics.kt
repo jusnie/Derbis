@@ -182,7 +182,7 @@ internal fun SpotifyClassicFullscreenLyrics(
                                 SpotifySeekbar(state.positionMs, state.bufferedPositionMs, state.durationMs,
                                     { fraction -> reveal(); onSeekToMs((fraction * state.durationMs).toLong()) },
                                     Modifier.padding(horizontal = 40.dp), timeFontSize = 13.sp,
-                                    timeColor = Color.White, timeFontWeight = FontWeight.Normal)
+                                    timeColor = Color.White, timeFontWeight = FontWeight.Normal, showThumb = false)
                             }
                             AnimatedVisibility(controls,
                                 enter = if (state.animationsEnabled) expandVertically(tween(300)) else EnterTransition.None,

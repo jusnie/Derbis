@@ -136,6 +136,17 @@ class SpotifyClassicPlayerTest {
         assertEquals(1080L, spotifyClassicWordEnd(timed.copy(endMs = Long.MAX_VALUE), 1))
         assertEquals(1500L, spotifyClassicWordEnd(timed.copy(endMs = 0, words = words.take(1)), 0))
     }
+    @Test fun spotifyProgressIsLineOnlyWithoutChangingOtherSkinsOrSeeking() {
+        val seekbar = read("ui/player/SpotifyPlayer.kt").substringAfter("internal fun SpotifySeekbar(")
+        assertTrue(seekbar.contains("showThumb: Boolean = true"))
+        assertTrue(seekbar.contains("if (showThumb) Box("))
+        assertTrue(seekbar.contains("else Spacer(Modifier.size(0.dp))"))
+        assertTrue(seekbar.contains("heightIn(min = 48.dp)"))
+        assertTrue(seekbar.contains("dragging?.let(onSeek)"))
+        assertTrue(read("ui/player/SpotifyClassicPlayer.kt").contains("showThumb = false"))
+        assertTrue(read("ui/player/SpotifyClassicFullscreenLyrics.kt").contains("showThumb = false"))
+        assertFalse(read("ui/player/PrismPlayer.kt").contains("showThumb = false"))
+    }
     private fun read(path: String): String = generateSequence(File(System.getProperty("user.dir"))) { it.parentFile }
         .map { File(it, "app/src/main/java/com/yasuda/derbis/$path") }.first(File::isFile).readText()
 }
