@@ -97,3 +97,27 @@ from 12 to 14 configurations with Latin/RTL rich-sync and translated fixtures.
 Replaced oversized annotation manifests with a bounded manifest-blob reference
 so the complete capture/diagnostic set can be recovered. Local Kotlin syntax,
 shell syntax and whitespace checks pass; native compilation/captures pending.
+
+### Dedicated renderer verification — `a715237`
+
+[Hosted run 48759230462](https://github.com/jusnie/Derbis/actions/runs/48759230462),
+job `149894562331`: debug APK assembled, **19/19 Classic tests pass**, **61/63
+selected tests pass**. The only failures are the same shared backward-clock-drift
+assertion and `DerbisUiState` JVM method-signature failure; overall CI stays red.
+**All 14 native capture configurations pass**, confirmed from the complete runtime
+log (not just the ten retained notices). The new manifest-blob transport recovered
+all 89 capture/diagnostic files, including 28 PNGs, into the ignored local evidence
+folder `.report/spotify-classic/native-a715237/`.
+
+Reviewed native captures for the plain-line sheet, Latin rich-sync with yellow
+translation, shaped Arabic/RTL rich-sync with right-aligned translation, card,
+320dp/1.5× text, landscape and unsynced sheet. The rich Latin capture shows the
+22-second playhead inside the word `watch`, with `We` white and following words
+dim; Arabic retains joining and right-to-left wipe. The bottom card now has the
+same dim history, smaller future rows and white current line as the sheet.
+Short-viewport footer scrolling and large-text action reflow remain intentional
+Android/accessibility adaptations. These paused fixtures verify presentation,
+not live playback/provider/navigation/share E2E or animation smoothness; the wipe
+math is unit-tested. The new local gallery is
+`.report/spotify-classic/renderer-preview-a715237/`, separately served on 4184
+with no-store headers; the original 4183 gallery entry point is also refreshed.
