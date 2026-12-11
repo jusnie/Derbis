@@ -59,9 +59,12 @@ internal fun SpotifyClassicArtistCard(track: Track, state: com.yasuda.derbis.vie
     ) {
         Box(Modifier.fillMaxWidth().height(250.dp)) {
             // Artist image only: never substitute the album cover or invented audience counts.
-            SeamlessArtworkImage(artist.thumbnailUrl, Modifier.fillMaxSize()) {
-                Box(Modifier.fillMaxSize().background(Color(0xFF303030)), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.Person, null, tint = Color.White.copy(alpha = 0.35f), modifier = Modifier.size(88.dp))
+            key(credit.browseId, credit.name) {
+                // Do not crossfade a previous artist's retained photo into a new credit.
+                SeamlessArtworkImage(artist.thumbnailUrl, Modifier.fillMaxSize()) {
+                    Box(Modifier.fillMaxSize().background(Color(0xFF303030)), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.Person, null, tint = Color.White.copy(alpha = 0.35f), modifier = Modifier.size(88.dp))
+                    }
                 }
             }
             Box(Modifier.matchParentSize().background(Brush.verticalGradient(

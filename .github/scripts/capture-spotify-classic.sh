@@ -108,4 +108,3 @@ capture spotify-classic-empty empty 1080 2340 1.0
 capture spotify-classic-unsynced unsynced 1080 2340 1.0
 capture spotify-classic-large long 840 1800 1.5
 capture spotify-classic-wide synced 2340 1080 1.0
-
