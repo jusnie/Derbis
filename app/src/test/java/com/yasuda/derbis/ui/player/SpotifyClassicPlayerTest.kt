@@ -87,7 +87,7 @@ class SpotifyClassicPlayerTest {
     }
     @Test fun expandedSpotifyRoutesToSourceAdaptationWithoutReplacingOtherSkins() {
         val root = read("ui/DerbisApp.kt")
-        assertTrue(root.contains("if (DerbisIsSpotify && !isSpicyLyrics)"))
+        assertTrue(root.contains("if (DerbisIsSpotify && !isSpicyLyrics && !state.isVideoMode && track?.isLiveRadio() != true)"))
         assertTrue(root.contains("SpotifyClassicFullscreenLyrics("))
         assertTrue(root.contains("else if (DerbisIsPixel)"))
         assertTrue(root.contains("SpicyFullscreenLyrics("))
@@ -100,6 +100,13 @@ class SpotifyClassicPlayerTest {
             assertTrue("Missing Classic contract: $it", scene.contains(it))
         }
         assertFalse(scene.contains("AppleMusic13FullscreenLyrics"))
+    }
+    @Test fun expandedShareLimitIsEnforcedEvenBeforeCheckboxRecomposition() {
+        val five = (0..4).toSet()
+        assertEquals(five, spotifyClassicToggleShareSelection(five, 5, true))
+        assertEquals(five - 2, spotifyClassicToggleShareSelection(five, 2, false))
+        assertEquals(five, spotifyClassicToggleShareSelection(five, 2, true))
+        assertEquals(setOf(1), spotifyClassicToggleShareSelection(emptySet(), 1, true))
     }
     private fun read(path: String): String = generateSequence(File(System.getProperty("user.dir"))) { it.parentFile }
         .map { File(it, "app/src/main/java/com/yasuda/derbis/$path") }.first(File::isFile).readText()

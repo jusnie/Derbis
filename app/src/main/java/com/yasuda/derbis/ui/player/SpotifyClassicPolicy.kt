@@ -29,3 +29,10 @@ internal fun spotifyClassicShareLines(lines: List<LyricLine>): List<LyricLine> =
 internal data class SpotifyClassicLineFocus(val large: Boolean, val current: Boolean)
 internal fun spotifyClassicFullscreenLineFocus(index: Int, active: Int, synced: Boolean) =
     SpotifyClassicLineFocus(large = !synced || index <= active, current = !synced || index == active)
+
+/** Enforce the share limit in the event handler as well as in disabled UI state. */
+internal fun spotifyClassicToggleShareSelection(selected: Set<Int>, index: Int, checked: Boolean): Set<Int> = when {
+    !checked -> selected - index
+    index in selected || selected.size < com.yasuda.derbis.ui.lyrics.LYRICS_SHARE_MAX_LINES -> selected + index
+    else -> selected
+}

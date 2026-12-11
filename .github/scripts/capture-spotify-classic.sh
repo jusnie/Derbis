@@ -46,8 +46,17 @@ capture() {
     sleep 0.8
   fi
   timeout 15s adb exec-out screencap -p > "audit-output/player-audit/$name-lyrics.png"
-  timeout 20s adb shell uiautomator dump /sdcard/classic-window.xml >/dev/null
-  timeout 5s adb exec-out cat /sdcard/classic-window.xml > "audit-output/player-audit/$name-window.txt"
+  # A modal-window focus/auto-hide transition can return a null active root.
+  # Retry a fresh XML dump, never accept a stale file from the previous fixture.
+  for xml_attempt in 1 2 3 4; do
+    adb shell rm -f /sdcard/classic-window.xml
+    timeout 20s adb shell uiautomator dump /sdcard/classic-window.xml > "audit-output/player-audit/$name-dump.txt" 2>&1 || true
+    timeout 5s adb exec-out cat /sdcard/classic-window.xml > "audit-output/player-audit/$name-window.txt" 2>/dev/null || true
+    if python3 -c 'import sys,xml.etree.ElementTree as E; E.parse(sys.argv[1])' "audit-output/player-audit/$name-window.txt" 2>/dev/null; then
+      break
+    fi
+    sleep 1
+  done
   python3 - "$name" "$fixture" <<'PY'
 import sys
 from pathlib import Path

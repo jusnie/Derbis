@@ -5,6 +5,10 @@
  */
 package com.yasuda.derbis.ui.player
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
@@ -34,6 +38,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
@@ -108,13 +113,15 @@ internal fun SpotifyClassicFullscreenLyrics(
         if (controls && !sharing) { delay(4_000); controls = false }
     }
     fun reveal() { controls = true; interaction++ }
+    val configuration = LocalConfiguration.current
+    val landscape = configuration.screenWidthDp > configuration.screenHeightDp
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     SpotifyClassicTypography {
         ModalBottomSheet(
             onDismissRequest = onClose, sheetState = sheet,
             containerColor = Color.Black, contentColor = Color.White,
             dragHandle = {}, shape = RectangleShape,
-            sheetMaxWidth = BottomSheetDefaults.SheetMaxWidth,
+            sheetMaxWidth = if (landscape) Dp.Unspecified else BottomSheetDefaults.SheetMaxWidth,
             contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
             modifier = Modifier.fillMaxHeight()
         ) {
@@ -180,7 +187,10 @@ internal fun SpotifyClassicFullscreenLyrics(
                                     Modifier.padding(horizontal = 40.dp), timeFontSize = 13.sp,
                                     timeColor = Color.White, timeFontWeight = FontWeight.Normal)
                             }
-                            AnimatedVisibility(controls) {
+                            AnimatedVisibility(controls,
+                                enter = if (state.animationsEnabled) expandVertically(tween(300)) else EnterTransition.None,
+                                exit = if (state.animationsEnabled) shrinkVertically(tween(300)) else ExitTransition.None
+                            ) {
                                 SpotifyTransport(state.isPlaying, state.isResolving, state.shuffleEnabled, state.repeatMode,
                                     PlayerControlLabels(s.shuffle, s.previous, s.play, s.pause, s.next, s.repeat),
                                     { reveal(); onToggleShuffle() }, { reveal(); onPrevious() },
@@ -188,7 +198,10 @@ internal fun SpotifyClassicFullscreenLyrics(
                                     Modifier.padding(horizontal = if (compactHeader) 12.dp else 20.dp))
                             }
                         }
-                        AnimatedVisibility(controls) {
+                        AnimatedVisibility(controls,
+                            enter = if (state.animationsEnabled) expandVertically(tween(300)) else EnterTransition.None,
+                            exit = if (state.animationsEnabled) shrinkVertically(tween(300)) else ExitTransition.None
+                        ) {
                             Row(Modifier.fillMaxWidth().padding(horizontal = 28.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                                 IconButton(onClick = { reveal(); onOpenInfo() }) { Icon(Icons.Rounded.Info, s.audioQuality, tint = Color.White) }
                                 IconButton(onClick = { reveal(); onOpenQueue() }) { Icon(Icons.AutoMirrored.Rounded.QueueMusic, s.queue, tint = Color.White) }
@@ -206,16 +219,16 @@ internal fun SpotifyClassicFullscreenLyrics(
                     itemsIndexed(shareable) { index, line ->
                         val enabled = index in selected || selected.size < LYRICS_SHARE_MAX_LINES
                         Row(Modifier.fillMaxWidth().clickable(enabled = enabled) {
-                            selected = if (index in selected) selected - index else selected + index
+                            selected = spotifyClassicToggleShareSelection(selected, index, index !in selected)
                         }, verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(index in selected, { checked -> selected = if (checked) selected + index else selected - index }, enabled = enabled)
+                            Checkbox(index in selected, { checked -> selected = spotifyClassicToggleShareSelection(selected, index, checked) }, enabled = enabled)
                             Text(line.text, modifier = Modifier.weight(1f).padding(vertical = 8.dp))
                         }
                     }
                 }
             }, confirmButton = {
                 TextButton(enabled = selected.isNotEmpty(), onClick = {
-                    onShare(selected.sorted().mapNotNull(shareable::getOrNull)); sharing = false; reveal()
+                    onShare(selected.sorted().take(LYRICS_SHARE_MAX_LINES).mapNotNull(shareable::getOrNull)); sharing = false; reveal()
                 }) { Text(s.shareLyricsContinue) }
             }, dismissButton = { TextButton(onClick = { sharing = false; reveal() }) { Text(s.cancel) } })
     }
@@ -248,6 +261,8 @@ private fun ClassicFullscreenLines(
     LaunchedEffect(release, dragging) { if (release > 0 && !dragging) { delay(3_500); manual = false } }
     LaunchedEffect(active, height, manual, lines) {
         if (!manual && active in lines.indices && height > 0) {
+            // A 20 -> 23sp Classic handover can rewrap the active row; measure it first.
+            withFrameNanos { }
             centerLyricsItem(list, active, state.animationsEnabled && positioned, 0.5f)
             positioned = true
         }
@@ -260,7 +275,7 @@ private fun ClassicFullscreenLines(
         } else LazyColumn(state = list, modifier = Modifier.fillMaxSize().onSizeChanged { height = it.height }) {
             itemsIndexed(lines, key = { i, line -> "$i:${line.startMs}" }) { index, line ->
                 val focus = spotifyClassicFullscreenLineFocus(index, active, state.lyricsSynced)
-                val bold = focus.large
+                val bold = focus.large || line.words.isNotEmpty()
                 val current = focus.current
                 val target = spotifyClassicSeekFraction(line, state.lyricsSynced, offsetMs, state.durationMs)
                 Crossfade(bold, animationSpec = if (state.animationsEnabled) tween(300) else snap(), label = "classic-line-size") { large ->

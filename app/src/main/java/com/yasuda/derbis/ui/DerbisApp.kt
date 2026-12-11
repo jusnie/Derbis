@@ -9478,7 +9478,7 @@ internal fun LyricsOverlay(
         }
     }
 
-    if (DerbisIsSpotify && !isSpicyLyrics) {
+    if (DerbisIsSpotify && !isSpicyLyrics && !state.isVideoMode && track?.isLiveRadio() != true) {
         SpotifyClassicFullscreenLyrics(
             state = state.copy(lyrics = visibleLyrics), offsetMs = lyricsOffsetMs,
             showRomanization = showRomanization, showFurigana = showFurigana,
@@ -9641,6 +9641,8 @@ internal fun LyricsOverlay(
                     selected = !isSpicyLyrics,
                     icon = Icons.Rounded.MusicNote,
                     onClick = {
+                        // Close before a renderer change can create/remove a modal window.
+                        showLyricsOptions = false
                         onUpdateLyricsStudioSettings(
                             state.lyricsStudioSettings.withRendererMode(LyricsRendererMode.DEFAULT)
                         )
@@ -9651,6 +9653,8 @@ internal fun LyricsOverlay(
                     selected = isSpicyLyrics,
                     icon = Icons.Rounded.Whatshot,
                     onClick = {
+                        // Close before a renderer change can create/remove a modal window.
+                        showLyricsOptions = false
                         onUpdateLyricsStudioSettings(
                             state.lyricsStudioSettings.withRendererMode(LyricsRendererMode.SPICY)
                         )
