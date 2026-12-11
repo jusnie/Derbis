@@ -132,3 +132,31 @@ thumb remains enabled by default so Prism/other callers do not change. Added a
 regression contract for both Spotify call sites and preserved seeking. Local
 Kotlin syntax/whitespace checks pass; Android validation and refreshed native
 screenshots are pending (the `a715237` gallery still shows the previous dot).
+
+### Correct below-lyrics area to the upstream Artists card
+
+The user identified the four generic icons *under* the lyrics card, not the
+utility row under the transport. Upstream `NowPlayingContentSpotify.kt` lines
+1479–1564 put an artist `ElevatedCard` there: 10dp gap, 8dp corners, #212121
+surface, 250dp cropped artist photo with a scrim/15dp Artists label, followed by
+15dp-horizontal/12dp-vertical artist name (18sp) and subscriber text (11sp) on a
+solid panel. The old `SpotifyClassicRetainedActions` dock in that position was a
+Derbis addition, not the Classic artist section.
+
+Replace it with `SpotifyClassicArtistCard`. Resolve the primary credited artist
+through the existing artist repository (including single-artist songs, which
+`playerArtistHits` intentionally does not resolve as a multi-artist picker).
+Reuse an already loaded profile only when its primary browse ID/name matches;
+key asynchronous work by track/credit and retain cancellation on track changes.
+Display a neutral person placeholder while loading/on misses, never the album
+cover as an artist photo or fabricated audience figures. The card opens the real
+artist destination. Keep engagement below the card. Preserve Download/remove
+and visual-mode callbacks in Spotify's existing More sheet; lyrics and queue
+already have dedicated visible controls. Other skins keep their action docks.
+
+Add regression coverage for card ordering/geometry/navigation, removed dock,
+retained More actions and stale-profile rejection. Add a native `artist` fixture
+with a separate original portrait illustration and explicitly labeled fixture
+metadata, plus a capture/assertion for the area below the lyrics. Local Kotlin
+syntax/shell/whitespace checks pass. Android compile/test/capture pending; do not
+label older preview screenshots as showing this correction.

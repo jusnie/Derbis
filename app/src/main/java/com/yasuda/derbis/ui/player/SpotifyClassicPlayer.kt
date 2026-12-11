@@ -158,9 +158,8 @@ internal fun SpotifyClassicPlayerScene(
             }
             Column(Modifier.widthIn(max = 720.dp).fillMaxWidth().align(Alignment.CenterHorizontally).padding(horizontal = 20.dp)) {
                 SpotifyClassicLyricsCard(track, state, viewModel, tone, positionProvider, effectiveOffsetMs)
-                Spacer(Modifier.height(16.dp))
-                // Keep every existing Derbis-only action: same callbacks, lightweight Classic icons.
-                SpotifyClassicRetainedActions(track, slots)
+                Spacer(Modifier.height(10.dp))
+                SpotifyClassicArtistCard(track, state, viewModel, onArtist)
                 slots.engagement(track)
                 Spacer(Modifier.height(24.dp))
             }
@@ -235,18 +234,6 @@ private fun SpotifyClassicInfo(
             // The existing actions sheet owns the real add-to-playlist flow.
             IconButton(onClick = onAddToPlaylist) { Icon(Icons.Rounded.PlaylistAdd, s.addToPlaylist, tint = Color.White, modifier = Modifier.size(24.dp)) }
             IconButton(onClick = vm::openQueue) { Icon(Icons.AutoMirrored.Rounded.QueueMusic, s.queue, tint = Color.White, modifier = Modifier.size(24.dp)) }
-        }
-    }
-}
-
-@Composable
-private fun SpotifyClassicRetainedActions(track: Track, slots: PlayerDeckSlots) {
-    val actions = slots.dockActions(track)
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-        actions.forEach { action ->
-            IconButton(onClick = { if (!action.busy) action.onClick() }, enabled = action.enabled, modifier = Modifier.size(48.dp)) {
-                Icon(action.icon, action.label, tint = if (action.active) SpotifyDesign.green else Color.White.copy(alpha = 0.8f))
-            }
         }
     }
 }

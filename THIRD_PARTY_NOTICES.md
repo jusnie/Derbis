@@ -58,3 +58,9 @@ The shared Derbis clock replaces upstream's separate wall-clock interpolation;
 Classic's no-glow character-colour wipe, 4dp word flow, plain-line size crossfade,
 subtitle colours and spacing are retained. Shaped-script handling is extended to
 combining/non-Latin words; optional Japanese ruby remains a Derbis extension.
+
+`ui/player/SpotifyClassicArtistCard.kt` adapts the below-lyrics artist
+`ElevatedCard` from `NowPlayingContentSpotify.kt` at the same pinned revision:
+250dp photo region, 8dp corners, scrim/section label, and solid artist metadata
+panel. Artist identity lookup, loading/missing-photo placeholder and navigation
+use Derbis services; no upstream photo or audience data is bundled.

@@ -154,6 +154,23 @@ class PlayerAuditActivity : ComponentActivity() {
                         i * 10_000L + (j + 1) * 10_000L / tokens.size, word)
                 } else emptyList())
         }
+        val auditArtist = if (lyricMode == "artist") {
+            // Separate original portrait illustration: never reuse the album cover as an artist.
+            val portrait = File(cacheDir, "classic-audit-artist.png")
+            val image = android.graphics.Bitmap.createBitmap(720, 600, android.graphics.Bitmap.Config.ARGB_8888)
+            val drawing = android.graphics.Canvas(image)
+            val brush = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+            drawing.drawColor(0xFF31474B.toInt())
+            brush.color = 0xFF90B5B0.toInt()
+            drawing.drawCircle(360f, 220f, 105f, brush)
+            drawing.drawOval(145f, 340f, 575f, 790f, brush)
+            portrait.outputStream().use { image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+            image.recycle()
+            com.yasuda.derbis.domain.ArtistProfile(
+                browseId = "UC_derbis_audit_artist", name = "Derbis Studio", subscribers = "Original artist fixture", monthlyListeners = "",
+                thumbnailUrl = portrait.toURI().toString(), bannerUrl = "", topSongs = emptyList(), albums = emptyList(), singles = emptyList(),
+                accentStart = track.accentStart, accentEnd = track.accentEnd)
+        } else null
         val motionAudit = mode.startsWith("canvas")
         val motionOn = motionAudit && mode != "canvas-disabled"
         if (motionAudit) root.setMotionArtworkEnabled(motionOn)
@@ -173,6 +190,7 @@ class PlayerAuditActivity : ComponentActivity() {
         val rendered = initial.copy(currentTrack = track, queue = listOf(track), isPlaying = false, isResolving = false,
             positionMs = 22_000, bufferedPositionMs = 90_000, durationMs = track.durationMs, isVideoMode = false,
             animationsEnabled = motionAudit, motionArtworkEnabled = motionOn, motionArtwork = motion, activeLyric = lines.getOrNull(2),
+            artistProfile = auditArtist,
             lyrics = lines, lyricsTranslationEnabled = lyricMode.startsWith("rich"), lyricsLoading = lyricMode == "loading", lyricsSynced = lyricMode != "unsynced", lyricsProvider = if (lines.isEmpty()) "" else "Original visual-audit fixture",
             interfaceSettings = initial.interfaceSettings.copy(skin = DerbisSkin.SpotifyStyle, playerVisualMode = PlayerVisualMode.Artwork,
                 motionArtworkEnabled = motionOn, liteMode = mode == "canvas-lite"))

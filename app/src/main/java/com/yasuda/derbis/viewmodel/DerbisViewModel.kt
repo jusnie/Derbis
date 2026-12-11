@@ -8077,6 +8077,24 @@ class DerbisViewModel(application: Application) : AndroidViewModel(application) 
     suspend fun trackCredits(track: Track, retry: Boolean = false): TrackCredits =
         trackCreditsRepository.load(track, retry)
 
+    /** Primary artist for Classic's below-lyrics card, including single-artist tracks. */
+    suspend fun playerPrimaryArtistHit(track: Track): ArtistHit? {
+        if (track.isLiveRadio()) return null
+        val credit = artistCredits(track.artist, track.artistBrowseIds).firstOrNull() ?: return null
+        if (!isNavigableArtistName(credit.name)) return null
+        return withTimeoutOrNull(8_000L) {
+            withContext(Dispatchers.IO) {
+                val hit = runCatchingPreservingCancellation {
+                    if (credit.browseId.isNotBlank()) artistRepository.artistHit(credit.browseId, credit.name)
+                    else artistRepository.artistHitFor(credit.name)
+                }.getOrNull() ?: return@withContext null
+                if (credit.browseId.isNotBlank() || artistIdentityMatches(credit.name, hit.name)) {
+                    hit.copy(name = credit.name, browseId = credit.browseId.ifBlank { hit.browseId })
+                } else null
+            }
+        }
+    }
+
     suspend fun playerArtistHits(track: Track, resolveArtwork: Boolean): List<ArtistHit> {
         if (track.isLiveRadio()) return emptyList()
         val (credits, displayCandidates) = withContext(Dispatchers.Default) {

@@ -2030,7 +2030,18 @@ private fun DerbisNowPlayingContent(
                         viewModel.openArtist(track)
                     }
                 }
-            )
+            ) + if (DerbisIsSpotify) {
+                // Classic's below-lyrics space belongs to the artist card. Preserve the
+                // removed dock's unique actions in More; lyrics/queue already have controls.
+                dockActionsFor(track).filter { it.key == "visual-mode" || it.key == "download" }.map { action ->
+                    PlayerSheetAction(
+                        key = "classic-${action.key}", icon = action.icon, label = action.label,
+                        value = action.stateDescription, active = action.active, busy = action.busy,
+                        enabled = action.enabled && !action.busy,
+                        onClick = { showActions = false; action.onClick() },
+                    )
+                }
+            } else emptyList()
             PlayerActionsSheet(
                 track = track,
                 artworkUrl = artworkUrl,

@@ -495,6 +495,7 @@ class PlayerViewModel(root: DerbisViewModel) : DerbisScreenViewModel(root, ::pla
     fun exportCurrentTrack() = root.exportCurrentTrack()
     fun deleteTrackDownload(trackId: String) = root.deleteTrackDownload(trackId)
     fun next() = root.next()
+    suspend fun playerPrimaryArtistHit(track: Track): ArtistHit? = root.playerPrimaryArtistHit(track)
     suspend fun playerArtistHits(track: Track, resolveArtwork: Boolean = true): List<ArtistHit> =
         root.playerArtistHits(track, resolveArtwork)
 

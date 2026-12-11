@@ -45,6 +45,11 @@ capture() {
     adb shell input tap "$((width - 16))" "$((height / 2))"
     sleep 0.8
   fi
+  if [[ "$fixture" == artist ]]; then
+    # Artist is below the lyrics, not a second generic action dock.
+    adb shell input swipe "$((width - 24))" "$((height * 83 / 100))" "$((width - 24))" "$((height * 24 / 100))" 700
+    sleep 2
+  fi
   timeout 15s adb exec-out screencap -p > "audit-output/player-audit/$name-lyrics.png"
   # A modal-window focus/auto-hide transition can return a null active root.
   # Retry a fresh XML dump, never accept a stale file from the previous fixture.
@@ -79,6 +84,10 @@ if fixture.startswith('fullscreen'):
         assert ('المطر' if fixture.endswith('rich-rtl') else 'morning') in visible_text, 'Expanded lyrics not visible'
         if 'rich' in fixture:
             assert 'Original translation fixture' in visible_text, 'Classic rich translation missing'
+elif fixture == 'artist':
+    visible_text = ' '.join(n.get('text', '') for n in root.iter('node'))
+    assert 'Artists' in visible_text and 'Derbis Studio' in visible_text, 'Classic artist area missing'
+    assert 'Original artist fixture' in visible_text, 'Artist metadata panel missing'
 else:
     assert any(n.get('text') == 'Lyrics' for n in root.iter('node')), 'Bottom lyrics card not actually visible after scrolling'
 print(f'::notice::CLASSIC_CAPTURE {name}: native fixture ready, accessible controls, no logged fatal. Screenshot review still required.')
@@ -98,3 +107,5 @@ capture spotify-classic-empty empty 1080 2340 1.0
 capture spotify-classic-unsynced unsynced 1080 2340 1.0
 capture spotify-classic-large long 840 1800 1.5
 capture spotify-classic-wide synced 2340 1080 1.0
+
+capture spotify-classic-artist artist 1080 2340 1.0

@@ -68,7 +68,7 @@ class SpotifyClassicPlayerTest {
         assertTrue(source.contains("state.lyricsTranslationEnabled"))
         assertTrue(source.contains("LyricsShareSheet(captured)"))
         assertTrue(source.contains("onClick = vm::openLyrics"))
-        assertTrue(source.contains("slots.dockActions(track)"))
+        assertTrue(source.contains("SpotifyClassicArtistCard(track, state, viewModel, onArtist)"))
         assertTrue(source.contains("slots.stage(track"))
         assertFalse(source.contains("slotsPlaceholder"))
     }
@@ -146,6 +146,31 @@ class SpotifyClassicPlayerTest {
         assertTrue(read("ui/player/SpotifyClassicPlayer.kt").contains("showThumb = false"))
         assertTrue(read("ui/player/SpotifyClassicFullscreenLyrics.kt").contains("showThumb = false"))
         assertFalse(read("ui/player/PrismPlayer.kt").contains("showThumb = false"))
+    }
+    @Test fun classicArtistAreaFollowsLyricsInsteadOfASecondActionDock() {
+        val source = read("ui/player/SpotifyClassicPlayer.kt")
+        assertTrue(source.indexOf("SpotifyClassicArtistCard(track") > source.indexOf("SpotifyClassicLyricsCard(track"))
+        assertFalse(source.contains("SpotifyClassicRetainedActions"))
+        val card = read("ui/player/SpotifyClassicArtistCard.kt")
+        listOf("height(250.dp)", "RoundedCornerShape(8.dp)", "Color(0xFF212121)",
+            "artist.thumbnailUrl", "artist.subscribers.isNotBlank()", "vm.openArtist(artist)",
+            "vm.playerPrimaryArtistHit(track)").forEach { assertTrue(it, card.contains(it)) }
+        val root = read("ui/player/DerbisNowPlaying.kt")
+        assertTrue(root.contains("dockActionsFor(track).filter"))
+        assertTrue(root.contains("it.key == \"visual-mode\" || it.key == \"download\""))
+    }
+    @Test fun artistCardRejectsAStaleUnrelatedArtistProfile() {
+        val track = com.yasuda.derbis.domain.Track(
+            id = "test", title = "Test", artist = "First Artist", album = "Test", durationMs = 1000,
+            streamUrl = "", videoUrl = "", thumbnailUrl = "album-cover", source = "Test", moodTags = emptySet(),
+            energy = 0, vocal = 0, replayScore = 0, cacheScore = 0, accentStart = 0, accentEnd = 0)
+        val profile = com.yasuda.derbis.domain.ArtistProfile(
+            browseId = "UCfirst", name = "First Artist", subscribers = "Real audience", monthlyListeners = "",
+            thumbnailUrl = "artist-photo", bannerUrl = "", topSongs = emptyList(), albums = emptyList(), singles = emptyList(), accentStart = 0, accentEnd = 0)
+        assertEquals("artist-photo", spotifyClassicArtistProfile(track, profile)?.thumbnailUrl)
+        assertNull(spotifyClassicArtistProfile(track, profile.copy(name = "Unrelated Artist")))
+        assertNull(spotifyClassicArtistProfile(track.copy(artistBrowseIds = listOf("UCsecond")), profile))
+        assertNull(spotifyClassicArtistProfile(track, null))
     }
     private fun read(path: String): String = generateSequence(File(System.getProperty("user.dir"))) { it.parentFile }
         .map { File(it, "app/src/main/java/com/yasuda/derbis/$path") }.first(File::isFile).readText()
