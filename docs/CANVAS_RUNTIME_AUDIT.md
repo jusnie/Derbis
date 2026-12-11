@@ -54,3 +54,20 @@ This permits local artwork inputs without a cleartext exception or replacement
 player. It is a transport-compatibility change for local media, **not evidence of
 a problem/fix with live HTTPS Canvas**. Added a regression contract for the
 wrapper and preserved HTTP factory. Native rerun pending.
+
+## Second hosted attempt
+
+Run `48805551622` at `7e8c8f3`: build/assemble and **58/58 selected tests pass**.
+Native MP4 preparation hit `EACCES` reading the fixture: source diagnostics show
+`fileExists=false`, with `enabled=true`, `lite=false`, network/local policy both
+true. The fixture directory had been created by adb shell after clearing app
+data, rather than by its owning app. This is a scoped-storage fixture problem,
+not evidence that provider HTTPS playback is broken. The app's error fallback
+ran; no AndroidRuntime fatal was recorded. The run did not certify MP4/HLS video.
+
+A second harness issue: visual-audit APKs intentionally use release optimization
+(`DEBUG=false`) to avoid the oversized state-copy DEX bridge, so application
+startup does not plant a Timber debug tree. The explicitly opted-in debug audit
+host now installs the diagnostic tree and creates its own fixture directory;
+the script initializes that host **before** pushing media. Production startup
+and scoped-storage permissions remain unchanged. Native rerun pending.

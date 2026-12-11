@@ -9,7 +9,15 @@ ffmpeg -hide_banner -loglevel error -y -f lavfi -i 'testsrc2=size=360x640:rate=2
 ffmpeg -hide_banner -loglevel error -y -f lavfi -i 'testsrc2=size=360x360:rate=24:duration=6' -an -c:v libx264 -preset ultrafast -crf 25 -pix_fmt yuv420p -g 48 -hls_time 2 -hls_list_size 0 -hls_segment_filename "$RUNNER_TEMP/canvas-fixture/square-%02d.ts" "$RUNNER_TEMP/canvas-fixture/square.m3u8"
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb shell pm clear "$package"
-adb shell mkdir -p "/sdcard/Android/data/$package/files/motion-audit"
+# Scoped-storage directories must be created by their owning app, not shell.
+adb shell am start -W -n "$package/com.yasuda.derbis.ui.PlayerAuditActivity" --ez visualAudit true --es skin spotify --es fixture synced
+for attempt in $(seq 1 55); do
+  bootstrap_status=$(timeout 5s adb shell cat "/sdcard/Android/data/$package/files/player-audit-status.txt" 2>/dev/null | tr -d '\r' || true)
+  [[ "$bootstrap_status" == ready ]] && break
+  sleep 2
+done
+[[ "$bootstrap_status" == ready ]] || { echo "::error::Cannot initialize app-owned Canvas fixture directory"; exit 1; }
+adb shell am force-stop "$package"
 adb push "$RUNNER_TEMP/canvas-fixture/." "/sdcard/Android/data/$package/files/motion-audit/"
 adb shell wm size 1080x2340
 adb shell wm density 420

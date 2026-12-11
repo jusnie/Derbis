@@ -32,6 +32,10 @@ class PlayerAuditActivity : ComponentActivity() {
             finish()
             return
         }
+        // Visual-audit APKs use release optimization (DEBUG=false); install diagnostics
+        // only inside this explicitly opted-in debug host, not in production startup.
+        if (timber.log.Timber.forest().isEmpty()) timber.log.Timber.plant(timber.log.Timber.DebugTree())
+        File(getExternalFilesDir(null), "motion-audit").mkdirs()
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
