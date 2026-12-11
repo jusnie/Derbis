@@ -1,18 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Original Classic player outline icon. 24dp grid, 1.75-unit rounded stroke. -->
+<!-- Phosphor Icons Bold (share-network), MIT. See assets/licenses/phosphor-icons.txt. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp"
-    android:viewportWidth="24" android:viewportHeight="24">
-    <path android:pathData="M8,10 L16,6 M8,14 L16,18" android:fillColor="#00000000"
-        android:strokeColor="#FFFFFFFF" android:strokeWidth="1.75"
-        android:strokeLineCap="round" android:strokeLineJoin="round" />
-    <path android:pathData="M5.5,9 A3,3 0,1 1,5.5,15 A3,3 0,1 1,5.5,9" android:fillColor="#00000000"
-        android:strokeColor="#FFFFFFFF" android:strokeWidth="1.75"
-        android:strokeLineCap="round" android:strokeLineJoin="round" />
-    <path android:pathData="M18.5,2 A3,3 0,1 1,18.5,8 A3,3 0,1 1,18.5,2" android:fillColor="#00000000"
-        android:strokeColor="#FFFFFFFF" android:strokeWidth="1.75"
-        android:strokeLineCap="round" android:strokeLineJoin="round" />
-    <path android:pathData="M18.5,16 A3,3 0,1 1,18.5,22 A3,3 0,1 1,18.5,16" android:fillColor="#00000000"
-        android:strokeColor="#FFFFFFFF" android:strokeWidth="1.75"
-        android:strokeLineCap="round" android:strokeLineJoin="round" />
+    android:viewportWidth="256" android:viewportHeight="256">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M176,156a43.78,43.78,0,0,0-29.09,11L106.1,140.8a44.07,44.07,0,0,0,0-25.6L146.91,89a43.83,43.83,0,1,0-13-20.17L93.09,95a44,44,0,1,0,0,65.94L133.9,187.2A44,44,0,1,0,176,156Zm0-120a20,20,0,1,1-20,20A20,20,0,0,1,176,36ZM64,148a20,20,0,1,1,20-20A20,20,0,0,1,64,148Zm112,72a20,20,0,1,1,20-20A20,20,0,0,1,176,220Z" />
 </vector>

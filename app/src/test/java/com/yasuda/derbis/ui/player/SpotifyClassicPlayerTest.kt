@@ -172,7 +172,7 @@ class SpotifyClassicPlayerTest {
         assertNull(spotifyClassicArtistProfile(track.copy(artistBrowseIds = listOf("UCsecond")), profile))
         assertNull(spotifyClassicArtistProfile(track, null))
     }
-    @Test fun classicUtilityIconsAreConsistentOutlinesAndCommentsAreRemoved() {
+    @Test fun classicUtilityIconsUsePhosphorBoldAndCommentsAreRemoved() {
         val source = read("ui/player/SpotifyClassicPlayer.kt")
         assertFalse(source.contains("openYoutubeComments"))
         assertFalse(source.contains("ChatBubbleOutline"))
@@ -180,9 +180,11 @@ class SpotifyClassicPlayerTest {
             assertTrue(name, source.contains("painterResource(R.drawable.ic_classic_$name)"))
             val icon = generateSequence(File(System.getProperty("user.dir"))) { it.parentFile }
                 .map { File(it, "app/src/main/res/drawable/ic_classic_$name.xml") }.first(File::isFile).readText()
-            assertTrue(name, icon.contains("android:viewportWidth=\"24\""))
-            assertTrue(name, icon.contains("android:strokeWidth=\"1.75\""))
-            assertTrue(name, icon.contains("android:strokeLineCap=\"round\""))
+            assertTrue(name, icon.contains("android:viewportWidth=\"256\""))
+            assertTrue(name, icon.contains("android:fillColor=\"#FFFFFFFF\""))
+            assertTrue(name, icon.contains("Phosphor Icons Bold"))
+            assertFalse(name, icon.contains("android:strokeWidth"))
+            if (name == "queue") assertTrue(icon.contains("android:autoMirrored=\"true\""))
         }
         val expanded = read("ui/player/SpotifyClassicFullscreenLyrics.kt")
         listOf("audio_details", "queue", "share", "lyrics_timing").forEach {

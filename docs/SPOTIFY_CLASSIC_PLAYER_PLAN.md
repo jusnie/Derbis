@@ -182,3 +182,15 @@ Add source/resource regression coverage. Local Kotlin parsing, XML geometry
 checks and whitespace checks pass; native compile/capture for this icon refresh
 must be checked separately. Any SVG review sheet is a vector-design preview,
 not a new native Android screenshot.
+
+### Replace thin custom glyphs with Phosphor Bold
+
+User rejected the thin icon refresh and asked to find and show thicker SVGs.
+Use the pinned MIT-licensed Phosphor Icons **Bold** family (revision recorded in
+THIRD_PARTY_NOTICES.md), not a CSS stroke increase on the earlier originals.
+Convert the seven upstream filled SVG paths losslessly to 256-unit Android
+vectors. Retain existing rendered sizes, callbacks, queue mirroring and Cast;
+comments stay removed. Include upstream MIT notice in app assets. Update the
+resource contract test for the filled Bold family. The separate review sheet
+shows actual SVGs at 24px plus enlarged views and the previous thin set; it is
+not a native Android screenshot. Android verification for this revision pending.
