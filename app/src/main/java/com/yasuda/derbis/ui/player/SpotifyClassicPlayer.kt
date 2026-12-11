@@ -20,7 +20,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -45,6 +44,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.res.painterResource
+import com.yasuda.derbis.R
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -226,14 +227,13 @@ private fun SpotifyClassicInfo(
             vm::toggleShuffle, vm::previous, vm::togglePlay, vm::next, vm::toggleRepeat, Modifier.padding(horizontal = 12.dp))
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = vm::openAudioQualityPanel) { Icon(Icons.Rounded.Info, s.audioQuality, tint = Color.White, modifier = Modifier.size(22.dp)) }
-            IconButton(onClick = vm::openMixLab) { Icon(Icons.Rounded.Headphones, s.audioEngine, tint = Color.White, modifier = Modifier.size(22.dp)) }
+            IconButton(onClick = vm::openAudioQualityPanel, modifier = Modifier.size(48.dp)) { Icon(painterResource(R.drawable.ic_classic_audio_details), s.audioQuality, tint = Color.White, modifier = Modifier.size(24.dp)) }
+            IconButton(onClick = vm::openMixLab, modifier = Modifier.size(48.dp)) { Icon(painterResource(R.drawable.ic_classic_headphones), s.audioEngine, tint = Color.White, modifier = Modifier.size(24.dp)) }
             CastRouteButton(modifier = Modifier.size(48.dp))
             Spacer(Modifier.weight(1f))
-            IconButton(onClick = vm::openYoutubeComments) { Icon(Icons.Rounded.ChatBubbleOutline, s.totalComments, tint = Color.White, modifier = Modifier.size(22.dp)) }
             // The existing actions sheet owns the real add-to-playlist flow.
-            IconButton(onClick = onAddToPlaylist) { Icon(Icons.Rounded.PlaylistAdd, s.addToPlaylist, tint = Color.White, modifier = Modifier.size(24.dp)) }
-            IconButton(onClick = vm::openQueue) { Icon(Icons.AutoMirrored.Rounded.QueueMusic, s.queue, tint = Color.White, modifier = Modifier.size(24.dp)) }
+            IconButton(onClick = onAddToPlaylist, modifier = Modifier.size(48.dp)) { Icon(painterResource(R.drawable.ic_classic_playlist_add), s.addToPlaylist, tint = Color.White, modifier = Modifier.size(24.dp)) }
+            IconButton(onClick = vm::openQueue, modifier = Modifier.size(48.dp)) { Icon(painterResource(R.drawable.ic_classic_queue), s.queue, tint = Color.White, modifier = Modifier.size(24.dp)) }
         }
     }
 }
@@ -255,13 +255,13 @@ private fun SpotifyClassicLyricsCard(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(s.lyrics, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 if (state.lyricsSynced && lines.isNotEmpty()) IconButton(onClick = { showOffset = !showOffset }) {
-                    Icon(Icons.Rounded.Timer, s.lyricsCalibrate, tint = Color.White, modifier = Modifier.size(18.dp))
+                    Icon(painterResource(R.drawable.ic_classic_lyrics_timing), s.lyricsCalibrate, tint = Color.White, modifier = Modifier.size(20.dp))
                 }
                 IconButton(onClick = { selected = emptySet(); shareSelecting = true }, enabled = shareable.isNotEmpty()) {
-                    Icon(Icons.Rounded.Share, s.shareLyrics, tint = Color.White.copy(alpha = if (shareable.isEmpty()) 0.4f else 1f), modifier = Modifier.size(18.dp))
+                    Icon(painterResource(R.drawable.ic_classic_share), s.shareLyrics, tint = Color.White.copy(alpha = if (shareable.isEmpty()) 0.4f else 1f), modifier = Modifier.size(20.dp))
                 }
                 IconButton(onClick = vm::openLyrics) {
-                    Icon(Icons.Rounded.OpenInFull, s.playerLyricsOpenFull, tint = Color.White, modifier = Modifier.size(18.dp))
+                    Icon(painterResource(R.drawable.ic_classic_expand), s.playerLyricsOpenFull, tint = Color.White, modifier = Modifier.size(20.dp))
                 }
             }
             if (showOffset && state.lyricsSynced) {

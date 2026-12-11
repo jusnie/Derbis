@@ -160,3 +160,25 @@ with a separate original portrait illustration and explicitly labeled fixture
 metadata, plus a capture/assertion for the area below the lyrics. Local Kotlin
 syntax/shell/whitespace checks pass. Android compile/test/capture pending; do not
 label older preview screenshots as showing this correction.
+
+### Artist correction verification and utility icon refresh
+
+At `117da76`, hosted Android compilation/assembly succeeded and all 22 Classic
+unit tests passed. Total isolated tests were 64/66: the two previously recorded
+lyrics-clock failures remain. The native artist fixture passed its text and
+accessibility checks; its actual top and below-lyrics PNGs were visually reviewed.
+The complete capture job later failed `No accessible native controls` on another
+fixture, so the overall audit remains red. Evidence: Actions run `48831939209`.
+
+User subsequently requested cleaner vector icons and removal of the comment
+button. Remove only Classic's comment control (do not delete the shared comments
+feature). Replace audio details, headphones, playlist-add, queue, lyrics timing,
+share and expand glyphs with original 24-unit Android vectors: transparent fill,
+1.75-unit rounded strokes, 24dp utility / 20dp lyrics-toolbar optical sizes. Reuse
+the matching glyphs in Classic fullscreen lyrics. Keep queue auto-mirroring,
+localized accessibility descriptions, 48dp utility touch targets, real callbacks
+and the system Cast route selector. Leave shared transport and other skins alone.
+Add source/resource regression coverage. Local Kotlin parsing, XML geometry
+checks and whitespace checks pass; native compile/capture for this icon refresh
+must be checked separately. Any SVG review sheet is a vector-design preview,
+not a new native Android screenshot.

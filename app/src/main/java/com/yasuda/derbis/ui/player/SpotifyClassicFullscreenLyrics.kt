@@ -25,7 +25,6 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -38,6 +37,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.painterResource
+import com.yasuda.derbis.R
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
@@ -153,7 +154,7 @@ internal fun SpotifyClassicFullscreenLyrics(
                                 s.favoritesPlain, tint = Color.White, modifier = Modifier.size(28.dp))
                         }
                         if (shareable.isNotEmpty()) IconButton(onClick = { sharing = true; selected = emptySet(); reveal() }) {
-                            Icon(Icons.Rounded.Share, s.shareLyrics, tint = Color.White)
+                            Icon(painterResource(R.drawable.ic_classic_share), s.shareLyrics, tint = Color.White)
                         }
                         }
                         IconButton(onClick = { reveal(); onOpenOptions() }) { Icon(Icons.Rounded.MoreVert, s.options, tint = Color.White) }
@@ -163,7 +164,7 @@ internal fun SpotifyClassicFullscreenLyrics(
                             Icon(if (track.id in state.favoriteIds) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, s.favoritesPlain, tint = Color.White, modifier = Modifier.size(28.dp))
                         }
                         if (shareable.isNotEmpty()) IconButton(onClick = { sharing = true; selected = emptySet(); reveal() }) {
-                            Icon(Icons.Rounded.Share, s.shareLyrics, tint = Color.White)
+                            Icon(painterResource(R.drawable.ic_classic_share), s.shareLyrics, tint = Color.White)
                         }
                     }
                     Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 50.dp)) {
@@ -173,7 +174,7 @@ internal fun SpotifyClassicFullscreenLyrics(
                             onClick = { reveal(); onOpenTiming() },
                             colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = Color.White.copy(alpha = 0.15f), contentColor = Color.White),
                             modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = 12.dp)
-                        ) { Icon(Icons.Rounded.Timer, s.lyricsCalibrate) }
+                        ) { Icon(painterResource(R.drawable.ic_classic_lyrics_timing), s.lyricsCalibrate) }
                     }
                     // Always-visible seek/time; only the transport and info/queue row auto-hide.
                     Column(Modifier.heightIn(max = controlCap).verticalScroll(rememberScrollState())) {
@@ -200,8 +201,8 @@ internal fun SpotifyClassicFullscreenLyrics(
                             exit = if (state.animationsEnabled) shrinkVertically(tween(300)) else ExitTransition.None
                         ) {
                             Row(Modifier.fillMaxWidth().padding(horizontal = 28.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                                IconButton(onClick = { reveal(); onOpenInfo() }) { Icon(Icons.Rounded.Info, s.audioQuality, tint = Color.White) }
-                                IconButton(onClick = { reveal(); onOpenQueue() }) { Icon(Icons.AutoMirrored.Rounded.QueueMusic, s.queue, tint = Color.White) }
+                                IconButton(onClick = { reveal(); onOpenInfo() }) { Icon(painterResource(R.drawable.ic_classic_audio_details), s.audioQuality, tint = Color.White) }
+                                IconButton(onClick = { reveal(); onOpenQueue() }) { Icon(painterResource(R.drawable.ic_classic_queue), s.queue, tint = Color.White) }
                             }
                         }
                         Spacer(Modifier.height(20.dp))

@@ -172,6 +172,26 @@ class SpotifyClassicPlayerTest {
         assertNull(spotifyClassicArtistProfile(track.copy(artistBrowseIds = listOf("UCsecond")), profile))
         assertNull(spotifyClassicArtistProfile(track, null))
     }
+    @Test fun classicUtilityIconsAreConsistentOutlinesAndCommentsAreRemoved() {
+        val source = read("ui/player/SpotifyClassicPlayer.kt")
+        assertFalse(source.contains("openYoutubeComments"))
+        assertFalse(source.contains("ChatBubbleOutline"))
+        listOf("audio_details", "headphones", "playlist_add", "queue", "lyrics_timing", "share", "expand").forEach { name ->
+            assertTrue(name, source.contains("painterResource(R.drawable.ic_classic_$name)"))
+            val icon = generateSequence(File(System.getProperty("user.dir"))) { it.parentFile }
+                .map { File(it, "app/src/main/res/drawable/ic_classic_$name.xml") }.first(File::isFile).readText()
+            assertTrue(name, icon.contains("android:viewportWidth=\"24\""))
+            assertTrue(name, icon.contains("android:strokeWidth=\"1.75\""))
+            assertTrue(name, icon.contains("android:strokeLineCap=\"round\""))
+        }
+        val expanded = read("ui/player/SpotifyClassicFullscreenLyrics.kt")
+        listOf("audio_details", "queue", "share", "lyrics_timing").forEach {
+            assertTrue("Expanded lyrics shares $it", expanded.contains("painterResource(R.drawable.ic_classic_$it)"))
+        }
+        listOf("vm::openAudioQualityPanel", "vm::openMixLab", "onClick = onAddToPlaylist", "vm::openQueue", "CastRouteButton(modifier = Modifier.size(48.dp))").forEach {
+            assertTrue("Retain action: $it", source.contains(it))
+        }
+    }
     private fun read(path: String): String = generateSequence(File(System.getProperty("user.dir"))) { it.parentFile }
         .map { File(it, "app/src/main/java/com/yasuda/derbis/$path") }.first(File::isFile).readText()
 }
