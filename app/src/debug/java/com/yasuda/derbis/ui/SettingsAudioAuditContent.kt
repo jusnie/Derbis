@@ -12,7 +12,7 @@ internal fun SettingsAudioAuditContent(initial: DerbisUiState, onClose: () -> Un
         audioSettings = state.audioSettings,
         onSelect = { state = state.copy(audioQuality = it) },
         highQualityAudioMode = state.highQualityAudioMode,
-        onHighQualityAudioMode = {  },
+        onHighQualityAudioMode = { state = state.copy(highQualityAudioMode = it) },
         onEqualizerEnabled = { state = state.copy(audioSettings = state.audioSettings.copy(equalizerEnabled = it)) },
         onPreset = {  },
         onBandLevel = { _, _ ->  },

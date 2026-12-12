@@ -39,11 +39,12 @@ class SettingsSearchCatalogTest {
     }
 
     @Test
-    fun `eq and canvas queries stay inside their real sections`() {
+    fun `eq and canvas queries stay inside their owning sections`() {
         assertTrue(ids("eq").take(3).contains("audio.equalizer"))
         val canvas = index.search("canvas")
         assertTrue(canvas.isNotEmpty())
-        assertTrue(canvas.take(4).all { it.categoryId == "design" || it.categoryId == "player" })
+        // Data Saver legitimately controls Canvas network use; don't misclassify it as a routing error.
+        assertTrue(canvas.take(4).all { it.categoryId == "design" || it.categoryId == "player" || it.id == "network.data_saver" })
         assertTrue(canvas.any { it.id == "design.canvas_quality" })
     }
 

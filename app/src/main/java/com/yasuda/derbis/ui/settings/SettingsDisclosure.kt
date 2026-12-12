@@ -31,14 +31,16 @@ internal fun SettingsPreferenceText(
     subtitle: String,
     modifier: Modifier = Modifier,
     subtitleAsHelp: Boolean = false,
+    helpText: String? = null,
 ) {
     val strings = LocalDerbisStrings.current
+    val explanation = helpText ?: subtitle.takeIf { subtitleAsHelp }.orEmpty()
     var helpOpen by rememberSaveable(title) { mutableStateOf(false) }
     Column(modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(title, color = DerbisText, fontSize = 16.sp, fontWeight = FontWeight.Medium,
                 modifier = Modifier.weight(1f))
-            if (subtitleAsHelp && subtitle.isNotBlank()) {
+            if (explanation.isNotBlank()) {
                 IconButton(onClick = { helpOpen = true }, modifier = Modifier.size(48.dp)) {
                     Icon(Icons.Outlined.Info, "${strings.more}: $title", tint = DerbisMuted, modifier = Modifier.size(19.dp))
                 }
@@ -51,7 +53,7 @@ internal fun SettingsPreferenceText(
     if (helpOpen) AlertDialog(
         onDismissRequest = { helpOpen = false },
         title = { Text(title) },
-        text = { Text(subtitle, modifier = Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState())) },
+        text = { Text(explanation, modifier = Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState())) },
         confirmButton = { TextButton(onClick = { helpOpen = false }) { Text(strings.close) } },
     )
 }

@@ -35,7 +35,7 @@ class SettingsDetailTest {
         val component = read("ui/settings/SettingsDisclosure.kt")
         assertTrue(component.contains("if (!subtitleAsHelp && subtitle.isNotBlank())"))
         assertTrue(component.contains("if (helpOpen) AlertDialog("))
-        assertTrue(component.contains("Text(subtitle, modifier"))
+        assertTrue(component.contains("Text(explanation, modifier"))
         assertTrue(component.contains("verticalScroll(rememberScrollState())"))
         assertTrue(component.contains("Modifier.size(48.dp)"))
         assertTrue(component.contains("stateDescription = if (expanded) strings.showLess else strings.showMore"))

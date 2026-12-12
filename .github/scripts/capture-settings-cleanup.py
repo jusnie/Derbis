@@ -94,7 +94,7 @@ def capture(route, large):
         results.append('DNS expansion -> Custom -> original DoH field')
     if route == 'audio' and not large:
         root = click(labels['equalizer'])
-        assert any(n.get('class') == 'android.widget.SeekBar' for n in root.iter('node')) or visible(root, 'Bands'), 'Equalizer editor not reachable'
+        assert visible(root, labels['preset']), 'Equalizer preset controls not reachable after expansion'
         (base / f'{name}-expanded.png').write_bytes(adb('exec-out', 'screencap', '-p'))
         results.append('Equalizer section opens original editor')
     runtime = adb('logcat', '-d', '-s', 'AndroidRuntime')

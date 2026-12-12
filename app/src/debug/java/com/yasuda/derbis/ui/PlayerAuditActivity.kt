@@ -212,7 +212,7 @@ class PlayerAuditActivity : ComponentActivity() {
                 "quality" to copy.downloadQualityPreset, "dataSaver" to copy.downloadPresetDataSaver,
                 "haptic" to copy.hapticFeedback, "close" to copy.close,
                 "dns" to copy.networkDns, "proxy" to copy.networkProxy,
-                "doh" to copy.networkCustomDohUrl, "equalizer" to copy.audioSectionEqualizer,
+                "preset" to copy.preset, "doh" to copy.networkCustomDohUrl, "equalizer" to copy.audioSectionEqualizer,
                 "more" to copy.more
             )).toString())
         }

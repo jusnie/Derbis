@@ -23110,7 +23110,6 @@ internal fun SettingsOverlay(
                             }
                         }
                         "player" -> {
-                            standaloneItem { SettingsSectionLabel(strings.mobilePlayerSection) }
                             skinSettingsItems(interfaceSettings.skin, defaults = {
                             item {
                                 SettingsChoiceRow(
@@ -23150,9 +23149,11 @@ internal fun SettingsOverlay(
                                 item {
                                     SettingsTile {
                                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            Text(strings.playerVisualMode, color = DerbisMuted, style = MaterialTheme.typography.labelLarge)
-                                            Text(DerbisSkinLabel, color = DerbisText, style = MaterialTheme.typography.titleMedium)
-                                            Text(if (DerbisIsPrism) com.yasuda.derbis.ui.i18n.DerbisSkinStrings.managedForCode(strings.code, DerbisSkinLabel) else com.yasuda.derbis.ui.i18n.DerbisSkinStrings.forCode(strings.code).pixelBody, color = DerbisMuted)
+                                            com.yasuda.derbis.ui.settings.SettingsPreferenceText(
+                                                strings.playerVisualMode, DerbisSkinLabel,
+                                                helpText = if (DerbisIsPrism) com.yasuda.derbis.ui.i18n.DerbisSkinStrings.managedForCode(strings.code, DerbisSkinLabel)
+                                                    else com.yasuda.derbis.ui.i18n.DerbisSkinStrings.forCode(strings.code).pixelBody
+                                            )
                                         }
                                     }
                                 }
@@ -31400,6 +31401,9 @@ private fun SettingsAppIconSection() {
     val cardFill = if (pixel) PixelPalette.ink else DerbisAdaptiveCard
     val cardBorder = if (pixel) PixelPalette.outline else DerbisAdaptiveHairline
 
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    com.yasuda.derbis.ui.settings.SettingsDisclosure("App icon", expanded, { expanded = !expanded }, selected.label) {
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -31482,6 +31486,7 @@ private fun SettingsAppIconSection() {
             fontSize = 11.sp,
             lineHeight = 15.sp
         )
+    }
     }
 }
 

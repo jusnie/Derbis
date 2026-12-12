@@ -2172,68 +2172,18 @@ private fun AlternativeAudioCard(
     options: List<Pair<HighQualityAudioMode, String>>,
     onSelect: (HighQualityAudioMode) -> Unit
 ) {
+    var open by rememberSaveable { mutableStateOf(false) }
     AudioCard {
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(title, color = DerbisText, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                Text(
-                    description,
-                    color = DerbisMuted,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
-                    lineHeight = 18.sp
-                )
-            }
-            Column(
-                modifier = Modifier.selectableGroup(),
-                verticalArrangement = Arrangement.spacedBy(AudioSegmentGap)
-            ) {
-                options.forEachIndexed { index, (mode, label) ->
-                    val isSelected = mode == selected
-                    Surface(
-                        color = if (isSelected) DerbisCyan.copy(alpha = 0.2f) else DerbisAdaptiveChip,
-                        shape = derbisGroupedListShape(index, options.size),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 56.dp)
-                            .selectable(
-                                selected = isSelected,
-                                role = Role.RadioButton,
-                                onClick = { onSelect(mode) }
-                            )
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Text(
-                                label,
-                                color = if (isSelected) DerbisCyan else DerbisText,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .size(24.dp)
-                                    .clip(CircleShape)
-                                    .background(if (isSelected) DerbisCyan else Color.Transparent)
-                                    .border(2.dp, if (isSelected) DerbisCyan else DerbisMuted.copy(alpha = 0.6f), CircleShape),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                if (isSelected) {
-                                    Icon(Icons.Rounded.Check, contentDescription = null, tint = DerbisBlack, modifier = Modifier.size(16.dp))
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button, onClick = { open = true }),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            SettingsPreferenceText(title, options.firstOrNull { it.first == selected }?.second.orEmpty(), Modifier.weight(1f))
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = DerbisMuted, modifier = Modifier.size(22.dp))
         }
     }
+    if (open) com.yasuda.derbis.ui.settings.SettingsChoiceDialog(title, description,
+        options.map { it.first.name to it.second }, selected.name,
+        { value -> options.firstOrNull { it.first.name == value }?.let { onSelect(it.first) } },
+        { open = false })
 }
 
 @Composable
