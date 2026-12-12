@@ -1,5 +1,6 @@
 package com.yasuda.derbis.ui.settings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
@@ -42,7 +43,7 @@ internal fun SettingsPreferenceText(
                 modifier = Modifier.weight(1f))
             if (explanation.isNotBlank()) {
                 IconButton(onClick = { helpOpen = true }, modifier = Modifier.size(48.dp)) {
-                    Icon(Icons.Outlined.Info, "${strings.more}: $title", tint = DerbisMuted, modifier = Modifier.size(19.dp))
+                    Icon(SettingsIcons.Info, "${strings.more}: $title", tint = DerbisMuted, modifier = Modifier.size(19.dp))
                 }
             }
         }
@@ -71,7 +72,7 @@ internal fun SettingsDisclosureRow(title: String, expanded: Boolean, onToggle: (
             Text(title, color = DerbisText, fontSize = 16.sp, fontWeight = FontWeight.Medium)
             if (summary.isNotBlank()) Text(summary, color = DerbisMuted, fontSize = 13.sp)
         }
-        Icon(if (expanded) Icons.Rounded.KeyboardArrowDown else Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+        Icon(if (expanded) SettingsIcons.ChevronDown else SettingsIcons.Chevron,
             null, tint = DerbisMuted, modifier = Modifier.size(22.dp))
     }
 }
@@ -115,4 +116,14 @@ internal fun SettingsChoiceDialog(title: String, description: String, options: L
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(strings.close) } },
     )
+}
+
+/** Settings-local navigation; never changes the shared app/player back button. */
+@Composable
+internal fun SettingsBackButton(onClick: () -> Unit, contentDescription: String) {
+    IconButton(onClick = onClick, modifier = Modifier.size(48.dp)
+        .background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.08f),
+            androidx.compose.foundation.shape.CircleShape)) {
+        Icon(SettingsIcons.ArrowBack, contentDescription, tint = DerbisText, modifier = Modifier.size(24.dp))
+    }
 }

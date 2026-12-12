@@ -1,8 +1,10 @@
 package com.yasuda.derbis.ui.youtubemusic
+
+import com.yasuda.derbis.ui.settings.SettingsIcons
 import com.yasuda.derbis.ui.derbisSafeTopPadding
 
 
-import com.yasuda.derbis.ui.components.DerbisBackButton
+import com.yasuda.derbis.ui.settings.SettingsBackButton
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
@@ -56,7 +58,7 @@ internal fun YoutubeMusicLibraryLink(account: YoutubeMusicAccount?, onClick: () 
                 Text("YouTube Music", style = MaterialTheme.typography.titleMedium)
                 Text(account?.name ?: copy.introduction, style = MaterialTheme.typography.bodyMedium)
             }
-            Icon(Icons.AutoMirrored.Rounded.ArrowForward, null)
+            Icon(SettingsIcons.ArrowForward, null)
         }
     }
 }
@@ -88,10 +90,10 @@ internal fun YoutubeMusicAccountScreen(
         Column(Modifier.fillMaxSize().derbisSafeTopPadding().navigationBarsPadding()) {
             TopAppBar(
                 title = { Text(state.detail?.title ?: "YouTube Music", maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = { DerbisBackButton(onClick = back, contentDescription = copy.back) },
+                navigationIcon = { SettingsBackButton(onClick = back, contentDescription = copy.back) },
                 actions = {
-                    if (state.active != null) IconButton(onClick = viewModel::refresh, enabled = !state.busy) { Icon(Icons.Rounded.Refresh, copy.refresh) }
-                    IconButton(onClick = { showAccounts = true }, enabled = !state.restoring) { Icon(Icons.Rounded.AccountCircle, copy.accounts) }
+                    if (state.active != null) IconButton(onClick = viewModel::refresh, enabled = !state.busy) { Icon(SettingsIcons.Restore, copy.refresh) }
+                    IconButton(onClick = { showAccounts = true }, enabled = !state.restoring) { Icon(SettingsIcons.Profile, copy.accounts) }
                 },
                 windowInsets = WindowInsets(0, 0, 0, 0)
             )
@@ -159,7 +161,7 @@ private fun YoutubeMusicFeedback(state: YoutubeMusicAccountUiState, copy: Youtub
 private fun YoutubeMusicDisconnected(state: YoutubeMusicAccountUiState, copy: YoutubeMusicCopy, viewModel: YoutubeMusicAccountViewModel, modifier: Modifier) {
     Column(modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.primaryContainer) {
-            Icon(Icons.Rounded.LibraryMusic, null, Modifier.padding(28.dp).size(56.dp))
+            Icon(SettingsIcons.Album, null, Modifier.padding(28.dp).size(56.dp))
         }
         Spacer(Modifier.height(24.dp))
         Text(copy.library, style = MaterialTheme.typography.headlineMedium)
@@ -198,9 +200,9 @@ private fun ColumnScope.YoutubeMusicTracks(state: YoutubeMusicAccountUiState, co
             Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { viewModel.importCurrent(actions.imported) }, enabled = !state.busy, modifier = Modifier.weight(1f)) {
-                        Icon(Icons.Rounded.Download, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)); Text(copy.import)
+                        Icon(SettingsIcons.Downloads, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)); Text(copy.import)
                     }
-                    FilledTonalIconButton(onClick = { page.tracks.firstOrNull()?.let { actions.play(page.tracks, it) } }) { Icon(Icons.Rounded.PlayArrow, copy.play) }
+                    FilledTonalIconButton(onClick = { page.tracks.firstOrNull()?.let { actions.play(page.tracks, it) } }) { Icon(SettingsIcons.Play, copy.play) }
                 }
                 Text(copy.importDescription, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -215,7 +217,7 @@ private fun ColumnScope.YoutubeMusicTracks(state: YoutubeMusicAccountUiState, co
                             Text(track.artist, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
-                    IconButton(onClick = { viewModel.importSong(track, actions.imported) }, enabled = !state.busy) { Icon(Icons.Rounded.Add, copy.importSong) }
+                    IconButton(onClick = { viewModel.importSong(track, actions.imported) }, enabled = !state.busy) { Icon(SettingsIcons.Add, copy.importSong) }
                 }
             }
         }
@@ -237,7 +239,7 @@ private fun ColumnScope.YoutubeMusicGrid(state: YoutubeMusicAccountUiState, copy
                 } else viewModel.openDetail(entry)
             }, shape = MaterialTheme.shapes.extraLarge, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
                 Box(Modifier.fillMaxWidth().aspectRatio(1f), contentAlignment = Alignment.Center) {
-                    Icon(if (entry.collection == YoutubeMusicCollection.Artists) Icons.Rounded.Person else Icons.Rounded.LibraryMusic, null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(if (entry.collection == YoutubeMusicCollection.Artists) SettingsIcons.Profile else SettingsIcons.Album, null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     AsyncImage(entry.thumbnailUrl, null, Modifier.fillMaxSize().then(if (entry.collection == YoutubeMusicCollection.Artists) Modifier.padding(12.dp).clip(CircleShape) else Modifier), contentScale = ContentScale.Crop)
                 }
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -267,11 +269,11 @@ private fun YoutubeMusicAccountsSheet(state: YoutubeMusicAccountUiState, copy: Y
                                 Text(if (account.id == state.active?.id) copy.selected else account.handle, style = MaterialTheme.typography.bodySmall)
                             }
                         }
-                        IconButton(onClick = { onDisconnect(account.id) }, enabled = !state.busy) { Icon(Icons.AutoMirrored.Rounded.Logout, copy.logout) }
+                        IconButton(onClick = { onDisconnect(account.id) }, enabled = !state.busy) { Icon(SettingsIcons.Logout, copy.logout) }
                     }
                 }
             }
-            item { FilledTonalButton(onClick = { onDismiss(); viewModel.beginLogin() }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Rounded.Add, null); Spacer(Modifier.width(8.dp)); Text(copy.addAccount) } }
+            item { FilledTonalButton(onClick = { onDismiss(); viewModel.beginLogin() }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) { Icon(SettingsIcons.Add, null); Spacer(Modifier.width(8.dp)); Text(copy.addAccount) } }
             if (state.accounts.isNotEmpty()) item { TextButton(onClick = { onDisconnect("all") }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) { Text(copy.logoutAll) } }
         }
     }
@@ -287,7 +289,7 @@ private fun AccountHeader(account: YoutubeMusicAccount, copy: YoutubeMusicCopy, 
                 Text(account.name, style = MaterialTheme.typography.headlineSmall, maxLines = 2)
                 Text(account.handle.ifBlank { copy.library }, style = MaterialTheme.typography.bodyMedium)
             }
-            Icon(Icons.Rounded.UnfoldMore, copy.accounts)
+            Icon(SettingsIcons.Unfold, copy.accounts)
         }
     }
 }
@@ -296,7 +298,7 @@ private fun AccountHeader(account: YoutubeMusicAccount, copy: YoutubeMusicCopy, 
 private fun AccountAvatar(account: YoutubeMusicAccount?, modifier: Modifier) {
     Surface(modifier.clip(CircleShape), color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = CircleShape) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(Icons.Rounded.AccountCircle, null, Modifier.fillMaxSize().padding(8.dp))
+            Icon(SettingsIcons.Profile, null, Modifier.fillMaxSize().padding(8.dp))
             if (!account?.avatarUrl.isNullOrBlank()) AsyncImage(account.avatarUrl, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         }
     }

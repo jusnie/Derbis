@@ -1,5 +1,7 @@
 package com.yasuda.derbis.ui
 
+import com.yasuda.derbis.ui.settings.SettingsIcons
+
 import com.yasuda.derbis.ui.settings.settingsMonochrome
 
 import com.yasuda.derbis.ui.theme.DerbisIsPixel
@@ -422,14 +424,14 @@ internal fun AudioSettingsPanel(
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 AudioActionButton(
                                     label = strings.autoEqCatalog,
-                                    icon = Icons.Rounded.Headphones,
+                                    icon = SettingsIcons.Headphones,
                                     primary = true,
                                     enabled = equalizerEnabled,
                                     onClick = onOpenAutoEqCatalog
                                 )
                                 AudioActionButton(
                                     label = strings.autoEqImport,
-                                    icon = Icons.Rounded.FileOpen,
+                                    icon = SettingsIcons.FileOpen,
                                     primary = false,
                                     enabled = equalizerEnabled,
                                     onClick = { showAutoEqImport = true }
@@ -476,14 +478,14 @@ internal fun AudioSettingsPanel(
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 AudioActionButton(
                                     label = strings.autoEqCatalog,
-                                    icon = Icons.Rounded.Headphones,
+                                    icon = SettingsIcons.Headphones,
                                     primary = true,
                                     enabled = true,
                                     onClick = onOpenAutoEqCatalog
                                 )
                                 AudioActionButton(
                                     label = strings.autoEqImport,
-                                    icon = Icons.Rounded.FileOpen,
+                                    icon = SettingsIcons.FileOpen,
                                     primary = false,
                                     enabled = true,
                                     onClick = { showAutoEqImport = true }
@@ -770,7 +772,7 @@ internal fun AudioSettingsPanel(
                     item {
                         AudioActionButton(
                             label = bufferCopy.restoreAutomatic,
-                            icon = Icons.Rounded.RestartAlt,
+                            icon = SettingsIcons.Restore,
                             primary = false,
                             enabled = true,
                             onClick = {
@@ -848,7 +850,7 @@ internal fun AudioSettingsPanel(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Icon(
-                                    Icons.Rounded.RestartAlt,
+                                    SettingsIcons.Restore,
                                     contentDescription = strings.audioResetEqualizer,
                                     tint = if (hasSpeedOrPitchModifications) DerbisCyan else DerbisMuted.copy(alpha = 0.5f),
                                     modifier = Modifier.size(20.dp)
@@ -961,7 +963,7 @@ private fun AutoEqCatalogDialog(
                     enabled = state.status == AutoEqCatalogStatus.READY,
                     singleLine = true,
                     placeholder = { Text(strings.autoEqCatalogSearch, color = DerbisMuted, fontSize = 13.sp) },
-                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = DerbisMuted) },
+                    leadingIcon = { Icon(SettingsIcons.Search, contentDescription = null, tint = DerbisMuted) },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     textStyle = LocalTextStyle.current.copy(fontSize = 14.sp),
                     colors = OutlinedTextFieldDefaults.colors(
@@ -1549,7 +1551,7 @@ private fun AudioPanelHeader(
                 .background(DerbisCyan.copy(alpha = 0.2f)),
             contentAlignment = Alignment.Center
         ) {
-            Icon(Icons.Rounded.Equalizer, null, tint = DerbisCyan, modifier = Modifier.size(26.dp))
+            Icon(SettingsIcons.Equalizer, null, tint = DerbisCyan, modifier = Modifier.size(26.dp))
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(title, color = DerbisText, fontSize = 26.sp, lineHeight = 30.sp, fontWeight = FontWeight.Black)
@@ -1562,7 +1564,7 @@ private fun AudioPanelHeader(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Icon(Icons.Rounded.GraphicEq, null, tint = DerbisCyan, modifier = Modifier.size(14.dp))
+                    Icon(SettingsIcons.Equalizer, null, tint = DerbisCyan, modifier = Modifier.size(14.dp))
                     Text(volumeLabel, color = DerbisCyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
                 Text(
@@ -1584,7 +1586,7 @@ private fun AudioPanelHeader(
                 contentColor = DerbisText
             )
         ) {
-            Icon(Icons.Rounded.Close, contentDescription = closeLabel)
+            Icon(SettingsIcons.Close, contentDescription = closeLabel)
         }
     }
 }
@@ -1628,7 +1630,7 @@ private fun AudioExpressiveSwitch(checked: Boolean, onCheckedChange: ((Boolean) 
         onCheckedChange = onCheckedChange,
         enabled = enabled,
         thumbContent = if (checked) {
-            { Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(SwitchDefaults.IconSize)) }
+            { Icon(SettingsIcons.Check, contentDescription = null, modifier = Modifier.size(SwitchDefaults.IconSize)) }
         } else {
             null
         },
@@ -2008,7 +2010,7 @@ private fun AudioSliderRow(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (icon) {
-                        Icon(Icons.Rounded.SurroundSound, null, tint = DerbisCyan, modifier = Modifier.size(18.dp))
+                        Icon(SettingsIcons.Surround, null, tint = DerbisCyan, modifier = Modifier.size(18.dp))
                     }
                     Text(title, color = DerbisText, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
@@ -2025,7 +2027,7 @@ private fun AudioSliderRow(
                             modifier = Modifier.size(30.dp)
                         ) {
                             Icon(
-                                Icons.Rounded.RestartAlt,
+                                SettingsIcons.Restore,
                                 contentDescription = "Reset $title",
                                 tint = DerbisCyan,
                                 modifier = Modifier.size(18.dp)
@@ -2081,7 +2083,7 @@ private fun AudioPresetChip(label: String, selected: Boolean, enabled: Boolean, 
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             AnimatedVisibility(visible = selected) {
-                Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(16.dp))
+                Icon(SettingsIcons.Check, contentDescription = null, modifier = Modifier.size(16.dp))
             }
             Text(
                 label,
@@ -2133,7 +2135,7 @@ internal fun RowScope.AudioSegment(
             horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)
         ) {
             AnimatedVisibility(visible = selected) {
-                Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(16.dp))
+                Icon(SettingsIcons.Check, contentDescription = null, modifier = Modifier.size(16.dp))
             }
             Text(
                 label,
@@ -2182,7 +2184,7 @@ private fun AlternativeAudioCard(
         Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button, onClick = { pickerOpen = true }),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             SettingsPreferenceText(title, options.firstOrNull { it.first == selected }?.second.orEmpty(), Modifier.weight(1f))
-            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = DerbisMuted, modifier = Modifier.size(22.dp))
+            Icon(SettingsIcons.Chevron, null, tint = DerbisMuted, modifier = Modifier.size(22.dp))
         }
     }
     if (pickerOpen) com.yasuda.derbis.ui.settings.SettingsChoiceDialog(title, description,
@@ -2243,7 +2245,7 @@ private fun EqualizerCurve(
             }
             IconButton(onClick = onReset, enabled = enabled, modifier = Modifier.size(48.dp)) {
                 Icon(
-                    Icons.Rounded.RestartAlt,
+                    SettingsIcons.Restore,
                     contentDescription = resetLabel,
                     tint = if (enabled) DerbisMuted else DerbisMuted.copy(alpha = DISABLED_ALPHA),
                     modifier = Modifier.size(20.dp)
@@ -2579,7 +2581,7 @@ private fun AudioActionButton(
                 modifier = Modifier.weight(1f)
             )
             Icon(
-                Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                SettingsIcons.Chevron,
                 contentDescription = null,
                 tint = contentColor.copy(alpha = 0.7f),
                 modifier = Modifier.size(22.dp)

@@ -1,5 +1,7 @@
 package com.yasuda.derbis.ui.theme
 
+import com.yasuda.derbis.ui.settings.SettingsIcons
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -52,7 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yasuda.derbis.domain.DerbisSkin
 import com.yasuda.derbis.ui.LocalNavArtworkSeed
-import com.yasuda.derbis.ui.components.DerbisBackButton
+import com.yasuda.derbis.ui.settings.SettingsBackButton
 import com.yasuda.derbis.ui.derbisSafeTopPadding
 import com.yasuda.derbis.ui.i18n.DerbisSkinStrings
 import com.yasuda.derbis.ui.i18n.LocalDerbisStrings
@@ -105,7 +107,7 @@ internal fun DerbisSkinShowcaseOverlay(
         ) {
             // .sk-t
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp, bottom = 4.dp)) {
-                DerbisBackButton(onClick = onClose, contentDescription = strings.back)
+                SettingsBackButton(onClick = onClose, contentDescription = strings.back)
                 Spacer(modifier = Modifier.width(4.dp))
             }
             Column(modifier = Modifier.padding(start = 4.dp)) {
@@ -311,7 +313,7 @@ internal fun DerbisSkinShowcaseOverlay(
                                     .background(Color(0xFF34D399), CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(Icons.Rounded.Check, contentDescription = null, tint = Color(0xFF05281C), modifier = Modifier.size(15.dp))
+                                Icon(SettingsIcons.Check, contentDescription = null, tint = Color(0xFF05281C), modifier = Modifier.size(15.dp))
                             }
                         }
                     }
@@ -359,7 +361,7 @@ internal fun DerbisSkinShowcaseOverlay(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center
                 ) {
-                    Icon(Icons.Rounded.Check, contentDescription = null, tint = Color(0xFF34D399), modifier = Modifier.size(20.dp))
+                    Icon(SettingsIcons.Check, contentDescription = null, tint = Color(0xFF34D399), modifier = Modifier.size(20.dp))
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(studioCopy.inUse, color = Color(0xFF34D399), fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }

@@ -22407,20 +22407,20 @@ internal fun SettingsOverlay(
     fun categoryTitle(value: String): String = settingsCategoryTitle(value, categoryLocale)
     val categories = remember(strings.code, DerbisActivePalette) {
         listOf(
-            SettingsCategoryMeta("skins", com.yasuda.derbis.ui.i18n.DerbisSkinStrings.forCode(strings.code).title, "Derbis Default · Pixel · Liquid Glass · Spotify Style · Apple Music Style · TIDAL Style · YouTube Music Style", Icons.Rounded.Style, DerbisViolet, SettingsHubGroup.Appearance),
-            SettingsCategoryMeta("design", categoryTitle(strings.design), "${strings.theme} · ${strings.animations} · ${strings.dynamicColor}", Icons.Rounded.Palette, DerbisViolet, SettingsHubGroup.Appearance),
-            SettingsCategoryMeta("home", categoryTitle(strings.homeInterfaceSection), "${strings.compactHome} · ${strings.newReleases} · ${strings.top50Charts}", Icons.Rounded.Home, DerbisViolet, SettingsHubGroup.Appearance),
-            SettingsCategoryMeta("player", categoryTitle(strings.player), "${strings.playerGestureHorizontalSwipe} · ${strings.sponsorBlock} · ${strings.skipSilence}", Icons.Rounded.PlayArrow, DerbisPink, SettingsHubGroup.Listening),
-            SettingsCategoryMeta("audio", strings.audioEngine, strings.audioEngineSubtitle, Icons.Rounded.GraphicEq, DerbisPink, SettingsHubGroup.Listening),
-            SettingsCategoryMeta("lyrics", categoryTitle(strings.lyricsAnalysisSection), strings.lyricsAnalysisCompact, Icons.Rounded.Insights, DerbisPink, SettingsHubGroup.Listening),
-            SettingsCategoryMeta("jam", categoryTitle(strings.jamTitle), strings.jamSubtitle, Icons.Rounded.Groups, DerbisPink, SettingsHubGroup.Listening),
-            SettingsCategoryMeta("downloads", categoryTitle(strings.downloads), "${strings.wifiOnly} · ${strings.simultaneousDownloads}", Icons.Rounded.Download, DerbisBlue, SettingsHubGroup.Library),
-            SettingsCategoryMeta("backup", strings.vaultTitle, "${strings.backupNow} · ${strings.restoreBackup}", Icons.Rounded.History, DerbisBlue, SettingsHubGroup.Library),
-            SettingsCategoryMeta("youtube_music", "YouTube Music", com.yasuda.derbis.ui.i18n.youtubeMusicCopy(strings.code).introduction, Icons.Rounded.AccountCircle, DerbisCyan, SettingsHubGroup.Accounts),
-            SettingsCategoryMeta("integrations", categoryTitle(strings.integrations), "Last.fm · ListenBrainz · AudD", Icons.Rounded.Link, DerbisCyan, SettingsHubGroup.Accounts),
-            SettingsCategoryMeta("system", categoryTitle(strings.preferences), "${strings.batteryUnrestricted} · ${strings.language}", Icons.Rounded.Settings, DerbisOrange, SettingsHubGroup.System),
-            SettingsCategoryMeta("network", categoryTitle(strings.networkTitle), strings.networkSubtitle, Icons.Rounded.Public, DerbisOrange, SettingsHubGroup.System),
-            SettingsCategoryMeta("app", categoryTitle(strings.app), "${strings.updates} · ${BuildConfig.VERSION_NAME}", Icons.Rounded.Info, DerbisOrange, SettingsHubGroup.System)
+            SettingsCategoryMeta("skins", com.yasuda.derbis.ui.i18n.DerbisSkinStrings.forCode(strings.code).title, "Derbis Default · Pixel · Liquid Glass · Spotify Style · Apple Music Style · TIDAL Style · YouTube Music Style", SettingsIcons.Appearance, DerbisViolet, SettingsHubGroup.Appearance),
+            SettingsCategoryMeta("design", categoryTitle(strings.design), "${strings.theme} · ${strings.animations} · ${strings.dynamicColor}", SettingsIcons.Appearance, DerbisViolet, SettingsHubGroup.Appearance),
+            SettingsCategoryMeta("home", categoryTitle(strings.homeInterfaceSection), "${strings.compactHome} · ${strings.newReleases} · ${strings.top50Charts}", SettingsIcons.Home, DerbisViolet, SettingsHubGroup.Appearance),
+            SettingsCategoryMeta("player", categoryTitle(strings.player), "${strings.playerGestureHorizontalSwipe} · ${strings.sponsorBlock} · ${strings.skipSilence}", SettingsIcons.Play, DerbisPink, SettingsHubGroup.Listening),
+            SettingsCategoryMeta("audio", strings.audioEngine, strings.audioEngineSubtitle, SettingsIcons.Equalizer, DerbisPink, SettingsHubGroup.Listening),
+            SettingsCategoryMeta("lyrics", categoryTitle(strings.lyricsAnalysisSection), strings.lyricsAnalysisCompact, SettingsIcons.Insights, DerbisPink, SettingsHubGroup.Listening),
+            SettingsCategoryMeta("jam", categoryTitle(strings.jamTitle), strings.jamSubtitle, SettingsIcons.People, DerbisPink, SettingsHubGroup.Listening),
+            SettingsCategoryMeta("downloads", categoryTitle(strings.downloads), "${strings.wifiOnly} · ${strings.simultaneousDownloads}", SettingsIcons.Downloads, DerbisBlue, SettingsHubGroup.Library),
+            SettingsCategoryMeta("backup", strings.vaultTitle, "${strings.backupNow} · ${strings.restoreBackup}", SettingsIcons.Restore, DerbisBlue, SettingsHubGroup.Library),
+            SettingsCategoryMeta("youtube_music", "YouTube Music", com.yasuda.derbis.ui.i18n.youtubeMusicCopy(strings.code).introduction, SettingsIcons.Profile, DerbisCyan, SettingsHubGroup.Accounts),
+            SettingsCategoryMeta("integrations", categoryTitle(strings.integrations), "Last.fm · ListenBrainz · AudD", SettingsIcons.Connections, DerbisCyan, SettingsHubGroup.Accounts),
+            SettingsCategoryMeta("system", categoryTitle(strings.preferences), "${strings.batteryUnrestricted} · ${strings.language}", SettingsIcons.Settings, DerbisOrange, SettingsHubGroup.System),
+            SettingsCategoryMeta("network", categoryTitle(strings.networkTitle), strings.networkSubtitle, SettingsIcons.Globe, DerbisOrange, SettingsHubGroup.System),
+            SettingsCategoryMeta("app", categoryTitle(strings.app), "${strings.updates} · ${BuildConfig.VERSION_NAME}", SettingsIcons.Info, DerbisOrange, SettingsHubGroup.System)
         )
     }
     val overviewCategories = SettingsOverview.entries.map { section ->
@@ -22633,7 +22633,7 @@ internal fun SettingsOverlay(
                         SettingsDetailHeader(
                             title = meta?.title.orEmpty(),
                             summary = meta?.summary.orEmpty(),
-                            icon = meta?.icon ?: Icons.Rounded.Settings,
+                            icon = meta?.icon ?: SettingsIcons.Settings,
                             accent = meta?.accent ?: DerbisCyan,
                             onBack = ::navigateSettingsBack
                         )
@@ -22652,7 +22652,7 @@ internal fun SettingsOverlay(
                         SettingsDetailHeader(
                             title = meta?.title.orEmpty(),
                             summary = meta?.summary.orEmpty(),
-                            icon = meta?.icon ?: Icons.Rounded.Settings,
+                            icon = meta?.icon ?: SettingsIcons.Settings,
                             accent = meta?.accent ?: DerbisCyan,
                             onBack = ::navigateSettingsBack
                         )
@@ -22665,7 +22665,7 @@ internal fun SettingsOverlay(
                         "network" -> {
                             item {
                                 SettingsToggle(
-                                    icon = Icons.Rounded.NetworkCell,
+                                    icon = SettingsIcons.Network,
                                     title = "Data Saver",
                                     subtitle = "Turn off background queue, search, lyrics, Canvas, and artwork prefetching. Automatic downloads wait for Wi-Fi; automatic video is capped at 360p. Tracks, searches, and imports you start yourself still work.",
                                     checked = interfaceSettings.dataSaverEnabled,
@@ -22752,7 +22752,7 @@ internal fun SettingsOverlay(
                             if (DerbisIsLiquidGlass) {
                                 item(key = "skin-showcase", contentType = "skin-showcase") {
                                     SettingsButton(
-                                        icon = Icons.Rounded.Style,
+                                        icon = SettingsIcons.Appearance,
                                         title = com.yasuda.derbis.ui.i18n.DerbisSkinStrings.forCode(strings.code).title,
                                         subtitle = interfaceSettings.skin.displayName(),
                                         onClick = { skinShowcaseOpen = true }
@@ -22773,7 +22773,7 @@ internal fun SettingsOverlay(
                             if (interfaceSettings.skin == DerbisSkin.Default) {
                             item {
                                 SettingsButton(
-                                    icon = Icons.Rounded.Palette,
+                                    icon = SettingsIcons.Appearance,
                                     title = strings.themeStudio,
                                     subtitle = DerbisThemes.byId(themePreset).label,
                                     enabled = interfaceSettings.skin == DerbisSkin.Default,
@@ -22783,7 +22783,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsButton(
-                                    icon = Icons.Rounded.AutoAwesome,
+                                    icon = SettingsIcons.Sparkles,
                                     title = strings.lyricsStudio,
                                     subtitle = strings.lyricsStudioSubtitle,
                                     subtitleAsHelp = true,
@@ -22792,7 +22792,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsButton(
-                                    icon = Icons.Rounded.Home,
+                                    icon = SettingsIcons.Home,
                                     title = strings.homeStudioCopy.title,
                                     subtitle = skinHomeStyleLabel(homeStudioStyle),
                                     onClick = onOpenHomeStudio
@@ -22801,7 +22801,7 @@ internal fun SettingsOverlay(
                             if (interfaceSettings.skin == DerbisSkin.Default || interfaceSettings.skin == DerbisSkin.Pixel) {
                             item {
                                 SettingsButton(
-                                    icon = Icons.Rounded.SmartDisplay,
+                                    icon = SettingsIcons.Video,
                                     title = strings.miniPlayerStudioCopy[MiniStudioText.Title],
                                     subtitle = miniPlayerStyleName(miniPlayerStyle),
                                     enabled = interfaceSettings.skin == DerbisSkin.Default || interfaceSettings.skin == DerbisSkin.Pixel,
@@ -22815,7 +22815,7 @@ internal fun SettingsOverlay(
                             if (interfaceSettings.skin == DerbisSkin.Default) {
                             item {
                                 SettingsButton(
-                                    icon = Icons.Rounded.Dashboard,
+                                    icon = SettingsIcons.Widgets,
                                     title = strings.navigationStudioCopy[NavStudioText.Title],
                                     subtitle = navigationStyleName(navigationStyle),
                                     enabled = interfaceSettings.skin == DerbisSkin.Default,
@@ -22826,7 +22826,7 @@ internal fun SettingsOverlay(
                             if (interfaceSettings.skin == DerbisSkin.Default || interfaceSettings.skin == DerbisSkin.LiquidGlass) {
                             item {
                                 SettingsButton(
-                                    icon = Icons.Rounded.GridView,
+                                    icon = SettingsIcons.Widgets,
                                     title = strings.tabBarCopy[TabBarText.Title],
                                     subtitle = strings.tabBarCopy[TabBarText.Subtitle],
                                     enabled = interfaceSettings.skin == DerbisSkin.Default ||
@@ -22838,7 +22838,7 @@ internal fun SettingsOverlay(
                             item {
                                 val widgetStudioContext = LocalContext.current
                                 SettingsButton(
-                                    icon = Icons.Rounded.Widgets,
+                                    icon = SettingsIcons.Widgets,
                                     title = strings.widgetStudioCopy[WidgetStudioText.Title],
                                     subtitle = strings.widgetStudioCopy[WidgetStudioText.Subtitle],
                                     onClick = { widgetStudioContext.startActivity(WidgetStudioActivity.intent(widgetStudioContext)) }
@@ -22848,7 +22848,7 @@ internal fun SettingsOverlay(
                             skinSettingsItems(interfaceSettings.skin, defaults = {
                             item {
                                 SettingsChoiceRow(
-                                    icon = Icons.Rounded.TextFields,
+                                    icon = SettingsIcons.Font,
                                     title = strings.appFont,
                                     subtitle = strings.appFontSubtitle,
                                     options = DerbisFontPreset.entries.map { preset -> preset.name to preset.displayName },
@@ -22862,7 +22862,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsButton(
-                                    icon = Icons.Rounded.AddCircleOutline,
+                                    icon = SettingsIcons.Add,
                                     title = "Import custom font",
                                     subtitle = importedFontName ?: "Pick a .ttf or .otf file — applied across Derbis",
                                     onClick = {
@@ -22881,7 +22881,7 @@ internal fun SettingsOverlay(
                             })
                             item {
                                 SettingsToggle(
-                                    icon = Icons.Rounded.Bolt,
+                                    icon = SettingsIcons.Lightning,
                                     title = strings.animations,
                                     subtitle = strings.animationsSubtitle,
                                     checked = animationsEnabled,
@@ -22890,7 +22890,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsToggle(
-                                    icon = Icons.Rounded.AutoAwesome,
+                                    icon = SettingsIcons.Sparkles,
                                     title = strings.motionArtwork,
                                     subtitle = strings.motionArtworkSubtitle,
                                     checked = motionArtworkEnabled,
@@ -22899,7 +22899,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsToggle(
-                                    icon = Icons.Rounded.Block,
+                                    icon = SettingsIcons.Block,
                                     title = "AI Slop",
                                     subtitle = "Block music, videos, and recommendations explicitly marked as AI-generated.",
                                     checked = interfaceSettings.blockAiContent,
@@ -22910,7 +22910,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsChoiceRow(
-                                    icon = Icons.Rounded.Explicit,
+                                    icon = SettingsIcons.Explicit,
                                     title = strings.explicitFilterTitle,
                                     subtitle = strings.explicitFilterSubtitle,
                                     options = DerbisExplicitFilter.entries.map { option ->
@@ -22930,7 +22930,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsChoiceRow(
-                                    icon = Icons.Rounded.Speed,
+                                    icon = SettingsIcons.Speed,
                                     title = strings.visualPerformance,
                                     subtitle = visualPerformanceSubtitle(interfaceSettings.visualPerformance, strings),
                                     options = DerbisVisualPerformance.entries.map { mode ->
@@ -22946,7 +22946,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsChoiceRow(
-                                    icon = Icons.Rounded.Image,
+                                    icon = SettingsIcons.Image,
                                     title = strings.artworkQualityTitle,
                                     subtitle = artworkQualitySubtitle(interfaceSettings.artworkQuality, strings),
                                     options = DerbisArtworkQuality.entries.map { band ->
@@ -22963,7 +22963,7 @@ internal fun SettingsOverlay(
                             skinSettingsItems(interfaceSettings.skin, defaults = {
                             item {
                                 SettingsToggle(
-                                    icon = Icons.Rounded.BlurOn,
+                                    icon = SettingsIcons.Glass,
                                     title = strings.liquidGlass,
                                     subtitle = strings.liquidGlassSubtitle,
                                     checked = interfaceSettings.liquidGlassEnabled,
@@ -22974,7 +22974,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsToggle(
-                                    icon = Icons.Rounded.Speed,
+                                    icon = SettingsIcons.Speed,
                                     title = "Lite Mode",
                                     subtitle = "Disable blurs and heavy animations for maximum speed on low-end devices",
                                     checked = interfaceSettings.liteMode,
@@ -22986,7 +22986,7 @@ internal fun SettingsOverlay(
                             })
                             item {
                                 SettingsToggle(
-                                    icon = Icons.Rounded.Refresh,
+                                    icon = SettingsIcons.Restore,
                                     title = "Liquid Glass 90Hz / 120Hz",
                                     subtitle = "Keep Liquid Glass and scrolling at the fastest supported 90Hz / 120Hz mode. It stays on after reopening until you turn it off.",
                                     checked = interfaceSettings.forceHighRefreshRate,
@@ -22998,7 +22998,7 @@ internal fun SettingsOverlay(
                             skinSettingsItems(interfaceSettings.skin, defaults = {
                             item {
                                 SettingsToggle(
-                                    icon = Icons.Rounded.Album,
+                                    icon = SettingsIcons.Album,
                                     title = strings.dynamicColor,
                                     subtitle = strings.dynamicColorSubtitle,
                                     checked = dynamicColor,
@@ -23013,7 +23013,7 @@ internal fun SettingsOverlay(
                             if (DerbisIsLiquidGlass) {
                                 standaloneItem("glass-home-skin-managed") {
                                     SettingsInfoCard(
-                                        icon = Icons.Rounded.Home,
+                                        icon = SettingsIcons.Home,
                                         title = strings.glassHomeSkinManagedTitle,
                                         subtitle = strings.glassHomeSkinManagedNote
                                     )
@@ -23021,7 +23021,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsButton(
-                                    icon = Icons.Rounded.Dashboard,
+                                    icon = SettingsIcons.Widgets,
                                     title = strings.homeStudioCopy.title,
                                     subtitle = skinHomeStyleLabel(homeStudioStyle),
                                     onClick = onOpenHomeStudio
@@ -23029,7 +23029,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsToggle(
-                                    icon = Icons.Rounded.Home,
+                                    icon = SettingsIcons.Home,
                                     title = strings.compactHome,
                                     subtitle = strings.compactHomeSubtitle,
                                     checked = interfaceSettings.compactHome,
@@ -23038,7 +23038,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsToggle(
-                                    icon = Icons.Rounded.MusicNote,
+                                    icon = SettingsIcons.Music,
                                     title = strings.yourOrbitSetting,
                                     subtitle = strings.showPersonalListening,
                                     checked = interfaceSettings.showPersonalOrbit,
@@ -23047,7 +23047,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsToggle(
-                                    icon = Icons.Rounded.GraphicEq,
+                                    icon = SettingsIcons.Equalizer,
                                     title = strings.voicesSetting,
                                     subtitle = strings.voicesSettingSubtitle,
                                     checked = interfaceSettings.showResonance,
@@ -23056,7 +23056,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsToggle(
-                                    icon = Icons.Rounded.Notifications,
+                                    icon = SettingsIcons.Bell,
                                     title = strings.newReleasesSetting,
                                     subtitle = strings.showRecentReleases,
                                     checked = interfaceSettings.showNewReleases,
@@ -23065,7 +23065,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsToggle(
-                                    icon = Icons.Rounded.NotificationsActive,
+                                    icon = SettingsIcons.Bell,
                                     title = strings.releaseRadar,
                                     subtitle = strings.followedArtistsSubtitle,
                                     checked = interfaceSettings.releaseNotificationsEnabled,
@@ -23076,7 +23076,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsToggle(
-                                    icon = Icons.Rounded.Album,
+                                    icon = SettingsIcons.Album,
                                     title = strings.albumsForYouSetting,
                                     subtitle = strings.showRecommendedAlbums,
                                     checked = interfaceSettings.showAlbumsForYou,
@@ -23085,7 +23085,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsToggle(
-                                    icon = Icons.Rounded.Person,
+                                    icon = SettingsIcons.Profile,
                                     title = strings.trendingArtists,
                                     subtitle = strings.showDiscoveredArtists,
                                     checked = interfaceSettings.showTrendingArtists,
@@ -23095,7 +23095,7 @@ internal fun SettingsOverlay(
                             skinSettingsItems(interfaceSettings.skin, defaults = {
                             item {
                                 SettingsToggle(
-                                    icon = Icons.Rounded.DarkMode,
+                                    icon = SettingsIcons.Moon,
                                     title = strings.pureBlack,
                                     subtitle = strings.pureBlackSubtitle,
                                     checked = interfaceSettings.pureBlack,
@@ -23105,7 +23105,7 @@ internal fun SettingsOverlay(
                             })
                             item {
                                 SettingsToggle(
-                                    icon = Icons.Rounded.LocalFireDepartment,
+                                    icon = SettingsIcons.Fire,
                                     title = strings.top50Charts,
                                     subtitle = strings.showChartsCountry,
                                     checked = interfaceSettings.showCharts,
@@ -23117,7 +23117,7 @@ internal fun SettingsOverlay(
                             skinSettingsItems(interfaceSettings.skin, defaults = {
                             item {
                                 SettingsChoiceRow(
-                                    icon = Icons.Rounded.AutoAwesome,
+                                    icon = SettingsIcons.Sparkles,
                                     title = strings.playerVisualMode,
                                     subtitle = strings.playerVisualModeSubtitle,
                                     options = listOf(
@@ -23164,7 +23164,7 @@ internal fun SettingsOverlay(
                             })
                             item {
                                 SettingsToggle(
-                                    icon = Icons.Rounded.Vibration,
+                                    icon = SettingsIcons.Vibration,
                                     title = strings.hapticFeedback,
                                     subtitle = strings.hapticFeedbackSubtitle,
                                     checked = interfaceSettings.hapticFeedback,
@@ -23173,7 +23173,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsToggle(
-                                    icon = Icons.Rounded.Swipe,
+                                    icon = SettingsIcons.Swipe,
                                     title = strings.playerGestureHorizontalSwipe,
                                     subtitle = strings.playerGestureHorizontalSwipeSubtitle,
                                     checked = interfaceSettings.swipeTrackChangeEnabled,
@@ -23185,7 +23185,7 @@ internal fun SettingsOverlay(
                             section("notch", strings.derbisNotch) {
                             item {
                                 SettingsToggle(
-                                    icon = Icons.Rounded.PictureInPictureAlt,
+                                    icon = SettingsIcons.MiniPlayer,
                                     title = strings.derbisNotchEnable,
                                     subtitle = strings.derbisNotchHint,
                                     checked = interfaceSettings.derbisNotchEnabled,
@@ -23199,7 +23199,7 @@ internal fun SettingsOverlay(
                             if (interfaceSettings.derbisNotchEnabled) {
                                 item {
                                     SettingsButton(
-                                        icon = Icons.Rounded.Tune,
+                                        icon = SettingsIcons.Tune,
                                         title = strings.derbisNotchCustomize,
                                         // One line, live, so the row says what the island will do
                                         // without opening the sheet.
@@ -23213,7 +23213,7 @@ internal fun SettingsOverlay(
                             section("ambient", strings.ambientSettingsTitle) {
                             item {
                                 SettingsButton(
-                                    icon = Icons.Rounded.Nightlight,
+                                    icon = SettingsIcons.Moon,
                                     title = strings.ambientOpen,
                                     subtitle = strings.ambientModeSubtitle,
                                     subtitleAsHelp = true,
@@ -23222,7 +23222,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsChoiceRow(
-                                    icon = Icons.Rounded.Nightlight,
+                                    icon = SettingsIcons.Moon,
                                     title = strings.ambientLayout,
                                     subtitle = strings.ambientLayoutSubtitle,
                                     options = listOf(
@@ -23241,7 +23241,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsToggle(
-                                    icon = Icons.Rounded.Nightlight,
+                                    icon = SettingsIcons.Moon,
                                     title = strings.ambientShowClock,
                                     subtitle = strings.ambientShowClockSubtitle,
                                     checked = ambientSettings.showClock,
@@ -23250,7 +23250,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsToggle(
-                                    icon = Icons.Rounded.Nightlight,
+                                    icon = SettingsIcons.Moon,
                                     title = strings.ambientShowTitle,
                                     subtitle = strings.ambientShowTitleSubtitle,
                                     checked = ambientSettings.showTitle,
@@ -23259,7 +23259,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsToggle(
-                                    icon = Icons.Rounded.Nightlight,
+                                    icon = SettingsIcons.Moon,
                                     title = strings.ambientShowProgress,
                                     subtitle = strings.ambientShowProgressSubtitle,
                                     checked = ambientSettings.showProgress,
@@ -23268,7 +23268,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsToggle(
-                                    icon = Icons.Rounded.Nightlight,
+                                    icon = SettingsIcons.Moon,
                                     title = strings.ambientAmoledBlack,
                                     subtitle = strings.ambientAmoledBlackSubtitle,
                                     checked = ambientSettings.amoledBlack,
@@ -23277,7 +23277,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsChoiceRow(
-                                    icon = Icons.Rounded.Nightlight,
+                                    icon = SettingsIcons.Moon,
                                     title = strings.ambientBrightness,
                                     subtitle = strings.ambientModeSubtitle,
                                     options = listOf(
@@ -23295,7 +23295,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsToggle(
-                                    icon = Icons.Rounded.Nightlight,
+                                    icon = SettingsIcons.Moon,
                                     title = strings.ambientAutoDim,
                                     subtitle = strings.ambientModeSubtitle,
                                     checked = ambientSettings.autoDim,
@@ -23304,7 +23304,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsToggle(
-                                    icon = Icons.Rounded.Nightlight,
+                                    icon = SettingsIcons.Moon,
                                     title = strings.ambientPixelShift,
                                     subtitle = strings.ambientModeSubtitle,
                                     checked = ambientSettings.pixelShift,
@@ -23313,7 +23313,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsToggle(
-                                    icon = Icons.Rounded.Nightlight,
+                                    icon = SettingsIcons.Moon,
                                     title = strings.ambientProximityBlackout,
                                     subtitle = strings.ambientModeSubtitle,
                                     checked = ambientSettings.proximityBlackout,
@@ -23322,7 +23322,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsToggle(
-                                    icon = Icons.Rounded.Subtitles,
+                                    icon = SettingsIcons.Subtitles,
                                     title = strings.ambientShowLyrics,
                                     subtitle = strings.ambientModeSubtitle,
                                     checked = ambientSettings.showLyrics,
@@ -23331,7 +23331,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsToggle(
-                                    icon = Icons.Rounded.AutoAwesome,
+                                    icon = SettingsIcons.Sparkles,
                                     title = strings.ambientShowCanvas,
                                     subtitle = strings.ambientModeSubtitle,
                                     checked = ambientSettings.showCanvas,
@@ -23344,7 +23344,7 @@ internal fun SettingsOverlay(
                             if (excludedArtists.isEmpty()) {
                                 item {
                                     SettingsInfoCard(
-                                        icon = Icons.Rounded.DoNotDisturbOn,
+                                        icon = SettingsIcons.Block,
                                         title = strings.excludedArtists,
                                         subtitle = strings.excludedArtistsEmpty
                                     )
@@ -23352,7 +23352,7 @@ internal fun SettingsOverlay(
                             } else {
                                 items(excludedArtists, key = { "excluded-${it.key}" }) { artist ->
                                     SettingsButton(
-                                        icon = Icons.Rounded.Recommend,
+                                        icon = SettingsIcons.Insights,
                                         title = artist.name,
                                         subtitle = strings.includeArtist,
                                         onClick = { onIncludeArtist(artist) }
@@ -23364,7 +23364,7 @@ internal fun SettingsOverlay(
                             standaloneItem { SettingsSectionLabel(strings.playback) }
                             item {
                                 SettingsToggle(
-                                    icon = Icons.Rounded.SkipNext,
+                                    icon = SettingsIcons.Next,
                                     title = strings.sponsorBlock,
                                     subtitle = strings.sponsorBlockSubtitle,
                                     checked = sponsorBlock,
@@ -23373,7 +23373,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsToggle(
-                                    icon = Icons.Rounded.Subtitles,
+                                    icon = SettingsIcons.Subtitles,
                                     title = strings.enhanceVideoMetadata,
                                     subtitle = strings.enhanceVideoMetadataSubtitle,
                                     checked = interfaceSettings.enhanceVideoMetadata,
@@ -23386,7 +23386,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsToggle(
-                                    icon = Icons.Rounded.Bedtime,
+                                    icon = SettingsIcons.Moon,
                                     title = strings.skipSilence,
                                     subtitle = strings.skipSilenceSubtitle,
                                     checked = skipSilence,
@@ -23396,7 +23396,7 @@ internal fun SettingsOverlay(
                             section("automation", automationCopy.automation) {
                             item {
                                 SettingsToggle(
-                                    icon = Icons.Rounded.Bluetooth,
+                                    icon = SettingsIcons.Bluetooth,
                                     title = automationCopy.bluetoothResume,
                                     subtitle = automationCopy.bluetoothResumeSubtitle,
                                     checked = automationSettings.resumeOnBluetoothReconnect,
@@ -23409,7 +23409,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsToggle(
-                                    icon = Icons.AutoMirrored.Rounded.VolumeOff,
+                                    icon = SettingsIcons.Mute,
                                     title = automationCopy.pauseOnMute,
                                     subtitle = automationCopy.pauseOnMuteSubtitle,
                                     checked = automationSettings.pauseOnMute,
@@ -23420,7 +23420,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsToggle(
-                                    icon = Icons.Rounded.OfflinePin,
+                                    icon = SettingsIcons.Offline,
                                     title = automationCopy.autoDownloadFavorites,
                                     subtitle = automationCopy.autoDownloadFavoritesSubtitle,
                                     checked = automationSettings.autoDownloadFavorites,
@@ -23431,7 +23431,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsToggle(
-                                    icon = Icons.Rounded.SkipNext,
+                                    icon = SettingsIcons.Next,
                                     title = automationCopy.skipUnrecoverable,
                                     subtitle = automationCopy.skipUnrecoverableSubtitle,
                                     checked = automationSettings.skipUnrecoverableErrors,
@@ -23457,7 +23457,7 @@ internal fun SettingsOverlay(
                             item {
                                 val prefetchCopy = advancedPrefetchCopy(strings.code)
                                 SettingsChoiceRow(
-                                    icon = Icons.AutoMirrored.Rounded.QueueMusic,
+                                    icon = SettingsIcons.Music,
                                     title = prefetchCopy.title,
                                     subtitle = prefetchCopy.description,
                                     options = ADVANCED_QUEUE_PREFETCH_OPTIONS.map { tracks ->
@@ -23471,7 +23471,7 @@ internal fun SettingsOverlay(
                                 item {
                                     val mobileDataCopy = advancedPrefetchMobileDataCopy(strings.code)
                                     SettingsToggle(
-                                        icon = Icons.Rounded.NetworkCell,
+                                        icon = SettingsIcons.Network,
                                         title = mobileDataCopy.title,
                                         subtitle = mobileDataCopy.description,
                                         checked = advancedQueuePrefetchOnMobileData,
@@ -23483,7 +23483,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsChoiceRow(
-                                    icon = Icons.Rounded.Speed,
+                                    icon = SettingsIcons.Speed,
                                     title = strings.downloadQualityPreset,
                                     subtitle = strings.downloadQualityPresetSubtitle,
                                     options = listOf(
@@ -23497,7 +23497,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsButton(
-                                    icon = Icons.Rounded.Source,
+                                    icon = SettingsIcons.Folder,
                                     title = strings.downloadLocation,
                                     subtitle = when {
                                         downloadSettings.destinationTreeUri.isBlank() -> strings.downloadLocationDefault
@@ -23510,7 +23510,7 @@ internal fun SettingsOverlay(
                             if (downloadSettings.destinationTreeUri.isNotBlank()) {
                                 item {
                                     SettingsButton(
-                                        icon = Icons.Rounded.History,
+                                        icon = SettingsIcons.Restore,
                                         title = strings.downloadLocationReset,
                                         subtitle = strings.downloadLocationResetSubtitle,
                                         onClick = onClearDownloadLocation
@@ -23519,7 +23519,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsChoiceRow(
-                                    icon = Icons.Rounded.Album,
+                                    icon = SettingsIcons.Album,
                                     title = strings.downloadFolderOrganization,
                                     subtitle = strings.downloadFolderOrganizationSubtitle,
                                     options = listOf(
@@ -23533,7 +23533,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsChoiceRow(
-                                    icon = Icons.Rounded.Speed,
+                                    icon = SettingsIcons.Speed,
                                     title = strings.downloadSpeedLimit,
                                     subtitle = strings.downloadSpeedLimitSubtitle,
                                     options = listOf(
@@ -23550,7 +23550,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsToggle(
-                                    icon = Icons.Rounded.Download,
+                                    icon = SettingsIcons.Downloads,
                                     title = strings.wifiOnly,
                                     subtitle = strings.wifiOnlySubtitle,
                                     checked = downloadSettings.wifiOnly,
@@ -23560,7 +23560,7 @@ internal fun SettingsOverlay(
                             section("download_more", strings.more) {
                             item {
                                 SettingsToggle(
-                                    icon = Icons.Rounded.Bolt,
+                                    icon = SettingsIcons.Lightning,
                                     title = strings.chargingOnly,
                                     subtitle = strings.chargingOnlySubtitle,
                                     checked = downloadSettings.chargingOnly,
@@ -23569,7 +23569,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsToggle(
-                                    icon = Icons.Rounded.History,
+                                    icon = SettingsIcons.Restore,
                                     title = strings.automaticResume,
                                     subtitle = strings.partialDownloadResume,
                                     checked = downloadSettings.resumable,
@@ -23578,7 +23578,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsChoiceRow(
-                                    icon = Icons.AutoMirrored.Rounded.QueueMusic,
+                                    icon = SettingsIcons.Music,
                                     title = strings.simultaneousDownloads,
                                     subtitle = strings.simultaneousDownloadsSubtitle,
                                     options = listOf("1" to "1", "2" to "2", "3" to "3", "4" to "4"),
@@ -23588,7 +23588,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsToggle(
-                                    icon = Icons.Rounded.Album,
+                                    icon = SettingsIcons.Album,
                                     title = strings.downloadEmbedMetadata,
                                     subtitle = strings.downloadEmbedMetadataSubtitle,
                                     checked = downloadSettings.embedMetadata,
@@ -23597,7 +23597,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsToggle(
-                                    icon = Icons.Rounded.Palette,
+                                    icon = SettingsIcons.Appearance,
                                     title = strings.downloadEmbedArtwork,
                                     subtitle = strings.downloadEmbedArtworkSubtitle,
                                     checked = downloadSettings.embedArtwork,
@@ -23606,7 +23606,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsToggle(
-                                    icon = Icons.Rounded.Verified,
+                                    icon = SettingsIcons.Backup,
                                     title = strings.downloadVerifyFile,
                                     subtitle = strings.downloadVerifyFileSubtitle,
                                     checked = downloadSettings.verifyFile,
@@ -23615,7 +23615,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsToggle(
-                                    icon = Icons.Rounded.DownloadDone,
+                                    icon = SettingsIcons.Offline,
                                     title = strings.downloadSkipDuplicates,
                                     subtitle = strings.downloadSkipDuplicatesSubtitle,
                                     checked = downloadSettings.skipExisting,
@@ -23638,7 +23638,7 @@ internal fun SettingsOverlay(
                         "lyrics" -> {
                             item {
                                 SettingsButton(
-                                    icon = Icons.Rounded.AutoAwesome,
+                                    icon = SettingsIcons.Sparkles,
                                     title = strings.lyricsStudio,
                                     subtitle = strings.lyricsStudioSubtitle,
                                     subtitleAsHelp = true,
@@ -23648,7 +23648,7 @@ internal fun SettingsOverlay(
                             item {
                                 val betterLyricsEnabled = lyricsProviderOrdering.isEnabled(LyricsProviderId.BETTER_LYRICS)
                                 SettingsToggle(
-                                    icon = Icons.Rounded.GraphicEq,
+                                    icon = SettingsIcons.Equalizer,
                                     title = "BetterLyrics",
                                     subtitle = if (betterLyricsEnabled) {
                                         "Word-by-word synchronized lyrics engine enabled"
@@ -23663,7 +23663,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsToggle(
-                                    icon = Icons.Rounded.Subtitles,
+                                    icon = SettingsIcons.Subtitles,
                                     title = strings.statusBarLyricsTitle,
                                     subtitle = strings.statusBarLyricsSubtitle,
                                     checked = interfaceSettings.statusBarLyrics,
@@ -23674,7 +23674,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsInfoCard(
-                                    icon = Icons.Rounded.Insights,
+                                    icon = SettingsIcons.Insights,
                                     title = strings.lyricsAnalysisCompact,
                                     subtitle = strings.lyricsAnalysisCompactSubtitle
                                 )
@@ -23691,14 +23691,14 @@ internal fun SettingsOverlay(
                         "backup" -> {
                             item {
                                 SettingsInfoCard(
-                                    icon = Icons.Rounded.History,
+                                    icon = SettingsIcons.Restore,
                                     title = strings.vaultTitle,
                                     subtitle = strings.vaultSubtitle
                                 )
                             }
                             item {
                                 SettingsInfoCard(
-                                    icon = Icons.Rounded.Schedule,
+                                    icon = SettingsIcons.Clock,
                                     title = strings.lastBackup,
                                     subtitle = if (lastBackupAtMs > 0L) {
                                         formatVaultTimestamp(lastBackupAtMs, strings.code)
@@ -23709,7 +23709,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsToggle(
-                                    icon = Icons.Rounded.History,
+                                    icon = SettingsIcons.Restore,
                                     title = strings.automaticBackup,
                                     subtitle = strings.automaticBackupSubtitle,
                                     checked = backupSettings.enabled,
@@ -23720,7 +23720,7 @@ internal fun SettingsOverlay(
                             if (backupSettings.enabled) {
                                 item {
                                     SettingsChoiceRow(
-                                        icon = Icons.Rounded.Schedule,
+                                        icon = SettingsIcons.Clock,
                                         title = strings.backupFrequency,
                                         subtitle = strings.automaticBackupSubtitle,
                                         options = DerbisBackupFrequency.entries.map { frequency ->
@@ -23736,7 +23736,7 @@ internal fun SettingsOverlay(
                                 }
                                 item {
                                     SettingsChoiceRow(
-                                        icon = Icons.Rounded.History,
+                                        icon = SettingsIcons.Restore,
                                         title = strings.backupRetention,
                                         subtitle = strings.automaticBackupSubtitle,
                                         options = listOf(3, 5, 10).map { count ->
@@ -23752,7 +23752,7 @@ internal fun SettingsOverlay(
                                 }
                                 item {
                                     SettingsToggle(
-                                        icon = Icons.Rounded.Bolt,
+                                        icon = SettingsIcons.Lightning,
                                         title = strings.backupChargingOnly,
                                         subtitle = strings.backupChargingOnlySubtitle,
                                         checked = backupSettings.chargingOnly,
@@ -23761,7 +23761,7 @@ internal fun SettingsOverlay(
                                 }
                                 item {
                                     SettingsButton(
-                                        icon = Icons.Rounded.Source,
+                                        icon = SettingsIcons.Folder,
                                         title = strings.backupLocation,
                                         subtitle = if (backupLocationUri != null) strings.backupLocationSafSelected else strings.backupLocationSubtitle,
                                         onClick = onSelectBackupLocation
@@ -23770,7 +23770,7 @@ internal fun SettingsOverlay(
                                 if (backupLocationUri != null) {
                                     item {
                                         SettingsButton(
-                                            icon = Icons.Rounded.History,
+                                            icon = SettingsIcons.Restore,
                                             title = strings.backupLocationInternal,
                                             subtitle = strings.backupLocationInternalSubtitle,
                                             subtitleAsHelp = true,
@@ -23782,7 +23782,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsToggle(
-                                    icon = Icons.Rounded.Refresh,
+                                    icon = SettingsIcons.Restore,
                                     title = strings.backupBeforeUpdates,
                                     subtitle = strings.backupBeforeUpdatesSubtitle,
                                     checked = backupSettings.preUpdate,
@@ -23791,7 +23791,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsButton(
-                                    icon = Icons.Rounded.Download,
+                                    icon = SettingsIcons.Downloads,
                                     title = if (vaultStatus == DerbisVaultStatus.Running) strings.vaultBusy else strings.backupNow,
                                     subtitle = strings.backupNowSubtitle,
                                     subtitleAsHelp = true,
@@ -23801,7 +23801,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsButton(
-                                    icon = Icons.Rounded.Download,
+                                    icon = SettingsIcons.Downloads,
                                     title = strings.createDataBackup,
                                     subtitle = strings.createDataBackupSubtitle,
                                     subtitleAsHelp = true,
@@ -23810,7 +23810,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsButton(
-                                    icon = Icons.Rounded.History,
+                                    icon = SettingsIcons.Restore,
                                     title = strings.restoreBackup,
                                     subtitle = strings.restoreBackupSubtitle,
                                     subtitleAsHelp = true,
@@ -23819,7 +23819,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsButton(
-                                    icon = Icons.Rounded.Source,
+                                    icon = SettingsIcons.Folder,
                                     title = strings.manageBackups,
                                     subtitle = strings.manageBackupsSubtitle,
                                     onClick = onManageBackups
@@ -23830,7 +23830,7 @@ internal fun SettingsOverlay(
                             standaloneItem { SettingsSectionLabel(strings.playbackResilienceSection) }
                             item {
                                 SettingsButton(
-                                    icon = Icons.Rounded.Bolt,
+                                    icon = SettingsIcons.Lightning,
                                     title = strings.batteryUnrestricted,
                                     subtitle = if (batteryUnrestricted) strings.batteryUnrestrictedActive else strings.batteryUnrestrictedSubtitle,
                                     onClick = {
@@ -23851,7 +23851,7 @@ internal fun SettingsOverlay(
                             section("diagnostics", strings.playbackDiagnostics) {
                             item {
                                 SettingsButton(
-                                    icon = Icons.Rounded.Bolt,
+                                    icon = SettingsIcons.Lightning,
                                     title = strings.playbackDiagnostics,
                                     subtitle = strings.playbackDiagnosticsSubtitle,
                                     subtitleAsHelp = true,
@@ -23860,7 +23860,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsButton(
-                                    icon = Icons.Rounded.Share,
+                                    icon = SettingsIcons.Share,
                                     title = strings.exportSafeDiagnostics,
                                     subtitle = if (playbackDiagnostics.isBlank()) strings.generateResolverTrace else strings.safeDiagnosticsSubtitle,
                                     onClick = onShareDiagnostics
@@ -23871,7 +23871,7 @@ internal fun SettingsOverlay(
                             standaloneItem { SettingsSectionLabel(strings.preferences) }
                             item {
                                 SettingsButton(
-                                    icon = Icons.Rounded.Settings,
+                                    icon = SettingsIcons.Settings,
                                     title = strings.redoQuestionnaire,
                                     subtitle = strings.redoQuestionnaireSubtitle,
                                     subtitleAsHelp = true,
@@ -23880,7 +23880,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsButton(
-                                    icon = Icons.Rounded.Person,
+                                    icon = SettingsIcons.Profile,
                                     title = strings.profilePhoto,
                                     subtitle = if (profilePhotoSet) {
                                         strings.profilePhotoChangeSubtitle
@@ -23893,7 +23893,7 @@ internal fun SettingsOverlay(
                             if (profilePhotoSet) {
                                 item {
                                     SettingsButton(
-                                        icon = Icons.Rounded.Delete,
+                                        icon = SettingsIcons.Trash,
                                         title = strings.profilePhotoRemove,
                                         subtitle = strings.profilePhoto,
                                         onClick = onRemoveProfilePhoto
@@ -23902,7 +23902,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsButton(
-                                    icon = Icons.Rounded.Settings,
+                                    icon = SettingsIcons.Settings,
                                     title = strings.language,
                                     subtitle = "${strings.languageSubtitle}: ${DerbisLanguageCatalog.displayName(currentLanguageCode)}",
                                     onClick = { languageExpanded = !languageExpanded }
@@ -23925,7 +23925,7 @@ internal fun SettingsOverlay(
                             }
                             item {
                                 SettingsButton(
-                                    icon = Icons.Rounded.History,
+                                    icon = SettingsIcons.Restore,
                                     title = "Version history",
                                     subtitle = "See changes and fixes for every Derbis release",
                                     onClick = onOpenVersionHistory
@@ -24057,7 +24057,7 @@ internal fun SettingsOverlay(
                                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
                                         Icon(
-                                            Icons.AutoMirrored.Rounded.Undo,
+                                            SettingsIcons.Restore,
                                             contentDescription = null,
                                             tint = Color(0xFFFF6B6B),
                                             modifier = Modifier.size(20.dp)
@@ -24277,7 +24277,7 @@ private fun DiscordRichPresenceSettingsPanel() {
                 onClick = authorizeDiscord
             )
             SettingsButton(
-                icon = Icons.Rounded.Refresh,
+                icon = SettingsIcons.Restore,
                 title = "Test Connection",
                 subtitle = if (testDiagnosticMessage.isNotBlank()) testDiagnosticMessage else "Run diagnostic test on Discord reachability",
                 onClick = {
@@ -24342,7 +24342,7 @@ private fun DiscordRichPresenceSettingsPanel() {
                 onClick = authorizeDiscord
             )
             SettingsButton(
-                icon = Icons.Rounded.Refresh,
+                icon = SettingsIcons.Restore,
                 title = "Test Connection",
                 subtitle = if (testDiagnosticMessage.isNotBlank()) testDiagnosticMessage else "Diagnose connection issue",
                 onClick = {
@@ -24448,7 +24448,7 @@ private fun DiscordRichPresenceSettingsPanel() {
 
             if (presenceEnabled) {
                 SettingsToggle(
-                    icon = Icons.Rounded.FormatQuote,
+                    icon = SettingsIcons.Lyrics,
                     title = "Show lyrics in presence",
                     subtitle = "Publish the current synced lyric line as your activity text (needs synced lyrics; updates at most every 4 seconds)",
                     checked = lyricsInPresence,
@@ -24460,7 +24460,7 @@ private fun DiscordRichPresenceSettingsPanel() {
             }
 
             SettingsButton(
-                icon = Icons.Rounded.Refresh,
+                icon = SettingsIcons.Restore,
                 title = "Test Connection",
                 subtitle = if (testDiagnosticMessage.isNotBlank()) testDiagnosticMessage else "Test Discord Gateway & REST ping latency",
                 onClick = {
@@ -24473,7 +24473,7 @@ private fun DiscordRichPresenceSettingsPanel() {
             )
 
             SettingsButton(
-                icon = Icons.Rounded.Close,
+                icon = SettingsIcons.Close,
                 title = "Disconnect Discord",
                 subtitle = "Disconnect this account from Derbis",
                 onClick = { discord.disconnect(context) }
@@ -24537,7 +24537,7 @@ private fun SpotifyConnectionSettingsPanel(
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Icon(
-                imageVector = Icons.Rounded.Code,
+                imageVector = SettingsIcons.Code,
                 contentDescription = strings.spotifyCanvasDeveloper,
                 tint = if (spotifySession.hasCookie) Color(0xFF1ED760) else DerbisMuted,
                 modifier = Modifier.size(15.dp)
@@ -24793,7 +24793,7 @@ private fun IntegrationSettingsPanel(
             ),
             modifier = Modifier.fillMaxWidth()
         )
-        SettingsButton(Icons.Rounded.Settings, if (lastFmConfigured) strings.delete else strings.save, "Last.fm") {
+        SettingsButton(SettingsIcons.Settings, if (lastFmConfigured) strings.delete else strings.save, "Last.fm") {
             if (lastFmConfigured) {
                 onClearLastFm()
             } else if (lastFmKey.isNotBlank() && lastFmSecret.isNotBlank()) {
@@ -24804,7 +24804,7 @@ private fun IntegrationSettingsPanel(
         }
         if (lastFmAuthorizationPending) {
             Text(strings.lastFmApprovalHint, color = DerbisMuted, fontSize = 13.sp)
-            SettingsButton(Icons.Rounded.Check, strings.complete, "Last.fm") { onCompleteLastFm() }
+            SettingsButton(SettingsIcons.Check, strings.complete, "Last.fm") { onCompleteLastFm() }
         }
         }
         Service("ListenBrainz") {
@@ -24822,7 +24822,7 @@ private fun IntegrationSettingsPanel(
             ),
             modifier = Modifier.fillMaxWidth()
         )
-        SettingsButton(Icons.Rounded.Settings, if (listenBrainzConfigured) strings.delete else strings.save, "ListenBrainz") {
+        SettingsButton(SettingsIcons.Settings, if (listenBrainzConfigured) strings.delete else strings.save, "ListenBrainz") {
             if (listenBrainzConfigured) {
                 onClearListenBrainz()
             } else if (listenBrainzToken.isNotBlank()) {
@@ -24846,7 +24846,7 @@ private fun IntegrationSettingsPanel(
             ),
             modifier = Modifier.fillMaxWidth()
         )
-        SettingsButton(Icons.Rounded.Settings, if (audDConfigured) strings.delete else strings.save, "AudD") {
+        SettingsButton(SettingsIcons.Settings, if (audDConfigured) strings.delete else strings.save, "AudD") {
             if (audDConfigured) {
                 onClearAudD()
             } else if (audDToken.isNotBlank()) {
@@ -24953,7 +24953,7 @@ private fun SettingsHubFooter(onExitApplication: () -> Unit) {
             horizontalArrangement = Arrangement.Center
         ) {
             Icon(
-                imageVector = Icons.Rounded.Info,
+                imageVector = SettingsIcons.Info,
                 contentDescription = null,
                 tint = DerbisMuted.copy(alpha = 0.68f),
                 modifier = Modifier.size(15.dp)
@@ -25438,7 +25438,7 @@ private fun SettingsTileIcon(
                 .background(Color.White.copy(alpha = 0.13f)),
             contentAlignment = Alignment.Center
         ) {
-            Icon(icon, null, tint = LiquidGlassOnAccent, modifier = Modifier.size(22.dp))
+            Icon(icon, null, tint = DerbisText, modifier = Modifier.size(22.dp))
         }
         return
     }
@@ -25452,7 +25452,7 @@ private fun SettingsTileIcon(
         Icon(
             icon,
             null,
-            tint = brandTint ?: if (SkinChrome.active) SkinChrome.iconTint else accent,
+            tint = brandTint ?: DerbisText,
             modifier = Modifier.size(if (DerbisIsAppleMusic) 19.dp else 22.dp)
         )
     }
@@ -25475,7 +25475,7 @@ private fun SettingsTileText(
 private fun SettingsDetailHeader(title: String, summary: String, icon: ImageVector, accent: Color, onBack: () -> Unit) {
     if (SkinChrome.active) {
         Column {
-            DerbisBackButton(onClick = onBack, contentDescription = LocalDerbisStrings.current.back)
+            com.yasuda.derbis.ui.settings.SettingsBackButton(onClick = onBack, contentDescription = LocalDerbisStrings.current.back)
             PrismPageHeader(title, "")
         }
         return
@@ -25487,7 +25487,7 @@ private fun SettingsDetailHeader(title: String, summary: String, icon: ImageVect
             .fillMaxWidth()
             .padding(bottom = 18.dp)
     ) {
-        DerbisBackButton(onClick = onBack, contentDescription = LocalDerbisStrings.current.back)
+        com.yasuda.derbis.ui.settings.SettingsBackButton(onClick = onBack, contentDescription = LocalDerbisStrings.current.back)
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 title,
@@ -25689,10 +25689,10 @@ private fun LyricsProviderPriorityRow(
             )
         }
         IconButton(onClick = { onMove(-1) }, enabled = canMoveUp) {
-            Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = strings.lyricsProviderMoveUp)
+            Icon(SettingsIcons.ChevronUp, contentDescription = strings.lyricsProviderMoveUp)
         }
         IconButton(onClick = { onMove(1) }, enabled = canMoveDown) {
-            Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = strings.lyricsProviderMoveDown)
+            Icon(SettingsIcons.ChevronDown, contentDescription = strings.lyricsProviderMoveDown)
         }
         Switch(checked = enabled, onCheckedChange = onEnabled)
     }
@@ -25722,12 +25722,12 @@ private fun SmartOfflineSettingsCard(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SettingsSectionLabel(copy.title)
         SettingsInfoCard(
-            icon = Icons.Rounded.AutoAwesome,
+            icon = SettingsIcons.Sparkles,
             title = copy.title,
             subtitle = copy.subtitle
         )
         SettingsToggle(
-            icon = Icons.Rounded.OfflinePin,
+            icon = SettingsIcons.Offline,
             title = copy.enabled,
             subtitle = copy.enabledSubtitle,
             checked = settings.enabled,
@@ -25735,7 +25735,7 @@ private fun SmartOfflineSettingsCard(
         )
         if (settings.enabled) {
             SettingsChoiceRow(
-                icon = Icons.Rounded.Storage,
+                icon = SettingsIcons.Server,
                 title = copy.storageLimit,
                 subtitle = copy.storageLimitSubtitle,
                 options = presetBytes.map { bytes ->
@@ -25753,7 +25753,7 @@ private fun SmartOfflineSettingsCard(
             )
             if (customSelected) {
                 SmartOfflineTextSetting(
-                    icon = Icons.Rounded.Storage,
+                    icon = SettingsIcons.Server,
                     title = copy.customStorage,
                     subtitle = copy.customStorageSubtitle,
                     value = customMb,
@@ -25770,28 +25770,28 @@ private fun SmartOfflineSettingsCard(
                 )
             }
             SettingsToggle(
-                icon = Icons.Rounded.Wifi,
+                icon = SettingsIcons.Wifi,
                 title = copy.wifiOnly,
                 subtitle = copy.wifiOnlySubtitle,
                 checked = settings.wifiOnly,
                 onCheckedChange = { onSettings(settings.copy(wifiOnly = it)) }
             )
             SettingsToggle(
-                icon = Icons.Rounded.Bolt,
+                icon = SettingsIcons.Lightning,
                 title = copy.chargingOnly,
                 subtitle = copy.chargingOnlySubtitle,
                 checked = settings.chargingOnly,
                 onCheckedChange = { onSettings(settings.copy(chargingOnly = it)) }
             )
             SettingsToggle(
-                icon = Icons.Rounded.Favorite,
+                icon = SettingsIcons.Heart,
                 title = copy.preferFavorites,
                 subtitle = copy.preferFavoritesSubtitle,
                 checked = settings.preferFavorites,
                 onCheckedChange = { onSettings(settings.copy(preferFavorites = it)) }
             )
             SmartOfflineTextSetting(
-                icon = Icons.Rounded.PersonOff,
+                icon = SettingsIcons.PersonOff,
                 title = copy.excludedArtists,
                 subtitle = copy.excludedArtistsSubtitle,
                 value = excludedArtistsDraft,
@@ -25803,7 +25803,7 @@ private fun SmartOfflineSettingsCard(
                 }
             )
             SmartOfflineTextSetting(
-                icon = Icons.Rounded.PlaylistRemove,
+                icon = SettingsIcons.PlaylistRemove,
                 title = copy.excludedPlaylists,
                 subtitle = copy.excludedPlaylistsSubtitle,
                 value = excludedPlaylistsDraft,
@@ -25815,7 +25815,7 @@ private fun SmartOfflineSettingsCard(
                 }
             )
             SettingsButton(
-                icon = Icons.Rounded.Refresh,
+                icon = SettingsIcons.Restore,
                 title = copy.refresh,
                 subtitle = "${copy.refreshSubtitle} · ${strings.formatSmartOfflineUpdatedAt(settings.lastRefreshAt)}",
                 onClick = onRefresh
@@ -25872,7 +25872,7 @@ private fun SmartOfflineTextSetting(
                         contentColor = DerbisCyan
                     )
                 ) {
-                    Icon(Icons.Rounded.Check, contentDescription = saveLabel)
+                    Icon(SettingsIcons.Check, contentDescription = saveLabel)
                 }
             }
         }
@@ -25914,7 +25914,7 @@ private fun SubsonicServerTile(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            SettingsTileIcon(icon = Icons.Rounded.Storage, accent = LocalSettingsAccent.current ?: DerbisCyan)
+            SettingsTileIcon(icon = SettingsIcons.Server, accent = LocalSettingsAccent.current ?: DerbisCyan)
             SettingsTileText(
                 title = strings.subsonicHomeServer,
                 subtitle = when {
@@ -25925,7 +25925,7 @@ private fun SubsonicServerTile(
                 modifier = Modifier.weight(1f)
             )
             Icon(
-                Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                SettingsIcons.Chevron,
                 null,
                 tint = DerbisMuted.copy(alpha = 0.7f),
                 modifier = Modifier.size(22.dp)
@@ -26064,7 +26064,7 @@ private fun SettingsChoiceRow(
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             SettingsTileIcon(icon, LocalSettingsAccent.current ?: DerbisViolet)
             SettingsTileText(title, options.firstOrNull { it.first == selected }?.second ?: selected, Modifier.weight(1f))
-            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = DerbisMuted, modifier = Modifier.size(22.dp))
+            Icon(SettingsIcons.Chevron, null, tint = DerbisMuted, modifier = Modifier.size(22.dp))
         }
     }
     if (open) com.yasuda.derbis.ui.settings.SettingsChoiceDialog(title, subtitle, options, selected, onSelect, { open = false })
@@ -26082,7 +26082,7 @@ private fun PlayerColorModeSetting(
     SettingsTile {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                SettingsTileIcon(icon = Icons.Rounded.ColorLens, accent = LocalSettingsAccent.current ?: DerbisViolet)
+                SettingsTileIcon(icon = SettingsIcons.Appearance, accent = LocalSettingsAccent.current ?: DerbisViolet)
                 SettingsTileText(
                     title = strings.playerColors,
                     subtitle = strings.playerColorsSubtitle,
@@ -26220,7 +26220,7 @@ private fun SettingsChoiceChip(label: String, active: Boolean, onClick: () -> Un
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             AnimatedVisibility(visible = active) {
-                Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(if (liquidGlass) 14.dp else 16.dp))
+                Icon(SettingsIcons.Check, contentDescription = null, modifier = Modifier.size(if (liquidGlass) 14.dp else 16.dp))
             }
             Text(label, fontSize = if (liquidGlass) 13.5.sp else 13.sp, fontWeight = if (liquidGlass) FontWeight.SemiBold else FontWeight.Bold)
         }
@@ -26258,10 +26258,10 @@ private fun DownloadQueueSettingsCard(
                         val canResume = task.state == "PAUSED" || task.state == "FAILED"
                         val actionDescription = if (canResume) LocalDerbisStrings.current.formatResumeDownload(task.title) else LocalDerbisStrings.current.formatPauseDownload(task.title)
                         IconButton(onClick = { if (canResume) onResume(task.taskKey) else onPause(task.taskKey) }) {
-                            Icon(if (canResume) Icons.Rounded.PlayArrow else Icons.Rounded.Pause, actionDescription, tint = DerbisCyan)
+                            Icon(if (canResume) SettingsIcons.Play else SettingsIcons.Pause, actionDescription, tint = DerbisCyan)
                         }
                         IconButton(onClick = { onCancel(task.taskKey) }) {
-                            Icon(Icons.Rounded.Close, LocalDerbisStrings.current.formatCancelDownload(task.title), tint = DerbisPink)
+                            Icon(SettingsIcons.Close, LocalDerbisStrings.current.formatCancelDownload(task.title), tint = DerbisPink)
                         }
                     }
                     Box(modifier = Modifier.fillMaxWidth().height(5.dp).background(Color.White.copy(alpha = 0.08f), CircleShape)) {
@@ -26344,7 +26344,7 @@ private fun SettingsToggle(
                 checked = checked,
                 onCheckedChange = null,
                 thumbContent = if (checked) {
-                    { Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(SwitchDefaults.IconSize)) }
+                    { Icon(SettingsIcons.Check, contentDescription = null, modifier = Modifier.size(SwitchDefaults.IconSize)) }
                 } else {
                     null
                 },
@@ -26382,7 +26382,7 @@ private fun SettingsButton(
             SettingsTileIcon(icon = icon, accent = LocalSettingsAccent.current ?: DerbisPink, brandTint = brandTint)
             SettingsTileText(title = title, subtitle = subtitle, modifier = Modifier.weight(1f), subtitleAsHelp = subtitleAsHelp)
             Icon(
-                Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                SettingsIcons.Chevron,
                 null,
                 tint = DerbisMuted.copy(alpha = 0.7f),
                 modifier = Modifier.size(22.dp)
@@ -26434,7 +26434,7 @@ private fun SettingsUpdateCard(
                     if (isChecking) {
                         CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = DerbisCyan)
                     } else {
-                        Icon(Icons.Rounded.Bolt, null, tint = DerbisCyan, modifier = Modifier.size(21.dp))
+                        Icon(SettingsIcons.Lightning, null, tint = DerbisCyan, modifier = Modifier.size(21.dp))
                     }
                 }
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {

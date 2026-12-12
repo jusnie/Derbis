@@ -1,5 +1,7 @@
 package com.yasuda.derbis.ui.theme
 
+import com.yasuda.derbis.ui.settings.SettingsIcons
+
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableFloatStateOf
 import com.yasuda.derbis.ui.LocalAnimationsEnabled
@@ -212,7 +214,7 @@ private fun SkinCarousel(selected: DerbisSkin, onSelect: (DerbisSkin) -> Unit) {
                     Modifier.align(Alignment.TopEnd).padding(10.dp).size(32.dp).background(scheme.primary, MaterialShapes.Cookie9Sided.toShape()),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Rounded.Check, null, tint = scheme.onPrimary, modifier = Modifier.size(18.dp))
+                    Icon(SettingsIcons.Check, null, tint = scheme.onPrimary, modifier = Modifier.size(18.dp))
                 }
             }
         }

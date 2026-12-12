@@ -94,6 +94,10 @@ def capture(route, large):
         (base / f'{name}-help.png').write_bytes(adb('exec-out', 'screencap', '-p'))
         click(labels['close'])
         results.append('Ambient expand/collapse; full Haptic help dialog open/close')
+    if route == 'design' and not large:
+        root = click(labels['more'])
+        (base / f'{name}-expanded.png').write_bytes(adb('exec-out', 'screencap', '-p'))
+        results.append('Appearance More expanded to review new preference icons')
     if route == 'downloads' and not large:
         root = click(labels['quality'])
         assert any(n.get('checkable') == 'true' for n in root.iter('node')), 'Missing single-choice semantics'
@@ -134,7 +138,8 @@ def capture(route, large):
 
 adb('install', '-r', 'app/build/outputs/apk/debug/app-debug.apk')
 failures = []
-scenes = [(r, False) for r in ('', 'player', 'design', 'home', 'downloads', 'lyrics', 'backup', 'system', 'network', 'integrations', 'audio')]
+scenes = [(r, False) for r in ('', 'player', 'design', 'home', 'downloads', 'lyrics', 'backup', 'system', 'network', 'integrations', 'audio', 'skins', 'jam', 'app',
+    'overview_playback', 'overview_appearance', 'overview_connections', 'overview_app')]
 scenes += [(r, True) for r in ('player', 'design', 'downloads', 'network', 'audio')]
 for route, large in scenes:
     try:

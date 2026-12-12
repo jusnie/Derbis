@@ -103,3 +103,10 @@ and show the result. Preserve every functional preference and its persistence.
 - Give the family deliberate optical balance and real negative-space cutouts. Use selective neutral secondary layers rather than adding more decorative strokes. Keep the 24dp icon slots and all interaction/layout behavior unchanged.
 - Make editable SVGs authoritative. Generate Compose vectors preserving fill rules and alpha; add a deterministic `--check` and retain SVG/native regression coverage.
 - Inspect the vectors at actual 24px size as well as enlarged. Build/test on Android, capture the actual overview and refresh the live gallery; no recolored or composited screenshots presented as native evidence.
+
+## Follow-up: apply the icon family inside every Settings category
+- Scope confirmed: every Settings category, not the rest of the app.
+- Extend the original solid SVG family to preference-row symbols, subsection entries, audio tools, disclosures, navigation and dialogs. Cover Skins/Design/Home, Player/Audio/Lyrics, Downloads/Vault, Integrations/Network/Preferences/App and account controls. Preserve recognizable brand artwork and real launcher-icon previews.
+- Replace references only in Settings-owned code and the Settings blocks of DerbisApp; do not rewrite global Material icons or shared playback/navigation components.
+- Preserve callbacks, labels, icon slots, touch targets, state and RTL directionality. Keep the monochrome treatment.
+- Keep SVG-to-Compose generation deterministic; add coverage proving detail pages no longer reference the old Material family. Capture both collapsed and expanded native sections and refresh the preview.

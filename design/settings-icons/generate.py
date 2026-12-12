@@ -11,9 +11,9 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = Path(__file__).resolve().parent
 TARGET = ROOT / 'app/src/main/java/com/yasuda/derbis/ui/settings/SettingsIcons.kt'
-ICONS = {'Playback': 'playback', 'Appearance': 'appearance', 'Downloads': 'downloads',
-         'Connections': 'connections', 'Backup': 'backup', 'AppSupport': 'app-support',
-         'Search': 'search', 'Close': 'close', 'Chevron': 'chevron'}
+ICONS = {''.join(part.title() for part in path.stem.split('-')): path.stem
+         for path in sorted(SOURCE.glob('*.svg'))}
+MIRRORED = {'Chevron', 'ArrowBack', 'ArrowForward', 'Next', 'Previous', 'Logout'}
 
 
 def kotlin() -> str:
@@ -34,8 +34,8 @@ internal object SettingsIcons {
     for name, filename in ICONS.items():
         svg = ET.parse(SOURCE / f'{filename}.svg').getroot()
         assert svg.attrib['viewBox'] == '0 0 24 24'
-        output += f'    val {name}: ImageVector = settingsIcon("Settings.{name}", '
-        if name == 'Chevron':
+        output += f'    val {name}: ImageVector by lazy {{ settingsIcon("Settings.{name}", '
+        if name in MIRRORED:
             output += 'autoMirror = true, '
         output += 'paths = arrayOf(\n'
         for path in svg:
@@ -48,7 +48,7 @@ internal object SettingsIcons {
             even_odd = attrs.get('fill-rule') == 'evenodd'
             output += f'        SettingsIconPath("{attrs["d"]}", filled = {str(filled).lower()}, '
             output += f'alpha = {alpha}f, strokeWidth = {stroke}f, evenOdd = {str(even_odd).lower()}),\n'
-        output += '    ))\n'
+        output += '    )) }\n'
     output += '''}
 
 private data class SettingsIconPath(
@@ -77,7 +77,7 @@ if __name__ == '__main__':
     if '--check' in sys.argv:
         if TARGET.read_text() != generated:
             raise SystemExit('SettingsIcons.kt is out of sync; run design/settings-icons/generate.py')
-        print('PASS: all nine SVG sources match the native vectors, including fills and opacity')
+        print('PASS: all SVG sources match the native vectors, including fills and opacity')
     else:
         TARGET.write_text(generated)
         print(f'Generated {TARGET.relative_to(ROOT)}')

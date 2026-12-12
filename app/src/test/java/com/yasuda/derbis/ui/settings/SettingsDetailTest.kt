@@ -77,7 +77,7 @@ class SettingsDetailTest {
         val root = generateSequence(File(System.getProperty("user.dir"))) { it.parentFile }
             .first { File(it, "design/settings-icons/playback.svg").isFile }
         val sources = File(root, "design/settings-icons").listFiles()!!.filter { it.extension == "svg" }
-        assertEquals(9, sources.size)
+        assertEquals(71, sources.size)
         sources.forEach { svg ->
             val document = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(svg)
             assertEquals("0 0 24 24", document.documentElement.getAttribute("viewBox"))
@@ -100,6 +100,26 @@ class SettingsDetailTest {
         val app = read("ui/DerbisApp.kt")
         listOf("Playback", "Appearance", "Downloads", "Connections", "Backup", "AppSupport",
             "Search", "Close", "Chevron").forEach { assertTrue(it, app.contains("SettingsIcons.$it")) }
+    }
+    @Test fun everySettingsCategoryUsesTheNewFamilyNotOnlyOverview() {
+        val app = read("ui/DerbisApp.kt")
+        val settings = app.substring(app.indexOf("internal fun SettingsOverlay("), app.indexOf("internal fun DerbisLogoMark("))
+        val legacy = Regex("(?<![A-Za-z])Icons\\.(AutoMirrored\\.)?(Rounded|Outlined|Filled|Default)\\.")
+        assertFalse(legacy.containsMatchIn(settings))
+        listOf("Profile", "Home", "Play", "Equalizer", "Lyrics", "Downloads", "Restore", "Globe",
+            "Settings", "Vibration", "Bell", "Widgets", "Server", "Music", "Font", "Speed").forEach {
+            assertTrue(it, settings.contains("SettingsIcons.$it"))
+        }
+        listOf("ui/AudioSettingsPanel.kt", "ui/settings/SettingsDisclosure.kt", "ui/theme/SkinSelector.kt",
+            "ui/theme/SkinShowcaseOverlay.kt", "ui/theme/ThemeStudioScreen.kt",
+            "ui/youtubemusic/YoutubeMusicAccountScreen.kt").forEach { path ->
+            val source = read(path)
+            assertFalse(path, legacy.containsMatchIn(source))
+            assertTrue(path, source.contains("SettingsIcons."))
+        }
+        assertTrue(settings.contains("settings.SettingsBackButton("))
+        assertTrue(read("ui/settings/SettingsDisclosure.kt").contains("SettingsIcons.ArrowBack"))
+        assertTrue(read("ui/settings/SettingsIcons.kt").contains("ImageVector by lazy"))
     }
     private fun read(path: String): String = generateSequence(File(System.getProperty("user.dir"))) { it.parentFile }
         .map { File(it, "app/src/main/java/com/yasuda/derbis/$path") }.first(File::isFile).readText()

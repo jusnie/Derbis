@@ -1,8 +1,10 @@
 package com.yasuda.derbis.ui.theme
 
+import com.yasuda.derbis.ui.settings.SettingsIcons
+
 import com.yasuda.derbis.ui.LocalNavArtworkSeed
 
-import com.yasuda.derbis.ui.components.DerbisBackButton
+import com.yasuda.derbis.ui.settings.SettingsBackButton
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -171,7 +173,7 @@ internal fun DerbisThemeStudioOverlay(
         ) {
             item(contentType = "studio-header") {
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    DerbisBackButton(onClick = onClose, contentDescription = strings.back)
+                    SettingsBackButton(onClick = onClose, contentDescription = strings.back)
                     Column(modifier = Modifier.padding(start = DerbisPlayerDesign.SpaceXs)) {
                         Text(
                             strings.themeStudio,
@@ -218,7 +220,7 @@ internal fun DerbisThemeStudioOverlay(
                         onClick = { dialogs.confirmRestore = true },
                         enabled = selectedPresetId != defaultPresetId || accent != 0
                     ) {
-                        Icon(Icons.Rounded.RestartAlt, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(SettingsIcons.Restore, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(library[ThemeLibraryText.RestoreDefault], maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
@@ -270,7 +272,7 @@ internal fun DerbisThemeStudioOverlay(
                         onClick = { dialogs.editing = newCustomThemeFrom(selectedPresetId, accent, customThemes, library[ThemeLibraryText.NewThemeName]) },
                         enabled = customThemes.size < DerbisCustomThemes.MAX_THEMES
                     ) {
-                        Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(SettingsIcons.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(library[ThemeLibraryText.CreateTheme])
                     }
@@ -507,28 +509,28 @@ private fun CustomThemeMenu(
     var open by remember { mutableStateOf(false) }
     Box(modifier = modifier) {
         IconButton(onClick = { open = true }) {
-            Icon(Icons.Rounded.MoreVert, contentDescription = copy[ThemeLibraryText.MoreActions], tint = tint)
+            Icon(SettingsIcons.More, contentDescription = copy[ThemeLibraryText.MoreActions], tint = tint)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(
                 text = { Text(copy[ThemeLibraryText.Edit]) },
-                leadingIcon = { Icon(Icons.Rounded.Edit, contentDescription = null) },
+                leadingIcon = { Icon(SettingsIcons.Edit, contentDescription = null) },
                 onClick = { open = false; onEdit() }
             )
             DropdownMenuItem(
                 text = { Text(copy[ThemeLibraryText.Duplicate]) },
-                leadingIcon = { Icon(Icons.Rounded.ContentCopy, contentDescription = null) },
+                leadingIcon = { Icon(SettingsIcons.Copy, contentDescription = null) },
                 enabled = canDuplicate,
                 onClick = { open = false; onDuplicate() }
             )
             DropdownMenuItem(
                 text = { Text(copy[ThemeLibraryText.Rename]) },
-                leadingIcon = { Icon(Icons.Rounded.DriveFileRenameOutline, contentDescription = null) },
+                leadingIcon = { Icon(SettingsIcons.Edit, contentDescription = null) },
                 onClick = { open = false; onRename() }
             )
             DropdownMenuItem(
                 text = { Text(copy[ThemeLibraryText.Delete]) },
-                leadingIcon = { Icon(Icons.Rounded.Delete, contentDescription = null) },
+                leadingIcon = { Icon(SettingsIcons.Trash, contentDescription = null) },
                 onClick = { open = false; onDelete() }
             )
         }
@@ -597,7 +599,7 @@ private fun CustomThemeEditorDialog(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Rounded.Close, contentDescription = cancelLabel, tint = DerbisText)
+                    Icon(SettingsIcons.Close, contentDescription = cancelLabel, tint = DerbisText)
                 }
                 Text(
                     copy[ThemeLibraryText.EditorTitle],
@@ -937,7 +939,7 @@ private fun ThemeStudioPreview(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        Icons.Rounded.SkipPrevious,
+                        SettingsIcons.Previous,
                         contentDescription = null,
                         tint = muted,
                         modifier = Modifier.size(22.dp)
@@ -950,14 +952,14 @@ private fun ThemeStudioPreview(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            Icons.Rounded.PlayArrow,
+                            SettingsIcons.Play,
                             contentDescription = null,
                             tint = palette.onAccent,
                             modifier = Modifier.size(22.dp)
                         )
                     }
                     Icon(
-                        Icons.Rounded.SkipNext,
+                        SettingsIcons.Next,
                         contentDescription = null,
                         tint = muted,
                         modifier = Modifier.size(22.dp)
@@ -1033,7 +1035,7 @@ private fun ThemeStudioPreview(
                             .background(accent),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = palette.onAccent, modifier = Modifier.size(16.dp))
+                        Icon(SettingsIcons.Play, contentDescription = null, tint = palette.onAccent, modifier = Modifier.size(16.dp))
                     }
                 }
 
@@ -1102,7 +1104,7 @@ private fun ThemePresetTile(
                 Spacer(modifier = Modifier.weight(1f))
                 if (selected) {
                     Icon(
-                        Icons.Rounded.Check,
+                        SettingsIcons.Check,
                         contentDescription = null,
                         tint = DerbisCyan,
                         modifier = Modifier.size(16.dp)
@@ -1201,7 +1203,7 @@ private fun ThemeAccentPicker(
                         selected = false,
                         label = pickerCopy[ColorPickerText.OpenPicker],
                         outlined = true,
-                        icon = Icons.Rounded.Palette,
+                        icon = SettingsIcons.Appearance,
                         onClick = openPicker
                     )
                 }
@@ -1250,7 +1252,7 @@ private fun ThemeAccentPicker(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Palette,
+                        imageVector = SettingsIcons.Appearance,
                         contentDescription = null,
                         tint = DerbisOnAccent,
                         modifier = Modifier.size(21.dp)
@@ -1358,7 +1360,7 @@ private fun ThemeAccentDot(
             Box(contentAlignment = Alignment.Center) {
                 if (selected) {
                     Icon(
-                        Icons.Rounded.Check,
+                        SettingsIcons.Check,
                         contentDescription = null,
                         tint = DerbisOnAccent,
                         modifier = Modifier.size(16.dp)
