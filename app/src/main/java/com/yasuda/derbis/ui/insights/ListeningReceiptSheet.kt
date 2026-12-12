@@ -115,9 +115,10 @@ internal fun ListeningReceiptSheet(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Column(modifier = Modifier.padding(horizontal = 20.dp)) {
-                Text(text = strings.receiptTitle, color = DerbisText, fontSize = 22.sp, fontWeight = FontWeight.Black)
+                Text(text = if (recapYear != null) strings.wrappedReceiptTitle else strings.receiptTitle,
+                    color = DerbisText, fontSize = 22.sp, fontWeight = FontWeight.Black)
                 Text(
-                    text = strings.receiptEntrySubtitle,
+                    text = if (recapYear != null) "$recapYear · ${TidalRecapCopy.forCode(strings.code).summary}" else strings.receiptEntrySubtitle,
                     color = DerbisMuted,
                     fontSize = 12.5.sp,
                     fontWeight = FontWeight.Medium
@@ -135,7 +136,8 @@ internal fun ListeningReceiptSheet(
                 accent = accent,
                 textColor = DerbisText,
                 mutedColor = DerbisMuted,
-                initialStyle = if (recapYear != null) ListeningReceiptStyle.Noir else ListeningReceiptStyle.Aurora
+                initialStyle = if (recapYear != null) ListeningReceiptStyle.Noir else ListeningReceiptStyle.Aurora,
+                monochrome = recapYear != null
             )
         }
     }
@@ -151,7 +153,8 @@ internal fun ListeningReceiptComposer(
     mutedColor: Color,
     previewMaxHeight: Dp = 470.dp,
     onStyleChange: (ListeningReceiptStyle) -> Unit = {},
-    initialStyle: ListeningReceiptStyle = ListeningReceiptStyle.Aurora
+    initialStyle: ListeningReceiptStyle = ListeningReceiptStyle.Aurora,
+    monochrome: Boolean = false
 ) {
     val strings = LocalDerbisStrings.current
     val context = LocalContext.current
@@ -176,9 +179,9 @@ internal fun ListeningReceiptComposer(
         onDispose { assets.close() }
     }
 
-    LaunchedEffect(assets) {
+    LaunchedEffect(assets, monochrome) {
         ListeningReceiptCard.loadAssets(context, artworkUrls, artistUrl, assets)
-        palette = withContext(Dispatchers.Default) { assets.use { ListeningReceiptCard.resolvePalette(it) } }
+        palette = withContext(Dispatchers.Default) { assets.use { ListeningReceiptCard.resolvePalette(it).copy(monochrome = monochrome) } }
     }
 
     LaunchedEffect(content, style, palette, assets) {
@@ -247,7 +250,7 @@ internal fun ListeningReceiptComposer(
         message?.let { text ->
             Text(
                 text = text,
-                color = if (messageIsError) DerbisPink else accent,
+                color = if (messageIsError && !monochrome) DerbisPink else accent,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(horizontal = 20.dp)
@@ -258,7 +261,8 @@ internal fun ListeningReceiptComposer(
             busy = action,
             accent = accent,
             strings = strings,
-            onAction = { runAction(it) }
+            onAction = { runAction(it) },
+            monochrome = monochrome
         )
     }
 }
@@ -288,7 +292,8 @@ private fun ReceiptActionRow(
     busy: ReceiptAction?,
     accent: Color,
     strings: DerbisStrings,
-    onAction: (ReceiptAction) -> Unit
+    onAction: (ReceiptAction) -> Unit,
+    monochrome: Boolean = false
 ) {
     Row(
         modifier = Modifier
@@ -299,6 +304,9 @@ private fun ReceiptActionRow(
         FilledTonalButton(
             onClick = { onAction(ReceiptAction.Save) },
             enabled = enabled,
+            colors = if (monochrome) ButtonDefaults.filledTonalButtonColors(
+                containerColor = Color(0xFF303030), contentColor = Color.White
+            ) else ButtonDefaults.filledTonalButtonColors(),
             shape = RoundedCornerShape(18.dp),
             modifier = Modifier
                 .weight(1f)
@@ -308,7 +316,7 @@ private fun ReceiptActionRow(
                 busy = busy == ReceiptAction.Save,
                 label = strings.save,
                 icon = { Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                color = MaterialTheme.colorScheme.onSecondaryContainer
+                color = if (monochrome) Color.White else MaterialTheme.colorScheme.onSecondaryContainer
             )
         }
         Button(

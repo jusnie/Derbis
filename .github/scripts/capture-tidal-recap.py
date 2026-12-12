@@ -88,6 +88,14 @@ def main_flow():
     root = capture('past-year')
     assert not has(root, 'SO FAR'), 'Past year mislabeled YTD'
     click(year)
+    for section in ('Top Artists', 'Top Tracks', 'Month by month'):
+        for attempt in range(20):
+            if has(ET.fromstring(dump()), section):
+                capture(section.lower().replace(' ', '-'))
+                break
+            swipe()
+        else:
+            raise AssertionError('Missing scrolling section: ' + section)
     click('Share summary', scroll=True)
     time.sleep(4)
     root = capture('share-summary')

@@ -1,5 +1,6 @@
 package com.yasuda.derbis.ui
 
+import com.yasuda.derbis.domain.ListeningInsightsRanges
 import com.yasuda.derbis.domain.ListeningInsightsActivityPoint
 import com.yasuda.derbis.ui.insights.TidalRecapModel
 import com.yasuda.derbis.ui.insights.TidalRecapCopy
@@ -45,6 +46,14 @@ class TidalRecapTest {
         assertEquals(4_294_967_294L, months[2].plays)
         assertTrue(months.none { it.future })
     }
+    @Test fun selectedYearShareRangeIsCalendarYearNotRollingHalfYear() {
+        val range = ListeningInsightsRanges.year(2025, now, zone)
+        assertEquals(ms("2024-12-31T16:00:00Z"), range.fromMs)
+        assertEquals(ms("2025-12-31T16:00:00Z"), range.toMs)
+        val ytd = ListeningInsightsRanges.year(2026, now, zone)
+        assertEquals(ms("2025-12-31T16:00:00Z"), ytd.fromMs)
+        assertEquals(now + 1L, ytd.toMs)
+    }
     @Test fun invalidNegativeCountsDoNotGenerateNegativeBars() {
         val months = TidalRecapModel.months(2026, listOf(point("2026-01-01T00:00:00Z", -10)), now, zone)
         assertEquals(0L, months[0].plays)
@@ -59,6 +68,11 @@ class TidalRecapTest {
         assertTrue(source.contains("if (tidalRecapVisible && DerbisIsTidal)"))
         assertTrue(source.contains("if (DerbisIsTidal) {\n        TidalListeningShareEntries"))
         assertTrue(source.contains("includePartialYears = DerbisIsTidal"))
+        assertTrue(source.contains("onOpenRecap = if (DerbisIsTidal) openYearRecap else onOpenRecap"))
+        assertTrue(source.contains("if (DerbisIsTidal) item(key = \"tidal-share-entries\")"))
+        val vm = read("ui/insights/ListeningInsightsViewModel.kt")
+        assertTrue(vm.contains("wrappedIncludesPartialYears == includePartialYears"))
+        assertTrue(vm.contains("!forceRefresh"))
     }
     @Test fun retainsYearSpecificShareAndExistingReceiptStyleDefaults() {
         val source = read("ui/insights/ListeningReceiptSheet.kt")
@@ -66,6 +80,8 @@ class TidalRecapTest {
         assertTrue(source.contains("ListeningInsightsRanges.year(it,"))
         assertTrue(source.contains("if (recapYear == null) InsightsPeriodSelector"))
         assertTrue(source.contains("initialStyle: ListeningReceiptStyle = ListeningReceiptStyle.Aurora"))
+        assertTrue(source.contains("monochrome = recapYear != null"))
+        assertTrue(read("ui/insights/ListeningReceiptCard.kt").contains("if (palette.monochrome)"))
         assertTrue(read("data/ListeningInsightsRepository.kt").contains("yearlyDailyActivity = if (includeWrappedDetail) days else emptyList()"))
     }
     private fun read(relative: String): String = listOf(

@@ -73,7 +73,9 @@ class ListeningInsightsRepository(context: Context) {
             eventsDao.insightsYears(ListenPlayPolicy.MIN_EVENT_MS)
         }.getOrDefault(emptyList())
             .mapNotNull { it.toIntOrNull() }
-            .filter { it in 1970..(currentYear + 1) }
+            .filter { it in 1970..(if (includePartialYears) currentYear else currentYear + 1) }
+        // TIDAL's scrolling recap can show any recorded partial year. Existing story-only
+        // callers retain the original eligibility rule below.
         // A finished year is only offered when it can actually be replayed. Offering one that
         // would only open the "not enough" card is offering a dead end; the running year is
         // always offered because it is a progress report, not a summary.

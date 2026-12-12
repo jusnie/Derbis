@@ -121,8 +121,12 @@ internal fun TidalListeningRecap(
                 else -> {
                     item(key = "minutes") {
                         RecapRule()
-                        Text(number.format(snapshot.metrics.listenedMs / 60_000L), color = RecapWhite,
-                            fontSize = 64.sp, lineHeight = 70.sp, fontWeight = FontWeight.Black, letterSpacing = (-3).sp)
+                        BoxWithConstraints(Modifier.fillMaxWidth()) {
+                            val value = number.format(snapshot.metrics.listenedMs / 60_000L)
+                            val size = minOf(64f, maxWidth.value / (value.length.coerceAtLeast(1) * 0.7f * LocalDensity.current.fontScale))
+                            Text(value, color = RecapWhite, fontSize = size.sp, lineHeight = (size * 1.1f).sp,
+                                fontWeight = FontWeight.Black, letterSpacing = (-1).sp)
+                        }
                         Text(strings.receiptMinutesListened, color = RecapMuted, fontSize = 12.sp)
                         Spacer(Modifier.height(20.dp))
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
@@ -190,7 +194,9 @@ internal fun TidalListeningRecap(
                             Text(copy.note, color = RecapMuted, fontSize = 12.sp, lineHeight = 18.sp)
                             RecapHeading(copy.summary)
                             RecapAction(copy.share, SettingsIcons.Share) { shareVisible = true }
-                            RecapAction(copy.watch, SettingsIcons.Play, onWatchStory)
+                            if (state.year == currentYear || snapshot.activeDays >= com.yasuda.derbis.domain.WRAPPED_MIN_ACTIVE_DAYS) {
+                                RecapAction(copy.watch, SettingsIcons.Play, onWatchStory)
+                            }
                         }
                     }
                 }

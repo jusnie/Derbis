@@ -173,6 +173,10 @@ internal fun ListeningInsightsScreen(
     var wrappedVisible by rememberSaveable { mutableStateOf(false) }
     var tidalRecapVisible by rememberSaveable { mutableStateOf(false) }
     val wrappedYear = remember { LocalDate.now().year }
+    val openYearRecap: () -> Unit = {
+        viewModel.loadWrapped(wrappedYear, includePartialYears = DerbisIsTidal, forceRefresh = DerbisIsTidal)
+        if (DerbisIsTidal) tidalRecapVisible = true else wrappedVisible = true
+    }
 
     LaunchedEffect(viewModel) { viewModel.refresh() }
 
@@ -194,7 +198,7 @@ internal fun ListeningInsightsScreen(
             item(key = "insights-header", contentType = "header") {
                 InsightsHeader(
                     strings = strings,
-                    onOpenRecap = onOpenRecap,
+                    onOpenRecap = if (DerbisIsTidal) openYearRecap else onOpenRecap,
                     onClose = onClose
                 )
             }
@@ -207,6 +211,10 @@ internal fun ListeningInsightsScreen(
                 )
             }
             if (!state.snapshot.hasSignal) {
+                // A quiet current period must not hide earlier years or the receipt entry.
+                if (DerbisIsTidal) item(key = "tidal-share-entries") {
+                    TidalListeningShareEntries(wrappedYear, openYearRecap, { receiptVisible = true })
+                }
                 insightsStateItems(state, strings, accent, onRetry = viewModel::refresh)
             } else {
                 insightsSignalContent(
@@ -219,10 +227,7 @@ internal fun ListeningInsightsScreen(
                     onOpenArtist = onOpenArtist,
                     wrappedYear = wrappedYear,
                     onOpenReceipt = { receiptVisible = true },
-                    onOpenWrapped = {
-                        viewModel.loadWrapped(wrappedYear, includePartialYears = DerbisIsTidal)
-                        if (DerbisIsTidal) tidalRecapVisible = true else wrappedVisible = true
-                    }
+                    onOpenWrapped = openYearRecap
                 )
                 insightsHistoryItems(
                     state = state,

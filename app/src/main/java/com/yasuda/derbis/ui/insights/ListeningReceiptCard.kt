@@ -57,7 +57,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 
-internal data class ListeningReceiptPalette(val start: Int, val end: Int)
+internal data class ListeningReceiptPalette(val start: Int, val end: Int, val monochrome: Boolean = false)
 
 internal class ListeningReceiptAssets(
     val covers: List<Bitmap?>,
@@ -294,6 +294,22 @@ internal object ListeningReceiptCard {
     )
 
     private fun theme(style: ListeningReceiptStyle, palette: ListeningReceiptPalette): Theme {
+        // Explicit recap-only override. Receipt and the existing story keep their palettes.
+        // Real artwork retains its source colors; all generated card furniture is neutral.
+        if (palette.monochrome) {
+            val paper = style == ListeningReceiptStyle.Paper
+            val ink = if (paper) Color.BLACK else Color.WHITE
+            val ground = if (paper) Color.WHITE else Color.BLACK
+            return Theme(
+                top = if (style == ListeningReceiptStyle.Aurora) 0xFF262626.toInt() else ground,
+                bottom = ground, accent = ink, accentAlt = if (paper) Color.DKGRAY else Color.LTGRAY,
+                ink = ink, muted = withAlpha(ink, 180), faint = withAlpha(ink, 46), onAccent = ground,
+                panel = if (paper) 0xFFF0F0F0.toInt() else 0xFF141414.toInt(),
+                tile = withAlpha(ink, 38), notch = ground, shadowAlpha = 70,
+                blobAlpha = if (style == ListeningReceiptStyle.Aurora) 24 else 0,
+                outline = withAlpha(ink, 40), glow = false, gradientNumber = false
+            )
+        }
         if (com.yasuda.derbis.ui.theme.DerbisIsPixel) {
             return Theme(
                 top = 0xFFFFF8F6.toInt(),

@@ -54,11 +54,14 @@ class ListeningInsightsViewModel(application: Application) : AndroidViewModel(ap
     private var historyJob: Job? = null
     private var searchJob: Job? = null
     private var wrappedJob: Job? = null
+    private var wrappedIncludesPartialYears = false
 
-    fun loadWrapped(year: Int = LocalDate.now().year, includePartialYears: Boolean = false) {
+    fun loadWrapped(year: Int = LocalDate.now().year, includePartialYears: Boolean = false, forceRefresh: Boolean = false) {
         val current = _state.value.wrapped
-        if (current.year == year && (current.loading || current.snapshot != null)) return
+        if (!forceRefresh && wrappedIncludesPartialYears == includePartialYears &&
+            current.year == year && (current.loading || current.snapshot != null)) return
         wrappedJob?.cancel()
+        wrappedIncludesPartialYears = includePartialYears
         // The picker survives a year change: only the story it points at is cleared, so the chips
         // do not blink out of existence every time one of them is tapped.
         _state.update { latest ->
