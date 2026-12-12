@@ -90,8 +90,8 @@ import com.yasuda.derbis.ui.theme.LiquidGlassInter
 import com.yasuda.derbis.ui.theme.LiquidGlassOnAccent
 import com.yasuda.derbis.ui.theme.LiquidGlassOnAccentFill
 
-internal val LibraryRowShape = DerbisCardDesign.EditorialShape
-internal val LibraryArtworkShape = DerbisCardDesign.ThumbShape
+internal val LibraryRowShape get() = if (com.yasuda.derbis.ui.theme.DerbisIsTidal) RoundedCornerShape(2.dp) else DerbisCardDesign.EditorialShape
+internal val LibraryArtworkShape get() = if (com.yasuda.derbis.ui.theme.DerbisIsTidal) RoundedCornerShape(2.dp) else DerbisCardDesign.ThumbShape
 internal val LibraryCardShape = DerbisCardDesign.SurfaceShape
 
 @OptIn(ExperimentalFoundationApi::class)

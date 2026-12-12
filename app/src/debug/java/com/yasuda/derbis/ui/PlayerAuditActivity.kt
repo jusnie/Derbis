@@ -197,7 +197,7 @@ class PlayerAuditActivity : ComponentActivity() {
                 playerVisualMode = if (skin == DerbisSkin.TidalStyle) PlayerVisualMode.TidalMusic else PlayerVisualMode.Artwork,
                 motionArtworkEnabled = motionOn, liteMode = mode == "canvas-lite"))
         DerbisThemeController.apply(presetId = "cosmic", skin = skin, systemDark = true)
-        val surface = if (skin == DerbisSkin.TidalStyle && mode == "home") "TidalHome production components" else if (skin == DerbisSkin.TidalStyle) "TidalMusicPlayerScene" else if (fullscreen) "SpotifyClassicFullscreenLyrics via LyricsOverlay (SimpMusic Classic adaptation)" else "SpotifyClassicPlayerScene"
+        val surface = if (skin == DerbisSkin.TidalStyle && mode in listOf("collection", "explore")) "Tidal destinations production controllers" else if (skin == DerbisSkin.TidalStyle && mode == "home") "TidalHome production components" else if (skin == DerbisSkin.TidalStyle) "TidalMusicPlayerScene" else if (fullscreen) "SpotifyClassicFullscreenLyrics via LyricsOverlay (SimpMusic Classic adaptation)" else "SpotifyClassicPlayerScene"
         File(getExternalFilesDir(null), "player-audit-source.txt").writeText("Production $surface. Original generated artwork/lyrics fixture. Fixed paused 22s. State=$mode. Direct-host native visual capture; callbacks inert, NOT navigation/playback E2E or live-provider validation.")
         if (motionAudit) File(getExternalFilesDir(null), "player-audit-source.txt").appendText(
             "\nMotion fixture: generated local file, NOT a live provider match. mode=$mode fileExists=${motionFile.exists()} " +
@@ -207,7 +207,9 @@ class PlayerAuditActivity : ComponentActivity() {
         setContent {
             DerbisTheme(animationsEnabled = motionAudit) {
                 val anchors = rememberPlayerMorphAnchors { 1f }
-                if (skin == DerbisSkin.TidalStyle && mode == "home") {
+                if (skin == DerbisSkin.TidalStyle && mode in listOf("collection", "explore")) {
+                    TidalDestinationsAuditContent(root, rendered, if (mode == "collection") com.yasuda.derbis.domain.DerbisTab.Library else com.yasuda.derbis.domain.DerbisTab.Explore)
+                } else if (skin == DerbisSkin.TidalStyle && mode == "home") {
                     TidalHomeAuditContent(track)
                 } else if (fullscreen) {
                     // Same production overlay the app opens via openLyrics(). Only the host and

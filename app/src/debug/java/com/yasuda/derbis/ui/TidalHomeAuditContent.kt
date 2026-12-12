@@ -22,6 +22,7 @@ internal fun TidalHomeAuditContent(track: Track) {
     val tracks = remember(track) { (1..6).map { track.copy(id = "tidal-home-fixture-$it", title = "Original fixture $it") } }
     var current by remember { mutableIntStateOf(0) }
     var playing by remember { mutableStateOf(false) }
+    var collectionsOnly by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf(DerbisTab.Home) }
     var event by remember { mutableStateOf("Ready") }
     val items = tracks.mapIndexed { index, fixture ->
@@ -42,10 +43,11 @@ internal fun TidalHomeAuditContent(track: Track) {
             contentPadding = PaddingValues(top = 32.dp, bottom = tabBarBottomContentInset(true, false)),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             item { TidalHomeHeader(16.dp, { event = s.search }, { event = s.settings }, null, null, false) }
+            item { TidalHomeFilters(collectionsOnly, { collectionsOnly = it }) }
             item { TidalHomeCollectionsShelf(s.collectionsTitle, collections,
                 collections.associate { it.id to it.tracks }, 16.dp, { event = "Collection: $it" }) }
-            item { TidalHomeShelfSection(s.albumsForYou, items, playing, 16.dp, compact = false) }
-            item { TidalHomeShelfSection(s.quickPicks, items, playing, 16.dp, compact = true) }
+            if (!collectionsOnly) item { TidalHomeShelfSection(s.albumsForYou, items, playing, 16.dp, compact = false) }
+            if (!collectionsOnly) item { TidalHomeShelfSection(s.quickPicks, items, playing, 16.dp, compact = true) }
         }
         // Always-visible fixture event output makes callbacks testable, not no-op mock controls.
         Text(event, color = TidalDesign.muted, modifier = Modifier.align(Alignment.TopCenter))

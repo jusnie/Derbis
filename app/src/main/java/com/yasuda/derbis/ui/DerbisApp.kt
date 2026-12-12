@@ -12866,6 +12866,9 @@ private fun StudioHomeContent(
     with(c) {
         val statusBarTop = derbisSafeTopInset()
         val homeTopPadding = 8.dp
+        var tidalCollectionFilter by rememberSaveable { mutableStateOf(false) }
+        val tidalFiltered = DerbisIsTidal && tidalCollectionFilter
+        val visibleHomeOrder = tidalHomeSectionOrder(homeRenderOrder, tidalFiltered)
         val homeLocalAnimations = LocalAnimationsEnabled.current && studioLayout.motion != HomeMotion.Reduced
         // One continuous pixel offset survives LazyColumn item changes.
         // Keep its value out of composition: the portrait reads it in graphicsLayer.
@@ -12927,10 +12930,13 @@ private fun StudioHomeContent(
                     verticalArrangement = Arrangement.spacedBy(homeSectionGap)
                 ) {
                     studioHomeHeaderItems(c, flowShortcutTracks, statusBarTop, homeTopPadding)
-                    if (c.stagedSpotlight != null && !c.studioLayout.isHidden(HomeSectionId.Discovery)) {
+                    if (DerbisIsTidal) item(key = "tidal-home-filters") {
+                        TidalHomeFilters(tidalCollectionFilter, { tidalCollectionFilter = it })
+                    }
+                    if (!tidalFiltered && c.stagedSpotlight != null && !c.studioLayout.isHidden(HomeSectionId.Discovery)) {
                         discoverySection(homeDiscovery, c.homeStyle, c.styleSpec, c.homeAnimationsEnabled)
                     }
-                    studioHomeSections(c, homeRenderOrder, youtubeMusicHome, homeRadio, homeDiscovery)
+                    studioHomeSections(c, visibleHomeOrder, youtubeMusicHome, homeRadio, homeDiscovery)
                 }
                 PullToRefreshDefaults.LoadingIndicator(
                     state = homePullState,
@@ -29835,7 +29841,7 @@ private fun CircleIconButton(
 }
 
 @Composable
-private fun ExploreScreen(
+internal fun ExploreScreen(
     viewModel: ExploreViewModel,
     state: DerbisUiState,
     liveRadioOpen: Boolean,
@@ -29945,6 +29951,28 @@ private fun ExploreScreen(
                     exploreDestination = exploreCategoryDestination(ExploreCategory(title, params))
                 }
             ) { addToPlaylistTarget = it }
+        } else if (DerbisIsTidal) {
+            TidalExploreContent(
+                listState = listState, bottomInset = exploreBottomInset, zones = zones,
+                tracks = freshTracks, loading = state.isFreshCurrentsLoading,
+                onSearch = viewModel::openSearch, onSettings = viewModel::openSettings,
+                onNewReleases = { exploreDestination = ExploreNewReleasesDestination },
+                onMoods = { exploreMoodReturn = null; exploreDestination = ExploreMoodsDestination },
+                onZone = { zone ->
+                    viewModel.selectExploreZone(zone)
+                    exploreMoodReturn = null
+                    exploreDestination = exploreMoodDestination(zone.id)
+                },
+                onRadio = { onLiveRadioOpenChange(true) }, onJam = onOpenJam,
+                mixTools = {
+                    ExploreContentRow(ExploreRow.MixTools, state, viewModel, freshSection, availableAnchors,
+                        exploreMixAccent, onShortcut, onPlayFresh, { freshScope = it }, onOpenJam,
+                        { onLiveRadioOpenChange(true) }, { exploreDestination = ExploreMoodsDestination },
+                        { zone -> viewModel.selectExploreZone(zone); exploreDestination = exploreMoodDestination(zone.id) },
+                        onPlayFreshTrack, freshTrackActions)
+                },
+                onPlay = onPlayFreshTrack, trackActions = freshTrackActions
+            )
         } else LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize().derbisSafeTopPadding(),

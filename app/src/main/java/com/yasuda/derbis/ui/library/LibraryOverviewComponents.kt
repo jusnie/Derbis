@@ -110,6 +110,13 @@ internal val LibraryPillShape = RoundedCornerShape(999.dp)
 internal fun LibraryHero(title: String, subtitle: String, onBack: (() -> Unit)? = null) {
     val colors = MaterialTheme.colorScheme
     val strings = LocalDerbisStrings.current
+    if (DerbisIsTidal) {
+        Column {
+            com.yasuda.derbis.ui.TidalPageHeader(title, onBack = onBack)
+            if (subtitle.isNotBlank()) Text(subtitle, color = TidalDesign.muted, style = DerbisType.metadata)
+        }
+        return
+    }
     // Liquid Glass (.vt): Anton 44/1 display, 6px top margin, 16px bottom.
     if (DerbisIsLiquidGlass) {
         Column {
@@ -154,7 +161,9 @@ internal fun LibraryHero(title: String, subtitle: String, onBack: (() -> Unit)? 
 
 @Composable
 internal fun LibraryCategoryChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    DerbisFilterPill(label = label, selected = selected, onClick = onClick)
+    if (DerbisIsTidal) {
+        com.yasuda.derbis.ui.TidalFilterPills(listOf("category" to label), if (selected) "category" else "", { onClick() })
+    } else DerbisFilterPill(label = label, selected = selected, onClick = onClick)
 }
 
 @Composable

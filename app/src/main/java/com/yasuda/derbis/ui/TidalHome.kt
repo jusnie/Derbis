@@ -45,7 +45,7 @@ internal fun tidalHomeShortcutColumns(width: Float, fontScale: Float): Int = whe
     else -> 2
 }
 
-/** March 2026 Android Home: no promotional hero or greeting/tool row above the feed. */
+/** May 2026 Home language; no invented uploads, staff curation or notifications. */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun TidalHomeHeader(
@@ -63,7 +63,7 @@ internal fun TidalHomeHeader(
         IconButton(onClick = onSearch, modifier = Modifier.size(48.dp)) {
             Icon(Icons.Rounded.Search, s.search, tint = TidalDesign.white)
         }
-        IconButton(onClick = onSettings, modifier = Modifier.size(48.dp)) {
+        IconButton(onClick = onSettings, modifier = Modifier.size(48.dp).background(TidalDesign.surface, CircleShape)) {
             Icon(Icons.Rounded.Settings, s.settings, tint = TidalDesign.white)
         }
         if (onOpenJam != null || onOpenThemeStudio != null) {
@@ -296,4 +296,19 @@ internal fun TidalHomeFeatureCard(title: String, subtitle: String, artwork: Trac
         }
         if (artwork != null) Box(Modifier.size(88.dp).clip(RoundedCornerShape(4.dp))) { CoverImage(artwork, Modifier.fillMaxSize()) }
     }
+}
+
+/** Honest Derbis filter: collection feed, not unsupported official Staff Picks/Uploads. */
+internal fun tidalHomeSectionOrder(
+    order: List<com.yasuda.derbis.domain.HomeSectionId>, collectionsOnly: Boolean
+): List<com.yasuda.derbis.domain.HomeSectionId> = if (!collectionsOnly) order else order.filter {
+    it == com.yasuda.derbis.domain.HomeSectionId.EditorialCollections
+}
+
+@Composable
+internal fun TidalHomeFilters(collectionsOnly: Boolean, onChange: (Boolean) -> Unit) {
+    val s = LocalDerbisStrings.current
+    TidalFilterPills(listOf("for-you" to s.mixForYou, "collections" to s.collectionsTitle),
+        if (collectionsOnly) "collections" else "for-you", { onChange(it == "collections") },
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp))
 }

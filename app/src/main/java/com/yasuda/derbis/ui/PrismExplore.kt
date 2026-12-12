@@ -30,6 +30,7 @@ import com.yasuda.derbis.domain.Track
 @Composable
 internal fun RowScope.PrismMoodTile(label: String, portrait: String, active: Boolean, onClick: () -> Unit, onMix: (() -> Unit)?, mixLabel: String, onPortraitError: () -> Unit = {}) {
     when {
+        DerbisIsTidal -> TidalCategoryTile(label, Modifier.weight(1f), active, onMix, onClick)
 
         DerbisIsSpotify -> SpotifyBrowseTile(
             label, portrait, Modifier.weight(1f).height(100.dp), active = active,

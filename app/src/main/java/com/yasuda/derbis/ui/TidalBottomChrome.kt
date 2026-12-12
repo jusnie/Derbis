@@ -10,7 +10,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.NotificationsNone
+import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SkipNext
@@ -57,7 +57,7 @@ internal val TidalDockNavigationHeight = 64.dp
 
 internal fun tidalDockMiniHeight(fontScale: Float): Float = maxOf(80f, 40f * fontScale + 24f)
 
-/** Only the untouched default gets Tidal's Home / Updates / Search / Collection order. */
+/** Only the untouched default gets Tidal's Home / Explore / Search / Collection order. */
 internal fun tidalDockEntries(entries: List<DerbisDockEntry>, defaultOrder: Boolean): List<DerbisDockEntry> {
     if (!defaultOrder) return entries
     val order = listOf(DerbisDockActions.Home, DerbisDockActions.Explore, DerbisDockActions.Search, DerbisDockActions.Library)
@@ -156,8 +156,8 @@ internal fun TidalBottomTabs(config: DerbisTabBarConfig, selected: DerbisTab, on
                     when {
                         skinGlyph && entry.action == DerbisDockActions.Home -> TidalHomeNote(color)
                         skinGlyph && entry.action == DerbisDockActions.Library -> TidalCollectionGlyph(color)
-                        // Derbis has no notifications inbox. This real destination is Explore, spoken as such.
-                        skinGlyph && entry.action == DerbisDockActions.Explore -> Icon(Icons.Outlined.NotificationsNone, null, tint = color, modifier = Modifier.size(26.dp))
+                        // No fake inbox: compass and spoken label both describe the real Explore destination.
+                        skinGlyph && entry.action == DerbisDockActions.Explore -> Icon(Icons.Outlined.Explore, null, tint = color, modifier = Modifier.size(26.dp))
                         else -> Icon(if (active) entry.icon else entry.unselectedIcon, null, tint = color, modifier = Modifier.size(26.dp))
                     }
                 }

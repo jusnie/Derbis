@@ -52,6 +52,7 @@ jobs:
           cp app/src/test/java/com/yasuda/derbis/ui/player/SharedMusicPlayerPolicyTest.kt app/build/artist-audit-tests/
           cp app/src/test/java/com/yasuda/derbis/ui/player/TidalMusicPlayerTest.kt app/build/artist-audit-tests/
           cp app/src/test/java/com/yasuda/derbis/ui/TidalHomeTest.kt app/build/artist-audit-tests/
+          cp app/src/test/java/com/yasuda/derbis/ui/TidalDestinationsTest.kt app/build/artist-audit-tests/
           chmod +x gradlew
           set +e
           ./gradlew :app:testDebugUnitTest :app:assembleDebug  \

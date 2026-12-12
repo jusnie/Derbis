@@ -92,6 +92,8 @@ import com.yasuda.derbis.domain.Track
 import com.yasuda.derbis.ui.components.carouselDepthEnabled
 import com.yasuda.derbis.ui.components.derbisCarouselDepth
 import com.yasuda.derbis.ui.i18n.DerbisStrings
+import com.yasuda.derbis.ui.theme.DerbisIsTidal
+import com.yasuda.derbis.ui.theme.TidalDesign
 import com.yasuda.derbis.ui.theme.DerbisBlack
 import com.yasuda.derbis.ui.theme.DerbisBlue
 import com.yasuda.derbis.ui.theme.DerbisCyan
@@ -729,6 +731,15 @@ private fun ExploreCollectionHero(
     strings: DerbisStrings,
     onPlayAll: () -> Unit
 ) {
+    if (DerbisIsTidal) {
+        Column(Modifier.fillMaxWidth().padding(top = topInset, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            if (artworkUrl.isNotBlank()) AsyncImage(artworkUrl, null, contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp).aspectRatio(1f).clip(RoundedCornerShape(2.dp)))
+            subtitle?.let { Text(it, color = TidalDesign.muted, fontSize = 14.sp, lineHeight = 22.sp) }
+            TextButton(onClick = onPlayAll) { Text(strings.playAll, color = TidalDesign.white) }
+        }
+        return
+    }
     Box(
         modifier = Modifier
             .exploreFullBleed(ExploreCollectionGutter)
@@ -1097,6 +1108,13 @@ private fun ExploreMoodsList(
 
 @Composable
 private fun ExploreMoodsHero(title: String, subtitle: String) {
+    if (DerbisIsTidal) {
+        Column(Modifier.fillMaxWidth().padding(vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            TidalHomeSectionTitle(title, 0.dp) {}
+            Text(subtitle, color = TidalDesign.muted, fontSize = 14.sp, lineHeight = 22.sp)
+        }
+        return
+    }
     val colors = MaterialTheme.colorScheme
     Box(
         modifier = Modifier
@@ -1409,6 +1427,10 @@ internal fun ExploreDiscoveryCategoryCard(
     onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit
 ) {
+    if (DerbisIsTidal) {
+        TidalCategoryTile(title, modifier.fillMaxWidth(), onLongClick = onLongClick, onClick = onClick)
+        return
+    }
     if (com.yasuda.derbis.ui.theme.DerbisIsYouTubeMusic) {
         YouTubeMusicMoodTile(title, (accentColors ?: exploreCategoryPalette(identity)).first, onClick, modifier, onLongClick)
         return
@@ -1606,6 +1628,20 @@ private fun ExploreDestinationSurface(
     bottomInset: Dp = ExploreDestinationBottomInset,
     content: @Composable (PaddingValues) -> Unit
 ) {
+    if (DerbisIsTidal) {
+        val statusTop = derbisSafeTopInset()
+        val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+        val headerHeight = maxOf(80f, 56f * fontScale).dp
+        Box(Modifier.fillMaxSize().background(TidalDesign.black).zIndex(24f)) {
+            content(PaddingValues(top = statusTop + headerHeight, bottom = bottomInset))
+            Row(Modifier.fillMaxWidth().background(TidalDesign.black).derbisSafeTopPadding()
+                .padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { TidalPageHeader(title, onBack = onBack) }
+                trailing?.invoke()
+            }
+        }
+        return
+    }
     val titleAlpha by animateFloatAsState(
         targetValue = if (titleVisible) 1f else 0f,
         label = "explore-destination-title"

@@ -755,7 +755,7 @@ internal fun DerbisLibraryScreen(
     BackHandler(enabled = !selectionActive && openSmartCollectionName != null) { openSmartCollectionName = null }
     BackHandler(enabled = selectionActive) { selectedKeys = emptySet() }
 
-    Box(modifier = Modifier.fillMaxSize().background(if (com.yasuda.derbis.ui.theme.DerbisIsYouTubeMusic) com.yasuda.derbis.ui.theme.YouTubeMusicDesign.background else DerbisInk)) {
+    Box(modifier = Modifier.fillMaxSize().background(if (com.yasuda.derbis.ui.theme.DerbisIsYouTubeMusic) com.yasuda.derbis.ui.theme.YouTubeMusicDesign.background else if (com.yasuda.derbis.ui.theme.DerbisIsTidal) com.yasuda.derbis.ui.theme.TidalDesign.black else DerbisInk)) {
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize().derbisSafeTopPadding(),
@@ -791,7 +791,7 @@ internal fun DerbisLibraryScreen(
                     onValueChange = { query = it },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                     singleLine = true,
-                    shape = if (DerbisIsPixel) RoundedCornerShape(PixelDesign.controlCorner) else CircleShape,
+                    shape = if (com.yasuda.derbis.ui.theme.DerbisIsTidal) RoundedCornerShape(8.dp) else if (DerbisIsPixel) RoundedCornerShape(PixelDesign.controlCorner) else CircleShape,
                     textStyle = MaterialTheme.typography.bodyMedium.copy(
                         color = colors.onSurface,
                         fontWeight = FontWeight.Medium
@@ -897,6 +897,19 @@ internal fun DerbisLibraryScreen(
                         strings = strings,
                         actions = overviewSearchActions
                     )
+                } else if (com.yasuda.derbis.ui.theme.DerbisIsTidal) {
+                    item(key = "tidal-collection") {
+                        TidalCollectionOverview(
+                            entries = librarySections, playlists = visiblePlaylists,
+                            favoriteCount = state.favorites.size, recentCount = catalog.recent.size,
+                            onCategory = { switchCategory(it) },
+                            onFavorites = { openSmartCollectionName = SMART_COLLECTION_FAVORITES },
+                            onRecent = { openSmartCollectionName = SMART_COLLECTION_RECENT },
+                            onInsights = viewModel::openListeningInsights,
+                            onOpenPlaylist = { viewModel.openPlaylist(it.id) },
+                            onPlaylistActions = { viewModel.openPlaylistStudio(it.id) }
+                        )
+                    }
                 } else if (com.yasuda.derbis.ui.theme.DerbisIsYouTubeMusic) {
                     item(key = "ytm-library-chips") {
                         YouTubeMusicLibraryChips(
