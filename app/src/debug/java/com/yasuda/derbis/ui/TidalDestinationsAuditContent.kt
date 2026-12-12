@@ -23,7 +23,9 @@ internal fun TidalDestinationsAuditContent(root: DerbisViewModel, fixture: Derbi
     val tracks = remember { (1..6).map { fixture.currentTrack!!.copy(id = "tidal-destination-$it", title = "Original fixture $it") } }
     val playlists = remember { (1..6).map { Playlist("fixture-$it", "Original collection $it", tracks.first().thumbnailUrl, tracks, 1L, 1L) } }
     val input = fixture.copy(favorites = tracks, playlists = playlists, exploreFreshTracks = tracks,
-        exploreWorldFreshTracks = tracks.reversed(), isFreshCurrentsLoading = false)
+        exploreWorldFreshTracks = tracks.reversed(), isFreshCurrentsLoading = false,
+        exploreNewReleases = listOf(AlbumHit("Original release", "Derbis Studio", "2026", tracks.first().thumbnailUrl, "Original release", "fixture-album")),
+        isNewReleasesLoading = false)
     val library = remember(root) { LibraryViewModel(root) }
     val explore = remember(root) { ExploreViewModel(root) }
     Box(Modifier.fillMaxSize().background(TidalDesign.black).testTag("tidal-destinations-host")

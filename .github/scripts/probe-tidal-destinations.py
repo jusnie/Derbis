@@ -61,6 +61,12 @@ if fixture == 'collection':
     root=back()
     assert any(n.get('resource-id','').endswith('tidal-collection-overview') for n in root.iter('node')), 'Category back did not restore overview'
     results.append('Actual Library controller: Songs -> original catalog -> Android back -> overview')
+    root=click('Favorites')
+    assert has(root, 'Original fixture 1'), 'Favorites did not render real collection tracks'
+    (base/f'{name}-favorites.png').write_bytes(adb('exec-out', 'screencap', '-p'))
+    root=back()
+    assert any(n.get('resource-id','').endswith('tidal-collection-overview') for n in root.iter('node')), 'Favorites back did not restore overview'
+    results.append('Actual Library controller: Favorites -> original tracks -> Android back -> overview')
     root=click('Explore', bottom=True)
     assert any(n.get('resource-id','').endswith('tidal-explore') for n in root.iter('node')), 'Dock did not route to actual Explore controller'
     results.append('Production dock Library -> actual Explore controller')

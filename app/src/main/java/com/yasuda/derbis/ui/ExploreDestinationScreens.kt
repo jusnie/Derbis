@@ -572,7 +572,7 @@ private fun ExploreGenreTrackCard(
     onClick: () -> Unit
 ) {
     val artwork = track.largeThumbnailUrl.ifBlank { track.thumbnailUrl }
-    val artworkShape = if (isCurrent) MaterialShapes.Cookie9Sided.toShape() else RoundedCornerShape(28.dp)
+    val artworkShape = if (DerbisIsTidal) RoundedCornerShape(2.dp) else if (isCurrent) MaterialShapes.Cookie9Sided.toShape() else RoundedCornerShape(28.dp)
     Column(
         modifier = Modifier
             .width(148.dp)
@@ -699,7 +699,7 @@ private fun ExploreGenreAlbumCard(
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .size(140.dp)
-                .clip(RoundedCornerShape(24.dp))
+                .clip(RoundedCornerShape(if (DerbisIsTidal) 2.dp else 24.dp))
                 .background(DerbisPanel)
         )
         Text(
@@ -854,6 +854,7 @@ private fun Modifier.exploreFullBleed(gutter: Dp): Modifier = layout { measurabl
 
 @Composable
 private fun exploreSegmentShape(index: Int, count: Int): Shape {
+    if (DerbisIsTidal) return RoundedCornerShape(2.dp)
     val outer = ExploreSegmentOuterRadius
     val inner = ExploreSegmentInnerRadius
     val top = if (index == 0) outer else inner
@@ -865,6 +866,7 @@ private fun exploreSegmentShape(index: Int, count: Int): Shape {
 
 @Composable
 private fun exploreArtistShape(index: Int): Shape {
+    if (DerbisIsTidal) return CircleShape
     val shapes = remember {
         listOf(
             MaterialShapes.Cookie9Sided,
@@ -1729,7 +1731,7 @@ private fun ExploreDestinationTrackRow(
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .size(56.dp)
-                .clip(if (isCurrent) MaterialShapes.Cookie9Sided.toShape() else RoundedCornerShape(14.dp))
+                .clip(if (DerbisIsTidal) RoundedCornerShape(2.dp) else if (isCurrent) MaterialShapes.Cookie9Sided.toShape() else RoundedCornerShape(14.dp))
         )
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(

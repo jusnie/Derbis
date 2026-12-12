@@ -441,7 +441,7 @@ internal fun SmartCollectionDetail(
     LaunchedEffect(selectableIds) { selection.retainAvailable(selectableIds) }
     BackHandler(enabled = selection.isActive) { selection.exit() }
 
-    Surface(color = com.yasuda.derbis.ui.theme.DerbisInk, modifier = Modifier.fillMaxSize()) {
+    Surface(color = if (DerbisIsTidal) TidalDesign.black else com.yasuda.derbis.ui.theme.DerbisInk, modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize()) {
             androidx.compose.foundation.lazy.LazyColumn(
                 modifier = Modifier.fillMaxSize().derbisSafeTopPadding(),
@@ -560,6 +560,14 @@ internal fun SmartCollectionDetail(
 private fun SmartCollectionHero(style: SmartCollectionStyle, countLabel: String, onClose: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val strings = LocalDerbisStrings.current
+    if (DerbisIsTidal) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            com.yasuda.derbis.ui.TidalPageHeader(style.title, onBack = onClose)
+            Text(countLabel, color = TidalDesign.muted, style = DerbisType.metadata)
+            if (style.subtitle.isNotBlank()) Text(style.subtitle, color = TidalDesign.muted, style = DerbisType.caption)
+        }
+        return
+    }
     val badgeShape = MaterialShapes.Cookie9Sided.toShape()
     Column(
         modifier = Modifier
@@ -671,6 +679,18 @@ private fun SmartCollectionAction(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
+    if (DerbisIsTidal) {
+        androidx.compose.material3.Button(onClick = onClick, enabled = enabled,
+            modifier = modifier.heightIn(min = 52.dp), shape = androidx.compose.foundation.shape.CircleShape,
+            colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                containerColor = if (filled) TidalDesign.white else TidalDesign.surface,
+                contentColor = if (filled) TidalDesign.black else TidalDesign.white)) {
+            Icon(icon, null, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(label, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        return
+    }
     val colors = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
     val corner = derbisExpressiveCorner(

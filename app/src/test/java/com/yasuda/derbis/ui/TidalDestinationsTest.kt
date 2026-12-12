@@ -66,6 +66,10 @@ class TidalDestinationsTest {
         assertFalse(hero.contains("PrismAccent"))
         assertFalse(hero.contains("Brush."))
         assertTrue(read("SkinMixPanel.kt").contains("TidalMixTools(familiarity, loading"))
+        assertTrue(read("library/LibraryOverviewComponents.kt").contains("TidalPageHeader(style.title, onBack = onClose)"))
+        val genres = read("ExploreDestinationScreens.kt")
+        assertTrue(genres.contains("if (DerbisIsTidal) return CircleShape"))
+        assertTrue(genres.contains("if (DerbisIsTidal) return RoundedCornerShape(2.dp)"))
     }
     private fun read(name: String): String = generateSequence(File(System.getProperty("user.dir"))) { it.parentFile }
         .map { File(it, "app/src/main/java/com/yasuda/derbis/ui/$name") }.first(File::isFile).readText()
