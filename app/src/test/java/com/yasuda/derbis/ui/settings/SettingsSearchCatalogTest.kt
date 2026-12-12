@@ -45,7 +45,8 @@ class SettingsSearchCatalogTest {
         assertTrue(canvas.isNotEmpty())
         // Data Saver legitimately controls Canvas network use; don't misclassify it as a routing error.
         assertTrue(canvas.take(4).all { it.categoryId == "design" || it.categoryId == "player" || it.id == "network.data_saver" })
-        assertTrue(canvas.any { it.id == "design.canvas_quality" })
+        assertTrue(canvas.any { it.id == "player.ambient_canvas" })
+        assertTrue(canvas.any { it.id == "network.data_saver" })
     }
 
     @Test
