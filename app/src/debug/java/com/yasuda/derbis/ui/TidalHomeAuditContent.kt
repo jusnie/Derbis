@@ -17,7 +17,7 @@ import com.yasuda.derbis.ui.theme.TidalDesign
 
 /** Original fixtures in production home/dock components; not full feed/navigation E2E. */
 @Composable
-internal fun TidalHomeAuditContent(track: Track) {
+internal fun TidalHomeAuditContent(track: Track, animationsEnabled: Boolean = false) {
     val s = LocalDerbisStrings.current
     val tracks = remember(track) { (1..6).map { track.copy(id = "tidal-home-fixture-$it", title = "Original fixture $it") } }
     var current by remember { mutableIntStateOf(0) }
@@ -52,7 +52,7 @@ internal fun TidalHomeAuditContent(track: Track) {
         // Always-visible fixture event output makes callbacks testable, not no-op mock controls.
         Text(event, color = TidalDesign.muted, modifier = Modifier.align(Alignment.TopCenter))
         TidalBottomChrome(modifier = Modifier.align(Alignment.BottomCenter), mini = {
-            TidalMiniPlayer(MiniPlayerModel(tracks[current], playing, false, 0.3f, 0.5f, "", false, true, true, 1),
+            TidalMiniPlayer(MiniPlayerModel(tracks[current], playing, false, 0.3f, 0.5f, "", animationsEnabled, true, true, 1),
                 anchors, { false }, playback, MiniPlayerExpansionActions({}, {}, {}))
         }, dock = {
             TidalBottomTabs(DerbisTabBarConfig(), selected) { entry ->

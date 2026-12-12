@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -15,9 +16,11 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -122,16 +125,28 @@ internal fun TidalMiniPlayer(
             }
         }
         Spacer(Modifier.width(8.dp))
-        IconButton(onClick = playbackActions.toggle, modifier = Modifier.size(48.dp)
-            .semantics { contentDescription = if (model.isPlaying) s.pause else s.play }) {
-            Box(Modifier.size(40.dp).background(Color.White, CircleShape), contentAlignment = Alignment.Center) {
+        val playTouch = rememberTidalLiquidTouch(animationsEnabled = model.animated)
+        Box(Modifier.size(48.dp)
+            .semantics { contentDescription = if (model.isPlaying) s.pause else s.play }
+            .clickable(interactionSource = playTouch.source, indication = null, role = Role.Button) {
+                playTouch.click()
+                playbackActions.toggle()
+            }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(40.dp).tidalLiquidWave({ playTouch.progress.value })
+                .background(Color.White, CircleShape), contentAlignment = Alignment.Center) {
                 if (model.isResolving) DerbisLoadingIndicator(color = Color.Black, modifier = Modifier.size(20.dp))
                 else Icon(if (model.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                     null, tint = Color.Black, modifier = Modifier.size(28.dp))
             }
         }
-        IconButton(onClick = playbackActions.next, enabled = !liveRadio, modifier = Modifier.size(48.dp)) {
-            Icon(Icons.Rounded.SkipNext, s.next, tint = if (liveRadio) TidalDockIdle else TidalDesign.white, modifier = Modifier.size(26.dp))
+        val nextTouch = rememberTidalLiquidTouch(enabled = !liveRadio, animationsEnabled = model.animated)
+        Box(Modifier.size(48.dp).clickable(interactionSource = nextTouch.source, indication = null,
+            enabled = !liveRadio, role = Role.Button) {
+            nextTouch.click()
+            playbackActions.next()
+        }, contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.SkipNext, s.next, tint = if (liveRadio) TidalDockIdle else TidalDesign.white,
+                modifier = Modifier.size(26.dp).tidalLiquidWave({ nextTouch.progress.value }))
         }
     }
 }
@@ -143,22 +158,51 @@ internal fun TidalBottomTabs(config: DerbisTabBarConfig, selected: DerbisTab, on
     BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
         // Five/six custom slots keep accessible targets on narrow screens; never drop a destination.
         val slotWidth = maxOf(48.dp, maxWidth / entries.size.coerceAtLeast(1))
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
-            entries.forEach { entry ->
-                val active = derbisDockEntrySelected(entry, selectedKey)
-                val color = if (active) TidalDesign.white else TidalDockIdle
-                Box(Modifier.width(slotWidth).height(48.dp).clip(CircleShape)
-                    .background(if (active) TidalDockSelected else Color.Transparent)
-                    .selectable(selected = active, role = Role.Tab, onClick = { onAction(entry) })
-                    .semantics { contentDescription = entry.spoken }, contentAlignment = Alignment.Center) {
-                    // Respect user-picked icons; only skin the catalog's builtin glyphs.
-                    val skinGlyph = entry.key == entry.action && entry.iconId == DerbisDockIcons.defaultFor(entry.action)
-                    when {
-                        skinGlyph && entry.action == DerbisDockActions.Home -> TidalHomeNote(color)
-                        skinGlyph && entry.action == DerbisDockActions.Library -> TidalCollectionGlyph(color)
-                        // No fake inbox: compass and spoken label both describe the real Explore destination.
-                        skinGlyph && entry.action == DerbisDockActions.Explore -> Icon(Icons.Outlined.Explore, null, tint = color, modifier = Modifier.size(26.dp))
-                        else -> Icon(if (active) entry.icon else entry.unselectedIcon, null, tint = color, modifier = Modifier.size(26.dp))
+        val activeIndex = entries.indexOfFirst { derbisDockEntrySelected(it, selectedKey) }
+        val motionAllowed = LocalAnimationsEnabled.current
+        val position by animateFloatAsState(activeIndex.coerceAtLeast(0).toFloat(),
+            animationSpec = if (motionAllowed) tween(420) else snap(), label = "tidal-liquid-selection")
+        val selectionPhase = remember { androidx.compose.animation.core.Animatable(1f) }
+        var previousKey by remember { mutableStateOf(selectedKey) }
+        LaunchedEffect(selectedKey, motionAllowed) {
+            if (motionAllowed && previousKey != selectedKey) {
+                previousKey = selectedKey
+                selectionPhase.snapTo(0f)
+                selectionPhase.animateTo(1f, tween(560, easing = androidx.compose.animation.core.LinearEasing))
+            } else {
+                previousKey = selectedKey
+                selectionPhase.snapTo(1f)
+            }
+        }
+        // Highlight and slots share scroll coordinates. Relative offset mirrors correctly in RTL.
+        Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+            Box(Modifier.width(slotWidth * entries.size).height(48.dp)) {
+                if (activeIndex >= 0) Box(Modifier.offset(x = slotWidth * (if (motionAllowed) position else activeIndex.toFloat()))
+                    .width(slotWidth).height(48.dp)
+                    .tidalLiquidWave({ if (motionAllowed) selectionPhase.value else 1f }, amplitude = 3.2f)
+                    .background(TidalDockSelected, CircleShape))
+                Row(Modifier.selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
+                    entries.forEach { entry ->
+                        key(entry.key) {
+                            val active = derbisDockEntrySelected(entry, selectedKey)
+                            val color = if (active) TidalDesign.white else TidalDockIdle
+                            val touch = rememberTidalLiquidTouch()
+                            Box(Modifier.width(slotWidth).height(48.dp)
+                                .selectable(selected = active, interactionSource = touch.source, indication = null,
+                                    role = Role.Tab, onClick = { touch.click(); onAction(entry) })
+                                .semantics { contentDescription = entry.spoken }, contentAlignment = Alignment.Center) {
+                                Box(Modifier.tidalLiquidWave({ touch.progress.value }), contentAlignment = Alignment.Center) {
+                                    // Respect user-picked icons; only skin the catalog's builtin glyphs.
+                                    val skinGlyph = entry.key == entry.action && entry.iconId == DerbisDockIcons.defaultFor(entry.action)
+                                    when {
+                                        skinGlyph && entry.action == DerbisDockActions.Home -> TidalHomeNote(color)
+                                        skinGlyph && entry.action == DerbisDockActions.Library -> TidalCollectionGlyph(color)
+                                        skinGlyph && entry.action == DerbisDockActions.Explore -> Icon(Icons.Outlined.Explore, null, tint = color, modifier = Modifier.size(26.dp))
+                                        else -> Icon(if (active) entry.icon else entry.unselectedIcon, null, tint = color, modifier = Modifier.size(26.dp))
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }

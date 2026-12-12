@@ -108,4 +108,10 @@ run_capture tidal-portrait 1080 2340 1.0 synced
 run_capture tidal-landscape 1920 1080 1.0 synced
 run_capture tidal-large-type 840 1680 1.8 long
 
+if python3 .github/scripts/probe-tidal-liquid.py; then
+  echo "::notice::TIDAL_SCENE_PASS tidal-liquid-pointer"
+else
+  failures=$((failures + 1))
+  echo "::error::TIDAL_SCENE_FAIL tidal-liquid-pointer"
+fi
 [[ "$failures" == 0 ]]

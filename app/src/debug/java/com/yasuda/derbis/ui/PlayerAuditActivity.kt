@@ -197,8 +197,8 @@ class PlayerAuditActivity : ComponentActivity() {
                 playerVisualMode = if (skin == DerbisSkin.TidalStyle) PlayerVisualMode.TidalMusic else PlayerVisualMode.Artwork,
                 motionArtworkEnabled = motionOn, liteMode = mode == "canvas-lite"))
         DerbisThemeController.apply(presetId = "cosmic", skin = skin, systemDark = true)
-        val surface = if (skin == DerbisSkin.TidalStyle && mode in listOf("collection", "explore", "playlist")) "Tidal destinations production controllers" else if (skin == DerbisSkin.TidalStyle && mode == "home") "TidalHome production components" else if (skin == DerbisSkin.TidalStyle) "TidalMusicPlayerScene" else if (fullscreen) "SpotifyClassicFullscreenLyrics via LyricsOverlay (SimpMusic Classic adaptation)" else "SpotifyClassicPlayerScene"
-        val auditScope = if (mode in listOf("collection", "explore", "playlist")) "Real production Library/Explore controllers and local navigation with original catalog inputs; settings/account/playlist-network/audio outcomes not validated." else if (mode == "home") "Production Home/dock component fixture with stateful callback probes, not the complete app router." else "Direct-host native player visual capture; callbacks inert."
+        val surface = if (skin == DerbisSkin.TidalStyle && mode in listOf("collection", "explore", "playlist")) "Tidal destinations production controllers" else if (skin == DerbisSkin.TidalStyle && mode in listOf("home", "dock-motion", "dock-static")) "TidalHome production components" else if (skin == DerbisSkin.TidalStyle) "TidalMusicPlayerScene" else if (fullscreen) "SpotifyClassicFullscreenLyrics via LyricsOverlay (SimpMusic Classic adaptation)" else "SpotifyClassicPlayerScene"
+        val auditScope = if (mode in listOf("collection", "explore", "playlist")) "Real production Library/Explore controllers and local navigation with original catalog inputs; settings/account/playlist-network/audio outcomes not validated." else if (mode in listOf("home", "dock-motion", "dock-static")) "Production Home/dock component fixture with stateful callback probes, not the complete app router." else "Direct-host native player visual capture; callbacks inert."
         File(getExternalFilesDir(null), "player-audit-source.txt").writeText("Production $surface. Original generated artwork/lyrics fixture. Fixed paused 22s. State=$mode. $auditScope NOT playback E2E or live-provider validation.")
         if (motionAudit) File(getExternalFilesDir(null), "player-audit-source.txt").appendText(
             "\nMotion fixture: generated local file, NOT a live provider match. mode=$mode fileExists=${motionFile.exists()} " +
@@ -206,12 +206,15 @@ class PlayerAuditActivity : ComponentActivity() {
             "networkAllowed=${com.yasuda.derbis.feature.motion.MotionArtworkNetworkPolicy.canUseMotionArtwork(this)} " +
             "localAllowed=${com.yasuda.derbis.feature.motion.MotionArtworkNetworkPolicy.canAnimateLocally(this)}")
         setContent {
-            DerbisTheme(animationsEnabled = motionAudit) {
+            DerbisTheme(animationsEnabled = motionAudit || mode == "dock-motion") {
                 val anchors = rememberPlayerMorphAnchors { 1f }
                 if (skin == DerbisSkin.TidalStyle && mode in listOf("collection", "explore", "playlist")) {
                     TidalDestinationsAuditContent(root, rendered, if (mode == "explore") com.yasuda.derbis.domain.DerbisTab.Explore else com.yasuda.derbis.domain.DerbisTab.Library, mediaDetail = mode == "playlist")
-                } else if (skin == DerbisSkin.TidalStyle && mode == "home") {
-                    TidalHomeAuditContent(track)
+                } else if (skin == DerbisSkin.TidalStyle && mode in listOf("home", "dock-motion", "dock-static")) {
+                    val dockMotion = mode == "dock-motion" && com.yasuda.derbis.ui.theme.rememberSystemAnimationsEnabled()
+                    androidx.compose.runtime.CompositionLocalProvider(LocalAnimationsEnabled provides dockMotion) {
+                        TidalHomeAuditContent(track, animationsEnabled = dockMotion)
+                    }
                 } else if (fullscreen) {
                     // Same production overlay the app opens via openLyrics(). Only the host and
                     // paused data are fixtures; no second implementation of the expanded UI.
