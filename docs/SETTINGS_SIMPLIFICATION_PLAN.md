@@ -55,3 +55,32 @@ Implementation commits: `d31b25e` (layout/routes/tests) and `3be5652` (CI diagno
 CI: https://github.com/jusnie/Derbis/actions/runs/48031160262
 
 The Canvas search-test/catalog mismatch remains an explicit follow-up, separate from feature retirement.
+
+
+---
+
+# Settings decluttering plan
+
+Request: simplify the contents of Settings sections, not just their landing page,
+and show the result. Preserve every functional preference and its persistence.
+
+1. Keep the existing six destinations and search/category IDs. Remove repeated
+   category descriptions from detail headers.
+2. Replace always-visible choice-chip walls with a compact current-value row;
+   tapping it opens an accessible, scrollable single-choice dialog.
+3. Put explanatory toggle paragraphs behind an explicitly labelled information
+   button. Keep current values and status summaries visible. Full help must be
+   readable, scrollable, and localized through existing copy, not discarded.
+4. Use explicit, named collapsible subsections for specialized settings (ambient,
+   notch, automation, smart downloads, performance, diagnostics, service setup,
+   DNS/proxy/compatibility and audio labs). Common controls remain first. Do not
+   arbitrarily hide every Nth row or delete preferences. Search opens sections
+   expanded so existing results stay reachable.
+5. Use reusable disclosure/help primitives for consistency; retain 48dp targets,
+   RTL, TalkBack expansion/selection semantics, and large-font wrapping. Network
+   drafts live outside disclosure content; validation errors/results stay visible.
+6. Preserve unrelated dirty Home/i18n/ViewModel work. Test policy and source
+   contracts, build Android, and capture actual production Settings screens with
+   original fixture state and interactive disclosure/choice/help probes.
+7. Show a clearly identified native gallery, not a claimed working web replica.
+   Record precisely what passed and any remaining audit limitations.

@@ -22219,7 +22219,7 @@ private fun LanguageSelector(selectedCode: String, onSelect: (String) -> Unit, m
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun SettingsOverlay(
+internal fun SettingsOverlay(
     onExitApplication: () -> Unit,
     backEnabled: Boolean,
     miniPlayerVisible: Boolean,
@@ -22323,7 +22323,8 @@ private fun SettingsOverlay(
     onTestSubsonic: (String, String, String) -> Unit,
     onClearSubsonic: () -> Unit,
     onRefreshSubsonic: () -> Unit,
-    onClose: () -> Unit
+    onClose: () -> Unit,
+    initialCategory: String? = null,
 ) {
     val strings = LocalDerbisStrings.current
     // Imported font (.ttf/.otf) — the same Taurus font choice iOS ships. The picked file is
@@ -22354,7 +22355,7 @@ private fun SettingsOverlay(
     }
     val automationCopy = strings.automationCopy()
     var languageExpanded by remember { mutableStateOf(false) }
-    var activeCategory by rememberSaveable { mutableStateOf<String?>(null) }
+    var activeCategory by rememberSaveable { mutableStateOf<String?>(initialCategory) }
     var activeOverview by rememberSaveable { mutableStateOf<String?>(null) }
     val overviewListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
     var settingsQuery by rememberSaveable { mutableStateOf("") }
@@ -22490,6 +22491,10 @@ private fun SettingsOverlay(
             settingsPageStates.SaveableStateProvider(current ?: "settings_overview") {
             val overview = SettingsOverview.forRoute(current)
             val meta = (categories + overviewCategories).firstOrNull { it.id == current }
+            var expandedSettingsSections by rememberSaveable { mutableStateOf(com.yasuda.derbis.ui.settings.settingsInitiallyExpandedSections(settingsQuery.isNotBlank())) }
+            LaunchedEffect(current, settingsQuery) {
+                if (settingsQuery.isNotBlank()) expandedSettingsSections = com.yasuda.derbis.ui.settings.SettingsDetailSectionKeys
+            }
             val detailListState = rememberSaveable(current, saver = LazyListState.Saver) { LazyListState() }
             val settingsListState = if (current == null) overviewListState else detailListState
             val bottomContentInset = animatedBottomContentInset(
@@ -22648,7 +22653,11 @@ private fun SettingsOverlay(
                             onBack = ::navigateSettingsBack
                         )
                     }
-                    settingsGroupedItems { when (current) {
+                    settingsGroupedItems(
+                        expandedSections = expandedSettingsSections,
+                        onToggleSection = { key -> expandedSettingsSections = if (key in expandedSettingsSections)
+                            expandedSettingsSections - key else expandedSettingsSections + key }
+                    ) { when (current) {
                         "network" -> {
                             item {
                                 SettingsToggle(
@@ -22664,6 +22673,7 @@ private fun SettingsOverlay(
                             item {
                                 NetworkSettingsPanel(
                                     settings = networkSettings,
+                                    initiallyExpanded = settingsQuery.isNotBlank(),
                                     proxyPasswordSet = networkProxyPasswordSet,
                                     testing = networkTesting,
                                     testOutcome = networkTestOutcome,
@@ -22703,7 +22713,7 @@ private fun SettingsOverlay(
                             }
                         }
                         "integrations" -> {
-                            item { DeviceIntegrationSettingsPanel() }
+                            section("device_integration", "Android") { item { DeviceIntegrationSettingsPanel() } }
                             item {
                                 SubsonicServerTile(
                                     summary = subsonicSummary,
@@ -22756,6 +22766,7 @@ private fun SettingsOverlay(
                                     GlassBackgroundSettingsSection(interfaceSettings, onInterfaceSettings)
                                 }
                             }
+                            if (interfaceSettings.skin == DerbisSkin.Default) {
                             item {
                                 SettingsButton(
                                     icon = Icons.Rounded.Palette,
@@ -22765,11 +22776,13 @@ private fun SettingsOverlay(
                                     onClick = onOpenThemeStudio
                                 )
                             }
+                            }
                             item {
                                 SettingsButton(
                                     icon = Icons.Rounded.AutoAwesome,
                                     title = strings.lyricsStudio,
                                     subtitle = strings.lyricsStudioSubtitle,
+                                    subtitleAsHelp = true,
                                     onClick = onOpenLyricsStudio
                                 )
                             }
@@ -22777,31 +22790,36 @@ private fun SettingsOverlay(
                                 SettingsButton(
                                     icon = Icons.Rounded.Home,
                                     title = strings.homeStudioCopy.title,
-                                    subtitle = skinHomeStyleLabel(homeStudioStyle) + " · " + strings.homeStudioCopy.subtitle,
+                                    subtitle = skinHomeStyleLabel(homeStudioStyle),
                                     onClick = onOpenHomeStudio
                                 )
                             }
+                            if (interfaceSettings.skin == DerbisSkin.Default || interfaceSettings.skin == DerbisSkin.Pixel) {
                             item {
                                 SettingsButton(
                                     icon = Icons.Rounded.SmartDisplay,
                                     title = strings.miniPlayerStudioCopy[MiniStudioText.Title],
-                                    subtitle = miniPlayerStyleName(miniPlayerStyle) + " · " + strings.miniPlayerStudioCopy[MiniStudioText.Subtitle],
+                                    subtitle = miniPlayerStyleName(miniPlayerStyle),
                                     enabled = interfaceSettings.skin == DerbisSkin.Default || interfaceSettings.skin == DerbisSkin.Pixel,
                                     onClick = onOpenMiniPlayerStudio
                                 )
                             }
+                            }
                             item {
                                 SettingsAppIconSection()
                             }
+                            if (interfaceSettings.skin == DerbisSkin.Default) {
                             item {
                                 SettingsButton(
                                     icon = Icons.Rounded.Dashboard,
                                     title = strings.navigationStudioCopy[NavStudioText.Title],
-                                    subtitle = navigationStyleName(navigationStyle) + " · " + strings.navigationStudioCopy[NavStudioText.Subtitle],
+                                    subtitle = navigationStyleName(navigationStyle),
                                     enabled = interfaceSettings.skin == DerbisSkin.Default,
                                     onClick = onOpenNavigationStudio
                                 )
                             }
+                            }
+                            if (interfaceSettings.skin == DerbisSkin.Default || interfaceSettings.skin == DerbisSkin.LiquidGlass) {
                             item {
                                 SettingsButton(
                                     icon = Icons.Rounded.GridView,
@@ -22812,6 +22830,7 @@ private fun SettingsOverlay(
                                     onClick = onOpenTabBarEditor
                                 )
                             }
+                            }
                             item {
                                 val widgetStudioContext = LocalContext.current
                                 SettingsButton(
@@ -22821,6 +22840,7 @@ private fun SettingsOverlay(
                                     onClick = { widgetStudioContext.startActivity(WidgetStudioActivity.intent(widgetStudioContext)) }
                                 )
                             }
+                            section("appearance_more", strings.more) {
                             skinSettingsItems(interfaceSettings.skin, defaults = {
                             item {
                                 SettingsChoiceRow(
@@ -22982,6 +23002,8 @@ private fun SettingsOverlay(
                                 )
                             }
                             })
+                            }
+
                         }
                         "home" -> {
                             if (DerbisIsLiquidGlass) {
@@ -22997,7 +23019,7 @@ private fun SettingsOverlay(
                                 SettingsButton(
                                     icon = Icons.Rounded.Dashboard,
                                     title = strings.homeStudioCopy.title,
-                                    subtitle = skinHomeStyleLabel(homeStudioStyle) + " · " + strings.homeStudioCopy.subtitle,
+                                    subtitle = skinHomeStyleLabel(homeStudioStyle),
                                     onClick = onOpenHomeStudio
                                 )
                             }
@@ -23155,7 +23177,7 @@ private fun SettingsOverlay(
                                     }
                                 )
                             }
-                            standaloneItem { SettingsSectionLabel(strings.derbisNotch) }
+                            section("notch", strings.derbisNotch) {
                             item {
                                 SettingsToggle(
                                     icon = Icons.Rounded.PictureInPictureAlt,
@@ -23181,12 +23203,15 @@ private fun SettingsOverlay(
                                     )
                                 }
                             }
-                            standaloneItem { SettingsSectionLabel(strings.ambientSettingsTitle) }
+
+                            }
+                            section("ambient", strings.ambientSettingsTitle) {
                             item {
                                 SettingsButton(
                                     icon = Icons.Rounded.Nightlight,
                                     title = strings.ambientOpen,
                                     subtitle = strings.ambientModeSubtitle,
+                                    subtitleAsHelp = true,
                                     onClick = onOpenAmbient
                                 )
                             }
@@ -23308,7 +23333,9 @@ private fun SettingsOverlay(
                                     onCheckedChange = { onAmbientSettings(ambientSettings.copy(showCanvas = it)) }
                                 )
                             }
-                            standaloneItem { SettingsSectionLabel(strings.excludedArtists) }
+
+                            }
+                            section("excluded", strings.excludedArtists) {
                             if (excludedArtists.isEmpty()) {
                                 item {
                                     SettingsInfoCard(
@@ -23326,6 +23353,8 @@ private fun SettingsOverlay(
                                         onClick = { onIncludeArtist(artist) }
                                     )
                                 }
+                            }
+
                             }
                             standaloneItem { SettingsSectionLabel(strings.playback) }
                             item {
@@ -23359,7 +23388,7 @@ private fun SettingsOverlay(
                                     onCheckedChange = onSkipSilence
                                 )
                             }
-                            standaloneItem { SettingsSectionLabel(automationCopy.automation) }
+                            section("automation", automationCopy.automation) {
                             item {
                                 SettingsToggle(
                                     icon = Icons.Rounded.Bluetooth,
@@ -23408,8 +23437,11 @@ private fun SettingsOverlay(
                                     }
                                 )
                             }
+                            }
+
                         }
                         "downloads" -> {
+                            section("smart_downloads", strings.smartOfflineCopy().title) {
                             item {
                                 SmartOfflineSettingsCard(
                                     settings = smartOfflineSettings,
@@ -23441,6 +23473,8 @@ private fun SettingsOverlay(
                                         onCheckedChange = onAdvancedQueuePrefetchOnMobileData
                                     )
                                 }
+                            }
+
                             }
                             item {
                                 SettingsChoiceRow(
@@ -23518,6 +23552,7 @@ private fun SettingsOverlay(
                                     onCheckedChange = { onDownloadSettings(downloadSettings.copy(wifiOnly = it)) }
                                 )
                             }
+                            section("download_more", strings.more) {
                             item {
                                 SettingsToggle(
                                     icon = Icons.Rounded.Bolt,
@@ -23582,6 +23617,8 @@ private fun SettingsOverlay(
                                     onCheckedChange = { onDownloadSettings(downloadSettings.copy(skipExisting = it)) }
                                 )
                             }
+
+                            }
                             if (downloadQueue.isNotEmpty()) {
                                 item {
                                     DownloadQueueSettingsCard(
@@ -23599,6 +23636,7 @@ private fun SettingsOverlay(
                                     icon = Icons.Rounded.AutoAwesome,
                                     title = strings.lyricsStudio,
                                     subtitle = strings.lyricsStudioSubtitle,
+                                    subtitleAsHelp = true,
                                     onClick = onOpenLyricsStudio
                                 )
                             }
@@ -23636,11 +23674,13 @@ private fun SettingsOverlay(
                                     subtitle = strings.lyricsAnalysisCompactSubtitle
                                 )
                             }
+                            section("lyrics_sources", strings.lyricsProviderPriority) {
                             item {
                                 LyricsProviderPriorityCard(
                                     ordering = lyricsProviderOrdering,
                                     onOrdering = onLyricsProviderOrdering
                                 )
+                            }
                             }
                         }
                         "backup" -> {
@@ -23671,6 +23711,7 @@ private fun SettingsOverlay(
                                     onCheckedChange = { onBackupSettings(backupSettings.copy(enabled = it)) }
                                 )
                             }
+                            section("backup_more", strings.more) {
                             if (backupSettings.enabled) {
                                 item {
                                     SettingsChoiceRow(
@@ -23727,10 +23768,12 @@ private fun SettingsOverlay(
                                             icon = Icons.Rounded.History,
                                             title = strings.backupLocationInternal,
                                             subtitle = strings.backupLocationInternalSubtitle,
+                                            subtitleAsHelp = true,
                                             onClick = onClearBackupLocation
                                         )
                                     }
                                 }
+                            }
                             }
                             item {
                                 SettingsToggle(
@@ -23746,6 +23789,7 @@ private fun SettingsOverlay(
                                     icon = Icons.Rounded.Download,
                                     title = if (vaultStatus == DerbisVaultStatus.Running) strings.vaultBusy else strings.backupNow,
                                     subtitle = strings.backupNowSubtitle,
+                                    subtitleAsHelp = true,
                                     onClick = onBackupNow,
                                     enabled = vaultStatus != DerbisVaultStatus.Running
                                 )
@@ -23755,6 +23799,7 @@ private fun SettingsOverlay(
                                     icon = Icons.Rounded.Download,
                                     title = strings.createDataBackup,
                                     subtitle = strings.createDataBackupSubtitle,
+                                    subtitleAsHelp = true,
                                     onClick = onCreateBackup
                                 )
                             }
@@ -23763,6 +23808,7 @@ private fun SettingsOverlay(
                                     icon = Icons.Rounded.History,
                                     title = strings.restoreBackup,
                                     subtitle = strings.restoreBackupSubtitle,
+                                    subtitleAsHelp = true,
                                     onClick = onRestoreBackup
                                 )
                             }
@@ -23797,11 +23843,13 @@ private fun SettingsOverlay(
                                     }
                                 )
                             }
+                            section("diagnostics", strings.playbackDiagnostics) {
                             item {
                                 SettingsButton(
                                     icon = Icons.Rounded.Bolt,
                                     title = strings.playbackDiagnostics,
                                     subtitle = strings.playbackDiagnosticsSubtitle,
+                                    subtitleAsHelp = true,
                                     onClick = onOpenPlaybackDiagnostics
                                 )
                             }
@@ -23813,12 +23861,15 @@ private fun SettingsOverlay(
                                     onClick = onShareDiagnostics
                                 )
                             }
+
+                            }
                             standaloneItem { SettingsSectionLabel(strings.preferences) }
                             item {
                                 SettingsButton(
                                     icon = Icons.Rounded.Settings,
                                     title = strings.redoQuestionnaire,
                                     subtitle = strings.redoQuestionnaireSubtitle,
+                                    subtitleAsHelp = true,
                                     onClick = onRedoQuestionnaire
                                 )
                             }
@@ -24694,13 +24745,21 @@ private fun IntegrationSettingsPanel(
     var lastFmSecret by remember { mutableStateOf("") }
     var listenBrainzToken by remember { mutableStateOf("") }
     var audDToken by remember { mutableStateOf("") }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        DiscordRichPresenceSettingsPanel()
-        SpotifyConnectionSettingsPanel(
+    var expandedServices by rememberSaveable { mutableStateOf(listOf<String>()) }
+    @Composable
+    fun Service(title: String, content: @Composable () -> Unit) {
+        com.yasuda.derbis.ui.settings.SettingsDisclosure(title, title in expandedServices,
+            { expandedServices = if (title in expandedServices) expandedServices - title else expandedServices + title },
+            content = content)
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Service("Discord") { DiscordRichPresenceSettingsPanel() }
+        Service("Spotify") { SpotifyConnectionSettingsPanel(
             motionArtworkEnabled = motionArtworkEnabled,
             onRefreshMotionArtwork = onRefreshMotionArtwork
         )
-        Text("Last.fm", color = DerbisText, fontWeight = FontWeight.Black, fontSize = 17.sp)
+        }
+        Service("Last.fm") {
         OutlinedTextField(
             lastFmKey,
             { lastFmKey = it },
@@ -24742,7 +24801,8 @@ private fun IntegrationSettingsPanel(
             Text(strings.lastFmApprovalHint, color = DerbisMuted, fontSize = 13.sp)
             SettingsButton(Icons.Rounded.Check, strings.complete, "Last.fm") { onCompleteLastFm() }
         }
-        Text("ListenBrainz", color = DerbisText, fontWeight = FontWeight.Black, fontSize = 17.sp)
+        }
+        Service("ListenBrainz") {
         OutlinedTextField(
             listenBrainzToken,
             { listenBrainzToken = it },
@@ -24765,7 +24825,8 @@ private fun IntegrationSettingsPanel(
                 listenBrainzToken = ""
             }
         }
-        Text("AudD", color = DerbisText, fontWeight = FontWeight.Black, fontSize = 17.sp)
+        }
+        Service("AudD") {
         OutlinedTextField(
             audDToken,
             { audDToken = it },
@@ -24787,6 +24848,7 @@ private fun IntegrationSettingsPanel(
                 onSaveAudD(audDToken)
                 audDToken = ""
             }
+        }
         }
     }
 }
@@ -25397,32 +25459,10 @@ private fun SettingsTileText(
     subtitle: String,
     modifier: Modifier = Modifier,
     maxTitleLines: Int = 2,
-    maxSubtitleLines: Int = 3
+    maxSubtitleLines: Int = 3,
+    subtitleAsHelp: Boolean = false,
 ) {
-    val liquidGlass = DerbisIsLiquidGlass
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(if (liquidGlass) 2.dp else 3.dp)) {
-        Text(
-            title,
-            // .dsp .dr b: 17px / 500 / #fff
-            color = if (liquidGlass) LiquidGlassInk else DerbisText,
-            fontSize = if (liquidGlass || DerbisIsAppleMusic) 17.sp else 16.sp,
-            fontWeight = if (liquidGlass) FontWeight.Medium else if (DerbisIsAppleMusic) FontWeight.Normal else if (SkinChrome.active) FontWeight.Medium else FontWeight.Bold,
-            maxLines = maxTitleLines,
-            overflow = TextOverflow.Ellipsis
-        )
-        if (subtitle.isNotBlank()) {
-            Text(
-                subtitle,
-                // .dsp .dr .tx span: rgba(255,255,255,.62)
-                color = if (liquidGlass) Color.White.copy(alpha = 0.62f) else DerbisMuted,
-                fontSize = 13.sp,
-                lineHeight = 18.sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = maxSubtitleLines,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
+    com.yasuda.derbis.ui.settings.SettingsPreferenceText(title, subtitle, modifier, subtitleAsHelp)
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -25431,7 +25471,7 @@ private fun SettingsDetailHeader(title: String, summary: String, icon: ImageVect
     if (SkinChrome.active) {
         Column {
             DerbisBackButton(onClick = onBack, contentDescription = LocalDerbisStrings.current.back)
-            PrismPageHeader(title, summary)
+            PrismPageHeader(title, "")
         }
         return
     }
@@ -25454,16 +25494,7 @@ private fun SettingsDetailHeader(title: String, summary: String, icon: ImageVect
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.semantics { heading() }
             )
-            if (summary.isNotBlank()) {
-                Text(
-                    summary,
-                    color = DerbisMuted,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+
         }
         if (DerbisIsLiquidGlass) {
             // .dsp .dr .ic: 42px / 14px radius / white@.13 / #3bb8ff glyph.
@@ -25499,7 +25530,19 @@ private data class SettingsGroupSlot(val index: Int, val count: Int)
 
 private val LocalSettingsGroupSlot = compositionLocalOf<SettingsGroupSlot?> { null }
 
-private class SettingsGroupCollector(private val delegate: LazyListScope) : LazyListScope by delegate {
+private class SettingsGroupCollector(
+    private val delegate: LazyListScope,
+    private val expandedSections: List<String>,
+    private val onToggleSection: (String) -> Unit,
+) : LazyListScope by delegate {
+    fun section(key: String, title: String, content: SettingsGroupCollector.() -> Unit) {
+        val expanded = key in expandedSections
+        standaloneItem("settings_section_$key") {
+            com.yasuda.derbis.ui.settings.SettingsDisclosureRow(title, expanded, { onToggleSection(key) })
+        }
+        if (expanded) content()
+    }
+
     private class Entry(
         val key: Any?,
         val contentType: Any?,
@@ -25551,8 +25594,11 @@ private class SettingsGroupCollector(private val delegate: LazyListScope) : Lazy
     }
 }
 
-private fun LazyListScope.settingsGroupedItems(block: SettingsGroupCollector.() -> Unit) {
-    SettingsGroupCollector(this).apply(block).flush()
+private fun LazyListScope.settingsGroupedItems(
+    expandedSections: List<String>, onToggleSection: (String) -> Unit,
+    block: SettingsGroupCollector.() -> Unit,
+) {
+    SettingsGroupCollector(this, expandedSections, onToggleSection).apply(block).flush()
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -25998,7 +26044,6 @@ private fun SubsonicServerTile(
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SettingsChoiceRow(
     icon: ImageVector,
@@ -26008,26 +26053,16 @@ private fun SettingsChoiceRow(
     selected: String,
     onSelect: (String) -> Unit
 ) {
-    SettingsTile {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                SettingsTileIcon(icon = icon, accent = LocalSettingsAccent.current ?: DerbisViolet)
-                SettingsTileText(title = title, subtitle = subtitle, modifier = Modifier.weight(1f))
-            }
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                options.forEach { option ->
-                    SettingsChoiceChip(
-                        label = option.second,
-                        active = option.first == selected,
-                        onClick = { onSelect(option.first) }
-                    )
-                }
-            }
+    var open by rememberSaveable(title) { mutableStateOf(false) }
+    SettingsTile(onClick = { open = true }) {
+        Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            SettingsTileIcon(icon, LocalSettingsAccent.current ?: DerbisViolet)
+            SettingsTileText(title, options.firstOrNull { it.first == selected }?.second ?: selected, Modifier.weight(1f))
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = DerbisMuted, modifier = Modifier.size(22.dp))
         }
     }
+    if (open) com.yasuda.derbis.ui.settings.SettingsChoiceDialog(title, subtitle, options, selected, onSelect, { open = false })
 }
 
 @Composable
@@ -26299,7 +26334,7 @@ private fun SettingsToggle(
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             SettingsTileIcon(icon = icon, accent = LocalSettingsAccent.current ?: DerbisCyan, brandTint = brandTint)
-            SettingsTileText(title = title, subtitle = subtitle, modifier = Modifier.weight(1f))
+            SettingsTileText(title = title, subtitle = subtitle, modifier = Modifier.weight(1f), subtitleAsHelp = true)
             if (DerbisIsPixel || DerbisIsSpotify || DerbisIsAppleMusic || DerbisIsYouTubeMusic || DerbisIsLiquidGlass) SkinSwitch(checked) else Switch(
                 checked = checked,
                 onCheckedChange = null,
@@ -26328,6 +26363,7 @@ private fun SettingsButton(
     subtitle: String,
     enabled: Boolean = true,
     brandTint: Color? = null,
+    subtitleAsHelp: Boolean = false,
     onClick: () -> Unit
 ) {
     SettingsTile(onClick = onClick, enabled = enabled) {
@@ -26339,7 +26375,7 @@ private fun SettingsButton(
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             SettingsTileIcon(icon = icon, accent = LocalSettingsAccent.current ?: DerbisPink, brandTint = brandTint)
-            SettingsTileText(title = title, subtitle = subtitle, modifier = Modifier.weight(1f))
+            SettingsTileText(title = title, subtitle = subtitle, modifier = Modifier.weight(1f), subtitleAsHelp = subtitleAsHelp)
             Icon(
                 Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                 null,

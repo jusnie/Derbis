@@ -1,0 +1,127 @@
+package com.yasuda.derbis.ui
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.yasuda.derbis.viewmodel.DerbisUiState
+import com.yasuda.derbis.ui.theme.TidalDesign
+
+/** Production Settings overlay, original local state, no provider/auth/audio E2E claim. */
+@Composable
+internal fun SettingsAuditContent(initial: DerbisUiState, category: String?) {
+    var state by remember { mutableStateOf(initial) }
+    var event by remember { mutableStateOf("Ready") }
+    var audioOpen by remember { mutableStateOf(category == "audio") }
+    Box(Modifier.fillMaxSize()) {
+        SettingsOverlay(
+            onExitApplication = { event = "onExitApplication" },
+            backEnabled = true,
+            miniPlayerVisible = false,
+            animationsEnabled = state.animationsEnabled,
+            dynamicColor = state.dynamicColor,
+            sponsorBlock = state.sponsorBlockEnabled,
+            skipSilence = state.skipSilence,
+            updateInfo = state.updateInfo,
+            isCheckingUpdates = state.isCheckingUpdates,
+            currentLanguageCode = state.languageCode,
+            themePreset = state.themePreset,
+            interfaceSettings = state.interfaceSettings,
+            ambientSettings = state.ambientSettings,
+            excludedArtists = state.excludedArtists,
+            downloadSettings = state.downloadSettings,
+            smartOfflineSettings = state.smartOfflineSettings,
+            advancedQueuePrefetchTracks = state.audioSettings.advancedQueuePrefetchTracks,
+            advancedQueuePrefetchOnMobileData = state.audioSettings.advancedQueuePrefetchOnMobileData,
+            backupSettings = state.backupSettings,
+            automationSettings = state.automationSettings,
+            vaultStatus = state.vaultStatus,
+            lastBackupAtMs = state.lastBackupAtMs,
+            backupLocationUri = state.backupLocationUri,
+            downloadQueue = state.downloadQueue,
+            playbackDiagnostics = state.playbackDiagnostics,
+            lastFmConfigured = state.lastFmConfigured,
+            lastFmAuthorizationPending = state.lastFmAuthorizationPending,
+            listenBrainzConfigured = state.listenBrainzConfigured,
+            audDConfigured = state.audDConfigured,
+            subsonicSummary = com.yasuda.derbis.data.subsonic.SubsonicServerSummary(),
+            subsonicTest = com.yasuda.derbis.data.subsonic.SubsonicTestState.Idle,
+            networkSettings = state.networkSettings,
+            networkProxyPasswordSet = state.networkProxyPasswordSet,
+            networkTesting = state.networkTesting,
+            networkTestOutcome = state.networkTestOutcome,
+            networkErrors = state.networkErrors,
+            lyricsProviderOrdering = state.lyricsProviderOrdering,
+            onNetworkSettings = { value, _ -> state = state.copy(networkSettings = value); event = "Network saved" },
+            onTestNetwork = { _, _ -> event = "onTestNetwork" },
+            onLyricsProviderOrdering = { state = state.copy(lyricsProviderOrdering = it); event = "onLyricsProviderOrdering" },
+            onOpenJam = { event = "onOpenJam" },
+            onOpenThemeStudio = { event = "onOpenThemeStudio" },
+            onOpenLyricsStudio = { event = "onOpenLyricsStudio" },
+            homeStudioStyle = state.homeStudioSettings.style,
+            onOpenHomeStudio = { event = "onOpenHomeStudio" },
+            onOpenMiniPlayerStudio = { event = "onOpenMiniPlayerStudio" },
+            onOpenNavigationStudio = { event = "onOpenNavigationStudio" },
+            onOpenTabBarEditor = { event = "onOpenTabBarEditor" },
+            onOpenAudioSettings = { audioOpen = true },
+            onInterfaceSettings = { state = state.copy(interfaceSettings = it); event = "onInterfaceSettings" },
+            onRefreshMotionArtwork = { event = "onRefreshMotionArtwork" },
+            notchPreview = null,
+            onAmbientSettings = { state = state.copy(ambientSettings = it); event = "onAmbientSettings" },
+            onOpenAmbient = { event = "onOpenAmbient" },
+            onIncludeArtist = { event = "onIncludeArtist" },
+            onDownloadSettings = { state = state.copy(downloadSettings = it); event = "onDownloadSettings" },
+            onSmartOfflineSettings = { state = state.copy(smartOfflineSettings = it); event = "onSmartOfflineSettings" },
+            onRefreshSmartOffline = { event = "onRefreshSmartOffline" },
+            onAdvancedQueuePrefetch = { event = "onAdvancedQueuePrefetch" },
+            onAdvancedQueuePrefetchOnMobileData = { event = "onAdvancedQueuePrefetchOnMobileData" },
+            onSelectDownloadLocation = { event = "onSelectDownloadLocation" },
+            onClearDownloadLocation = { event = "onClearDownloadLocation" },
+            onBackupSettings = { state = state.copy(backupSettings = it); event = "onBackupSettings" },
+            onAutomationSettings = { state = state.copy(automationSettings = it); event = "onAutomationSettings" },
+            onAnimations = { state = state.copy(animationsEnabled = it); event = "onAnimations" },
+            motionArtworkEnabled = state.motionArtworkEnabled,
+            onMotionArtwork = { state = state.copy(motionArtworkEnabled = it); event = "onMotionArtwork" },
+            onDynamicColor = { state = state.copy(dynamicColor = it); event = "onDynamicColor" },
+            onSponsorBlock = { state = state.copy(sponsorBlockEnabled = it); event = "onSponsorBlock" },
+            onSkipSilence = { state = state.copy(skipSilence = it); event = "onSkipSilence" },
+            onLanguage = { state = state.copy(languageCode = it); event = "onLanguage" },
+            onCheckUpdates = { event = "onCheckUpdates" },
+            onDownloadUpdate = { event = "onDownloadUpdate" },
+            onOpenVersionHistory = { event = "onOpenVersionHistory" },
+            onCreateBackup = { event = "onCreateBackup" },
+            onRestoreBackup = { event = "onRestoreBackup" },
+            onBackupNow = { event = "onBackupNow" },
+            onManageBackups = { event = "onManageBackups" },
+            onSelectBackupLocation = { event = "onSelectBackupLocation" },
+            onClearBackupLocation = { event = "onClearBackupLocation" },
+            onPauseDownload = { event = "onPauseDownload" },
+            onResumeDownload = { event = "onResumeDownload" },
+            onCancelDownload = { event = "onCancelDownload" },
+            onShareDiagnostics = { event = "onShareDiagnostics" },
+            onOpenPlaybackDiagnostics = { event = "onOpenPlaybackDiagnostics" },
+            onBeginLastFm = { _, _ -> event = "onBeginLastFm" },
+            onCompleteLastFm = { event = "onCompleteLastFm" },
+            onClearLastFm = { event = "onClearLastFm" },
+            onSaveListenBrainz = { event = "onSaveListenBrainz" },
+            onClearListenBrainz = { event = "onClearListenBrainz" },
+            onSaveAudD = { event = "onSaveAudD" },
+            onClearAudD = { event = "onClearAudD" },
+            onRedoQuestionnaire = { event = "onRedoQuestionnaire" },
+            profilePhotoSet = false,
+            onPickProfilePhoto = { event = "onPickProfilePhoto" },
+            onRemoveProfilePhoto = { event = "onRemoveProfilePhoto" },
+            onOpenYoutubeMusic = { event = "onOpenYoutubeMusic" },
+            onSaveSubsonic = { _, _, _ -> event = "onSaveSubsonic" },
+            onTestSubsonic = { _, _, _ -> event = "onTestSubsonic" },
+            onClearSubsonic = { event = "onClearSubsonic" },
+            onRefreshSubsonic = { event = "onRefreshSubsonic" },
+            onClose = { event = "Close" },
+            initialCategory = category,
+        )
+        if (audioOpen) SettingsAudioAuditContent(state) { audioOpen = false }
+        Text(event, color = TidalDesign.muted, modifier = Modifier.align(Alignment.TopCenter).padding(top = 2.dp))
+    }
+}

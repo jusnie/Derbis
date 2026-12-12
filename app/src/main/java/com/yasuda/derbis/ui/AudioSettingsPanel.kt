@@ -86,6 +86,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import com.yasuda.derbis.ui.settings.settingsDisclosure
+import com.yasuda.derbis.ui.settings.SettingsPreferenceText
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -238,6 +240,7 @@ internal fun AudioSettingsPanel(
     val blocker = remember { MutableInteractionSource() }
     val equalizerEnabled = audioSettings.equalizerEnabled
     var showAutoEqImport by remember { mutableStateOf(false) }
+    var expandedAudioSections by rememberSaveable { mutableStateOf(listOf<String>()) }
     var equalizerMode by rememberSaveable {
         mutableStateOf(
             if (audioSettings.parametricEqualizerEnabled) EqualizerEditorMode.PARAMETRIC else EqualizerEditorMode.GRAPHIC
@@ -347,7 +350,8 @@ internal fun AudioSettingsPanel(
                         onSelect = onHighQualityAudioMode
                     )
                 }
-                item { AudioSectionLabel(strings.audioSectionEqualizer) }
+                settingsDisclosure("audio_1", strings.audioSectionEqualizer, "audio_1" in expandedAudioSections,
+                    { expandedAudioSections = if ("audio_1" in expandedAudioSections) expandedAudioSections - "audio_1" else expandedAudioSections + "audio_1" }) {
                 item {
                     EqualizerModeSelector(
                         selected = equalizerMode,
@@ -486,7 +490,9 @@ internal fun AudioSettingsPanel(
                     }
                 }
 
-                item { AudioSectionLabel("Derbis Spatial Audio") }
+                }
+                settingsDisclosure("audio_2", "Derbis Spatial Audio", "audio_2" in expandedAudioSections,
+                    { expandedAudioSections = if ("audio_2" in expandedAudioSections) expandedAudioSections - "audio_2" else expandedAudioSections + "audio_2" }) {
                 item {
                     AudioToggleRow(
                         title = "Derbis Spatial Audio",
@@ -560,7 +566,9 @@ internal fun AudioSettingsPanel(
 
                 // Sits with the other "what you hear" switches, above Restoration & Enhancement:
                 // this one takes the singer out rather than putting detail back in.
-                item { AudioSectionLabel(strings.karaokeSection) }
+                }
+                settingsDisclosure("audio_3", strings.karaokeSection, "audio_3" in expandedAudioSections,
+                    { expandedAudioSections = if ("audio_3" in expandedAudioSections) expandedAudioSections - "audio_3" else expandedAudioSections + "audio_3" }) {
                 item {
                     AudioToggleRow(
                         title = strings.karaokeTitle,
@@ -578,7 +586,9 @@ internal fun AudioSettingsPanel(
                     )
                 }
 
-                item { AudioSectionLabel(strings.audioSectionEnhancement) }
+                }
+                settingsDisclosure("audio_4", strings.audioSectionEnhancement, "audio_4" in expandedAudioSections,
+                    { expandedAudioSections = if ("audio_4" in expandedAudioSections) expandedAudioSections - "audio_4" else expandedAudioSections + "audio_4" }) {
                 item {
                     AudioToggleRow(
                         title = strings.enhancedAudioTitle,
@@ -588,7 +598,9 @@ internal fun AudioSettingsPanel(
                     )
                 }
 
-                item { AudioSectionLabel(strings.audioSectionDynamics) }
+                }
+                settingsDisclosure("audio_5", strings.audioSectionDynamics, "audio_5" in expandedAudioSections,
+                    { expandedAudioSections = if ("audio_5" in expandedAudioSections) expandedAudioSections - "audio_5" else expandedAudioSections + "audio_5" }) {
                 item {
                     AudioToggleRow(
                         title = strings.truePeakLimiter,
@@ -641,7 +653,9 @@ internal fun AudioSettingsPanel(
                     }
                 }
 
-                item { AudioSectionLabel(strings.audioSectionPlayback) }
+                }
+                settingsDisclosure("audio_6", strings.audioSectionPlayback, "audio_6" in expandedAudioSections,
+                    { expandedAudioSections = if ("audio_6" in expandedAudioSections) expandedAudioSections - "audio_6" else expandedAudioSections + "audio_6" }) {
                 item {
                     AudioSliderRow(
                         title = strings.crossfade,
@@ -686,7 +700,9 @@ internal fun AudioSettingsPanel(
                         onCheckedChange = onPreloadNextTrack
                     )
                 }
-                item { AudioSectionLabel(bufferCopy.title) }
+                }
+                settingsDisclosure("audio_7", bufferCopy.title, "audio_7" in expandedAudioSections,
+                    { expandedAudioSections = if ("audio_7" in expandedAudioSections) expandedAudioSections - "audio_7" else expandedAudioSections + "audio_7" }) {
                 item {
                     PlaybackBufferModeCard(
                         settings = audioSettings.playbackBuffer,
@@ -760,6 +776,9 @@ internal fun AudioSettingsPanel(
                         )
                     }
                 }
+                }
+                settingsDisclosure("audio_output", strings.preferences, "audio_output" in expandedAudioSections,
+                    { expandedAudioSections = if ("audio_output" in expandedAudioSections) expandedAudioSections - "audio_output" else expandedAudioSections + "audio_output" }) {
                 if (aaudioOutputAvailable) {
                     item {
                         AudioToggleRow(
@@ -797,6 +816,7 @@ internal fun AudioSettingsPanel(
                         onReset = { onPitch(1.0f) },
                         onValue = { onPitch((it * 100f).roundToInt() / 100f) }
                     )
+                }
                 }
                 item {
                     val hasSpeedOrPitchModifications =
@@ -1947,20 +1967,7 @@ private fun AudioToggleRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(title, color = DerbisText, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                if (subtitle.isNotBlank()) {
-                    Text(
-                        subtitle,
-                        color = DerbisMuted,
-                        fontSize = 13.sp,
-                        lineHeight = 18.sp,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
+            SettingsPreferenceText(title, subtitle, Modifier.weight(1f), subtitleAsHelp = enabled)
             AudioExpressiveSwitch(checked = checked, onCheckedChange = null, enabled = enabled)
         }
     }

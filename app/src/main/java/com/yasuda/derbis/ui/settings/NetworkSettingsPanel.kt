@@ -67,7 +67,8 @@ internal fun NetworkSettingsPanel(
     testOutcome: DerbisNetworkTestOutcome?,
     errors: List<DerbisNetworkSettingsError>,
     onApply: (DerbisNetworkSettings, String?) -> Unit,
-    onTest: (DerbisNetworkSettings, String?) -> Unit
+    onTest: (DerbisNetworkSettings, String?) -> Unit,
+    initiallyExpanded: Boolean = false,
 ) {
     val strings = LocalDerbisStrings.current
     var dnsMode by rememberSaveable(settings.dnsMode) { mutableStateOf(settings.dnsMode.id) }
@@ -108,7 +109,12 @@ internal fun NetworkSettingsPanel(
         else -> null
     }
 
+    var dnsExpanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
+    var proxyExpanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
+    var compatibilityExpanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SettingsDisclosure(strings.networkDns, dnsExpanded || errors.any { it.name.startsWith("CustomDoh") },
+            { dnsExpanded = !dnsExpanded }, dnsModeLabel(DerbisDnsMode.fromId(dnsMode), strings)) {
         DnsSettingsCard(
             dnsMode = dnsMode,
             customDohUrl = customDohUrl,
@@ -118,6 +124,9 @@ internal fun NetworkSettingsPanel(
             onCustomDohUrlChange = { customDohUrl = it }
         )
 
+        }
+        SettingsDisclosure(strings.networkProxy, proxyExpanded || errors.any { !it.name.startsWith("CustomDoh") },
+            { proxyExpanded = !proxyExpanded }, proxyModeLabel(DerbisProxyMode.fromId(proxyMode), strings)) {
         ProxySettingsCard(
             proxyMode = proxyMode,
             proxyHost = proxyHost,
@@ -138,6 +147,8 @@ internal fun NetworkSettingsPanel(
             onBypassStreamsChange = { bypassStreams = it }
         )
 
+        }
+        SettingsDisclosure(strings.networkRestrictedCompatibility, compatibilityExpanded, { compatibilityExpanded = !compatibilityExpanded }) {
         RestrictedCompatibilityCard(
             byeDpiEnabled = byeDpiEnabled,
             onByeDpiChange = { byeDpiEnabled = it },
@@ -146,6 +157,7 @@ internal fun NetworkSettingsPanel(
             strings = strings
         )
 
+        }
         ValidationErrorsCard(errors = errors, strings = strings)
 
         testOutcome?.let { outcome ->

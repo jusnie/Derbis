@@ -197,7 +197,7 @@ class PlayerAuditActivity : ComponentActivity() {
                 playerVisualMode = if (skin == DerbisSkin.TidalStyle) PlayerVisualMode.TidalMusic else PlayerVisualMode.Artwork,
                 motionArtworkEnabled = motionOn, liteMode = mode == "canvas-lite"))
         DerbisThemeController.apply(presetId = "cosmic", skin = skin, systemDark = true)
-        val surface = if (skin == DerbisSkin.TidalStyle && mode in listOf("collection", "explore", "playlist")) "Tidal destinations production controllers" else if (skin == DerbisSkin.TidalStyle && mode in listOf("home", "dock-motion", "dock-static")) "TidalHome production components" else if (skin == DerbisSkin.TidalStyle) "TidalMusicPlayerScene" else if (fullscreen) "SpotifyClassicFullscreenLyrics via LyricsOverlay (SimpMusic Classic adaptation)" else "SpotifyClassicPlayerScene"
+        val surface = if (mode.startsWith("settings")) "SettingsOverlay production settings and AudioSettingsPanel" else if (skin == DerbisSkin.TidalStyle && mode in listOf("collection", "explore", "playlist")) "Tidal destinations production controllers" else if (skin == DerbisSkin.TidalStyle && mode in listOf("home", "dock-motion", "dock-static")) "TidalHome production components" else if (skin == DerbisSkin.TidalStyle) "TidalMusicPlayerScene" else if (fullscreen) "SpotifyClassicFullscreenLyrics via LyricsOverlay (SimpMusic Classic adaptation)" else "SpotifyClassicPlayerScene"
         val auditScope = if (mode in listOf("collection", "explore", "playlist")) "Real production Library/Explore controllers and local navigation with original catalog inputs; settings/account/playlist-network/audio outcomes not validated." else if (mode in listOf("home", "dock-motion", "dock-static")) "Production Home/dock component fixture with stateful callback probes, not the complete app router." else "Direct-host native player visual capture; callbacks inert."
         File(getExternalFilesDir(null), "player-audit-source.txt").writeText("Production $surface. Original generated artwork/lyrics fixture. Fixed paused 22s. State=$mode. $auditScope NOT playback E2E or live-provider validation.")
         if (motionAudit) File(getExternalFilesDir(null), "player-audit-source.txt").appendText(
@@ -205,10 +205,23 @@ class PlayerAuditActivity : ComponentActivity() {
             "enabled=$motionOn lite=${rendered.interfaceSettings.liteMode} " +
             "networkAllowed=${com.yasuda.derbis.feature.motion.MotionArtworkNetworkPolicy.canUseMotionArtwork(this)} " +
             "localAllowed=${com.yasuda.derbis.feature.motion.MotionArtworkNetworkPolicy.canAnimateLocally(this)}")
+        if (mode.startsWith("settings")) {
+            val copy = com.yasuda.derbis.ui.i18n.DerbisStrings.forCode("en")
+            File(getExternalFilesDir(null), "settings-audit-labels.txt").writeText(org.json.JSONObject(mapOf(
+                "ambient" to copy.ambientSettingsTitle, "clock" to copy.ambientShowClock,
+                "quality" to copy.downloadQualityPreset, "dataSaver" to copy.downloadPresetDataSaver,
+                "haptic" to copy.hapticFeedback, "close" to copy.close,
+                "dns" to copy.networkDns, "proxy" to copy.networkProxy,
+                "doh" to copy.networkCustomDohUrl, "equalizer" to copy.audioSectionEqualizer,
+                "more" to copy.more
+            )).toString())
+        }
         setContent {
             DerbisTheme(animationsEnabled = motionAudit || mode == "dock-motion") {
                 val anchors = rememberPlayerMorphAnchors { 1f }
-                if (skin == DerbisSkin.TidalStyle && mode in listOf("collection", "explore", "playlist")) {
+                if (mode.startsWith("settings")) {
+                    SettingsAuditContent(rendered, mode.removePrefix("settings").removePrefix("-").takeIf { it.isNotBlank() })
+                } else if (skin == DerbisSkin.TidalStyle && mode in listOf("collection", "explore", "playlist")) {
                     TidalDestinationsAuditContent(root, rendered, if (mode == "explore") com.yasuda.derbis.domain.DerbisTab.Explore else com.yasuda.derbis.domain.DerbisTab.Library, mediaDetail = mode == "playlist")
                 } else if (skin == DerbisSkin.TidalStyle && mode in listOf("home", "dock-motion", "dock-static")) {
                     val dockMotion = mode == "dock-motion" && com.yasuda.derbis.ui.theme.rememberSystemAnimationsEnabled()
