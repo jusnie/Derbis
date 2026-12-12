@@ -44,7 +44,7 @@ def click(label):
 
 
 def capture(route, large):
-    name = 'settings-' + (route or 'home') + ('-large' if large else '')
+    name = 'settings-' + (route or 'overview') + ('-large' if large else '')
     adb('shell', 'wm', 'size', '840x1680' if large else '1080x2340')
     adb('shell', 'wm', 'density', 420)
     adb('shell', 'settings', 'put', 'system', 'font_scale', '1.8' if large else '1.0')
@@ -112,12 +112,12 @@ for route, large in scenes:
     try:
         capture(route, large)
     except Exception as error:
-        failures.append(f'{route or "home"} large={large}: {error}')
+        failures.append(f'{route or "overview"} large={large}: {error}')
         print('::error::SETTINGS_SCENE_FAIL '+failures[-1], flush=True)
-        (base / f'settings-{route or "home"}-failure.txt').write_text(str(error))
+        (base / f'settings-{route or "overview"}-failure.txt').write_text(str(error))
         try:
-            (base / f'settings-{route or "home"}-failure.png').write_bytes(adb('exec-out', 'screencap', '-p'))
-            (base / f'settings-{route or "home"}-failure-window.txt').write_bytes(dump())
+            (base / f'settings-{route or "overview"}-failure.png').write_bytes(adb('exec-out', 'screencap', '-p'))
+            (base / f'settings-{route or "overview"}-failure-window.txt').write_bytes(dump())
         except Exception:
             pass  # The original scene failure is retained and makes the script fail.
 if failures:
