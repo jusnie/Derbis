@@ -37,7 +37,7 @@ class TidalHomeTest {
             assertTrue(it, prism.substring((at - 60).coerceAtLeast(0), at).contains("DerbisIsTidal"))
         }
         assertTrue(sections.contains("if (DerbisIsTidal) {\n            TidalHomeGrid(collections, inset)"))
-        assertTrue(sections.contains("TidalHomeSectionTitle(title, inset, actions)"))
+        assertTrue(sections.contains("TidalHomeSectionTitle(title, inset, actions = actions)"))
         assertTrue(sections.contains("SpotifyMixCard(collection, tracks, onOpen)"))
         assertTrue(prism.contains("SpotifyHomeHeader(hero, inset, onSettings, name, onOpenZone)"))
         val app = read("DerbisApp.kt")
@@ -69,6 +69,7 @@ class TidalHomeTest {
         assertFalse(source.contains("artistArtworkUrl"))
         assertTrue(read("HomeExperience.kt").contains("TidalHomeGenreChips(zones, contentPadding, onSelect, modifier)"))
         assertTrue(read("HomeStudioStyles.kt").contains("background(TidalDesign.black)"))
+        assertTrue(read("HomeStudioStyles.kt").contains("TidalHomeSectionTitle(title, 0.dp, modifier = headerModifier)"))
     }
     @Test fun chromeKeepsPlaybackGesturesAccessibilityCustomizationAndRadioPolicy() {
         val source = read("TidalBottomChrome.kt")

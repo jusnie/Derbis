@@ -45,7 +45,7 @@ import com.yasuda.derbis.ui.theme.*
 
 @Composable
 internal fun SkinSectionTitle(title: String, inset: Dp, actions: @Composable RowScope.() -> Unit = {}) {
-    if (DerbisIsTidal) { TidalHomeSectionTitle(title, inset, actions); return }
+    if (DerbisIsTidal) { TidalHomeSectionTitle(title, inset, actions = actions); return }
     if (DerbisIsSpotify) {
         SpotifySectionTitle(title, inset, actions)
         return

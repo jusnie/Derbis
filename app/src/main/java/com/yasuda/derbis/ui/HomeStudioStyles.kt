@@ -363,6 +363,14 @@ internal fun StudioSectionHeader(
         return
     }
 
+    if (DerbisIsTidal) {
+        TidalHomeSectionTitle(title, 0.dp, modifier = headerModifier) {
+            onPlayAll?.let { action ->
+                TextButton(onClick = action) { Text(strings.playAll, color = TidalDesign.muted, fontSize = 13.sp) }
+            }
+        }
+        return
+    }
     if (DerbisIsPrism) {
         SkinStudioSectionHeader(title, onPlayAll, headerModifier)
         return

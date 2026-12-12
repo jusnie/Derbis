@@ -84,8 +84,8 @@ internal fun TidalHomeHeader(
 }
 
 @Composable
-internal fun TidalHomeSectionTitle(title: String, inset: Dp, actions: @Composable RowScope.() -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = inset).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+internal fun TidalHomeSectionTitle(title: String, inset: Dp, modifier: Modifier = Modifier, actions: @Composable RowScope.() -> Unit) {
+    Row(modifier.fillMaxWidth().padding(horizontal = inset).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, color = TidalDesign.white, fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold,
             letterSpacing = (-0.4).sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).semantics { heading() })
