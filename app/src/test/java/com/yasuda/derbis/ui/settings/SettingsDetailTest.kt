@@ -106,6 +106,8 @@ class SettingsDetailTest {
         val settings = app.substring(app.indexOf("internal fun SettingsOverlay("), app.indexOf("internal fun DerbisLogoMark("))
         val legacy = Regex("(?<![A-Za-z])Icons\\.(AutoMirrored\\.)?(Rounded|Outlined|Filled|Default)\\.")
         assertFalse(legacy.containsMatchIn(settings))
+        assertFalse(settings.contains("LgSettingsHubGlyph("))
+        assertFalse(settings.contains("LgGlyph"))
         listOf("Profile", "Home", "Play", "Equalizer", "Lyrics", "Downloads", "Restore", "Globe",
             "Settings", "Vibration", "Bell", "Widgets", "Server", "Music", "Font", "Speed").forEach {
             assertTrue(it, settings.contains("SettingsIcons.$it"))

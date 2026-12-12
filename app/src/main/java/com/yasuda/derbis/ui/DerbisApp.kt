@@ -22552,7 +22552,7 @@ internal fun SettingsOverlay(
                             decorationBox = { innerTextField ->
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                     if (DerbisIsLiquidGlass) {
-                                        LgGlyphSearch(LiquidGlassDim, 19.dp)
+                                        Icon(SettingsIcons.Search, null, tint = LiquidGlassDim, modifier = Modifier.size(19.dp))
                                     } else {
                                         Icon(SettingsIcons.Search, null, tint = DerbisText, modifier = Modifier.size(20.dp))
                                     }
@@ -22562,7 +22562,7 @@ internal fun SettingsOverlay(
                                     }
                                     if (settingsQuery.isNotBlank()) {
                                         IconButton(onClick = { settingsQuery = "" }, modifier = Modifier.size(48.dp)) {
-                                            if (DerbisIsLiquidGlass) LgGlyphClose(LiquidGlassDim, 18.dp, strokeWidth = 2.6f) else Icon(SettingsIcons.Close, strings.clear, tint = DerbisMuted)
+                                            if (DerbisIsLiquidGlass) Icon(SettingsIcons.Close, strings.clear, tint = LiquidGlassDim, modifier = Modifier.size(18.dp)) else Icon(SettingsIcons.Close, strings.clear, tint = DerbisMuted)
                                         }
                                     }
                                 }
@@ -25262,7 +25262,7 @@ private fun LiquidGlassStickyHeader(title: String, visible: Boolean, onBack: () 
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 LiquidGlassCircleButton(
-                    glyph = { LgGlyphBack(LiquidGlassInk, 20.dp) },
+                    glyph = { Icon(SettingsIcons.ArrowBack, null, tint = LiquidGlassInk, modifier = Modifier.size(20.dp)) },
                     contentDescription = strings.back,
                     onClick = onBack
                 )
@@ -25338,7 +25338,23 @@ private fun GlassSettingsGlyph(metaId: String) {
             ),
         contentAlignment = Alignment.Center
     ) {
-        LgSettingsHubGlyph(metaId, Color.White, 22.dp)
+        Icon(
+            when (metaId) {
+                "skins", "design" -> SettingsIcons.Appearance
+                "home" -> SettingsIcons.Home
+                "player" -> SettingsIcons.Play
+                "audio" -> SettingsIcons.Equalizer
+                "lyrics" -> SettingsIcons.Lyrics
+                "jam" -> SettingsIcons.People
+                "downloads" -> SettingsIcons.Downloads
+                "backup" -> SettingsIcons.Backup
+                "youtube_music" -> SettingsIcons.Profile
+                "integrations" -> SettingsIcons.Connections
+                "system" -> SettingsIcons.Settings
+                "network" -> SettingsIcons.Globe
+                else -> SettingsIcons.Info
+            }, null, tint = Color.White, modifier = Modifier.size(22.dp)
+        )
     }
 }
 
@@ -31343,7 +31359,7 @@ private fun SettingsHubHeader(onClose: () -> Unit) {
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            LiquidGlassCircleButton(glyph = { LgGlyphClose(LiquidGlassInk, 22.dp, strokeWidth = 2.4f) }, contentDescription = strings.close, onClick = onClose)
+            LiquidGlassCircleButton(glyph = { Icon(SettingsIcons.Close, null, tint = LiquidGlassInk, modifier = Modifier.size(22.dp)) }, contentDescription = strings.close, onClick = onClose)
         }
         return
     }
