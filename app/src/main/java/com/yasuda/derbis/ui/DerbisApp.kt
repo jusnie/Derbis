@@ -23711,7 +23711,7 @@ internal fun SettingsOverlay(
                                     onCheckedChange = { onBackupSettings(backupSettings.copy(enabled = it)) }
                                 )
                             }
-                            section("backup_more", strings.more) {
+                            if (backupSettings.enabled) section("backup_more", strings.more) {
                             if (backupSettings.enabled) {
                                 item {
                                     SettingsChoiceRow(
@@ -25538,7 +25538,7 @@ private class SettingsGroupCollector(
     fun section(key: String, title: String, content: SettingsGroupCollector.() -> Unit) {
         val expanded = key in expandedSections
         standaloneItem("settings_section_$key") {
-            com.yasuda.derbis.ui.settings.SettingsDisclosureRow(title, expanded, { onToggleSection(key) })
+            com.yasuda.derbis.ui.settings.SettingsDisclosureRow(title, expanded, { this@SettingsGroupCollector.onToggleSection(key) })
         }
         if (expanded) content()
     }
