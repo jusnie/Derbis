@@ -93,6 +93,10 @@ internal fun DerbisHomeAtmosphere(
         )
         return
     }
+    if (com.yasuda.derbis.ui.theme.DerbisIsTidal) {
+        Box(modifier.fillMaxSize().background(com.yasuda.derbis.ui.theme.TidalDesign.black))
+        return
+    }
     if (com.yasuda.derbis.ui.theme.DerbisIsPrism) {
         com.yasuda.derbis.ui.theme.PrismAtmosphere(modifier)
         return
@@ -207,6 +211,10 @@ internal fun HomeGenreChips(
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
+    if (com.yasuda.derbis.ui.theme.DerbisIsTidal) {
+        TidalHomeGenreChips(zones, contentPadding, onSelect, modifier)
+        return
+    }
     if (com.yasuda.derbis.ui.theme.DerbisIsSpotify) {
         LazyRow(modifier = modifier.fillMaxWidth(), contentPadding = contentPadding, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(zones, key = { zone -> "home-chip-${zone.id}" }) { zone ->

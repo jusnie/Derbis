@@ -45,6 +45,7 @@ import com.yasuda.derbis.ui.theme.*
 
 @Composable
 internal fun SkinSectionTitle(title: String, inset: Dp, actions: @Composable RowScope.() -> Unit = {}) {
+    if (DerbisIsTidal) { TidalHomeSectionTitle(title, inset, actions); return }
     if (DerbisIsSpotify) {
         SpotifySectionTitle(title, inset, actions)
         return
@@ -178,7 +179,7 @@ internal fun distinctCollectionCovers(collections: List<StudioCollection>, perCa
 
 @Composable
 internal fun SkinCollectionsShelf(title: String, collections: List<StudioCollection>, inset: Dp, onOpen: (String) -> Unit) {
-    val fourUp = DerbisIsSpotify
+    val fourUp = DerbisIsSpotify || DerbisIsTidal
     val covers = remember(collections, fourUp) { distinctCollectionCovers(collections, if (fourUp) 4 else 3) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SkinSectionTitle(title, inset)
@@ -187,6 +188,7 @@ internal fun SkinCollectionsShelf(title: String, collections: List<StudioCollect
                 val tracks = covers[collection.id].orEmpty()
                 when {
 
+                    DerbisIsTidal -> TidalHomeCollectionCard(collection, tracks, onOpen)
                     DerbisIsSpotify -> SpotifyMixCard(collection, tracks, onOpen)
                     DerbisIsLiquidGlass -> LiquidGlassCollectionCard(collection, tracks, onOpen)
                     else -> PrismCollectionFanCard(collection, tracks, onOpen)
@@ -261,6 +263,7 @@ private fun PrismCollectionFanCard(collection: StudioCollection, tracks: List<Tr
 
 @Composable
 internal fun SkinShowcaseShelf(items: List<StudioShelfItem>, isPlaying: Boolean, inset: Dp, modifier: Modifier) {
+    if (DerbisIsTidal) { TidalHomeArtworkShelf(items, isPlaying, inset, modifier); return }
     if (DerbisIsSpotify) {
         SpotifyCarousel(items, isPlaying, inset, modifier)
         return

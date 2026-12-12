@@ -25,7 +25,7 @@ class SharedMusicPlayerPolicyTest {
         PlayerVisualMode.entries.forEach { saved ->
             assertEquals(PlayerVisualMode.Flow, resolvePlayerVisualMode(saved, true, false, false, false))
             assertEquals(PlayerVisualMode.Artwork, resolvePlayerVisualMode(saved, false, false, true, false))
-            assertEquals(saved, resolvePlayerVisualMode(saved, false, false, true, true))
+            assertEquals(PlayerVisualMode.TidalMusic, resolvePlayerVisualMode(saved, false, false, true, true))
             assertEquals(saved, resolvePlayerVisualMode(saved, false, false, false, false))
         }
     }

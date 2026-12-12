@@ -1999,6 +1999,10 @@ internal fun StudioHomeBackdrop(
         )
         return
     }
+    if (DerbisIsTidal) {
+        Box(modifier.fillMaxSize().background(TidalDesign.black))
+        return
+    }
     if (DerbisIsPrism) {
         PrismAtmosphere(modifier)
         return

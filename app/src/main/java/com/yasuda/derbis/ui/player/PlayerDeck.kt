@@ -68,6 +68,7 @@ internal fun resolvePlayerVisualMode(
 ): PlayerVisualMode = when {
     pixel -> PlayerVisualMode.Flow
     sharedMusicSkin -> PlayerVisualMode.AppleMusic13
+    tidal -> PlayerVisualMode.TidalMusic
     prism && !tidal -> PlayerVisualMode.Artwork
     else -> mode
 }
@@ -87,6 +88,10 @@ internal fun resolvePlayerDeckLayout(
     // The Apple Music 13 deck owns its portrait, landscape and video layout.
     if (layout == PlayerDeckLayout.AppleMusic13) {
         return if (hasTrack && !isLiveRadio) layout else PlayerDeckLayout.Derbis
+    }
+    // Tidal now owns a responsive two-column scene, including side-by-side panes.
+    if (layout == PlayerDeckLayout.TidalMusic) {
+        return if (hasTrack && !isVideoMode && !isLiveRadio) layout else PlayerDeckLayout.Derbis
     }
     val supported = hasTrack && !isVideoMode && !isLiveRadio && pane == DerbisPlayerPane.Stacked
     return if (supported) layout else PlayerDeckLayout.Derbis

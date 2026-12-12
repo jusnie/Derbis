@@ -475,7 +475,7 @@ private fun DerbisNowPlayingContent(
             !state.isVideoMode &&
             playerPane != DerbisPlayerPane.SideBySide
         val deckLayout = when {
-            DerbisSkinManagesLayout && !pixel && !appleMusicDeck -> PlayerDeckLayout.Derbis
+            DerbisSkinManagesLayout && !pixel && !appleMusicDeck && !DerbisIsTidal -> PlayerDeckLayout.Derbis
             else -> resolvePlayerDeckLayout(
                 mode = visualMode,
                 isVideoMode = state.isVideoMode,

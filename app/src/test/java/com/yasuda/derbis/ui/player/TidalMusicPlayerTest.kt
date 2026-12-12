@@ -44,6 +44,21 @@ class TidalMusicPlayerTest {
             "Icons.Rounded.RepeatOne", "DerbisLoadingIndicator", "labels.pause else labels.play", "Modifier.size(48.dp)",
             "isResolving", "strings.playingFrom", "strings.openArtist").forEach { assertTrue(it, source.contains(it)) }
     }
+    @Test fun tidalSkinAlwaysRoutesToItsOwnResponsiveSceneWithMediaFallbacks() {
+        com.yasuda.derbis.domain.PlayerVisualMode.entries.forEach { saved ->
+            assertEquals(com.yasuda.derbis.domain.PlayerVisualMode.TidalMusic,
+                resolvePlayerVisualMode(saved, false, false, true, true))
+        }
+        com.yasuda.derbis.ui.DerbisPlayerPane.entries.forEach { pane ->
+            assertEquals(PlayerDeckLayout.TidalMusic, resolvePlayerDeckLayout(
+                com.yasuda.derbis.domain.PlayerVisualMode.TidalMusic, false, false, pane, true))
+            assertEquals(PlayerDeckLayout.Derbis, resolvePlayerDeckLayout(
+                com.yasuda.derbis.domain.PlayerVisualMode.TidalMusic, true, false, pane, true))
+            assertEquals(PlayerDeckLayout.Derbis, resolvePlayerDeckLayout(
+                com.yasuda.derbis.domain.PlayerVisualMode.TidalMusic, false, true, pane, true))
+        }
+        assertTrue(read("DerbisNowPlaying.kt").contains("!appleMusicDeck && !DerbisIsTidal -> PlayerDeckLayout.Derbis"))
+    }
     private fun read(name: String): String = generateSequence(File(System.getProperty("user.dir"))) { it.parentFile }
         .map { File(it, "app/src/main/java/com/yasuda/derbis/ui/player/$name") }.first(File::isFile).readText()
 }

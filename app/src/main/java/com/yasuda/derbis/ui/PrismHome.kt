@@ -68,6 +68,14 @@ internal fun PrismPageHeader(title: String, subtitle: String = "", actions: @Com
 
 @Composable
 internal fun PrismPlayDisc(playing: Boolean, resolving: Boolean, size: Dp, modifier: Modifier = Modifier) {
+    if (DerbisIsTidal) {
+        Box(modifier.size(size).background(TidalDesign.white, CircleShape), contentAlignment = Alignment.Center) {
+            if (resolving) DerbisLoadingIndicator(color = TidalDesign.black, modifier = Modifier.size(size * 0.42f))
+            else Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null,
+                tint = TidalDesign.black, modifier = Modifier.size(size * 0.5f))
+        }
+        return
+    }
     Box(
         modifier
             .size(size)
@@ -93,6 +101,10 @@ internal fun PrismHomeHeader(
     jamActive: Boolean = false, jamCount: Int = 1,
     onOpenJam: (() -> Unit)? = null, onOpenThemeStudio: (() -> Unit)? = null
 ) {
+    if (DerbisIsTidal) {
+        TidalHomeHeader(greeting, name, hero, inset, onSearch, onSettings, onOpenJam, onOpenThemeStudio, jamActive)
+        return
+    }
     if (DerbisIsSpotify) {
         SpotifyHomeHeader(hero, inset, onSettings, name, onOpenZone)
         return
@@ -175,6 +187,7 @@ internal fun PrismHomeHeader(
 
 @Composable
 internal fun PrismCompactShelf(items: List<StudioShelfItem>, isPlaying: Boolean, inset: Dp, modifier: Modifier) {
+    if (DerbisIsTidal) { TidalHomeCompactShelf(items, isPlaying, inset, modifier); return }
     if (DerbisIsSpotify) {
         SpotifyShortcutGrid(items, isPlaying, inset, modifier)
         return
@@ -220,6 +233,7 @@ internal fun PrismCompactShelf(items: List<StudioShelfItem>, isPlaying: Boolean,
 
 @Composable
 internal fun PrismCollectionCard(title: String, subtitle: String, artwork: Track?, onOpen: () -> Unit, modifier: Modifier) {
+    if (DerbisIsTidal) { TidalHomeFeatureCard(title, subtitle, artwork, onOpen, modifier); return }
     val liquidGlass = DerbisIsLiquidGlass
     val content = DerbisText
     val cardShape = if (liquidGlass) RoundedCornerShape(28.dp) else PrismDesign.cut(PrismDesign.surfaceCorner)
@@ -266,6 +280,7 @@ internal fun PrismCollectionCard(title: String, subtitle: String, artwork: Track
 
 @Composable
 internal fun PrismArtworkShelf(items: List<StudioShelfItem>, isPlaying: Boolean, inset: Dp, modifier: Modifier) {
+    if (DerbisIsTidal) { TidalHomeArtworkShelf(items, isPlaying, inset, modifier); return }
     if (DerbisIsSpotify) {
         SpotifyCarousel(items, isPlaying, inset, modifier)
         return

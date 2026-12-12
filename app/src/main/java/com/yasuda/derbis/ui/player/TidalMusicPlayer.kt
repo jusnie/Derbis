@@ -12,6 +12,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,6 +46,7 @@ import com.yasuda.derbis.ui.theme.TidalDesign
 import java.util.Locale
 
 /** Original Derbis TIDAL-style presentation; no TIDAL account or audio-quality claims. */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun TidalMusicPlayerScene(
     track: Track,
@@ -68,7 +72,7 @@ internal fun TidalMusicPlayerScene(
     val strings = LocalDerbisStrings.current
     val fontScale = LocalDensity.current.fontScale
     BoxWithConstraints(
-        modifier.fillMaxSize()
+        modifier.fillMaxSize().testTag("tidal-player-scene").semantics { testTagsAsResourceId = true }
             .background(Brush.verticalGradient(listOf(Color(0xFF181B1F), TidalDesign.black, TidalDesign.black)))
             .derbisSafeTopPadding().navigationBarsPadding()
     ) {

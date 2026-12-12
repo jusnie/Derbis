@@ -22,6 +22,22 @@ capture() {
   sleep 5
   timeout 15s adb exec-out screencap -p > "audit-output/player-audit/$name-top.png"
   timeout 10s adb pull "/sdcard/Android/data/$package/files/player-audit-source.txt" "audit-output/player-audit/$name-source.txt"
+  # Verify actual Compose identity; source.txt alone is a declared intent, not proof.
+  for attempt in 1 2 3 4; do
+    adb shell rm -f /sdcard/tidal-identity.xml
+    timeout 20s adb shell uiautomator dump /sdcard/tidal-identity.xml >/dev/null 2>&1 || true
+    timeout 5s adb exec-out cat /sdcard/tidal-identity.xml > "audit-output/player-audit/$name-identity.txt" 2>/dev/null || true
+    if python3 -c 'import sys,xml.etree.ElementTree as E; E.parse(sys.argv[1])' "audit-output/player-audit/$name-identity.txt" 2>/dev/null; then break; fi
+    sleep 1
+  done
+  python3 - "$name" "$fixture" <<'PYIDENTITY'
+from pathlib import Path
+import sys,xml.etree.ElementTree as ET
+name,fixture=sys.argv[1:]
+root=ET.parse(Path('audit-output/player-audit')/f'{name}-identity.txt').getroot()
+marker='tidal-home-header' if fixture == 'home' else 'tidal-player-scene'
+assert any(n.get('resource-id','').endswith(marker) for n in root.iter('node')), f'Wrong scene actually rendered: missing {marker}'
+PYIDENTITY
   # Scroll only the page gutter, not artwork gestures or the seekbar.
   adb shell input swipe "$((width - 8))" "$((height * 85 / 100))" "$((width - 8))" "$((height * 30 / 100))" 600
   sleep 2
@@ -34,20 +50,26 @@ capture() {
     if python3 -c 'import sys,xml.etree.ElementTree as E; E.parse(sys.argv[1])' "audit-output/player-audit/$name-window.txt" 2>/dev/null; then break; fi
     sleep 1
   done
-  python3 - "$name" <<'PY'
+  python3 - "$name" "$fixture" <<'PY'
 from pathlib import Path
 import sys,xml.etree.ElementTree as ET
-name=sys.argv[1];base=Path('audit-output/player-audit')
-assert 'TidalMusicPlayerScene' in (base/f'{name}-source.txt').read_text()
+name,fixture=sys.argv[1:];base=Path('audit-output/player-audit')
+assert ('TidalHome production components' if fixture == 'home' else 'TidalMusicPlayerScene') in (base/f'{name}-source.txt').read_text()
 logs=(base/f'{name}-runtime.txt').read_text()
 assert 'FATAL EXCEPTION' not in logs and 'VerifyError' not in logs, logs
 root=ET.parse(base/f'{name}-window.txt').getroot()
 assert any(n.get('content-desc') for n in root.iter('node')), 'No accessible native controls'
 text=' '.join(n.get('text','')+' '+n.get('content-desc','') for n in root.iter('node'))
-assert 'Queue' in text and 'Lyrics' in text, 'Bottom actions not reachable'
+if fixture == 'home':
+    assert 'Original fixture' in text or 'Original collection' in text, 'Home shelves not reachable'
+else:
+    assert 'Queue' in text and 'Lyrics' in text, 'Bottom actions not reachable'
 print(f'::notice::TIDAL_CAPTURE {name}: native fixture ready, accessible actions, no logged fatal. Visual review still required.')
 PY
 }
 capture tidal-portrait 1080 2340 1.0 synced
 capture tidal-landscape 1920 1080 1.0 synced
 capture tidal-large-type 840 1680 1.8 long
+
+capture tidal-home 1080 2340 1.0 home
+capture tidal-home-large-type 840 1680 1.8 home

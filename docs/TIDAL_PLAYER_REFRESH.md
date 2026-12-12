@@ -41,3 +41,50 @@ Native build, runtime captures and visual review for this revision are pending.
 Any browser design preview is labeled as such and is not evidence of native
 rendering, audio playback or navigation. Fixture captures also use a paused
 track and inert host state, so they are not playback/navigation E2E.
+
+## Home refresh and corrected routing verification
+
+The Tidal skin inherited the shared Prism home header/hero, rounded/glass album
+cards and fan-art collections. Add a scoped `TidalHome.kt` renderer family and
+route only Tidal through it from existing home renderers:
+
+- localized bold Home header, search/settings, optional real Jam/Theme Studio;
+- real-track editorial hero, square-corner artwork, white play/pause/resolving disc;
+- 1/2/3-column shortcut pages based on width and font scaling;
+- restrained square album/track shelves and circular artists, preserving tap,
+  long-press, current-track indication and actual artwork;
+- flat collection covers from real collection tracks (no fan rotation), bolder
+  section titles, quiet genre buttons and a neutral near-black canvas.
+
+Do not replace the home feed: visibility/order, pull refresh, user settings,
+empty/loading logic, navigation and backend data remain with existing callers.
+Do not edit the unrelated GlassMusicHomeScreen/i18n/home-ViewModel dirty work.
+Add `TidalHomeTest` and compact/large-type debug captures of the production home
+components. The home host uses original paused fixtures and inert callbacks;
+it is not full-feed or navigation E2E.
+
+### Audit false positive found by visual inspection
+
+Run `48845286230` at `60c89e0` compiled, passed 38/38 focused tests and passed its
+basic capture checks. **However, visually reviewed portrait and large-type PNGs
+show the shared artwork-melt player, NOT the Tidal scene.** Its `source.txt` was
+only the host's declaration, not evidence of the actual composable. Do not use
+those images as verification of the new Tidal player or publish them as its
+preview. Evidence is retained locally in `.report/tidal-player/native-60c89e0/`.
+
+The root `DerbisSkinManagesLayout` override forced Tidal to the generic Derbis
+deck despite the requested Tidal visual mode. Fix the Tidal skin's visual-mode
+policy to select TidalMusic, exempt it from that root override and allow its
+responsive scene in side-by-side panes. Preserve no-track/video/radio fallbacks.
+Add explicit policy regression coverage, updating the previous Tidal-retains-
+saved-mode assertion to the new skin-owned policy (other skins unchanged).
+
+The native capture script now asserts an actual Compose resource-id marker
+before scrolling (`tidal-player-scene` / `tidal-home-header`), as well as the
+existing accessibility/error checks. A host label alone can no longer pass the
+wrong renderer. The markers are test tags, not spoken accessibility labels.
+
+Local new/changed Kotlin syntax and shell/YAML/whitespace checks pass.
+HomeStudioStyles has pre-existing tree-sitter parse limitations around soft
+keyword `open`; the only change there is the scoped Tidal background branch.
+Android compile and corrected-scene/home captures for this revision are pending.
