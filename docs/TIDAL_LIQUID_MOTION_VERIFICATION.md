@@ -1,5 +1,11 @@
 # Tidal liquid dock motion — verification
 
+> **Superseded behavior:** the user subsequently requested animation on the gray
+> selection pill only. The current correction removes glyph, Play/Pause and Next
+> waves, preserves the gray-background motion, and adds a scope regression test.
+> The results and recordings below describe the previous revision, **not** the
+> corrected gray-only behavior. A fresh Android audit is required for the correction.
+
 ## Delivered
 
 App implementation: `830674a83576f0390a8cd595718089dbce4f6e74`.

@@ -1,19 +1,17 @@
-# Tidal dock liquid touch plan
+# Tidal dock liquid motion — corrected scope
 
-Scope: the bottom navigation's white glyphs, traveling selection highlight, and
-mini-player white Play/Pause surface and Next glyph. Not a global animation of
-all white text/artwork elsewhere. Keep the approved static Tidal layout.
+User correction: **only the gray selection circle/pill animates, not the buttons.**
+This supersedes the initial glyph and mini-player wave scope.
 
-- Touch starts a finite traveling wave through horizontal bands of the actual
-  glyph/surface. No whole-button scale, opacity transition or endless idle loop.
-- Selection flows between slots as a deforming capsule, including RTL, narrow
-  screens, custom ordering/icons and repeated taps. Touch targets remain >=48dp.
-- Pointer press starts movement; semantic clicks also animate. Cancellation
-  settles; quick release finishes; rapid taps cancel/restart safely.
-- Dispatch all navigation/playback actions synchronously on click, never after
-  awaiting an animation. Keep existing radio/disabled policies and semantics.
-- App animation setting, system Animator scale zero and reduced-motion mode
-  cancel/snap the effects to the static approved appearance.
-- Verify pure wave math and callback/routing contracts, build Android, retain
-  native navigation probes, and record actual tapped production dock motion.
-  Deliver a moving native preview, not an animated HTML reconstruction.
+- Keep the traveling, deforming gray navigation selection background.
+- Remove all wave/displacement from navigation glyphs, including custom icons,
+  and from the mini-player's white Play/Pause surface and Next glyph.
+- Keep the glyphs stationary, with their existing instantaneous selected color
+  and Play/Pause state changes. No replacement ripple, pop or fade effects.
+- Preserve synchronous callbacks, accessibility semantics, >=48dp targets,
+  custom dock ordering/scrolling, RTL-relative selection placement and radio policy.
+- Keep app/system reduced-motion gating on the remaining gray-background effect.
+- Remove the now-unused touch-wave lifecycle helper. Add a regression contract
+  asserting the sole wave modifier belongs to the gray selection background.
+- Rerun the Android build/tests and native probes. Previous motion recordings
+  showing wavy icons/buttons are historical and must not be shown as this revision.

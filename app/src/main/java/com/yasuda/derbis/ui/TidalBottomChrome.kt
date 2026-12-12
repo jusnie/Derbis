@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
@@ -125,28 +126,25 @@ internal fun TidalMiniPlayer(
             }
         }
         Spacer(Modifier.width(8.dp))
-        val playTouch = rememberTidalLiquidTouch(animationsEnabled = model.animated)
+        val playInteraction = remember { MutableInteractionSource() }
         Box(Modifier.size(48.dp)
             .semantics { contentDescription = if (model.isPlaying) s.pause else s.play }
-            .clickable(interactionSource = playTouch.source, indication = null, role = Role.Button) {
-                playTouch.click()
+            .clickable(interactionSource = playInteraction, indication = null, role = Role.Button) {
                 playbackActions.toggle()
             }, contentAlignment = Alignment.Center) {
-            Box(Modifier.size(40.dp).tidalLiquidWave({ playTouch.progress.value })
-                .background(Color.White, CircleShape), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(40.dp).background(Color.White, CircleShape), contentAlignment = Alignment.Center) {
                 if (model.isResolving) DerbisLoadingIndicator(color = Color.Black, modifier = Modifier.size(20.dp))
                 else Icon(if (model.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                     null, tint = Color.Black, modifier = Modifier.size(28.dp))
             }
         }
-        val nextTouch = rememberTidalLiquidTouch(enabled = !liveRadio, animationsEnabled = model.animated)
-        Box(Modifier.size(48.dp).clickable(interactionSource = nextTouch.source, indication = null,
+        val nextInteraction = remember { MutableInteractionSource() }
+        Box(Modifier.size(48.dp).clickable(interactionSource = nextInteraction, indication = null,
             enabled = !liveRadio, role = Role.Button) {
-            nextTouch.click()
             playbackActions.next()
         }, contentAlignment = Alignment.Center) {
             Icon(Icons.Rounded.SkipNext, s.next, tint = if (liveRadio) TidalDockIdle else TidalDesign.white,
-                modifier = Modifier.size(26.dp).tidalLiquidWave({ nextTouch.progress.value }))
+                modifier = Modifier.size(26.dp))
         }
     }
 }
@@ -174,6 +172,7 @@ internal fun TidalBottomTabs(config: DerbisTabBarConfig, selected: DerbisTab, on
                 selectionPhase.snapTo(1f)
             }
         }
+        // Only this background deforms. Icons and playback controls remain stationary.
         // Highlight and slots share scroll coordinates. Relative offset mirrors correctly in RTL.
         Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
             Box(Modifier.width(slotWidth * entries.size).height(48.dp)) {
@@ -186,20 +185,18 @@ internal fun TidalBottomTabs(config: DerbisTabBarConfig, selected: DerbisTab, on
                         key(entry.key) {
                             val active = derbisDockEntrySelected(entry, selectedKey)
                             val color = if (active) TidalDesign.white else TidalDockIdle
-                            val touch = rememberTidalLiquidTouch()
+                            val interaction = remember { MutableInteractionSource() }
                             Box(Modifier.width(slotWidth).height(48.dp)
-                                .selectable(selected = active, interactionSource = touch.source, indication = null,
-                                    role = Role.Tab, onClick = { touch.click(); onAction(entry) })
+                                .selectable(selected = active, interactionSource = interaction, indication = null,
+                                    role = Role.Tab, onClick = { onAction(entry) })
                                 .semantics { contentDescription = entry.spoken }, contentAlignment = Alignment.Center) {
-                                Box(Modifier.tidalLiquidWave({ touch.progress.value }), contentAlignment = Alignment.Center) {
-                                    // Respect user-picked icons; only skin the catalog's builtin glyphs.
-                                    val skinGlyph = entry.key == entry.action && entry.iconId == DerbisDockIcons.defaultFor(entry.action)
-                                    when {
-                                        skinGlyph && entry.action == DerbisDockActions.Home -> TidalHomeNote(color)
-                                        skinGlyph && entry.action == DerbisDockActions.Library -> TidalCollectionGlyph(color)
-                                        skinGlyph && entry.action == DerbisDockActions.Explore -> Icon(Icons.Outlined.Explore, null, tint = color, modifier = Modifier.size(26.dp))
-                                        else -> Icon(if (active) entry.icon else entry.unselectedIcon, null, tint = color, modifier = Modifier.size(26.dp))
-                                    }
+                                // Respect user-picked icons; only skin the catalog's builtin glyphs.
+                                val skinGlyph = entry.key == entry.action && entry.iconId == DerbisDockIcons.defaultFor(entry.action)
+                                when {
+                                    skinGlyph && entry.action == DerbisDockActions.Home -> TidalHomeNote(color)
+                                    skinGlyph && entry.action == DerbisDockActions.Library -> TidalCollectionGlyph(color)
+                                    skinGlyph && entry.action == DerbisDockActions.Explore -> Icon(Icons.Outlined.Explore, null, tint = color, modifier = Modifier.size(26.dp))
+                                    else -> Icon(if (active) entry.icon else entry.unselectedIcon, null, tint = color, modifier = Modifier.size(26.dp))
                                 }
                             }
                         }
