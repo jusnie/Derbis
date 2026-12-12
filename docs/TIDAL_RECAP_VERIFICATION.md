@@ -25,7 +25,9 @@ The recap is an original Derbis adaptation of the verified TIDAL Rewind 2025 scr
 ### Final refinements
 - Code revision: `94862ba`.
 - Native workflow: https://github.com/jusnie/Derbis/actions/runs/49019219217.
-- Final outcome pending at the time this verification note was drafted; update after the workflow completes.
+- **Success:** 96 isolated JVM regression tests, zero failures/errors; all six native fixture scenarios passed.
+- 44 bounded evidence files retrieved, including screenshots, accessibility hierarchies, native source descriptions and test results.
+- Native screenshots reviewed for regular and large text, selected-year summary labels and the neutral summary-card treatment. Regular recap fixture has zero RGB channel difference; summary controls retain the existing near-black share-button foreground (maximum channel difference 5). Real artwork is intentionally not desaturated.
 
 ### Boundaries
 Native captures host the production recap, Receipt composer and existing story with original local calendar-year fixtures and stateful navigation callbacks. They validate native layout and local interaction, not provider authorization, live catalog fetching, playback, database-history persistence, gallery-write success or delivery to another app. Pure tests cover month boundaries in Asia/Manila, calendar-year/YTD ranges, missing/future activity, non-overflowing play sums, localization fallback and source-level skin/routing contracts.
