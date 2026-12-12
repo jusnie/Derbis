@@ -63,6 +63,17 @@ size = adb('shell', 'wm', 'size').decode().strip().splitlines()[-1]
 width, height = map(int, re.search(r'(\d+)x(\d+)', size).groups())
 for _ in range(2):
     adb('shell', 'input', 'swipe', str(width - 8), str(height // 3), str(width - 8), str(height * 85 // 100), '500')
+root = click('More', bottom=False)
+assert has_text(root, 'Settings') and has_text(root, 'Search'), 'Home menu lost real actions'
+(base / f'{name}-menu.png').write_bytes(adb('exec-out', 'screencap', '-p'))
+root = click('Settings', bottom=False)
+assert has_text(root, 'Settings'), 'Settings callback was not dispatched'
+results.append('Circular Home menu -> retained Search/Settings -> settings callback')
+root = click('Derbis Collections', bottom=False)
+assert any(n.get('selected') == 'true' and node_has_label(n, 'Derbis Collections') for n in root.iter('node')), 'Collections pill not selected'
+root = click('For you', bottom=False)
+assert any(n.get('selected') == 'true' and node_has_label(n, 'For you') for n in root.iter('node')), 'For you pill not selected'
+results.append('Home Collections / For you selected-state callbacks')
 root = click('Show all', bottom=False)
 assert has_text(root, 'Close') and has_text(root, 'Original collection 1'), 'Show all did not open the collection browser'
 root = click('Original collection 1')

@@ -2,6 +2,7 @@ package com.yasuda.derbis.ui.media
 
 import com.yasuda.derbis.ui.theme.PixelPalette
 import com.yasuda.derbis.ui.theme.DerbisIsPixel
+import com.yasuda.derbis.ui.theme.DerbisIsTidal
 import com.yasuda.derbis.ui.theme.DerbisIsPrism
 import com.yasuda.derbis.ui.theme.DerbisIsSpotify
 import com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass
@@ -223,6 +224,10 @@ internal fun ImmersiveMediaHero(
     modifier: Modifier = Modifier,
     overline: String = ""
 ) {
+    if (DerbisIsTidal) {
+        TidalMediaHero(title, subtitle, metadata, topBarHeight, onSubtitleClick, actions, artwork, modifier)
+        return
+    }
     if (!wide && SkinMediaHero(title, overline, subtitle, metadata, colors, viewportWidth, topBarHeight, onSubtitleClick, actions, artwork, modifier)) return
     val heroHeight = immersiveHeroHeight(wide, viewportWidth, viewportHeight, topBarHeight)
     val gutter = immersiveMediaGutter(viewportWidth)
@@ -425,6 +430,10 @@ internal fun ImmersiveMediaActionRow(
     modifier: Modifier = Modifier,
     secondary: @Composable RowScope.() -> Unit = {}
 ) {
+    if (DerbisIsTidal) {
+        TidalMediaActions(primary, shuffleLabel, downloadLabel, shuffleEnabled, downloadEnabled, onShuffle, onDownload, modifier, secondary)
+        return
+    }
     if (com.yasuda.derbis.ui.theme.DerbisIsYouTubeMusic) {
         YouTubeMusicMediaActionRow(primary, shuffleLabel, downloadLabel, shuffleEnabled, downloadEnabled, onShuffle, onDownload, modifier, secondary)
         return

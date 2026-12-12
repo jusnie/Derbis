@@ -17,7 +17,7 @@ import com.yasuda.derbis.viewmodel.*
 /** Real routed controllers with original deterministic catalog input. No network/audio E2E claim. */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-internal fun TidalDestinationsAuditContent(root: DerbisViewModel, fixture: DerbisUiState, initial: DerbisTab) {
+internal fun TidalDestinationsAuditContent(root: DerbisViewModel, fixture: DerbisUiState, initial: DerbisTab, mediaDetail: Boolean = false) {
     var tab by remember { mutableStateOf(initial) }
     var radioOpen by remember { mutableStateOf(false) }
     val tracks = remember { (1..6).map { fixture.currentTrack!!.copy(id = "tidal-destination-$it", title = "Original fixture $it") } }
@@ -28,7 +28,8 @@ internal fun TidalDestinationsAuditContent(root: DerbisViewModel, fixture: Derbi
     val explore = remember(root) { ExploreViewModel(root) }
     Box(Modifier.fillMaxSize().background(TidalDesign.black).testTag("tidal-destinations-host")
         .semantics { testTagsAsResourceId = true }) {
-        when (tab) {
+        if (mediaDetail) com.yasuda.derbis.ui.library.DerbisPlaylistDetailScreen(root, input.copy(openPlaylist = playlists.first()))
+        else when (tab) {
             DerbisTab.Library -> DerbisLibraryScreen(library, input, onOpenDownloads = {})
             DerbisTab.Explore -> ExploreScreen(explore, input, radioOpen, true, { radioOpen = it }, {})
             else -> TidalHomeAuditContent(tracks.first())

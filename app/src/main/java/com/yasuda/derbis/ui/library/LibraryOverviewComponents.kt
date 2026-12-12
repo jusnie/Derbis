@@ -162,7 +162,7 @@ internal fun LibraryHero(title: String, subtitle: String, onBack: (() -> Unit)? 
 @Composable
 internal fun LibraryCategoryChip(label: String, selected: Boolean, onClick: () -> Unit) {
     if (DerbisIsTidal) {
-        com.yasuda.derbis.ui.TidalFilterPills(listOf("category" to label), if (selected) "category" else "", { onClick() })
+        com.yasuda.derbis.ui.TidalFilterPill(label, selected, onClick)
     } else DerbisFilterPill(label = label, selected = selected, onClick = onClick)
 }
 

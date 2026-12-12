@@ -38,14 +38,34 @@ class TidalDestinationsTest {
     }
     @Test fun onlyHonestLocalizedHomeFiltersAndAccessibleTargets() {
         val source = read("TidalHome.kt")
-        assertTrue(source.contains("s.mixForYou"))
+        assertTrue(source.contains("s.tidalForYou"))
         assertTrue(source.contains("s.collectionsTitle"))
         assertFalse(source.contains("Text(\"Uploads"))
         assertFalse(source.contains("Text(\"Staff Picks"))
         val chrome = read("TidalDestinationChrome.kt")
-        listOf("min = 48.dp", "Role.Tab", "selected = active", "heading()", "TextOverflow.Ellipsis").forEach {
+        listOf("min = 48.dp", "Role.Tab", "selected = selected", "heading()", "TextOverflow.Ellipsis").forEach {
             assertTrue(it, chrome.contains(it))
         }
+    }
+    @Test fun libraryLazyRowChipsNeverNestHorizontalScrolling() {
+        val source = read("library/LibraryOverviewComponents.kt")
+            .substringAfter("internal fun LibraryCategoryChip").substringBefore("internal fun LibraryToolbar")
+        assertTrue(source.contains("TidalFilterPill(label, selected, onClick)"))
+        assertFalse(source.contains("TidalFilterPills("))
+        val pill = read("TidalDestinationChrome.kt").substringAfter("internal fun TidalFilterPill(")
+            .substringBefore("internal fun TidalDestinationRow")
+        assertFalse(pill.contains("horizontalScroll"))
+    }
+    @Test fun detailHeroesAndMixToolsDoNotFallThroughToPrism() {
+        val media = read("media/ImmersiveMediaHero.kt")
+        assertTrue(media.contains("TidalMediaHero(title, subtitle, metadata"))
+        assertTrue(media.contains("TidalMediaActions(primary, shuffleLabel"))
+        val hero = read("media/TidalMediaHero.kt")
+        listOf("RoundedCornerShape(2.dp)", "actions()", "artwork()", "primary.onClick", "onShuffle",
+            "onDownload", "secondary()", "primary.contentDescription").forEach { assertTrue(it, hero.contains(it)) }
+        assertFalse(hero.contains("PrismAccent"))
+        assertFalse(hero.contains("Brush."))
+        assertTrue(read("SkinMixPanel.kt").contains("TidalMixTools(familiarity, loading"))
     }
     private fun read(name: String): String = generateSequence(File(System.getProperty("user.dir"))) { it.parentFile }
         .map { File(it, "app/src/main/java/com/yasuda/derbis/ui/$name") }.first(File::isFile).readText()

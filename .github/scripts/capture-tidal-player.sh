@@ -3,7 +3,6 @@ set -euo pipefail
 package=com.derbis.app.debug
 mkdir -p audit-output/player-audit
 trap 'timeout 15s adb logcat -d -s AndroidRuntime > audit-output/crashes.txt || true' EXIT
-adb install -r app/build/outputs/apk/debug/app-debug.apk
 capture() {
   local name=$1 width=$2 height=$3 scale=$4 fixture=$5
   adb shell wm size "${width}x${height}"
@@ -35,7 +34,7 @@ from pathlib import Path
 import sys,xml.etree.ElementTree as ET
 name,fixture=sys.argv[1:]
 root=ET.parse(Path('audit-output/player-audit')/f'{name}-identity.txt').getroot()
-marker={'home':'tidal-home-header','collection':'tidal-collection-overview','explore':'tidal-explore'}.get(fixture,'tidal-player-scene')
+marker={'home':'tidal-home-header','collection':'tidal-collection-overview','explore':'tidal-explore','playlist':'tidal-media-hero'}.get(fixture,'tidal-player-scene')
 assert any(n.get('resource-id','').endswith(marker) for n in root.iter('node')), f'Wrong scene actually rendered: missing {marker}'
 if fixture == 'home':
     assert any(n.get('resource-id','').endswith('tidal-bottom-chrome') for n in root.iter('node')), 'Missing real combined dock'
@@ -56,7 +55,7 @@ PYIDENTITY
 from pathlib import Path
 import sys,xml.etree.ElementTree as ET
 name,fixture=sys.argv[1:];base=Path('audit-output/player-audit')
-assert ({'home':'TidalHome production components','collection':'Tidal destinations production controllers','explore':'Tidal destinations production controllers'}.get(fixture,'TidalMusicPlayerScene')) in (base/f'{name}-source.txt').read_text()
+assert ({'home':'TidalHome production components','collection':'Tidal destinations production controllers','explore':'Tidal destinations production controllers','playlist':'Tidal destinations production controllers'}.get(fixture,'TidalMusicPlayerScene')) in (base/f'{name}-source.txt').read_text()
 logs=(base/f'{name}-runtime.txt').read_text()
 assert 'FATAL EXCEPTION' not in logs and 'VerifyError' not in logs, logs
 root=ET.parse(base/f'{name}-window.txt').getroot()
@@ -64,7 +63,7 @@ assert any(n.get('content-desc') for n in root.iter('node')), 'No accessible nat
 text=' '.join(n.get('text','')+' '+n.get('content-desc','') for n in root.iter('node'))
 if fixture == 'home':
     assert 'Original fixture' in text or 'Original collection' in text, 'Home shelves not reachable'
-elif fixture not in ('collection','explore'):
+elif fixture not in ('collection','explore','playlist'):
     assert 'Queue' in text and 'Lyrics' in text, 'Bottom actions not reachable'
 print(f'::notice::TIDAL_CAPTURE {name}: native fixture ready, accessible actions, no logged fatal. Visual review still required.')
 PY
@@ -73,14 +72,40 @@ PY
   elif [[ "$fixture" == collection || "$fixture" == explore ]]; then
     python3 .github/scripts/probe-tidal-destinations.py "$name" "$fixture"
   fi
+  timeout 15s adb logcat -d -s AndroidRuntime > "audit-output/player-audit/$name-runtime-after.txt"
+  if grep -Eq 'FATAL EXCEPTION|VerifyError' "audit-output/player-audit/$name-runtime-after.txt"; then
+    echo "::error::Fatal error after native interaction: $name"
+    return 1
+  fi
+}
+# Each scene has an independent process so one failed assertion cannot hide the
+# remaining captures. Child failures are accumulated, never suppressed as success.
+if [[ "${1:-}" == --capture ]]; then
+  shift
+  capture "$@"
+  exit 0
+fi
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+failures=0
+run_capture() {
+  if bash "$0" --capture "$@"; then
+    echo "::notice::TIDAL_SCENE_PASS $1"
+  else
+    failures=$((failures + 1))
+    echo "::error::TIDAL_SCENE_FAIL $1"
+  fi
 }
 # Home is the current target: retain its evidence even if a later player check fails.
-capture tidal-home 1080 2340 1.0 home
-capture tidal-home-large-type 840 1680 1.8 home
-capture tidal-collection 1080 2340 1.0 collection
-capture tidal-explore 1080 2340 1.0 explore
-capture tidal-collection-large-type 840 1680 1.8 collection
-capture tidal-explore-large-type 840 1680 1.8 explore
-capture tidal-portrait 1080 2340 1.0 synced
-capture tidal-landscape 1920 1080 1.0 synced
-capture tidal-large-type 840 1680 1.8 long
+run_capture tidal-home 1080 2340 1.0 home
+run_capture tidal-home-large-type 840 1680 1.8 home
+run_capture tidal-collection 1080 2340 1.0 collection
+run_capture tidal-explore 1080 2340 1.0 explore
+run_capture tidal-collection-large-type 840 1680 1.8 collection
+run_capture tidal-explore-large-type 840 1680 1.8 explore
+run_capture tidal-playlist 1080 2340 1.0 playlist
+run_capture tidal-playlist-large-type 840 1680 1.8 playlist
+run_capture tidal-portrait 1080 2340 1.0 synced
+run_capture tidal-landscape 1920 1080 1.0 synced
+run_capture tidal-large-type 840 1680 1.8 long
+
+[[ "$failures" == 0 ]]

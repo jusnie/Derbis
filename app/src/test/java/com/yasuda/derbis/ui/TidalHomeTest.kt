@@ -48,7 +48,7 @@ class TidalHomeTest {
     @Test fun homeRetainsRealDataLongPressNavigationAndLocalizedLabelsWithoutInventedHero() {
         val source = read("TidalHome.kt")
         listOf("onClick = item.onClick", "onLongClick = item.onLongClick", "onOpen(collection.id)",
-            "onSelect(zone)", "onClick = onSearch", "onClick = onSettings", "s.home", "s.search", "s.settings",
+            "onSelect(zone)", "menuOpen = false; onSearch()", "menuOpen = false; onSettings()", "s.home", "s.search", "s.settings",
             "s.themeStudio", "s.jamTitle", "heading()", "item.artwork(Modifier.fillMaxSize(), item.round)").forEach {
             assertTrue(it, source.contains(it))
         }

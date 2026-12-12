@@ -60,16 +60,19 @@ internal fun TidalCircleAction(icon: ImageVector, label: String, onClick: () -> 
 internal fun TidalFilterPills(entries: List<Pair<String, String>>, selected: String, onSelect: (String) -> Unit,
     modifier: Modifier = Modifier) {
     Row(modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        entries.forEach { (id, label) ->
-            val active = id == selected
-            Box(Modifier.heightIn(min = 48.dp).clip(CircleShape)
-                .background(if (active) TidalDesign.white else TidalDesign.surface)
-                .selectable(selected = active, role = Role.Tab, onClick = { onSelect(id) })
-                .padding(horizontal = 18.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
-                Text(label, color = if (active) Color.Black else TidalDesign.white,
-                    fontSize = 14.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
-            }
-        }
+        entries.forEach { (id, label) -> TidalFilterPill(label, id == selected, { onSelect(id) }) }
+    }
+}
+
+/** Non-scrolling primitive: safe as a LazyRow child in the real Library controller. */
+@Composable
+internal fun TidalFilterPill(label: String, selected: Boolean, onClick: () -> Unit) {
+    Box(Modifier.heightIn(min = 48.dp).clip(CircleShape)
+        .background(if (selected) TidalDesign.white else TidalDesign.surface)
+        .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+        .padding(horizontal = 18.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
+        Text(label, color = if (selected) Color.Black else TidalDesign.white,
+            fontSize = 14.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 

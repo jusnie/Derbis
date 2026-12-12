@@ -20,7 +20,7 @@ Do not substitute old screenshots, desktop screens or Dribbble concepts as proof
   Collection glyph -> real Library. Remove the misleading notification bell.
 - Keep four real default destinations. No inert Upload or fake notifications inbox.
   Keep custom tab order/icons/shortcuts and accessible labels.
-- Home: circle settings control, existing Search + overflow actions, real For-you /
+- Home: circular settings menu, retaining Search + overflow actions, real For-you /
   Collections pill selection. Collections filters the real existing feed order;
   do not relabel algorithmic recommendations as staff picks or invent uploads.
 - Collection: dedicated black, typographic category list and square-art playlist
@@ -55,3 +55,12 @@ explicit/quality badges. All user-facing labels reuse the localization catalog.
   E2E. Reuse existing real playback audits where feasible; do not claim unrun flows.
 - Present native captures of Home, Collection and Explore; document all deliberate
   unsupported-feature adaptations and remaining verification limits.
+
+## Detail continuation refinement
+
+After initial implementation review: continue the square-art/black/white language
+into playlist and album hero slots and media actions, not Prism's accent-line hero.
+Retain caller-owned play, shuffle, save/download, subtitle and secondary actions.
+Use measured destination header height (including wrapped 1.8x titles), not a fixed
+normal-type spacer. Home consolidates Search, Settings, Jam and Theme into one
+circular menu to match the verified header silhouette without losing controls.

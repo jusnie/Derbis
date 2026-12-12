@@ -36,6 +36,12 @@ import androidx.compose.ui.unit.sp
 import com.yasuda.derbis.ui.theme.*
 
 internal fun skinMediaColors(cover: Color = Color.Unspecified): ImmersiveMediaColors? {
+    if (DerbisIsTidal) return ImmersiveMediaColors(
+        fieldTop = TidalDesign.black, fieldMid = TidalDesign.black, base = TidalDesign.black,
+        content = TidalDesign.white, contentMuted = TidalDesign.muted, accent = TidalDesign.white,
+        actionStart = TidalDesign.white, actionEnd = TidalDesign.white, actionContent = TidalDesign.black,
+        secondaryFill = TidalDesign.surface, hairline = TidalDesign.elevated
+    )
     if (DerbisIsLiquidGlass) {
         // The reference is dark-only; the artwork palette rides the drift backdrop,
         // the chrome stays neutral glass. (#07070d panel, --ink, --dim, --accent)

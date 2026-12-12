@@ -35,6 +35,7 @@ import com.yasuda.derbis.domain.ExploreZone
 import com.yasuda.derbis.domain.Track
 import com.yasuda.derbis.ui.components.DerbisLoadingIndicator
 import com.yasuda.derbis.ui.components.DerbisPlayingIndicator
+import com.yasuda.derbis.ui.i18n.tidalForYou
 import com.yasuda.derbis.ui.i18n.LocalDerbisStrings
 import com.yasuda.derbis.ui.theme.TidalDesign
 
@@ -60,27 +61,23 @@ internal fun TidalHomeHeader(
         Text(s.home, color = TidalDesign.white, fontSize = 30.sp, lineHeight = 36.sp,
             fontWeight = FontWeight.Bold, letterSpacing = (-0.7).sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).semantics { heading() })
-        IconButton(onClick = onSearch, modifier = Modifier.size(48.dp)) {
-            Icon(Icons.Rounded.Search, s.search, tint = TidalDesign.white)
-        }
-        IconButton(onClick = onSettings, modifier = Modifier.size(48.dp).background(TidalDesign.surface, CircleShape)) {
-            Icon(Icons.Rounded.Settings, s.settings, tint = TidalDesign.white)
-        }
-        if (onOpenJam != null || onOpenThemeStudio != null) {
-            Box {
-                IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(48.dp)) {
-                    Icon(Icons.Rounded.MoreVert, s.more, tint = TidalDesign.white)
-                }
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    onOpenJam?.let { openAction -> DropdownMenuItem(
-                        text = { Text(s.jamTitle) },
-                        leadingIcon = { Icon(Icons.Rounded.Groups, null,
-                            tint = if (jamActive) TidalDesign.white else TidalDesign.muted) },
-                        onClick = { menuOpen = false; openAction() }) }
-                    onOpenThemeStudio?.let { openAction -> DropdownMenuItem(
-                        text = { Text(s.themeStudio) }, leadingIcon = { Icon(Icons.Rounded.Palette, null) },
-                        onClick = { menuOpen = false; openAction() }) }
-                }
+        Box {
+            IconButton(onClick = { menuOpen = true },
+                modifier = Modifier.size(48.dp).background(TidalDesign.surface, CircleShape)) {
+                Icon(Icons.Rounded.PersonOutline, s.more, tint = TidalDesign.white)
+            }
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                DropdownMenuItem(text = { Text(s.search) }, leadingIcon = { Icon(Icons.Rounded.Search, null) },
+                    onClick = { menuOpen = false; onSearch() })
+                DropdownMenuItem(text = { Text(s.settings) }, leadingIcon = { Icon(Icons.Rounded.Settings, null) },
+                    onClick = { menuOpen = false; onSettings() })
+                onOpenJam?.let { action -> DropdownMenuItem(text = { Text(s.jamTitle) },
+                    leadingIcon = { Icon(Icons.Rounded.Groups, null,
+                        tint = if (jamActive) TidalDesign.white else TidalDesign.muted) },
+                    onClick = { menuOpen = false; action() }) }
+                onOpenThemeStudio?.let { action -> DropdownMenuItem(text = { Text(s.themeStudio) },
+                    leadingIcon = { Icon(Icons.Rounded.Palette, null) },
+                    onClick = { menuOpen = false; action() }) }
             }
         }
     }
@@ -308,7 +305,7 @@ internal fun tidalHomeSectionOrder(
 @Composable
 internal fun TidalHomeFilters(collectionsOnly: Boolean, onChange: (Boolean) -> Unit) {
     val s = LocalDerbisStrings.current
-    TidalFilterPills(listOf("for-you" to s.mixForYou, "collections" to s.collectionsTitle),
+    TidalFilterPills(listOf("for-you" to s.tidalForYou, "collections" to s.collectionsTitle),
         if (collectionsOnly) "collections" else "for-you", { onChange(it == "collections") },
         Modifier.fillMaxWidth().padding(horizontal = 16.dp))
 }
