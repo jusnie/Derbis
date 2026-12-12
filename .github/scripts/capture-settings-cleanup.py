@@ -17,8 +17,24 @@ def adb(*args):
 
 
 def dump():
-    adb('shell', 'uiautomator', 'dump', '/sdcard/settings-cleanup.xml')
-    return adb('exec-out', 'cat', '/sdcard/settings-cleanup.xml')
+    # The accessibility bridge may return a null root just after the first launch.
+    # Retry only hierarchy acquisition, never a failed control assertion, and never
+    # reuse an earlier scene's XML when uiautomator fails to write a fresh dump.
+    last_error = None
+    for attempt in range(4):
+        try:
+            adb('shell', 'rm', '-f', '/sdcard/settings-cleanup.xml')
+            adb('shell', 'uiautomator', 'dump', '/sdcard/settings-cleanup.xml')
+            data = adb('exec-out', 'cat', '/sdcard/settings-cleanup.xml')
+            hierarchy = ET.fromstring(data)
+            if hierarchy.tag != 'hierarchy' or not hierarchy.findall('node'):
+                raise ValueError('Accessibility hierarchy has no root node')
+            return data
+        except (ET.ParseError, ValueError, subprocess.SubprocessError) as error:
+            last_error = error
+            if attempt < 3:
+                time.sleep(1)
+    raise RuntimeError(f'Fresh accessibility hierarchy unavailable after four attempts: {last_error}')
 
 
 def matches(n, label):
