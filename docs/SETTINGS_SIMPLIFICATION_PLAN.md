@@ -97,3 +97,9 @@ and show the result. Preserve every functional preference and its persistence.
 - Match search, close and the RTL-aware navigation chevron to the same family. Use white primary glyphs and quieter gray chevrons; preserve all labels, routes and touch targets.
 - Keep editable SVG sources in `design/settings-icons` and use their exact path data in cached native Compose ImageVectors (no bitmap scaling or icon-font dependency).
 - Verify SVG/native path parity and native Settings rendering, then refresh the black-and-white gallery.
+
+## Follow-up: substantial icon redesign
+- Replace the subtle outline-only revision with recognizable solid silhouettes: headphones, swatch fan, download tray, interlocking links, shield and support bubbles.
+- Give the family deliberate optical balance and real negative-space cutouts. Use selective neutral secondary layers rather than adding more decorative strokes. Keep the 24dp icon slots and all interaction/layout behavior unchanged.
+- Make editable SVGs authoritative. Generate Compose vectors preserving fill rules and alpha; add a deterministic `--check` and retain SVG/native regression coverage.
+- Inspect the vectors at actual 24px size as well as enlarged. Build/test on Android, capture the actual overview and refresh the live gallery; no recolored or composited screenshots presented as native evidence.

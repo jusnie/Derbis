@@ -81,7 +81,7 @@ class SettingsDetailTest {
         sources.forEach { svg ->
             val document = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(svg)
             assertEquals("0 0 24 24", document.documentElement.getAttribute("viewBox"))
-            assertEquals("2.2", document.documentElement.getAttribute("stroke-width"))
+            assertEquals("currentColor", document.documentElement.getAttribute("fill"))
             val paths = document.getElementsByTagName("path")
             assertTrue(paths.length > 0)
             for (i in 0 until paths.length) {
@@ -89,6 +89,12 @@ class SettingsDetailTest {
             }
         }
         assertTrue(native.contains("autoMirror = true"))
+        assertTrue(native.contains("PathFillType.EvenOdd"))
+        assertTrue(native.contains("fillAlpha = path.alpha"))
+        assertTrue(native.contains("strokeAlpha = path.alpha"))
+        assertTrue(native.contains("alpha = 0.45f"))
+        assertTrue(native.contains("filled = true"))
+        assertTrue(native.contains("strokeWidth = 2.6f"))
         assertTrue(native.contains("strokeLineCap = StrokeCap.Round"))
         assertTrue(native.contains("strokeLineJoin = StrokeJoin.Round"))
         val app = read("ui/DerbisApp.kt")
