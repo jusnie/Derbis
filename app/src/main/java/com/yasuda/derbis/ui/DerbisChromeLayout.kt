@@ -15,6 +15,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yasuda.derbis.ui.theme.DerbisIsPixel
 import com.yasuda.derbis.ui.theme.DerbisIsPrism
+import com.yasuda.derbis.ui.theme.DerbisIsTidal
+import androidx.compose.ui.platform.LocalDensity
 
 // Shared chrome primitives must not load the monolithic app/player destination.
 // Keep the same values and algorithms for every caller, including artist rendering.
@@ -30,6 +32,15 @@ internal val DerbisBottomContentGap = 16.dp
 @Composable
 internal fun tabBarBottomContentInset(miniPlayerVisible: Boolean, animationsEnabled: Boolean): Dp {
     val navigationBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    if (DerbisIsTidal) {
+        val miniHeight = tidalDockMiniHeight(LocalDensity.current.fontScale).dp
+        return animatedBottomContentInset(
+            collapsed = TidalDockNavigationHeight + 16.dp + navigationBarInset + DerbisBottomContentGap,
+            expanded = TidalDockNavigationHeight + miniHeight + 16.dp + navigationBarInset + DerbisBottomContentGap,
+            miniPlayerVisible = miniPlayerVisible,
+            animationsEnabled = animationsEnabled
+        ) + LocalNavDockExtraClearance.current
+    }
     val navigationHeight = when {
         DerbisIsPixel -> (LocalPixelNavigationHeight.current?.value ?: 64.dp) + 1.dp
         DerbisIsPrism -> LocalPixelNavigationHeight.current?.value ?: 80.dp

@@ -183,12 +183,15 @@ internal fun SkinCollectionsShelf(title: String, collections: List<StudioCollect
     val covers = remember(collections, fourUp) { distinctCollectionCovers(collections, if (fourUp) 4 else 3) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SkinSectionTitle(title, inset)
-        LazyRow(contentPadding = PaddingValues(horizontal = inset), horizontalArrangement = Arrangement.spacedBy(if (DerbisIsSpotify) SpotifyDesign.gutter else 14.dp)) {
+        if (DerbisIsTidal) {
+            TidalHomeGrid(collections, inset) { collection, cell ->
+                TidalHomeCollectionCard(collection, covers[collection.id].orEmpty(), onOpen, cell)
+            }
+        } else LazyRow(contentPadding = PaddingValues(horizontal = inset), horizontalArrangement = Arrangement.spacedBy(if (DerbisIsSpotify) SpotifyDesign.gutter else 14.dp)) {
             itemsIndexed(collections, key = { _, collection -> "collection-${collection.id}" }) { _, collection ->
                 val tracks = covers[collection.id].orEmpty()
                 when {
 
-                    DerbisIsTidal -> TidalHomeCollectionCard(collection, tracks, onOpen)
                     DerbisIsSpotify -> SpotifyMixCard(collection, tracks, onOpen)
                     DerbisIsLiquidGlass -> LiquidGlassCollectionCard(collection, tracks, onOpen)
                     else -> PrismCollectionFanCard(collection, tracks, onOpen)

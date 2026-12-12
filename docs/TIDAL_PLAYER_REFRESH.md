@@ -88,3 +88,40 @@ Local new/changed Kotlin syntax and shell/YAML/whitespace checks pass.
 HomeStudioStyles has pre-existing tree-sitter parse limitations around soft
 keyword `open`; the only change there is the scoped Tidal background branch.
 Android compile and corrected-scene/home captures for this revision are pending.
+
+## 2026 Android Home correction
+
+Reference: the March 11, 2026 Android update discussion and its Home mixes screenshot:
+https://www.reddit.com/r/TIdaL/comments/1rr9y8n/tidal_android_update/ . This is dated
+2026 evidence of a **Home section**, not proof of the entire latest Home feed or
+its header. The previous 2024 Home examples are not the target for this revision.
+
+The March screenshot shows two square-art columns, 16dp-scale gutters/gaps,
+white titles and two-line gray descriptions on black, and one opaque rounded
+charcoal dock combining metadata/white circular play/skip with four icon-only
+destinations. The implementation now uses these treatments instead of the
+invented editorial hero, horizontal artwork/collection rails, separate generic
+mini-player and labeled navigation pill. Feed contents, order, visibility,
+refresh, artwork sources and real callbacks remain Derbis-owned. The hero was
+removed from the Tidal header only; other skins are unchanged. Jam and Theme
+Studio remain accessible in the header overflow menu.
+
+The default dock order is Home / Explore / Search / Library. The reference's
+bell-shaped Updates glyph opens Derbis's real Explore destination and is
+accessibly labeled **Explore**, not a fake notifications inbox. No badge or
+notifications service is invented. The note and collection glyphs are original
+Canvas paths. Custom tab order, enabled destinations, icon overrides, labels for
+accessibility and shortcut dispatch are retained. Touch targets are at least
+48dp; extra custom slots scroll rather than disappearing. Small/large-font
+screens use a single card column; wide screens can use three. Dock metadata
+height and page clearance grow with system font scale. Live radio retains its
+now-playing text and disables unsupported track skipping; existing vertical
+expansion/dismissal and optional horizontal track gestures are reused.
+
+The Home native fixture now renders **the production combined dock** as well as
+the production grid. Capture requires both actual scene IDs in the Compose
+accessibility tree. `probe-tidal-home.py` additionally exercises play, pause,
+next metadata, and all four selection/dispatch callbacks at both capture font
+scales. This is a component integration fixture, not full feed/navigation E2E.
+Browser previews, if shown, remain labeled as interpretations, never native
+verification or pixel-identical copies of licensed music artwork.

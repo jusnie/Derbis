@@ -2668,7 +2668,7 @@ fun DerbisApp(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(0.dp)
                 ) {
-                    if (!state.showSettings && !DerbisIsSpotify) BottomTabsScrim()
+                    if (!state.showSettings && !DerbisIsSpotify && !DerbisIsTidal) BottomTabsScrim()
                     val dockCompaction = dockState.animatedCompaction(state.animationsEnabled)
                     val compactionProvider: () -> Float = { dockCompaction.value }
                     val miniPlayerVisible = state.currentTrack != null
@@ -2741,7 +2741,15 @@ fun DerbisApp(
                                         end = { velocity -> settleExpansion(velocity, false) }
                                     )
                                     val miniStudio = miniStudioSettings
-                                    if (miniStudio.style == MiniPlayerStyle.Original) {
+                                    if (DerbisIsTidal) {
+                                        TidalMiniPlayer(
+                                            model = miniModel,
+                                            morphAnchors = morphAnchors,
+                                            artworkHidden = { artworkMorphActive },
+                                            playbackActions = miniPlaybackActions,
+                                            expansionActions = miniExpansionActions
+                                        )
+                                    } else if (miniStudio.style == MiniPlayerStyle.Original) {
                                         MiniPlayer(
                                             model = miniModel,
                                             morphAnchors = morphAnchors,
@@ -2829,7 +2837,9 @@ fun DerbisApp(
                             }
                         ) {
                             val navStudio = navStudioSettings
-                            if (navStudio.style == NavStyle.Original) {
+                            if (DerbisIsTidal) {
+                                TidalBottomTabs(tabBarEditor.config, backgroundTab, dispatchDockAction)
+                            } else if (navStudio.style == NavStyle.Original) {
                                 BottomTabs(
                                     selected = backgroundTab,
                                     compaction = compactionProvider,
@@ -2851,7 +2861,12 @@ fun DerbisApp(
                             }
                         }
                     }
-                    if (state.showSettings) {
+                    if (DerbisIsTidal) {
+                        TidalBottomChrome(
+                            mini = { miniPlayerSlot { 0f } },
+                            dock = { if (!state.showSettings) bottomTabsSlot() }
+                        )
+                    } else if (state.showSettings) {
                         miniPlayerSlot(compactionProvider)
                         Spacer(modifier = Modifier.navigationBarsPadding())
                     } else {
@@ -12524,7 +12539,12 @@ private fun rememberStudioHomeLook(homeStudio: DerbisHomeStudioSettings, state: 
     val homeRenderOrder = remember(studioLayout) { studioLayout.renderOrder() }
     val pixel = DerbisIsPixel
     val spotifyHome = DerbisIsSpotify
-    val styleSpec = remember(homeStyle, studioLayout.density, pixel, spotifyHome) { homeStyleSpec(homeStyle, studioLayout.density, pixel, spotifyHome) }
+    val tidalHome = DerbisIsTidal
+    val styleSpec = remember(homeStyle, studioLayout.density, pixel, spotifyHome, tidalHome) {
+        homeStyleSpec(homeStyle, studioLayout.density, pixel, spotifyHome).let {
+            if (tidalHome) it.copy(inset = 16.dp, sectionGap = 24.dp, artworkCorner = 2.dp) else it
+        }
+    }
     val homeAnimationsEnabled = state.animationsEnabled && studioLayout.motion != HomeMotion.Reduced
     val studioPlacementSpec = remember(studioLayout.motion) {
         if (studioLayout.motion == HomeMotion.Expressive) {

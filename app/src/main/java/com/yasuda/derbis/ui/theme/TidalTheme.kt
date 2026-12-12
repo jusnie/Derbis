@@ -9,7 +9,7 @@ internal const val TidalPaletteId = "derbis_tidal_style"
 val DerbisIsTidal: Boolean get() = DerbisActivePalette.id == TidalPaletteId
 
 internal object TidalDesign {
-    val black = Color(0xFF050505)
+    val black = Color(0xFF000000)
     val surface = Color(0xFF161616)
     val elevated = Color(0xFF242424)
     val white = Color(0xFFF7F7F7)

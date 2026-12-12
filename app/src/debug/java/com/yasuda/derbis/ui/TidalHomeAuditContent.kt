@@ -3,35 +3,63 @@ package com.yasuda.derbis.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.yasuda.derbis.domain.DerbisTab
+import com.yasuda.derbis.domain.DerbisTabBarConfig
 import com.yasuda.derbis.domain.Track
 import com.yasuda.derbis.ui.i18n.LocalDerbisStrings
+import com.yasuda.derbis.ui.player.PlayerMorphAnchors
 import com.yasuda.derbis.ui.theme.TidalDesign
 
-/** Paused original fixtures in production components; not full home-feed/navigation E2E. */
+/** Original fixtures in production home/dock components; not full feed/navigation E2E. */
 @Composable
 internal fun TidalHomeAuditContent(track: Track) {
     val s = LocalDerbisStrings.current
     val tracks = remember(track) { (1..6).map { track.copy(id = "tidal-home-fixture-$it", title = "Original fixture $it") } }
-    val items = remember(tracks) { tracks.map { fixture ->
-        StudioShelfItem(fixture.id, fixture.title, fixture.artist, false, false,
-            artwork = { modifier, _ -> CoverImage(fixture, modifier) }, onClick = {}, onLongClick = {})
+    var current by remember { mutableIntStateOf(0) }
+    var playing by remember { mutableStateOf(false) }
+    var selected by remember { mutableStateOf(DerbisTab.Home) }
+    var event by remember { mutableStateOf("Ready") }
+    val items = tracks.mapIndexed { index, fixture ->
+        StudioShelfItem(fixture.id, fixture.title, fixture.artist, current == index, false,
+            artwork = { modifier, _ -> CoverImage(fixture, modifier) },
+            onClick = { current = index; event = fixture.title }, onLongClick = { event = "Actions: ${fixture.title}" })
+    }
+    val collections = remember(tracks) { (1..4).map { index ->
+        StudioCollection("fixture-$index", "Original collection $index", "Generated visual-test content", tracks, TidalDesign.accent)
     } }
-    val hero = remember(track) { StudioHero(track, "", emptyList(), "Original home fixture", track.artist,
-        false, false, false, false, {}) }
-    LazyColumn(Modifier.fillMaxSize().background(TidalDesign.black),
-        contentPadding = PaddingValues(top = 32.dp, bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        item { TidalHomeHeader("Original visual fixture", "", hero, 24.dp, {}, {}, null, null, false) }
-        item { TidalHomeSectionTitle(s.quickPicks, 24.dp) {} }
-        item { TidalHomeCompactShelf(items, false, 24.dp, Modifier) }
-        item { TidalHomeSectionTitle(s.albumsForYou, 24.dp) {} }
-        item { TidalHomeArtworkShelf(items, false, 24.dp, Modifier) }
-        item { TidalHomeSectionTitle(s.collectionsTitle, 24.dp) {} }
-        item { Row(Modifier.padding(horizontal = 24.dp)) {
-            TidalHomeCollectionCard(StudioCollection("fixture", "Original collection", "Generated visual-test content", tracks, TidalDesign.accent), tracks, {})
-        } }
+    val anchors = remember { PlayerMorphAnchors() }
+    val playback = MiniPlayerPlaybackActions(
+        open = { event = "Expand player" }, toggle = { playing = !playing; event = if (playing) "Playing" else "Paused" },
+        next = { current = (current + 1) % tracks.size; event = "Next" },
+        previous = { current = (current + tracks.size - 1) % tracks.size; event = "Previous" }, close = { event = "Close player" })
+    Box(Modifier.fillMaxSize().background(TidalDesign.black)) {
+        LazyColumn(Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(top = 32.dp, bottom = tabBarBottomContentInset(true, false)),
+            verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            item { TidalHomeHeader(16.dp, { event = s.search }, { event = s.settings }, null, null, false) }
+            item { TidalHomeSectionTitle(s.collectionsTitle, 16.dp) {} }
+            item { TidalHomeGrid(collections, 16.dp) { collection, cell ->
+                TidalHomeCollectionCard(collection, collection.tracks, { event = "Collection: $it" }, cell)
+            } }
+            item { TidalHomeSectionTitle(s.albumsForYou, 16.dp) {} }
+            item { TidalHomeArtworkShelf(items, playing, 16.dp, Modifier) }
+            item { TidalHomeSectionTitle(s.quickPicks, 16.dp) {} }
+            item { TidalHomeCompactShelf(items, playing, 16.dp, Modifier) }
+        }
+        // Always-visible fixture event output makes callbacks testable, not no-op mock controls.
+        Text(event, color = TidalDesign.muted, modifier = Modifier.align(Alignment.TopCenter))
+        TidalBottomChrome(modifier = Modifier.align(Alignment.BottomCenter), mini = {
+            TidalMiniPlayer(MiniPlayerModel(tracks[current], playing, false, 0.3f, 0.5f, "", false, true, true, 1),
+                anchors, { false }, playback, MiniPlayerExpansionActions({}, {}, {}))
+        }, dock = {
+            TidalBottomTabs(DerbisTabBarConfig(), selected) { entry ->
+                entry.tab?.let { selected = it }; event = "Tab: ${entry.spoken}"
+            }
+        })
     }
 }

@@ -102,7 +102,7 @@ internal fun PrismHomeHeader(
     onOpenJam: (() -> Unit)? = null, onOpenThemeStudio: (() -> Unit)? = null
 ) {
     if (DerbisIsTidal) {
-        TidalHomeHeader(greeting, name, hero, inset, onSearch, onSettings, onOpenJam, onOpenThemeStudio, jamActive)
+        TidalHomeHeader(inset, onSearch, onSettings, onOpenJam, onOpenThemeStudio, jamActive)
         return
     }
     if (DerbisIsSpotify) {

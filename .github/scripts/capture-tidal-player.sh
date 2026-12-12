@@ -37,6 +37,8 @@ name,fixture=sys.argv[1:]
 root=ET.parse(Path('audit-output/player-audit')/f'{name}-identity.txt').getroot()
 marker='tidal-home-header' if fixture == 'home' else 'tidal-player-scene'
 assert any(n.get('resource-id','').endswith(marker) for n in root.iter('node')), f'Wrong scene actually rendered: missing {marker}'
+if fixture == 'home':
+    assert any(n.get('resource-id','').endswith('tidal-bottom-chrome') for n in root.iter('node')), 'Missing real combined dock'
 PYIDENTITY
   # Scroll only the page gutter, not artwork gestures or the seekbar.
   adb shell input swipe "$((width - 8))" "$((height * 85 / 100))" "$((width - 8))" "$((height * 30 / 100))" 600
@@ -66,6 +68,9 @@ else:
     assert 'Queue' in text and 'Lyrics' in text, 'Bottom actions not reachable'
 print(f'::notice::TIDAL_CAPTURE {name}: native fixture ready, accessible actions, no logged fatal. Visual review still required.')
 PY
+  if [[ "$fixture" == home ]]; then
+    python3 .github/scripts/probe-tidal-home.py "$name"
+  fi
 }
 capture tidal-portrait 1080 2340 1.0 synced
 capture tidal-landscape 1920 1080 1.0 synced
