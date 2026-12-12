@@ -44,10 +44,8 @@ internal fun TidalHomeAuditContent(track: Track) {
             item { TidalHomeHeader(16.dp, { event = s.search }, { event = s.settings }, null, null, false) }
             item { TidalHomeCollectionsShelf(s.collectionsTitle, collections,
                 collections.associate { it.id to it.tracks }, 16.dp, { event = "Collection: $it" }) }
-            item { TidalHomeSectionTitle(s.albumsForYou, 16.dp) {} }
-            item { TidalHomeArtworkShelf(items, playing, 16.dp, Modifier) }
-            item { TidalHomeSectionTitle(s.quickPicks, 16.dp) {} }
-            item { TidalHomeCompactShelf(items, playing, 16.dp, Modifier) }
+            item { TidalHomeShelfSection(s.albumsForYou, items, playing, 16.dp, compact = false) }
+            item { TidalHomeShelfSection(s.quickPicks, items, playing, 16.dp, compact = true) }
         }
         // Always-visible fixture event output makes callbacks testable, not no-op mock controls.
         Text(event, color = TidalDesign.muted, modifier = Modifier.align(Alignment.TopCenter))

@@ -133,3 +133,12 @@ of the entire existing collection list. Opening a collection dispatches the same
 real collection ID and dismisses the browser. Back/Close dismiss without losing
 Home scroll state. This also avoids eagerly composing a long collection list in
 a single home-feed item.
+
+A March 24, 2026 discussion independently describes phone Home as four elements
+per category instead of sideways scrolling:
+https://www.reddit.com/r/TIdaL/comments/1s2hi3s/new_tidal_desktop_ui_i_love_the_new_changes/ .
+Track, album and artist sections therefore also preview four real items and use
+a right-aligned Show all to open a lazy full-list browser. Track Play all remains
+available inside that browser. All original item taps and long-presses dispatch
+after dismissing the browser, so album/artist/action destinations are not hidden
+behind it. The feed's underlying order, item lists and settings are unchanged.

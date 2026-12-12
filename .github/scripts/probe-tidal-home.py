@@ -22,11 +22,11 @@ def center(node):
     x1, y1, x2, y2 = map(int, re.findall(r'\d+', node.get('bounds', '')))
     return (x1 + x2) // 2, (y1 + y2) // 2
 
-def click(label):
+def click(label, bottom=True):
     root = dump()
     nodes = [n for n in root.iter('node') if node_has_label(n, label) and n.get('enabled') == 'true']
     assert nodes, f'Missing accessible control: {label}'
-    node = max(nodes, key=lambda n: center(n)[1])  # bottom tab rather than header Search
+    node = (max if bottom else min)(nodes, key=lambda n: center(n)[1])  # bottom tab rather than header Search
     x, y = center(node)
     adb('shell', 'input', 'tap', str(x), str(y))
     return dump()
@@ -63,7 +63,7 @@ size = adb('shell', 'wm', 'size').decode().strip().splitlines()[-1]
 width, height = map(int, re.search(r'(\d+)x(\d+)', size).groups())
 for _ in range(2):
     adb('shell', 'input', 'swipe', str(width - 8), str(height // 3), str(width - 8), str(height * 85 // 100), '500')
-root = click('Show all')
+root = click('Show all', bottom=False)
 assert has_text(root, 'Close') and has_text(root, 'Original collection 1'), 'Show all did not open the collection browser'
 root = click('Original collection 1')
 assert has_text(root, 'Collection: fixture-1'), 'Collection browser did not dispatch its real ID'

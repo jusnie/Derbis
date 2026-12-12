@@ -156,6 +156,52 @@ internal fun TidalHomeCompactShelf(items: List<StudioShelfItem>, isPlaying: Bool
     }
 }
 
+/** Four previews per category, with the complete feed data in a real lazy browser. */
+@Composable
+internal fun TidalHomeShelfSection(
+    title: String, items: List<StudioShelfItem>, isPlaying: Boolean, inset: Dp,
+    compact: Boolean, onPlayAll: (() -> Unit)? = null, modifier: Modifier = Modifier,
+) {
+    val s = LocalDerbisStrings.current
+    var showAll by remember { mutableStateOf(false) }
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        TidalHomeSectionTitle(title, inset) {
+            TextButton(onClick = { showAll = true }) {
+                Text(s.showAll, color = TidalDesign.muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+        if (compact) TidalHomeCompactShelf(items.take(4), isPlaying, inset, Modifier)
+        else TidalHomeArtworkShelf(items.take(4), isPlaying, inset, Modifier)
+    }
+    if (showAll) Dialog(onDismissRequest = { showAll = false },
+        properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        val scale = LocalDensity.current.fontScale
+        BoxWithConstraints(Modifier.fillMaxSize().background(TidalDesign.black).safeDrawingPadding()) {
+            val columns = tidalHomeShortcutColumns(maxWidth.value, scale)
+            Column {
+                TidalHomeSectionTitle(title, inset) {
+                    onPlayAll?.let { action -> TextButton(onClick = { showAll = false; action() }) {
+                        Text(s.playAll, color = TidalDesign.white, fontSize = 13.sp)
+                    } }
+                    IconButton(onClick = { showAll = false }, modifier = Modifier.size(48.dp)) {
+                        Icon(Icons.Rounded.Close, s.close, tint = TidalDesign.white)
+                    }
+                }
+                LazyColumn(contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                    itemsIndexed(items.chunked(columns), key = { _, row -> row.first().key }) { _, row ->
+                        val navigable = row.map { item -> StudioShelfItem(item.key, item.title, item.subtitle,
+                            item.current, item.round, item.artwork,
+                            onClick = { showAll = false; item.onClick() },
+                            onLongClick = item.onLongClick?.let { action -> { showAll = false; action() } }) }
+                        if (compact) TidalHomeCompactShelf(navigable, isPlaying, inset, Modifier)
+                        else TidalHomeArtworkShelf(navigable, isPlaying, inset, Modifier)
+                    }
+                }
+            }
+        }
+    }
+}
+
 /** The reference's Show all opens a real collection browser, never a decorative link. */
 @Composable
 internal fun TidalHomeCollectionsShelf(

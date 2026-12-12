@@ -2138,6 +2138,12 @@ internal fun StudioTrackSection(
 ) {
     val items = rememberTrackShelfItems(tracks, currentId, onPlay, onActions)
     if (items.isEmpty()) return
+    if (DerbisIsTidal) {
+        TidalHomeShelfSection(title, items, isPlaying, spec.inset,
+            compact = layout == HomeSectionLayout.Compact || layout == HomeSectionLayout.List,
+            onPlayAll = onPlayAll, modifier = modifier)
+        return
+    }
     StudioSectionFrame(style, modifier) {
         StudioSectionHeader(style, spec, title, featured, onPlayAll)
         StudioShelf(style, spec, layout, items, isPlaying, actionsLabel)
@@ -2157,6 +2163,10 @@ internal fun StudioAlbumSection(
 ) {
     val items = rememberAlbumShelfItems(albums, onOpen)
     if (items.isEmpty()) return
+    if (DerbisIsTidal) {
+        TidalHomeShelfSection(title, items, false, spec.inset, compact = false, modifier = modifier)
+        return
+    }
     StudioSectionFrame(style, modifier) {
         StudioSectionHeader(style, spec, title, featured, null)
         if (style == HomeStyle.MaterialExpressive && (layout == HomeSectionLayout.Carousel || layout == HomeSectionLayout.Auto)) {
@@ -2274,6 +2284,10 @@ internal fun StudioArtistSection(
 ) {
     val items = rememberArtistShelfItems(artists, onOpen)
     if (items.isEmpty()) return
+    if (DerbisIsTidal) {
+        TidalHomeShelfSection(title, items, false, spec.inset, compact = false, modifier = modifier)
+        return
+    }
     StudioSectionFrame(style, modifier) {
         StudioSectionHeader(style, spec, title, featured, null)
         StudioShelf(style, spec, layout, items, isPlaying = false, actionsLabel = title)

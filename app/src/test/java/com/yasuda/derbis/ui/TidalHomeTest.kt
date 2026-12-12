@@ -60,11 +60,14 @@ class TidalHomeTest {
     }
     @Test fun artworkIsTwoColumnVerticalNotOldHorizontalCarousel() {
         val source = read("TidalHome.kt")
-        val gridAndShelf = source.substring(source.indexOf("internal fun <T> TidalHomeGrid"), source.indexOf("internal fun TidalHomeCollectionsShelf"))
+        val gridAndShelf = source.substring(source.indexOf("internal fun <T> TidalHomeGrid"), source.indexOf("internal fun TidalHomeShelfSection"))
         assertFalse(gridAndShelf.contains("LazyRow"))
         assertFalse(gridAndShelf.contains(".take("))
         listOf("items.chunked(columns)", "Arrangement.spacedBy(16.dp)", "RoundedCornerShape(2.dp)",
             "TextOverflow.Ellipsis", "maxLines = 2", "fontScale").forEach { assertTrue(it, gridAndShelf.contains(it)) }
+        assertTrue(source.contains("TidalHomeArtworkShelf(items.take(4), isPlaying, inset, Modifier)"))
+        assertTrue(source.contains("itemsIndexed(items.chunked(columns)"))
+        assertTrue(read("HomeStudioStyles.kt").contains("TidalHomeShelfSection(title, items, isPlaying, spec.inset"))
         assertFalse(source.contains(".rotate("))
         assertFalse(source.contains("artistArtworkUrl"))
         assertTrue(read("HomeExperience.kt").contains("TidalHomeGenreChips(zones, contentPadding, onSelect, modifier)"))
