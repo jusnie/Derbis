@@ -117,6 +117,7 @@ import com.yasuda.derbis.ui.components.DerbisPressScale
 import com.yasuda.derbis.ui.components.derbisPressable
 import com.yasuda.derbis.ui.i18n.DerbisStrings
 import com.yasuda.derbis.ui.i18n.LocalDerbisStrings
+import com.yasuda.derbis.ui.theme.DerbisIsTidal
 import com.yasuda.derbis.ui.theme.DerbisBlack
 import com.yasuda.derbis.ui.theme.DerbisCyan
 import com.yasuda.derbis.ui.theme.DerbisGlassBorder
@@ -170,6 +171,7 @@ internal fun ListeningInsightsScreen(
     val historyGroups = remember(state.history, locale) { groupHistory(state.history, locale, strings) }
     var receiptVisible by rememberSaveable { mutableStateOf(false) }
     var wrappedVisible by rememberSaveable { mutableStateOf(false) }
+    var tidalRecapVisible by rememberSaveable { mutableStateOf(false) }
     val wrappedYear = remember { LocalDate.now().year }
 
     LaunchedEffect(viewModel) { viewModel.refresh() }
@@ -218,8 +220,8 @@ internal fun ListeningInsightsScreen(
                     wrappedYear = wrappedYear,
                     onOpenReceipt = { receiptVisible = true },
                     onOpenWrapped = {
-                        viewModel.loadWrapped(wrappedYear)
-                        wrappedVisible = true
+                        viewModel.loadWrapped(wrappedYear, includePartialYears = DerbisIsTidal)
+                        if (DerbisIsTidal) tidalRecapVisible = true else wrappedVisible = true
                     }
                 )
                 insightsHistoryItems(
@@ -248,12 +250,21 @@ internal fun ListeningInsightsScreen(
                 onDismiss = { receiptVisible = false }
             )
         }
+        if (tidalRecapVisible && DerbisIsTidal) {
+            TidalListeningRecap(
+                state = state.wrapped,
+                onClose = { tidalRecapVisible = false },
+                onSelectYear = { viewModel.loadWrapped(it, includePartialYears = true) },
+                onRetry = { viewModel.loadWrapped(state.wrapped.year, includePartialYears = true) },
+                onWatchStory = { wrappedVisible = true },
+            )
+        }
         if (wrappedVisible) {
             ListeningWrappedStory(
                 state = state.wrapped,
                 accent = accent,
                 onClose = { wrappedVisible = false },
-                onSelectYear = { year -> viewModel.loadWrapped(year) }
+                onSelectYear = { year -> viewModel.loadWrapped(year, includePartialYears = DerbisIsTidal) }
             )
         }
     }
@@ -686,6 +697,10 @@ private fun ListeningShareEntries(
     onOpenWrapped: () -> Unit,
     onOpenReceipt: () -> Unit
 ) {
+    if (DerbisIsTidal) {
+        TidalListeningShareEntries(year, onOpenWrapped, onOpenReceipt)
+        return
+    }
     val scheme = MaterialTheme.colorScheme
     val wrappedTitle = strings.wrappedEntryTitle.replace("%s", year.toString())
     Row(

@@ -55,7 +55,7 @@ class ListeningInsightsViewModel(application: Application) : AndroidViewModel(ap
     private var searchJob: Job? = null
     private var wrappedJob: Job? = null
 
-    fun loadWrapped(year: Int = LocalDate.now().year) {
+    fun loadWrapped(year: Int = LocalDate.now().year, includePartialYears: Boolean = false) {
         val current = _state.value.wrapped
         if (current.year == year && (current.loading || current.snapshot != null)) return
         wrappedJob?.cancel()
@@ -70,7 +70,7 @@ class ListeningInsightsViewModel(application: Application) : AndroidViewModel(ap
             try {
                 // The picker is loaded with the story, not before it: a story must never wait on
                 // a list of years it does not need yet.
-                val years = runCatching { repository.wrappedYears() }.getOrDefault(listOf(year))
+                val years = runCatching { repository.wrappedYears(includePartialYears = includePartialYears) }.getOrDefault(listOf(year))
                 val snapshot = repository.yearSnapshot(year)
                 val artists = if (snapshot.topArtists.any { it.artworkUrl.isBlank() }) {
                     runCatchingPortraits(snapshot.topArtists)

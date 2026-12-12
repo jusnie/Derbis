@@ -84,7 +84,8 @@ internal fun ListeningReceiptSheet(
     state: ListeningInsightsUiState,
     accent: Color,
     onSelectPeriod: (ListeningInsightsPeriod) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    recapYear: Int? = null
 ) {
     val strings = LocalDerbisStrings.current
     val locale = remember(strings.code) { Locale.forLanguageTag(strings.code) }
@@ -92,13 +93,15 @@ internal fun ListeningReceiptSheet(
         initialValue = SheetValue.Hidden,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
     )
-    val content = remember(state.snapshot, strings, locale) {
+    val content = remember(state.snapshot, strings, locale, recapYear) {
         ListeningReceiptModel.content(
             snapshot = state.snapshot,
-            labels = receiptLabels(strings, strings.receiptTitle, periodLongLabel(state.snapshot.period, strings), locale),
+            labels = receiptLabels(strings, if (recapYear != null) strings.wrappedReceiptTitle else strings.receiptTitle,
+                recapYear?.toString() ?: periodLongLabel(state.snapshot.period, strings), locale),
             locale = locale,
             nowMs = System.currentTimeMillis(),
-            zone = ZoneId.systemDefault()
+            zone = ZoneId.systemDefault(),
+            range = recapYear?.let { com.yasuda.derbis.domain.ListeningInsightsRanges.year(it, System.currentTimeMillis(), ZoneId.systemDefault()) }
         )
     }
 
@@ -120,7 +123,7 @@ internal fun ListeningReceiptSheet(
                     fontWeight = FontWeight.Medium
                 )
             }
-            InsightsPeriodSelector(
+            if (recapYear == null) InsightsPeriodSelector(
                 selected = state.period,
                 strings = strings,
                 accent = accent,
@@ -131,7 +134,8 @@ internal fun ListeningReceiptSheet(
                 loading = state.loading,
                 accent = accent,
                 textColor = DerbisText,
-                mutedColor = DerbisMuted
+                mutedColor = DerbisMuted,
+                initialStyle = if (recapYear != null) ListeningReceiptStyle.Noir else ListeningReceiptStyle.Aurora
             )
         }
     }
@@ -146,12 +150,13 @@ internal fun ListeningReceiptComposer(
     textColor: Color,
     mutedColor: Color,
     previewMaxHeight: Dp = 470.dp,
-    onStyleChange: (ListeningReceiptStyle) -> Unit = {}
+    onStyleChange: (ListeningReceiptStyle) -> Unit = {},
+    initialStyle: ListeningReceiptStyle = ListeningReceiptStyle.Aurora
 ) {
     val strings = LocalDerbisStrings.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var style by rememberSaveable { mutableStateOf(ListeningReceiptStyle.Aurora) }
+    var style by rememberSaveable { mutableStateOf(initialStyle) }
     val artworkUrls = content?.artworkUrls.orEmpty()
     val artistUrl = content?.topArtistArtworkUrl.orEmpty()
     val assets = remember(artworkUrls, artistUrl) { listeningReceiptCovers() }

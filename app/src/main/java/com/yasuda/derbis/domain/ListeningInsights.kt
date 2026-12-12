@@ -115,7 +115,9 @@ data class ListeningInsightsSnapshot(
     val topAlbums: List<ListeningInsightsAlbum> = emptyList(),
     val biggestDay: ListeningInsightsBiggestDay? = null,
     /** Days with at least one counted listen, for the consistency axis. */
-    val activeDays: Int = 0
+    val activeDays: Int = 0,
+    /** Raw, unfilled daily totals for year recap month boundaries; never weekly chart buckets. */
+    val yearlyDailyActivity: List<ListeningInsightsActivityPoint> = emptyList()
 ) {
     val hasSignal: Boolean get() = metrics.listenedMs > 0L || metrics.countedPlays > 0
 }

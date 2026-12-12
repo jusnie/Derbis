@@ -66,7 +66,8 @@ class ListeningInsightsRepository(context: Context) {
     suspend fun wrappedYears(
         currentYear: Int = LocalDate.now().year,
         nowMs: Long = System.currentTimeMillis(),
-        zone: ZoneId = ZoneId.systemDefault()
+        zone: ZoneId = ZoneId.systemDefault(),
+        includePartialYears: Boolean = false
     ): List<Int> = withContext(Dispatchers.IO) {
         val stored = runCatching {
             eventsDao.insightsYears(ListenPlayPolicy.MIN_EVENT_MS)
@@ -77,7 +78,7 @@ class ListeningInsightsRepository(context: Context) {
         // would only open the "not enough" card is offering a dead end; the running year is
         // always offered because it is a progress report, not a summary.
         val replayable = stored.filter { year ->
-            year == currentYear || runCatching {
+            includePartialYears || year == currentYear || runCatching {
                 eventsDao.insightsActiveDays(
                     ListeningInsightsRanges.year(year, nowMs, zone).fromMs,
                     ListeningInsightsRanges.year(year, nowMs, zone).toMs,
@@ -127,6 +128,7 @@ class ListeningInsightsRepository(context: Context) {
                 topAlbums = wrappedDetail.albums,
                 biggestDay = wrappedDetail.biggestDay,
                 activeDays = wrappedDetail.activeDays,
+                yearlyDailyActivity = if (includeWrappedDetail) days else emptyList(),
                 detailedFromMs = if (isAllTime) {
                     days.firstOrNull()?.epochMs ?: range.fromMs
                 } else {
