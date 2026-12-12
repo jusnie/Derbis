@@ -97,7 +97,7 @@ internal fun TidalMiniPlayer(
     val haptics = LocalDerbisHaptics.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val fontScale = LocalDensity.current.fontScale
-    Row(Modifier.fillMaxWidth().heightIn(min = tidalDockMiniHeight(fontScale).dp)
+    Row(Modifier.fillMaxWidth().testTag("tidal-mini-player").heightIn(min = tidalDockMiniHeight(fontScale).dp)
         .playerMorphAnchor(morphAnchors, PlayerMorphSlot.MiniCard)
         .playerAxisDragGestures(key = "tidal-mini:${track.id}:$horizontalGestures", enabled = model.gesturesEnabled,
             rightToLeft = rtl, edgeZonesEnabled = false) { event ->

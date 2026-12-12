@@ -4,6 +4,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -28,6 +29,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.yasuda.derbis.domain.ExploreZone
 import com.yasuda.derbis.domain.Track
 import com.yasuda.derbis.ui.components.DerbisLoadingIndicator
@@ -149,6 +152,52 @@ internal fun TidalHomeCompactShelf(items: List<StudioShelfItem>, isPlaying: Bool
             Text(item.title, color = TidalDesign.white, fontSize = 13.sp, lineHeight = 18.sp,
                 fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             if (item.current) DerbisPlayingIndicator(playing = isPlaying, color = TidalDesign.white, size = 10.dp)
+        }
+    }
+}
+
+/** The reference's Show all opens a real collection browser, never a decorative link. */
+@Composable
+internal fun TidalHomeCollectionsShelf(
+    title: String, collections: List<StudioCollection>, covers: Map<String, List<Track>>,
+    inset: Dp, onOpen: (String) -> Unit,
+) {
+    val s = LocalDerbisStrings.current
+    var showAll by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        TidalHomeSectionTitle(title, inset) {
+            TextButton(onClick = { showAll = true }) {
+                Text(s.showAll, color = TidalDesign.muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+        TidalHomeGrid(collections.take(4), inset) { collection, cell ->
+            TidalHomeCollectionCard(collection, covers[collection.id].orEmpty(), onOpen, cell)
+        }
+    }
+    if (showAll) Dialog(onDismissRequest = { showAll = false },
+        properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        val scale = LocalDensity.current.fontScale
+        BoxWithConstraints(Modifier.fillMaxSize().background(TidalDesign.black).safeDrawingPadding()) {
+            val columns = tidalHomeShortcutColumns(maxWidth.value, scale)
+            Column {
+                TidalHomeSectionTitle(title, inset) {
+                    IconButton(onClick = { showAll = false }, modifier = Modifier.size(48.dp)) {
+                        Icon(Icons.Rounded.Close, s.close, tint = TidalDesign.white)
+                    }
+                }
+                LazyColumn(contentPadding = PaddingValues(start = inset, end = inset, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                    itemsIndexed(collections.chunked(columns), key = { _, row -> row.first().id }) { _, row ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            row.forEach { collection ->
+                                TidalHomeCollectionCard(collection, covers[collection.id].orEmpty(),
+                                    { id -> showAll = false; onOpen(id) }, Modifier.weight(1f))
+                            }
+                            repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
+                }
+            }
         }
     }
 }

@@ -36,7 +36,7 @@ class TidalHomeTest {
             assertTrue(it, at > 0)
             assertTrue(it, prism.substring((at - 60).coerceAtLeast(0), at).contains("DerbisIsTidal"))
         }
-        assertTrue(sections.contains("if (DerbisIsTidal) {\n            TidalHomeGrid(collections, inset)"))
+        assertTrue(sections.contains("TidalHomeCollectionsShelf(title, collections, covers, inset, onOpen)"))
         assertTrue(sections.contains("TidalHomeSectionTitle(title, inset, actions = actions)"))
         assertTrue(sections.contains("SpotifyMixCard(collection, tracks, onOpen)"))
         assertTrue(prism.contains("SpotifyHomeHeader(hero, inset, onSettings, name, onOpenZone)"))
@@ -60,7 +60,7 @@ class TidalHomeTest {
     }
     @Test fun artworkIsTwoColumnVerticalNotOldHorizontalCarousel() {
         val source = read("TidalHome.kt")
-        val gridAndShelf = source.substring(source.indexOf("internal fun <T> TidalHomeGrid"), source.indexOf("internal fun TidalHomeCollectionCard"))
+        val gridAndShelf = source.substring(source.indexOf("internal fun <T> TidalHomeGrid"), source.indexOf("internal fun TidalHomeCollectionsShelf"))
         assertFalse(gridAndShelf.contains("LazyRow"))
         assertFalse(gridAndShelf.contains(".take("))
         listOf("items.chunked(columns)", "Arrangement.spacedBy(16.dp)", "RoundedCornerShape(2.dp)",
@@ -70,6 +70,13 @@ class TidalHomeTest {
         assertTrue(read("HomeExperience.kt").contains("TidalHomeGenreChips(zones, contentPadding, onSelect, modifier)"))
         assertTrue(read("HomeStudioStyles.kt").contains("background(TidalDesign.black)"))
         assertTrue(read("HomeStudioStyles.kt").contains("TidalHomeSectionTitle(title, 0.dp, modifier = headerModifier)"))
+    }
+    @Test fun collectionShowAllIsARealLazyBrowserNotALostDestination() {
+        val source = read("TidalHome.kt")
+        listOf("Text(s.showAll", "showAll = true", "Dialog(onDismissRequest", "collections.take(4)",
+            "itemsIndexed(collections.chunked(columns)", "showAll = false; onOpen(id)", "Icon(Icons.Rounded.Close, s.close").forEach {
+            assertTrue(it, source.contains(it))
+        }
     }
     @Test fun chromeKeepsPlaybackGesturesAccessibilityCustomizationAndRadioPolicy() {
         val source = read("TidalBottomChrome.kt")

@@ -125,3 +125,11 @@ next metadata, and all four selection/dispatch callbacks at both capture font
 scales. This is a component integration fixture, not full feed/navigation E2E.
 Browser previews, if shown, remain labeled as interpretations, never native
 verification or pixel-identical copies of licensed music artwork.
+
+The collection section additionally matches the right-aligned, localized
+**Show all** affordance. Home previews the first four collections (two rows at
+normal phone scale); Show all opens a real full-screen, lazily composed browser
+of the entire existing collection list. Opening a collection dispatches the same
+real collection ID and dismisses the browser. Back/Close dismiss without losing
+Home scroll state. This also avoids eagerly composing a long collection list in
+a single home-feed item.

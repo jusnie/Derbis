@@ -14,7 +14,9 @@ def adb(*args):
 def dump():
     # No dismissals, retrying launches, or ignored runtime failures.
     adb('shell', 'uiautomator', 'dump', '/sdcard/tidal-probe.xml')
-    return ET.fromstring(adb('exec-out', 'cat', '/sdcard/tidal-probe.xml'))
+    data = adb('exec-out', 'cat', '/sdcard/tidal-probe.xml')
+    (base / f'{name}-probe-window.txt').write_bytes(data)
+    return ET.fromstring(data)
 
 def center(node):
     x1, y1, x2, y2 = map(int, re.findall(r'\d+', node.get('bounds', '')))
@@ -22,15 +24,24 @@ def center(node):
 
 def click(label):
     root = dump()
-    nodes = [n for n in root.iter('node') if n.get('content-desc') == label and n.get('enabled') == 'true']
+    nodes = [n for n in root.iter('node') if node_has_label(n, label) and n.get('enabled') == 'true']
     assert nodes, f'Missing accessible control: {label}'
     node = max(nodes, key=lambda n: center(n)[1])  # bottom tab rather than header Search
     x, y = center(node)
     adb('shell', 'input', 'tap', str(x), str(y))
     return dump()
 
+def node_has_label(node, label):
+    # Compose merges metadata title/artist into separate lines of one accessible node.
+    return any(label == line.strip() for field in ('text', 'content-desc')
+               for line in node.get(field, '').splitlines())
+
 def has_text(root, text):
-    return any(n.get('text') == text or n.get('content-desc') == text for n in root.iter('node'))
+    return any(node_has_label(n, text) for n in root.iter('node'))
+
+def mini_has_text(root, text):
+    mini = next(n for n in root.iter('node') if n.get('resource-id', '').endswith('tidal-mini-player'))
+    return has_text(mini, text)
 
 results = []
 root = click('Play')
@@ -40,12 +51,23 @@ root = click('Pause')
 assert has_text(root, 'Play') and has_text(root, 'Paused'), 'Pause callback did not change state'
 results.append('Pause -> Play and Paused state')
 root = click('Next')
-assert has_text(root, 'Next') and has_text(root, 'Original fixture 2'), 'Next callback did not change metadata'
+assert has_text(root, 'Next') and mini_has_text(root, 'Original fixture 2'), 'Next callback did not change metadata'
 results.append('Next -> second fixture metadata')
 for label in ('Search', 'Library', 'Explore', 'Home'):
     root = click(label)
     assert any(n.get('content-desc') == label and n.get('selected') == 'true' for n in root.iter('node')), f'{label} tab not selected'
     assert has_text(root, f'Tab: {label}'), f'{label} dispatch did not reach callback'
     results.append(f'{label} -> selected + dispatched')
+# Return the feed to its top before exercising the collection browser.
+size = adb('shell', 'wm', 'size').decode().strip().splitlines()[-1]
+width, height = map(int, re.search(r'(\d+)x(\d+)', size).groups())
+for _ in range(2):
+    adb('shell', 'input', 'swipe', str(width - 8), str(height // 3), str(width - 8), str(height * 85 // 100), '500')
+root = click('Show all')
+assert has_text(root, 'Close') and has_text(root, 'Original collection 1'), 'Show all did not open the collection browser'
+root = click('Original collection 1')
+assert has_text(root, 'Collection: fixture-1'), 'Collection browser did not dispatch its real ID'
+assert not has_text(root, 'Close'), 'Collection browser did not dismiss'
+results.append('Show all -> real collection browser -> collection ID -> dismiss')
 (base / f'{name}-interactions.txt').write_text('\n'.join(results) + '\n')
 print('Tidal home native controls passed:', name, ', '.join(results))

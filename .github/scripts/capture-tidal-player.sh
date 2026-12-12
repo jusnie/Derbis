@@ -72,9 +72,9 @@ PY
     python3 .github/scripts/probe-tidal-home.py "$name"
   fi
 }
+# Home is the current target: retain its evidence even if a later player check fails.
+capture tidal-home 1080 2340 1.0 home
+capture tidal-home-large-type 840 1680 1.8 home
 capture tidal-portrait 1080 2340 1.0 synced
 capture tidal-landscape 1920 1080 1.0 synced
 capture tidal-large-type 840 1680 1.8 long
-
-capture tidal-home 1080 2340 1.0 home
-capture tidal-home-large-type 840 1680 1.8 home

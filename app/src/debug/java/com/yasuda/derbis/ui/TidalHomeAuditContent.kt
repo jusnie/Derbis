@@ -29,7 +29,7 @@ internal fun TidalHomeAuditContent(track: Track) {
             artwork = { modifier, _ -> CoverImage(fixture, modifier) },
             onClick = { current = index; event = fixture.title }, onLongClick = { event = "Actions: ${fixture.title}" })
     }
-    val collections = remember(tracks) { (1..4).map { index ->
+    val collections = remember(tracks) { (1..6).map { index ->
         StudioCollection("fixture-$index", "Original collection $index", "Generated visual-test content", tracks, TidalDesign.accent)
     } }
     val anchors = remember { PlayerMorphAnchors() }
@@ -42,10 +42,8 @@ internal fun TidalHomeAuditContent(track: Track) {
             contentPadding = PaddingValues(top = 32.dp, bottom = tabBarBottomContentInset(true, false)),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             item { TidalHomeHeader(16.dp, { event = s.search }, { event = s.settings }, null, null, false) }
-            item { TidalHomeSectionTitle(s.collectionsTitle, 16.dp) {} }
-            item { TidalHomeGrid(collections, 16.dp) { collection, cell ->
-                TidalHomeCollectionCard(collection, collection.tracks, { event = "Collection: $it" }, cell)
-            } }
+            item { TidalHomeCollectionsShelf(s.collectionsTitle, collections,
+                collections.associate { it.id to it.tracks }, 16.dp, { event = "Collection: $it" }) }
             item { TidalHomeSectionTitle(s.albumsForYou, 16.dp) {} }
             item { TidalHomeArtworkShelf(items, playing, 16.dp, Modifier) }
             item { TidalHomeSectionTitle(s.quickPicks, 16.dp) {} }
