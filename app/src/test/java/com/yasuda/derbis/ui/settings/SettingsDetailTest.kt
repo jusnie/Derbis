@@ -72,6 +72,29 @@ class SettingsDetailTest {
         assertEquals(3, Regex("\\.settingsMonochrome\\(\\)").findAll(read("ui/AudioSettingsPanel.kt")).count())
         assertEquals(2, Regex("Modifier\\.settingsMonochrome\\(\\)").findAll(read("ui/settings/SettingsDisclosure.kt")).count())
     }
+    @Test fun settingsSvgSourcesMatchNativeVectorsAndKeepRtlNavigation() {
+        val native = read("ui/settings/SettingsIcons.kt")
+        val root = generateSequence(File(System.getProperty("user.dir"))) { it.parentFile }
+            .first { File(it, "design/settings-icons/playback.svg").isFile }
+        val sources = File(root, "design/settings-icons").listFiles()!!.filter { it.extension == "svg" }
+        assertEquals(9, sources.size)
+        sources.forEach { svg ->
+            val document = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(svg)
+            assertEquals("0 0 24 24", document.documentElement.getAttribute("viewBox"))
+            assertEquals("2.2", document.documentElement.getAttribute("stroke-width"))
+            val paths = document.getElementsByTagName("path")
+            assertTrue(paths.length > 0)
+            for (i in 0 until paths.length) {
+                assertTrue(svg.name, native.contains(paths.item(i).attributes.getNamedItem("d").nodeValue))
+            }
+        }
+        assertTrue(native.contains("autoMirror = true"))
+        assertTrue(native.contains("strokeLineCap = StrokeCap.Round"))
+        assertTrue(native.contains("strokeLineJoin = StrokeJoin.Round"))
+        val app = read("ui/DerbisApp.kt")
+        listOf("Playback", "Appearance", "Downloads", "Connections", "Backup", "AppSupport",
+            "Search", "Close", "Chevron").forEach { assertTrue(it, app.contains("SettingsIcons.$it")) }
+    }
     private fun read(path: String): String = generateSequence(File(System.getProperty("user.dir"))) { it.parentFile }
         .map { File(it, "app/src/main/java/com/yasuda/derbis/$path") }.first(File::isFile).readText()
 }

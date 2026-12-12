@@ -91,3 +91,9 @@ and show the result. Preserve every functional preference and its persistence.
 - Do not mutate the global skin, artwork files, player, or Home colors.
 - Cache the rendering paint; balance every offscreen canvas save with a restore.
 - Re-run regression tests and all 16 native scenes, checking captured Settings surfaces contain only neutral pixels. Refresh the gallery from these native captures.
+
+## Follow-up: clearer Settings vectors
+- Replace the six overview category glyphs with an original, consistent rounded SVG family on a 24×24 grid, using a 2.2-unit stroke and generous internal spacing.
+- Match search, close and the RTL-aware navigation chevron to the same family. Use white primary glyphs and quieter gray chevrons; preserve all labels, routes and touch targets.
+- Keep editable SVG sources in `design/settings-icons` and use their exact path data in cached native Compose ImageVectors (no bitmap scaling or icon-font dependency).
+- Verify SVG/native path parity and native Settings rendering, then refresh the black-and-white gallery.

@@ -1,6 +1,7 @@
 @file:androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 package com.yasuda.derbis.ui
 
+import com.yasuda.derbis.ui.settings.SettingsIcons
 import com.yasuda.derbis.ui.settings.settingsMonochrome
 
 import com.yasuda.derbis.domain.LyricsProviderId
@@ -22429,12 +22430,12 @@ internal fun SettingsOverlay(
             title = settingsOverviewTitle(section, strings.code),
             summary = if (section == SettingsOverview.App) "${strings.language} · ${strings.preferences}" else "",
             icon = when (section) {
-                SettingsOverview.Playback -> Icons.Rounded.GraphicEq
-                SettingsOverview.Appearance -> Icons.Rounded.Palette
-                SettingsOverview.Downloads -> Icons.Rounded.Download
-                SettingsOverview.Connections -> Icons.Rounded.Link
-                SettingsOverview.Backup -> Icons.Rounded.History
-                SettingsOverview.App -> Icons.Rounded.Info
+                SettingsOverview.Playback -> SettingsIcons.Playback
+                SettingsOverview.Appearance -> SettingsIcons.Appearance
+                SettingsOverview.Downloads -> SettingsIcons.Downloads
+                SettingsOverview.Connections -> SettingsIcons.Connections
+                SettingsOverview.Backup -> SettingsIcons.Backup
+                SettingsOverview.App -> SettingsIcons.AppSupport
             }
         )
     }
@@ -22553,7 +22554,7 @@ internal fun SettingsOverlay(
                                     if (DerbisIsLiquidGlass) {
                                         LgGlyphSearch(LiquidGlassDim, 19.dp)
                                     } else {
-                                        Icon(Icons.Rounded.Search, null, tint = DerbisCyan, modifier = Modifier.size(20.dp))
+                                        Icon(SettingsIcons.Search, null, tint = DerbisText, modifier = Modifier.size(20.dp))
                                     }
                                     Box(modifier = Modifier.weight(1f)) {
                                         if (settingsQuery.isBlank()) Text(strings.settingsSearchPlaceholder, color = if (DerbisIsLiquidGlass) LiquidGlassDim else DerbisMuted, fontSize = if (DerbisIsLiquidGlass) 16.sp else 15.sp)
@@ -22561,7 +22562,7 @@ internal fun SettingsOverlay(
                                     }
                                     if (settingsQuery.isNotBlank()) {
                                         IconButton(onClick = { settingsQuery = "" }, modifier = Modifier.size(48.dp)) {
-                                            if (DerbisIsLiquidGlass) LgGlyphClose(LiquidGlassDim, 18.dp, strokeWidth = 2.6f) else Icon(Icons.Rounded.Close, strings.clear, tint = DerbisMuted)
+                                            if (DerbisIsLiquidGlass) LgGlyphClose(LiquidGlassDim, 18.dp, strokeWidth = 2.6f) else Icon(SettingsIcons.Close, strings.clear, tint = DerbisMuted)
                                         }
                                     }
                                 }
@@ -25153,7 +25154,7 @@ private fun SettingsHubGroupCard(categories: List<SettingsCategoryMeta>, onClick
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(18.dp)
             ) {
-                Icon(meta.icon, contentDescription = null, tint = muted, modifier = Modifier.size(24.dp))
+                Icon(meta.icon, contentDescription = null, tint = ink, modifier = Modifier.size(24.dp))
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(
                         meta.title,
@@ -25172,7 +25173,7 @@ private fun SettingsHubGroupCard(categories: List<SettingsCategoryMeta>, onClick
                     }
                 }
                 Icon(
-                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    SettingsIcons.Chevron,
                     contentDescription = null,
                     tint = muted.copy(alpha = 0.7f),
                     modifier = Modifier.size(20.dp)
@@ -31347,7 +31348,7 @@ private fun SettingsHubHeader(onClose: () -> Unit) {
         return
     }
     if (SkinChrome.active) PrismPageHeader(strings.settings, strings.settingsSubtitle) {
-        IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) { Icon(Icons.Rounded.Close, strings.close, tint = DerbisText) }
+        IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) { Icon(SettingsIcons.Close, strings.close, tint = DerbisText) }
     } else Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -31358,7 +31359,7 @@ private fun SettingsHubHeader(onClose: () -> Unit) {
             Text(strings.settingsSubtitle, color = DerbisMuted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         }
         CircleIconButton(
-            icon = Icons.Rounded.Close,
+            icon = SettingsIcons.Close,
             tint = DerbisText,
             background = Color.White.copy(alpha = 0.08f),
             onClick = onClose,
