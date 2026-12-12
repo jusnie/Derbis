@@ -198,7 +198,8 @@ class PlayerAuditActivity : ComponentActivity() {
                 motionArtworkEnabled = motionOn, liteMode = mode == "canvas-lite"))
         DerbisThemeController.apply(presetId = "cosmic", skin = skin, systemDark = true)
         val surface = if (skin == DerbisSkin.TidalStyle && mode in listOf("collection", "explore")) "Tidal destinations production controllers" else if (skin == DerbisSkin.TidalStyle && mode == "home") "TidalHome production components" else if (skin == DerbisSkin.TidalStyle) "TidalMusicPlayerScene" else if (fullscreen) "SpotifyClassicFullscreenLyrics via LyricsOverlay (SimpMusic Classic adaptation)" else "SpotifyClassicPlayerScene"
-        File(getExternalFilesDir(null), "player-audit-source.txt").writeText("Production $surface. Original generated artwork/lyrics fixture. Fixed paused 22s. State=$mode. Direct-host native visual capture; callbacks inert, NOT navigation/playback E2E or live-provider validation.")
+        val auditScope = if (mode in listOf("collection", "explore")) "Real production Library/Explore controllers and local navigation with original catalog inputs; settings/account/playlist-network/audio outcomes not validated." else if (mode == "home") "Production Home/dock component fixture with stateful callback probes, not the complete app router." else "Direct-host native player visual capture; callbacks inert."
+        File(getExternalFilesDir(null), "player-audit-source.txt").writeText("Production $surface. Original generated artwork/lyrics fixture. Fixed paused 22s. State=$mode. $auditScope NOT playback E2E or live-provider validation.")
         if (motionAudit) File(getExternalFilesDir(null), "player-audit-source.txt").appendText(
             "\nMotion fixture: generated local file, NOT a live provider match. mode=$mode fileExists=${motionFile.exists()} " +
             "enabled=$motionOn lite=${rendered.interfaceSettings.liteMode} " +

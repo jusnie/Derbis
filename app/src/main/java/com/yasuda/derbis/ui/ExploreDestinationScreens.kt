@@ -61,6 +61,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -949,14 +951,14 @@ private fun ExploreDestinationReleaseRow(
     release: AlbumHit,
     onClick: () -> Unit
 ) {
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(if (DerbisIsTidal) 2.dp else 12.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 78.dp)
             .clip(shape)
-            .background(DerbisPanel.copy(alpha = 0.72f))
-            .border(BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)), shape)
+            .background(if (DerbisIsTidal) Color.Transparent else DerbisPanel.copy(alpha = 0.72f))
+            .border(BorderStroke(1.dp, if (DerbisIsTidal) Color.Transparent else Color.White.copy(alpha = 0.08f)), shape)
             .clickable(onClick = onClick)
             .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -966,7 +968,7 @@ private fun ExploreDestinationReleaseRow(
             model = release.thumbnailUrl,
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            modifier = Modifier.size(62.dp).clip(RoundedCornerShape(9.dp))
+            modifier = Modifier.size(62.dp).clip(RoundedCornerShape(if (DerbisIsTidal) 2.dp else 9.dp))
         )
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
@@ -1632,11 +1634,13 @@ private fun ExploreDestinationSurface(
 ) {
     if (DerbisIsTidal) {
         val statusTop = derbisSafeTopInset()
-        val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
-        val headerHeight = maxOf(80f, 56f * fontScale).dp
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        var headerPixels by remember { mutableIntStateOf(0) }
+        val headerHeight = with(density) { headerPixels.toDp() }
         Box(Modifier.fillMaxSize().background(TidalDesign.black).zIndex(24f)) {
-            content(PaddingValues(top = statusTop + headerHeight, bottom = bottomInset))
-            Row(Modifier.fillMaxWidth().background(TidalDesign.black).derbisSafeTopPadding()
+            content(PaddingValues(top = maxOf(statusTop, headerHeight), bottom = bottomInset))
+            Row(Modifier.fillMaxWidth().onSizeChanged { headerPixels = it.height }
+                .background(TidalDesign.black).derbisSafeTopPadding()
                 .padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { TidalPageHeader(title, onBack = onBack) }
                 trailing?.invoke()

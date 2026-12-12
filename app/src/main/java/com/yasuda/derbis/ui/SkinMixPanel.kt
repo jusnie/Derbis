@@ -36,6 +36,10 @@ internal fun SkinMixPanel(
     onFamiliarityChange: (Float) -> Unit, onStartMix: (DerbisMixKind) -> Unit,
     onOpenYourSound: () -> Unit, onOpenMixLab: () -> Unit
 ) {
+    if (DerbisIsTidal) {
+        TidalMixTools(familiarity, loading, modifier, onFamiliarityChange, onStartMix, onOpenYourSound, onOpenMixLab)
+        return
+    }
     val strings = LocalDerbisStrings.current
     val corner = if (DerbisIsPixel) PixelDesign.panelCorner else PrismDesign.surfaceCorner
     val shape = RoundedCornerShape(corner)

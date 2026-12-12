@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
@@ -111,5 +112,33 @@ internal fun TidalExploreContent(
                 TidalDestinationRow(Icons.Rounded.Groups, s.jamTitle, onClick = onJam)
             }
         }
+    }
+}
+
+/** Same mix controller and parameters, without the unrelated facet/reactor treatment. */
+@Composable
+internal fun TidalMixTools(familiarity: Float, loading: Boolean, modifier: Modifier,
+    onFamiliarity: (Float) -> Unit, onMix: (com.yasuda.derbis.domain.DerbisMixKind) -> Unit,
+    onYourSound: () -> Unit, onMixLab: () -> Unit) {
+    val s = LocalDerbisStrings.current
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Button(onClick = { onMix(com.yasuda.derbis.domain.DerbisMixKind.Personalized) }, enabled = !loading,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = TidalDesign.white, contentColor = TidalDesign.black)) {
+            if (loading) CircularProgressIndicator(Modifier.size(22.dp), color = TidalDesign.black, strokeWidth = 2.dp)
+            else Text(s.mixForYou, fontWeight = FontWeight.SemiBold)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text(s.mixDiscoveryLabel, color = TidalDesign.muted, fontSize = 13.sp, modifier = Modifier.weight(1f))
+            Text(s.mixFamiliarLabel, color = TidalDesign.muted, fontSize = 13.sp, modifier = Modifier.weight(1f))
+        }
+        Slider(value = familiarity.coerceIn(0f, 1f), onValueChange = onFamiliarity, enabled = !loading,
+            modifier = Modifier.semantics { contentDescription = s.mixLabFamiliarity },
+            colors = SliderDefaults.colors(thumbColor = TidalDesign.white, activeTrackColor = TidalDesign.white,
+                inactiveTrackColor = TidalDesign.elevated))
+        OutlinedButton(onClick = { onMix(com.yasuda.derbis.domain.DerbisMixKind.SurpriseMe) }, enabled = !loading,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(s.surpriseMe, color = TidalDesign.white) }
+        TidalDestinationRow(Icons.Rounded.GraphicEq, s.yourSound, onClick = onYourSound)
+        TidalDestinationRow(Icons.Rounded.Tune, s.mixLab, onClick = onMixLab)
     }
 }
