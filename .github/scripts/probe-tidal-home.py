@@ -70,9 +70,9 @@ root = click('Settings', bottom=False)
 assert has_text(root, 'Settings'), 'Settings callback was not dispatched'
 results.append('Circular Home menu -> retained Search/Settings -> settings callback')
 root = click('Derbis Collections', bottom=False)
-assert any(n.get('selected') == 'true' and node_has_label(n, 'Derbis Collections') for n in root.iter('node')), 'Collections pill not selected'
+assert any(n.get('selected') == 'true' and has_text(n, 'Derbis Collections') for n in root.iter('node')), 'Collections pill not selected'
 root = click('For you', bottom=False)
-assert any(n.get('selected') == 'true' and node_has_label(n, 'For you') for n in root.iter('node')), 'For you pill not selected'
+assert any(n.get('selected') == 'true' and has_text(n, 'For you') for n in root.iter('node')), 'For you pill not selected'
 results.append('Home Collections / For you selected-state callbacks')
 root = click('Show all', bottom=False)
 assert has_text(root, 'Close') and has_text(root, 'Original collection 1'), 'Show all did not open the collection browser'
