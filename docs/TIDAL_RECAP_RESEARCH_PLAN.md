@@ -1,7 +1,7 @@
 # TIDAL-inspired recap inside Listening Receipt
 
 ## Status
-Research and proposed implementation plan only. No recap UI or data behavior changed in this task.
+Implementation approved for the TIDAL skin only. Production scrolling recap, calendar-month aggregation and native audit added; validation results are tracked separately.
 
 ## Verified reference
 Use TIDAL Rewind **2025**, for which actual public screenshots were located. Do not label these as 2026 screenshots.

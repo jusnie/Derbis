@@ -125,6 +125,7 @@ def large_flow():
     time.sleep(4)
     capture('large-share')
 
+adb('install', '-r', 'app/build/outputs/apk/debug/app-debug.apk')
 run('entry-years-scroll-share-story', main_flow)
 run('existing-receipt', receipt_flow)
 for mode in ('recap-empty', 'recap-loading', 'recap-error'):
