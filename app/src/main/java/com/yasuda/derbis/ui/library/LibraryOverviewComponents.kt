@@ -620,25 +620,14 @@ private fun SmartCollectionActions(
     onShuffle: () -> Unit
 ) {
     val strings = LocalDerbisStrings.current
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        SmartCollectionAction(
-            label = strings.play,
-            icon = Icons.Rounded.PlayArrow,
-            accent = accent,
-            filled = true,
-            enabled = enabled,
-            modifier = Modifier.weight(1f),
-            onClick = onPlay
-        )
-        SmartCollectionAction(
-            label = strings.shuffle,
-            icon = Icons.Rounded.Shuffle,
-            accent = accent,
-            filled = false,
-            enabled = enabled,
-            modifier = Modifier.weight(1f),
-            onClick = onShuffle
-        )
+    val actions: @Composable (Modifier) -> Unit = { actionModifier ->
+        SmartCollectionAction(strings.play, Icons.Rounded.PlayArrow, accent, true, enabled, actionModifier, onPlay)
+        SmartCollectionAction(strings.shuffle, Icons.Rounded.Shuffle, accent, false, enabled, actionModifier, onShuffle)
+    }
+    if (DerbisIsTidal && androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { actions(Modifier.fillMaxWidth()) }
+    } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { actions(Modifier.weight(1f)) }
     }
 }
 

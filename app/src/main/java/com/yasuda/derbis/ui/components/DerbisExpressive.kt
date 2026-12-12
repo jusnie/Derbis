@@ -51,6 +51,15 @@ internal fun DerbisBackButton(
     size: Dp = DerbisBackButtonSize,
     colors: IconButtonColors = IconButtonDefaults.filledTonalIconButtonColors()
 ) {
+    if (com.yasuda.derbis.ui.theme.DerbisIsTidal) {
+        IconButton(onClick = onClick,
+            modifier = modifier.size(size.coerceAtLeast(48.dp))
+                .background(com.yasuda.derbis.ui.theme.TidalDesign.surface, androidx.compose.foundation.shape.CircleShape)) {
+            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription,
+                tint = com.yasuda.derbis.ui.theme.TidalDesign.white)
+        }
+        return
+    }
     if (DerbisIsPixel) {
         val p = PixelPalette
         val boxSize = size.coerceAtMost(42.dp)
