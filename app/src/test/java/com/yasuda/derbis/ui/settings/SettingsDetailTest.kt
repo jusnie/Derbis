@@ -57,6 +57,21 @@ class SettingsDetailTest {
             "onTempo(", "onPitch(", "onAaudioOutput", "onSelect = onSelect").forEach { assertTrue(it, audio.contains(it)) }
         assertTrue(audio.contains("subtitleAsHelp = enabled"))
     }
+    @Test fun monochromeIsScopedToSettingsAndSeparateDialogWindows() {
+        val style = read("ui/settings/SettingsMonochrome.kt")
+        assertTrue(style.contains("drawWithCache"))
+        assertTrue(style.contains("setToSaturation(0f)"))
+        assertTrue(style.contains("canvas.saveLayer"))
+        assertTrue(style.contains("finally {"))
+        assertTrue(style.contains("canvas.restore()"))
+        assertFalse(style.contains("DerbisThemeController"))
+        val app = read("ui/DerbisApp.kt")
+        val overlay = app.substring(app.indexOf("internal fun SettingsOverlay("), app.indexOf("private val LocalSettingsAccent"))
+        assertTrue(overlay.contains(".settingsMonochrome()"))
+        assertTrue(app.contains("Modifier.settingsMonochrome().derbisDialogChrome()"))
+        assertEquals(3, Regex("\\.settingsMonochrome\\(\\)").findAll(read("ui/AudioSettingsPanel.kt")).count())
+        assertEquals(2, Regex("Modifier\\.settingsMonochrome\\(\\)").findAll(read("ui/settings/SettingsDisclosure.kt")).count())
+    }
     private fun read(path: String): String = generateSequence(File(System.getProperty("user.dir"))) { it.parentFile }
         .map { File(it, "app/src/main/java/com/yasuda/derbis/$path") }.first(File::isFile).readText()
 }

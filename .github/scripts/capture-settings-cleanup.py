@@ -1,5 +1,6 @@
 """Capture production Settings components and exercise compact controls on Android."""
 import json
+from PIL import Image, ImageChops
 from pathlib import Path
 import re
 import subprocess
@@ -101,6 +102,17 @@ def capture(route, large):
     (base / f'{name}-runtime.txt').write_bytes(runtime)
     assert b'FATAL EXCEPTION' not in runtime and b'VerifyError' not in runtime
     (base / f'{name}-interactions.txt').write_text('\n'.join(results or ['Native production scene rendered; full content review still required.'])+'\n')
+    # Separate dialog windows must be neutral too, not only the underlying page.
+    for screenshot in base.glob(f'{name}-*.png'):
+        image = Image.open(screenshot).convert('RGB')
+        image = image.crop((0, 80, image.width, image.height - 80))
+        red, green, blue = image.split()
+        chroma = max(ImageChops.difference(red, green).getextrema()[1],
+                     ImageChops.difference(green, blue).getextrema()[1],
+                     ImageChops.difference(red, blue).getextrema()[1])
+        assert chroma <= 2, f'{screenshot.name}: colored Settings pixels remain (chroma={chroma})'
+    results.append('Native screenshots verified monochrome, including any captured dialogs')
+    (base / f'{name}-interactions.txt').write_text('\n'.join(results) + '\n')
     print(f'::notice::SETTINGS_SCENE_PASS {name}', flush=True)
 
 

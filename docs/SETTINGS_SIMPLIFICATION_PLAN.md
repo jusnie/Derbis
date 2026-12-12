@@ -84,3 +84,10 @@ and show the result. Preserve every functional preference and its persistence.
    original fixture state and interactive disclosure/choice/help probes.
 7. Show a clearly identified native gallery, not a claimed working web replica.
    Record precisely what passed and any remaining audit limitations.
+
+## Follow-up: black and white Settings
+- Keep the simplified layout and every callback unchanged.
+- Desaturate the Settings and Audio surfaces locally, including help/choice/server/AutoEQ dialogs (separate Android windows). Preserve alpha, text, gestures, focus and accessibility semantics.
+- Do not mutate the global skin, artwork files, player, or Home colors.
+- Cache the rendering paint; balance every offscreen canvas save with a restore.
+- Re-run regression tests and all 16 native scenes, checking captured Settings surfaces contain only neutral pixels. Refresh the gallery from these native captures.

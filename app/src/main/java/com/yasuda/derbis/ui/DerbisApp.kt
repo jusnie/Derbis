@@ -1,6 +1,8 @@
 @file:androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 package com.yasuda.derbis.ui
 
+import com.yasuda.derbis.ui.settings.settingsMonochrome
+
 import com.yasuda.derbis.domain.LyricsProviderId
 import com.yasuda.derbis.feature.icon.DerbisAppIcon
 import com.yasuda.derbis.feature.icon.DerbisAppIconManager
@@ -25940,7 +25942,7 @@ private fun SubsonicServerTile(
 
     AlertDialog(
         onDismissRequest = { open = false },
-        modifier = Modifier.derbisDialogChrome(),
+        modifier = Modifier.settingsMonochrome().derbisDialogChrome(),
         shape = if (DerbisIsPixel) RectangleShape else AlertDialogDefaults.shape,
         containerColor = if (DerbisIsPixel) PixelPalette.ink else DerbisPanel,
         title = { Text(strings.subsonicHomeServer, color = DerbisText, fontWeight = FontWeight.Bold) },
@@ -29786,6 +29788,7 @@ private fun MiniPlayerSpinningArtwork(track: Track, spinning: Boolean, shape: Sh
     }
     Box(
         modifier = Modifier
+            .settingsMonochrome()
             .fillMaxSize()
             .graphicsLayer { rotationZ = rotation.value }
             .clip(shape)

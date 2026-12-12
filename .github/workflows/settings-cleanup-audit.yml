@@ -37,6 +37,7 @@ jobs:
           "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-37.0" "build-tools;36.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
           sudo apt-get update -qq
           sudo apt-get install -y pulseaudio pulseaudio-utils
+          python3 -m pip install Pillow
           mkdir -p "$RUNNER_TEMP/derbis-pulse"
           chmod 700 "$RUNNER_TEMP/derbis-pulse"
           export XDG_RUNTIME_DIR="$RUNNER_TEMP/derbis-pulse"

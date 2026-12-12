@@ -51,6 +51,7 @@ internal fun SettingsPreferenceText(
         }
     }
     if (helpOpen) AlertDialog(
+        modifier = Modifier.settingsMonochrome(),
         onDismissRequest = { helpOpen = false },
         title = { Text(title) },
         text = { Text(explanation, modifier = Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState())) },
@@ -96,7 +97,7 @@ internal fun LazyListScope.settingsDisclosure(key: String, title: String, expand
 internal fun SettingsChoiceDialog(title: String, description: String, options: List<Pair<String, String>>,
     selected: String, onSelect: (String) -> Unit, onDismiss: () -> Unit) {
     val strings = LocalDerbisStrings.current
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(title) },
+    AlertDialog(modifier = Modifier.settingsMonochrome(), onDismissRequest = onDismiss, title = { Text(title) },
         text = {
             Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()).selectableGroup()) {
                 if (description.isNotBlank()) Text(description, color = DerbisMuted,

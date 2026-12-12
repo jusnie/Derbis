@@ -1,5 +1,7 @@
 package com.yasuda.derbis.ui
 
+import com.yasuda.derbis.ui.settings.settingsMonochrome
+
 import com.yasuda.derbis.ui.theme.DerbisIsPixel
 import com.yasuda.derbis.ui.theme.DerbisIsPrism
 
@@ -254,6 +256,7 @@ internal fun AudioSettingsPanel(
     }
     Box(
         modifier = Modifier
+            .settingsMonochrome()
             .fillMaxSize()
             .background(DerbisBlack.copy(alpha = 0.62f))
             .clickable(interactionSource = blocker, indication = null) { onClose() },
@@ -926,6 +929,7 @@ private fun AutoEqCatalogDialog(
             shape = CardShape,
             border = BorderStroke(1.dp, DerbisAdaptiveHairline),
             modifier = Modifier
+                .settingsMonochrome()
                 .fillMaxWidth(0.94f)
                 .heightIn(max = 620.dp)
         ) {
@@ -1159,6 +1163,7 @@ private fun AutoEqImportDialog(
             shape = CardShape,
             border = BorderStroke(1.dp, DerbisAdaptiveHairline),
             modifier = Modifier
+                .settingsMonochrome()
                 .fillMaxWidth(0.94f)
                 .heightIn(max = 620.dp)
         ) {
