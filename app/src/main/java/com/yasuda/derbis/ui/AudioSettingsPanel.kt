@@ -2172,18 +2172,18 @@ private fun AlternativeAudioCard(
     options: List<Pair<HighQualityAudioMode, String>>,
     onSelect: (HighQualityAudioMode) -> Unit
 ) {
-    var open by rememberSaveable { mutableStateOf(false) }
+    var pickerOpen by rememberSaveable { mutableStateOf(false) }
     AudioCard {
-        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button, onClick = { open = true }),
+        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button, onClick = { pickerOpen = true }),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             SettingsPreferenceText(title, options.firstOrNull { it.first == selected }?.second.orEmpty(), Modifier.weight(1f))
             Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = DerbisMuted, modifier = Modifier.size(22.dp))
         }
     }
-    if (open) com.yasuda.derbis.ui.settings.SettingsChoiceDialog(title, description,
+    if (pickerOpen) com.yasuda.derbis.ui.settings.SettingsChoiceDialog(title, description,
         options.map { it.first.name to it.second }, selected.name,
         { value -> options.firstOrNull { it.first.name == value }?.let { onSelect(it.first) } },
-        { open = false })
+        { pickerOpen = false })
 }
 
 @Composable
