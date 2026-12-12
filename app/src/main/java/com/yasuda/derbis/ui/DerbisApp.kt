@@ -22467,6 +22467,7 @@ internal fun SettingsOverlay(
     val lgSettingsA2 = lgSettingsSeed?.secondary ?: LiquidGlassAccentFallback2
     Box(
         modifier = Modifier
+        .settingsMonochrome()
         .fillMaxSize()
         .then(
             if (DerbisIsLiquidGlass) {
@@ -29788,7 +29789,6 @@ private fun MiniPlayerSpinningArtwork(track: Track, spinning: Boolean, shape: Sh
     }
     Box(
         modifier = Modifier
-            .settingsMonochrome()
             .fillMaxSize()
             .graphicsLayer { rotationZ = rotation.value }
             .clip(shape)
