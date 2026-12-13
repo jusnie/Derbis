@@ -30,6 +30,7 @@ import com.yasuda.derbis.domain.ExploreZone
 import com.yasuda.derbis.domain.Track
 import com.yasuda.derbis.ui.i18n.LocalDerbisStrings
 import com.yasuda.derbis.ui.theme.TidalDesign
+import com.yasuda.derbis.ui.theme.TidalIcons
 
 /** Real discovery data/actions, using the verified Home language. Not an official Explore replica. */
 @OptIn(ExperimentalComposeUiApi::class)
@@ -52,7 +53,7 @@ internal fun TidalExploreContent(
                 .background(TidalDesign.surface).clickable(role = Role.Button, onClickLabel = s.search, onClick = onSearch)
                 .padding(16.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Icon(Icons.Rounded.Search, null, tint = TidalDesign.muted)
+                Icon(TidalIcons.Search, null, tint = TidalDesign.muted)
                 Text(s.searchSongsArtists, color = TidalDesign.muted, fontSize = 15.sp, lineHeight = 22.sp,
                     modifier = Modifier.weight(1f))
             }
@@ -75,7 +76,7 @@ internal fun TidalExploreContent(
                             role = Role.Button, onClick = { onPlay(track) })) {
                             Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(2.dp)).background(TidalDesign.surface)) {
                                 AsyncImage(track.thumbnailUrl, null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                                Icon(Icons.Rounded.PlayArrow, null, tint = TidalDesign.white,
+                                Icon(TidalIcons.Play, null, tint = TidalDesign.white,
                                     modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp).size(28.dp)
                                         .background(TidalDesign.black, RoundedCornerShape(50)))
                             }

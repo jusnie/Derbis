@@ -29,7 +29,7 @@ class TidalMusicPlayerTest {
     }
     @Test fun editorialLayoutPreservesRealArtworkAndPlaybackSlots() {
         val source = read("TidalMusicPlayer.kt")
-        listOf("slots.stage(track, Modifier.fillMaxSize(), 6.dp)", "slots.gestures(track", "slots.progress(PlayerProgressStyle.Classic)",
+        listOf("slots.stage(track, Modifier.fillMaxSize(), 0.dp)", "slots.gestures(track", "slots.progress(PlayerProgressStyle.Classic)",
             "slots.engagement(track)", "slots.dockActions(track)", "PlayerArtistText(track", "onFavorite()", "onClick = onCollapse",
             "onClick = onMore", "verticalScroll(rememberScrollState())", "maxLines = 2", "TextOverflow.Ellipsis",
             "LocalLayoutDirection provides LayoutDirection.Ltr").forEach { assertTrue(it, source.contains(it)) }
@@ -41,8 +41,26 @@ class TidalMusicPlayerTest {
     @Test fun actionsKeepDisabledBusyAndToggleStatesAndTransportKeepsRepeatOne() {
         val source = read("TidalMusicPlayer.kt")
         listOf("action.enabled && !action.busy", "action.stateDescription", "ToggleableState(action.active)", "onClick = action.onClick",
-            "Icons.Rounded.RepeatOne", "DerbisLoadingIndicator", "labels.pause else labels.play", "Modifier.size(48.dp)",
+            "TidalIcons.RepeatOne", "DerbisLoadingIndicator", "labels.pause else labels.play", "Modifier.size(48.dp)",
             "isResolving", "strings.playingFrom", "strings.openArtist").forEach { assertTrue(it, source.contains(it)) }
+    }
+    @Test fun mobile2026HierarchyUsesArtworkTonePlusActionAndUnboxedPlayback() {
+        val source = read("TidalMusicPlayer.kt")
+        listOf("Color(track.accentStart)", "lyricsAction.onClick", "onClick = onOutput", "TidalIcons.Check else TidalIcons.Add",
+            "fontSize = 20.sp", "slots.stage(track, Modifier.fillMaxSize(), 0.dp)", "TidalIcons.Queue", "TidalIcons.More")
+            .forEach { assertTrue(it, source.contains(it)) }
+        val transport = source.substringAfter("private fun TidalMusicTransport(")
+        assertFalse(transport.contains(".background("))
+        assertFalse(transport.contains("TidalDesign.accent"))
+        assertFalse(source.contains("Icons.Rounded.Favorite"))
+    }
+    @Test fun thinTidalProgressDispatchesBeforePrismWithoutChangingOtherSkins() {
+        val source = read("PlayerProgress.kt")
+        assertTrue(source.indexOf("if (com.yasuda.derbis.ui.theme.DerbisIsTidal)") < source.indexOf("if (PlayerPrismStyle)"))
+        val rail = read("TidalPlayerProgress.kt")
+        listOf("rememberSliderState", "drag?.let(onSeek)", "durationMs > 0", "bufferedPositionMs", "formatSeekbarMillis",
+            "Modifier.height(2.dp)", "Modifier.width(3.dp).height(12.dp)", "drawStopIndicator = null")
+            .forEach { assertTrue(it, rail.contains(it)) }
     }
     @Test fun tidalSkinAlwaysRoutesToItsOwnResponsiveSceneWithMediaFallbacks() {
         com.yasuda.derbis.domain.PlayerVisualMode.entries.forEach { saved ->

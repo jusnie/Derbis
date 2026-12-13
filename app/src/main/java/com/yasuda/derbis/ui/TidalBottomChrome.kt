@@ -53,6 +53,7 @@ import com.yasuda.derbis.ui.i18n.LocalDerbisStrings
 import com.yasuda.derbis.ui.player.*
 import com.yasuda.derbis.ui.theme.LocalDerbisHaptics
 import com.yasuda.derbis.ui.theme.TidalDesign
+import com.yasuda.derbis.ui.theme.TidalIcons
 
 internal val TidalDockSurface = Color(0xFF1E1E1E)
 internal val TidalDockSelected = Color(0xFF2D2D2D)
@@ -134,7 +135,7 @@ internal fun TidalMiniPlayer(
             }, contentAlignment = Alignment.Center) {
             Box(Modifier.size(40.dp).background(Color.White, CircleShape), contentAlignment = Alignment.Center) {
                 if (model.isResolving) DerbisLoadingIndicator(color = Color.Black, modifier = Modifier.size(20.dp))
-                else Icon(if (model.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                else Icon(if (model.isPlaying) TidalIcons.Pause else TidalIcons.Play,
                     null, tint = Color.Black, modifier = Modifier.size(28.dp))
             }
         }
@@ -143,7 +144,7 @@ internal fun TidalMiniPlayer(
             enabled = !liveRadio, role = Role.Button) {
             playbackActions.next()
         }, contentAlignment = Alignment.Center) {
-            Icon(Icons.Rounded.SkipNext, s.next, tint = if (liveRadio) TidalDockIdle else TidalDesign.white,
+            Icon(TidalIcons.Next, s.next, tint = if (liveRadio) TidalDockIdle else TidalDesign.white,
                 modifier = Modifier.size(26.dp))
         }
     }

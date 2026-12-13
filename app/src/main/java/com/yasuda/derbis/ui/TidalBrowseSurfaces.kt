@@ -33,6 +33,7 @@ import androidx.compose.ui.res.painterResource
 import com.yasuda.derbis.R
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -65,11 +66,11 @@ internal fun TidalSearchHeader(
     var menu by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-            Icon(Icons.AutoMirrored.Rounded.ArrowBack, s.back, tint = TidalDesign.white)
+            Icon(TidalIcons.Back, s.back, tint = TidalDesign.white)
         }
         Row(Modifier.weight(1f).clip(RoundedCornerShape(2.dp)).background(Color.White)
             .heightIn(min = 48.dp).padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.Search, null, tint = Color.Black, modifier = Modifier.size(22.dp))
+            Icon(TidalIcons.Search, null, tint = Color.Black, modifier = Modifier.size(22.dp))
             BasicTextField(query, onQuery, Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 12.dp),
                 singleLine = true, textStyle = TextStyle(color = Color.Black, fontFamily = LiquidGlassInter, fontSize = 16.sp),
                 cursorBrush = SolidColor(Color.Black), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -82,12 +83,12 @@ internal fun TidalSearchHeader(
                 })
             if (isSearching) DerbisLoadingIndicator(Modifier.size(22.dp).padding(end = 4.dp), Color.Black)
             if (query.isNotEmpty()) IconButton(onClick = onClear, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.Rounded.Close, s.clear, tint = Color.Black)
+                Icon(TidalIcons.Close, s.clear, tint = Color.Black)
             }
         }
         Box {
             IconButton(onClick = { menu = true }, modifier = Modifier.size(40.dp)) {
-                Icon(Icons.Rounded.MoreVert, s.more, tint = TidalDesign.white)
+                Icon(TidalIcons.MoreVertical, s.more, tint = TidalDesign.white)
             }
             DropdownMenu(menu, { menu = false }) {
                 DropdownMenuItem(text = { Text(s.voice) }, onClick = { menu = false; onVoice() })
@@ -134,7 +135,7 @@ internal fun TidalFlatTrackRow(track: Track, onClick: () -> Unit, onLongClick: (
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         CoverImage(track, Modifier.size(52.dp).clip(RoundedCornerShape(2.dp)))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(track.title, color = if (current) TidalDesign.accent else TidalDesign.white,
+            Text(track.title, color = TidalDesign.white,
                 fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(track.artist, color = TidalDesign.muted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
@@ -150,7 +151,7 @@ internal fun TidalSearchArtistRow(artist: ArtistHit, onClick: () -> Unit) {
         Box(Modifier.size(60.dp).clip(CircleShape).background(TidalDesign.elevated), contentAlignment = Alignment.Center) {
             if (artist.thumbnailUrl.isNotBlank()) coil3.compose.AsyncImage(artist.thumbnailUrl, null,
                 modifier = Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-            else Icon(Icons.Rounded.Person, null, tint = TidalDesign.muted)
+            else Icon(TidalIcons.Person, null, tint = TidalDesign.muted)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(artist.name, color = TidalDesign.white, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
@@ -159,7 +160,7 @@ internal fun TidalSearchArtistRow(artist: ArtistHit, onClick: () -> Unit) {
         }
         Box {
             var menu by remember { mutableStateOf(false) }
-            IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, s.options, tint = TidalDesign.muted) }
+            IconButton(onClick = { menu = true }) { Icon(TidalIcons.MoreVertical, s.options, tint = TidalDesign.muted) }
             DropdownMenu(menu, { menu = false }) {
                 DropdownMenuItem(text = { Text(s.openArtist) }, onClick = { menu = false; onClick() })
             }
@@ -179,10 +180,10 @@ internal fun TidalQueueContent(state: DerbisUiState, currentTrack: Track?, entri
     var showOutput by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().background(TidalDesign.black).statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, s.back, tint = TidalDesign.white) }
+            IconButton(onClick = onClose) { Icon(TidalIcons.Back, s.back, tint = TidalDesign.white) }
             Text(s.queue, Modifier.weight(1f), color = TidalDesign.white, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreHoriz, s.more, tint = TidalDesign.white) }
+                IconButton(onClick = { menu = true }) { Icon(TidalIcons.More, s.more, tint = TidalDesign.white) }
                 DropdownMenu(menu, { menu = false }) {
                     DropdownMenuItem(text = { Text(s.save) }, onClick = { menu = false; onSave() })
                     DropdownMenuItem(text = { Text(s.clear) }, onClick = { menu = false; onClear() }, enabled = entries.isNotEmpty())
@@ -201,7 +202,7 @@ internal fun TidalQueueContent(state: DerbisUiState, currentTrack: Track?, entri
                     Box(Modifier.weight(1f)) {
                         TidalFlatTrackRow(currentTrack, onClick = onTogglePlay, current = true) {
                             IconButton(onClick = onCurrentMore) {
-                                Icon(Icons.Rounded.MoreHoriz, s.options, tint = TidalDesign.white)
+                                Icon(TidalIcons.More, s.options, tint = TidalDesign.white)
                             }
                         }
                     }
@@ -325,13 +326,17 @@ internal fun TidalExpandedLyrics(state: DerbisUiState, lyricsOffsetMs: Long, sho
     }
     LaunchedEffect(interaction, sharing) { if (!sharing) { delay(5_000); controls = false } }
     BackHandler(sharing) { sharing = false; shareRange = null }
-    val top = lerp(track?.let { Color(it.accentStart) } ?: TidalDesign.elevated, Color.Black, 0.82f)
+    val top = lerp(track?.let { Color(it.accentStart) } ?: TidalDesign.elevated, Color.Black, 0.55f)
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(top, Color.Black)))
         .statusBarsPadding().navigationBarsPadding()) {
+        if (track != null) {
+            CoverImage(track, Modifier.matchParentSize().blur(72.dp))
+            Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.68f)))
+        }
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { if (sharing) { sharing = false; shareRange = null } else onClose() }) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, s.back, tint = TidalDesign.white)
+                    Icon(TidalIcons.Back, s.back, tint = TidalDesign.white)
                 }
                 if (sharing) Text(s.selectVerses, color = TidalDesign.white, modifier = Modifier.weight(1f))
                 else Spacer(Modifier.weight(1f))
@@ -349,7 +354,7 @@ internal fun TidalExpandedLyrics(state: DerbisUiState, lyricsOffsetMs: Long, sho
                     Text(track?.artist.orEmpty(), color = TidalDesign.white, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Box {
-                    IconButton(onClick = { wake(); menu = true }) { Icon(Icons.Rounded.MoreHoriz, s.options, tint = TidalDesign.white) }
+                    IconButton(onClick = { wake(); menu = true }) { Icon(TidalIcons.More, s.options, tint = TidalDesign.white) }
                     DropdownMenu(menu, { menu = false }) {
                         DropdownMenuItem(text = { Text(s.options) }, onClick = { menu = false; onOpenOptions() })
                         DropdownMenuItem(text = { Text(if (track != null && track.id in state.favoriteIds) s.removeFromFavorites else s.addToFavorites) },
@@ -393,7 +398,7 @@ internal fun TidalExpandedLyrics(state: DerbisUiState, lyricsOffsetMs: Long, sho
                 }
                 // Tapping empty lyric space restores transport without intercepting verse seeking/scrolling.
                 if (!controls && !sharing) TextButton(onClick = { wake() }, modifier = Modifier.align(Alignment.BottomCenter)) {
-                    Icon(Icons.Rounded.PlayArrow, s.expandPlayer, tint = TidalDesign.muted)
+                    Icon(TidalIcons.Play, s.expandPlayer, tint = TidalDesign.muted)
                 }
             }
             AnimatedVisibility(controls && !sharing) {

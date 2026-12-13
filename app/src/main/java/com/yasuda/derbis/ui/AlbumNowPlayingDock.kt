@@ -22,6 +22,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import com.yasuda.derbis.ui.theme.DerbisIsTidal
 import com.yasuda.derbis.ui.theme.TidalDesign
+import com.yasuda.derbis.ui.theme.TidalIcons
 import com.yasuda.derbis.ui.i18n.LocalDerbisStrings
 import com.yasuda.derbis.ui.components.DerbisLoadingIndicator
 import androidx.compose.ui.Alignment
@@ -60,7 +61,7 @@ internal fun AlbumNowPlayingDock(
                 IconButton(onClick = onToggle, modifier = Modifier.size(48.dp)) {
                     Box(Modifier.size(40.dp).background(TidalDesign.white, CircleShape), contentAlignment = Alignment.Center) {
                         if (isResolving) DerbisLoadingIndicator(color = TidalDesign.black, modifier = Modifier.size(20.dp))
-                        else Icon(if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                        else Icon(if (isPlaying) TidalIcons.Pause else TidalIcons.Play,
                             if (isPlaying) strings.pause else strings.play, tint = TidalDesign.black,
                             modifier = Modifier.size(28.dp))
                     }

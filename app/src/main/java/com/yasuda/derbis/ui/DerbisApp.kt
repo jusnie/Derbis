@@ -7626,7 +7626,7 @@ internal fun QueueOverlay(
                             strings.selectTrack, tint = TidalDesign.white, modifier = Modifier.size(24.dp))
                     } else {
                         IconButton(onClick = { onRemove(QueueRemovalTarget(track, state.activeQueueSpaceId, !isCurrent)) }) {
-                            Icon(Icons.Rounded.Close, strings.remove, tint = TidalDesign.muted, modifier = Modifier.size(20.dp))
+                            Icon(com.yasuda.derbis.ui.theme.TidalIcons.Close, strings.remove, tint = TidalDesign.muted, modifier = Modifier.size(20.dp))
                         }
                         IconButton(onClick = { onTrackActions(QueueRemovalTarget(track, state.activeQueueSpaceId, !isCurrent)) },
                             modifier = buildReorderModifier(index).semantics {
@@ -7634,7 +7634,7 @@ internal fun QueueOverlay(
                                 customActions = listOf(
                                     CustomAccessibilityAction(strings.previous) { if (index > 0) onMoveEntry(index, index - 1); true },
                                     CustomAccessibilityAction(strings.next) { if (index < upcomingEntries.lastIndex) onMoveEntry(index, index + 1); true })
-                            }) { Icon(Icons.Rounded.DragHandle, null, tint = TidalDesign.muted) }
+                            }) { Icon(com.yasuda.derbis.ui.theme.TidalIcons.Reorder, null, tint = TidalDesign.muted) }
                     }
                 }
             } else if (DerbisIsLiquidGlass) {

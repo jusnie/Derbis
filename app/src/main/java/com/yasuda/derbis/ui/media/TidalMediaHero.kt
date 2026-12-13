@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yasuda.derbis.ui.theme.TidalDesign
+import com.yasuda.derbis.ui.theme.TidalIcons
 
 /** Collection/album detail continuation of the Home language. All media actions stay owned by callers. */
 @OptIn(ExperimentalComposeUiApi::class)
@@ -70,11 +71,11 @@ internal fun TidalMediaActions(primary: ImmersiveMediaPrimaryAction, shuffleLabe
         androidx.compose.foundation.lazy.LazyRow(Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             item { IconButton(onClick = onShuffle, enabled = shuffleEnabled, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.Rounded.Shuffle, shuffleLabel, tint = if (shuffleEnabled) TidalDesign.white else TidalDesign.muted)
+                Icon(TidalIcons.Shuffle, shuffleLabel, tint = if (shuffleEnabled) TidalDesign.white else TidalDesign.muted)
             } }
             item { Row(verticalAlignment = Alignment.CenterVertically) { secondary() } }
             item { IconButton(onClick = onDownload, enabled = downloadEnabled, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.Rounded.Download, downloadLabel, tint = if (downloadEnabled) TidalDesign.white else TidalDesign.muted)
+                Icon(TidalIcons.Download, downloadLabel, tint = if (downloadEnabled) TidalDesign.white else TidalDesign.muted)
             } }
         }
     }

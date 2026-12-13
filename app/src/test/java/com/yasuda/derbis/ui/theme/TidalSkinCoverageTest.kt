@@ -155,6 +155,23 @@ class TidalSkinCoverageTest {
             .forEach { assertTrue(it, s.contains(it)) }
         assertFalse(s.contains("Icons.Rounded."))
     }
+    @Test fun tidalSearchAlbumCardsBypassPrismArtworkAndDoNotChangeOtherStyles() {
+        val s = read("SearchDiscography.kt")
+        assertTrue(s.contains("TidalSearchCard(card, actions, modifier, onClick)"))
+        val card = s.substringAfter("private fun TidalSearchCard(").substringBefore("private fun SearchCardActions(")
+        assertFalse(card.contains("RoundedCornerShape"))
+        assertFalse(card.contains("PrismAccent"))
+        assertTrue(card.contains("SearchCardActions(actions"))
+        assertTrue(s.contains("SearchCardStyle.Prism -> PrismSearchCard("))
+    }
+    @Test fun referenceIconsReachDockHomeSearchLyricsAndMediaWithoutReplacingSharedGlyphs() {
+        assertTrue(read("TidalBottomChrome.kt").contains("TidalIcons.Next"))
+        assertTrue(read("TidalHome.kt").contains("TidalIcons.Search"))
+        assertTrue(read("media/TidalMediaHero.kt").contains("TidalIcons.Shuffle"))
+        assertTrue(read("TidalBrowseSurfaces.kt").contains("TidalIcons.Back"))
+        assertTrue(read("TidalBrowseSurfaces.kt").contains(".blur(72.dp)"))
+        assertTrue(read("AlbumNowPlayingDock.kt").contains("if (isPlaying) TidalIcons.Pause else TidalIcons.Play"))
+    }
     @Test fun tidalExpandedLyricsAreDedicatedAndLineSyncedNotAppleKaraoke() {
         val root = read("DerbisApp.kt")
         assertTrue(root.contains("else if (DerbisIsTidal && !isSpicyLyrics) {\n        TidalExpandedLyrics("))

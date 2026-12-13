@@ -64,6 +64,10 @@ internal fun PlayerProgress(
     modifier: Modifier = Modifier,
     style: PlayerProgressStyle = PlayerProgressStyle.Classic
 ) {
+    if (com.yasuda.derbis.ui.theme.DerbisIsTidal) {
+        TidalPlayerProgress(positionMs, bufferedPositionMs, durationMs, onSeek, modifier)
+        return
+    }
     if (PlayerPrismStyle) {
         PrismSeekbar(positionMs, bufferedPositionMs, durationMs, onSeek, modifier)
         return

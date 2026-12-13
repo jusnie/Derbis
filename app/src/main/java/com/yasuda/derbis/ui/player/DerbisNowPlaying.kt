@@ -1444,6 +1444,7 @@ private fun DerbisNowPlayingContent(
                 },
                 onCollapse = collapseActions.collapse,
                 onMore = { showActions = true },
+                onOutput = { showAudioRouteCenter = true },
                 onShuffle = viewModel::toggleShuffle,
                 onPrevious = viewModel::previous,
                 onTogglePlay = viewModel::togglePlay,

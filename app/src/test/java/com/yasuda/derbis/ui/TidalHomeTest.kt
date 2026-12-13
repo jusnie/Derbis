@@ -77,7 +77,7 @@ class TidalHomeTest {
     @Test fun collectionShowAllIsARealLazyBrowserNotALostDestination() {
         val source = read("TidalHome.kt")
         listOf("Text(s.showAll", "showAll = true", "Dialog(onDismissRequest", "collections.take(4)",
-            "itemsIndexed(collections.chunked(columns)", "showAll = false; onOpen(id)", "Icon(Icons.Rounded.Close, s.close").forEach {
+            "itemsIndexed(collections.chunked(columns)", "showAll = false; onOpen(id)", "Icon(TidalIcons.Close, s.close").forEach {
             assertTrue(it, source.contains(it))
         }
     }

@@ -38,6 +38,7 @@ import com.yasuda.derbis.ui.components.DerbisPlayingIndicator
 import com.yasuda.derbis.ui.i18n.tidalForYou
 import com.yasuda.derbis.ui.i18n.LocalDerbisStrings
 import com.yasuda.derbis.ui.theme.TidalDesign
+import com.yasuda.derbis.ui.theme.TidalIcons
 
 /** Only renderers change: the existing home feed still owns order, refresh and visibility. */
 internal fun tidalHomeShortcutColumns(width: Float, fontScale: Float): Int = when {
@@ -64,10 +65,10 @@ internal fun TidalHomeHeader(
         Box {
             IconButton(onClick = { menuOpen = true },
                 modifier = Modifier.size(48.dp).background(TidalDesign.surface, CircleShape)) {
-                Icon(Icons.Rounded.PersonOutline, s.more, tint = TidalDesign.white)
+                Icon(TidalIcons.Person, s.more, tint = TidalDesign.white)
             }
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                DropdownMenuItem(text = { Text(s.search) }, leadingIcon = { Icon(Icons.Rounded.Search, null) },
+                DropdownMenuItem(text = { Text(s.search) }, leadingIcon = { Icon(TidalIcons.Search, null) },
                     onClick = { menuOpen = false; onSearch() })
                 DropdownMenuItem(text = { Text(s.settings) }, leadingIcon = { Icon(Icons.Rounded.Settings, null) },
                     onClick = { menuOpen = false; onSettings() })
@@ -181,7 +182,7 @@ internal fun TidalHomeShelfSection(
                         Text(s.playAll, color = TidalDesign.white, fontSize = 13.sp)
                     } }
                     IconButton(onClick = { showAll = false }, modifier = Modifier.size(48.dp)) {
-                        Icon(Icons.Rounded.Close, s.close, tint = TidalDesign.white)
+                        Icon(TidalIcons.Close, s.close, tint = TidalDesign.white)
                     }
                 }
                 LazyColumn(contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -225,7 +226,7 @@ internal fun TidalHomeCollectionsShelf(
             Column {
                 TidalHomeSectionTitle(title, inset) {
                     IconButton(onClick = { showAll = false }, modifier = Modifier.size(48.dp)) {
-                        Icon(Icons.Rounded.Close, s.close, tint = TidalDesign.white)
+                        Icon(TidalIcons.Close, s.close, tint = TidalDesign.white)
                     }
                 }
                 LazyColumn(contentPadding = PaddingValues(start = inset, end = inset, bottom = 24.dp),

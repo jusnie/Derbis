@@ -325,11 +325,30 @@ internal fun SearchCard(
     actions: List<SearchCardAction> = emptyList(),
     onClick: () -> Unit
 ) {
+    if (DerbisIsTidal) {
+        TidalSearchCard(card, actions, modifier, onClick)
+        return
+    }
     when (currentSearchCardStyle) {
         SearchCardStyle.Expressive -> ExpressiveSearchCard(card, actions, modifier, onClick)
         SearchCardStyle.Prism -> PrismSearchCard(card, actions, modifier, onClick)
         SearchCardStyle.Pixel -> PixelSearchCard(card, actions, modifier, onClick)
         SearchCardStyle.Spotify -> SpotifySearchCard(card, actions, modifier, onClick)
+    }
+}
+
+/** Crisp square artwork and flat type, never the Prism wash/card treatment. */
+@Composable
+private fun TidalSearchCard(card: SearchCardModel, actions: List<SearchCardAction>, modifier: Modifier, onClick: () -> Unit) {
+    Column(modifier.clickable(role = Role.Button, onClickLabel = card.title, onClick = onClick),
+        verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
+            SearchCardArtwork(card, Modifier.fillMaxSize())
+            SearchCardActions(actions, Modifier.align(Alignment.TopEnd))
+        }
+        SearchCardTitle(card.title, MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold))
+        SearchCardSubtitle(card.subtitle)
+        if (card.badge.isNotBlank()) Text(card.badge, color = DerbisMuted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

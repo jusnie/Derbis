@@ -9,25 +9,72 @@ ROOT = Path(__file__).resolve().parents[2]
 # Each tuple is (fill or stroke, SVG/Android-compatible path data).
 GLYPHS = {
     "shuffle": [
-        ("stroke", "M3 6.5H5.4C9.4 6.5 12.6 17.5 16.6 17.5H21M17.5 14L21 17.5L17.5 21"),
-        ("stroke", "M3 17.5H5.4C6.8 17.5 8 16.1 9.2 14.3M14.8 9.7C15.4 8.5 16 6.5 17.4 6.5H21M17.5 3L21 6.5L17.5 10"),
+        ("stroke", "M3 6H5C10 6 14 18 18 18H21M18 15L21 18L18 21"),
+        ("stroke", "M3 18H5C6.8 18 8.3 16.6 9.7 14.7M14.3 9.3C15.5 7.5 16.5 6 18 6H21M18 3L21 6L18 9"),
     ],
     "previous": [
-        ("fill", "M5 5H7V19H5Q4.5 19 4.5 18.5V5.5Q4.5 5 5 5Z"),
-        ("fill", "M18.8 5.2Q20 4.4 20 5.9V18.1Q20 19.6 18.8 18.8L9.4 12.9Q8 12 9.4 11.1Z"),
+        ("fill", "M4.5 5H7V11L19.5 4.5V19.5L7 13V19H4.5Z"),
     ],
-    "play": [("fill", "M7.8 4.5Q6.5 3.7 6.5 5.3V18.7Q6.5 20.3 7.8 19.5L19.2 12.9Q20.7 12 19.2 11.1Z")],
-    "pause": [("fill", "M6.5 4.5H9Q9.5 4.5 9.5 5V19Q9.5 19.5 9 19.5H6.5Q6 19.5 6 19V5Q6 4.5 6.5 4.5ZM15 4.5H17.5Q18 4.5 18 5V19Q18 19.5 17.5 19.5H15Q14.5 19.5 14.5 19V5Q14.5 4.5 15 4.5Z")],
+    "play": [
+        ("fill", "M6.5 3.5L21 12L6.5 20.5Z"),
+    ],
+    "pause": [
+        ("fill", "M5 3H9V21H5ZM15 3H19V21H15Z"),
+    ],
     "next": [
-        ("fill", "M19 5H17V19H19Q19.5 19 19.5 18.5V5.5Q19.5 5 19 5Z"),
-        ("fill", "M5.2 5.2Q4 4.4 4 5.9V18.1Q4 19.6 5.2 18.8L14.6 12.9Q16 12 14.6 11.1Z"),
+        ("fill", "M19.5 5H17V11L4.5 4.5V19.5L17 13V19H19.5Z"),
     ],
     "repeat": [
-        ("stroke", "M4 10V9Q4 6 7 6H20M17 3L20 6L17 9M20 14V15Q20 18 17 18H4M7 15L4 18L7 21"),
+        ("stroke", "M3 10V9C3 6.8 4.8 5 7 5H21M18 2L21 5L18 8M21 14V15C21 17.2 19.2 19 17 19H3M6 16L3 19L6 22"),
     ],
     "repeat_one": [
-        ("stroke", "M4 10V9Q4 6 7 6H20M17 3L20 6L17 9M20 14V15Q20 18 17 18H4M7 15L4 18L7 21"),
-        ("stroke", "M10.7 10.5L12.2 9.5V14.5M10.7 14.5H13.7"),
+        ("stroke", "M3 10V9C3 6.8 4.8 5 7 5H21M18 2L21 5L18 8M21 14V15C21 17.2 19.2 19 17 19H3M6 16L3 19L6 22"),
+        ("stroke", "M10.5 10.5L12 9.5V14.5M10.5 14.5H13.5"),
+    ],
+    "back": [
+        ("stroke", "M19 12H5M11 6L5 12L11 18"),
+    ],
+    "down": [
+        ("stroke", "M6 9L12 15L18 9"),
+    ],
+    "search": [
+        ("stroke", "M17 10.5A6.5 6.5 0 1 1 4 10.5A6.5 6.5 0 0 1 17 10.5ZM15.2 15.2L21 21"),
+    ],
+    "close": [
+        ("stroke", "M6 6L18 18M18 6L6 18"),
+    ],
+    "more": [
+        ("fill", "M6 12A1.5 1.5 0 1 1 3 12A1.5 1.5 0 0 1 6 12ZM13.5 12A1.5 1.5 0 1 1 10.5 12A1.5 1.5 0 0 1 13.5 12ZM21 12A1.5 1.5 0 1 1 18 12A1.5 1.5 0 0 1 21 12Z"),
+    ],
+    "more_vertical": [
+        ("fill", "M13.5 4.5A1.5 1.5 0 1 1 10.5 4.5A1.5 1.5 0 0 1 13.5 4.5ZM13.5 12A1.5 1.5 0 1 1 10.5 12A1.5 1.5 0 0 1 13.5 12ZM13.5 19.5A1.5 1.5 0 1 1 10.5 19.5A1.5 1.5 0 0 1 13.5 19.5Z"),
+    ],
+    "queue": [
+        ("stroke", "M5 6H19M5 12H19M5 18H19"),
+    ],
+    "lyrics": [
+        ("stroke", "M14 4H5A2 2 0 0 0 3 6V18A2 2 0 0 0 5 20H12M19 3V15.5M19 15.5C17 14.5 14 15.5 14 18C14 20.5 19 20.5 19 17.5ZM7 8H10M7 12H10"),
+    ],
+    "output": [
+        ("stroke", "M7 3H17A2 2 0 0 1 19 5V19A2 2 0 0 1 17 21H7A2 2 0 0 1 5 19V5A2 2 0 0 1 7 3ZM12 6V7M15 14A3 3 0 1 1 9 14A3 3 0 0 1 15 14Z"),
+    ],
+    "add": [
+        ("stroke", "M12 5V19M5 12H19"),
+    ],
+    "check": [
+        ("stroke", "M5 12L10 17L20 7"),
+    ],
+    "share": [
+        ("stroke", "M12 15V3M8 7L12 3L16 7M5 11V19A2 2 0 0 0 7 21H17A2 2 0 0 0 19 19V11"),
+    ],
+    "download": [
+        ("stroke", "M12 3V16M7 11L12 16L17 11M5 19V21H19V19"),
+    ],
+    "reorder": [
+        ("stroke", "M5 9H19M5 15H19"),
+    ],
+    "person": [
+        ("stroke", "M16 8A4 4 0 1 1 8 8A4 4 0 0 1 16 8ZM4 21V19C4 15.5 7.5 14 12 14C16.5 14 20 15.5 20 19V21"),
     ],
 }
 
@@ -40,8 +87,8 @@ def assets():
                    '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">']
         for style, path in paths:
             if style == "stroke":
-                svg.append(f'  <path d="{path}" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>')
-                android.append(f'    <path android:pathData="{path}" android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="2.2" android:strokeLineCap="round" android:strokeLineJoin="round" />')
+                svg.append(f'  <path d="{path}" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>')
+                android.append(f'    <path android:pathData="{path}" android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" />')
             else:
                 svg.append(f'  <path d="{path}" fill="#fff"/>')
                 android.append(f'    <path android:pathData="{path}" android:fillColor="#FFFFFFFF" />')
