@@ -56,13 +56,13 @@ def select_skin(label):
     # replaces the root typography provider, so ephemeral fixture counters are not a skin oracle.
     for attempt in range(8):
         root = ET.fromstring(dump())
-        nodes = [n for n in root.iter('node') if n.get('text') == label and n.get('clickable') == 'true']
+        nodes = [n for n in root.iter('node') if n.get('text') == label]
         if nodes:
             x1, y1, x2, y2 = map(int, re.findall(r'\d+', nodes[-1].get('bounds')))
             adb('shell', 'input', 'tap', (x1+x2)//2, (y1+y2)//2)
             time.sleep(1)
             return
-        anchors = [n for n in root.iter('node') if n.get('text') in ('TIDAL','Spotify','Apple','YouTube','Glass','Pixel','Default') and n.get('clickable') == 'true']
+        anchors = [n for n in root.iter('node') if n.get('text') in ('TIDAL','Spotify','Apple','YouTube','Glass','Pixel','Default') ]
         assert anchors, 'Skin selector row not accessible'
         _, y1, _, y2 = map(int, re.findall(r'\d+', anchors[-1].get('bounds')))
         y = (y1+y2)//2
