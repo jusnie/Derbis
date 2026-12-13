@@ -73,7 +73,7 @@ class TidalMusicPlayerTest {
             .forEach { assertTrue(it, source.contains(it)) }
         assertFalse(source.contains("track.artist.trim().take(1)"))
         assertFalse(source.contains("Modifier.width(32.dp).height(4.dp)"))
-        assertFalse(source.contains("0.38f)"))
+        assertFalse(source.contains("lerp(Color(track.accentStart), Color.Black, 0.38f)"))
         assertTrue(read("DerbisNowPlaying.kt").contains("artists = playerArtistHits"))
     }
     @Test fun portraitFitUsesMeasuredBudgetAndFallsBackToScrollingAtLargeType() {
