@@ -337,6 +337,34 @@ internal fun SearchCard(
     }
 }
 
+/** Top-results shelves use the same square cards as category/discography results. */
+@Composable
+internal fun TidalAlbumHitRow(albums: List<AlbumHit>, onClick: (AlbumHit) -> Unit, onDownload: ((AlbumHit) -> Unit)?) {
+    val s = LocalDerbisStrings.current
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        itemsIndexed(albums, key = { i, album -> "tidal-search-album-$i-${album.browseId}" }) { _, album ->
+            SearchCard(album.searchCardModel(s.albumPlain, s.singlePlain), modifier = Modifier.width(164.dp),
+                actions = onDownload?.let { download -> listOf(SearchCardAction(
+                    com.yasuda.derbis.ui.theme.TidalIcons.Download, s.download) { download(album) }) }.orEmpty(),
+                onClick = { onClick(album) })
+        }
+    }
+}
+
+@Composable
+internal fun TidalPlaylistHitRow(playlists: List<PlaylistHit>, onOpen: (PlaylistHit) -> Unit,
+    onPlay: (PlaylistHit) -> Unit, onDownload: (PlaylistHit) -> Unit) {
+    val s = LocalDerbisStrings.current
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        itemsIndexed(playlists, key = { i, playlist -> "tidal-search-playlist-$i-${playlist.playlistId}" }) { _, playlist ->
+            SearchCard(playlist.searchCardModel(), modifier = Modifier.width(164.dp), actions = listOf(
+                SearchCardAction(com.yasuda.derbis.ui.theme.TidalIcons.Play, s.play) { onPlay(playlist) },
+                SearchCardAction(com.yasuda.derbis.ui.theme.TidalIcons.Download, s.downloadPlaylist) { onDownload(playlist) }),
+                onClick = { onOpen(playlist) })
+        }
+    }
+}
+
 /** Crisp square artwork and flat type, never the Prism wash/card treatment. */
 @Composable
 private fun TidalSearchCard(card: SearchCardModel, actions: List<SearchCardAction>, modifier: Modifier, onClick: () -> Unit) {

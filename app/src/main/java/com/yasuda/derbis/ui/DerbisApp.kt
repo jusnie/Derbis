@@ -28905,6 +28905,10 @@ private fun PlaylistHitRow(
     onPlay: (PlaylistHit) -> Unit,
     onDownload: (PlaylistHit) -> Unit
 ) {
+    if (DerbisIsTidal) {
+        TidalPlaylistHitRow(playlists, onOpen, onPlay, onDownload)
+        return
+    }
     val context = LocalContext.current
     val strings = LocalDerbisStrings.current
     LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -29143,6 +29147,10 @@ private fun AlbumHitRow(
     onClick: (AlbumHit) -> Unit,
     onDownload: ((AlbumHit) -> Unit)? = null
 ) {
+    if (DerbisIsTidal) {
+        TidalAlbumHitRow(albums, onClick, onDownload)
+        return
+    }
     LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         itemsIndexed(
             items = albums,

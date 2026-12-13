@@ -158,6 +158,8 @@ class TidalSkinCoverageTest {
     @Test fun tidalSearchAlbumCardsBypassPrismArtworkAndDoNotChangeOtherStyles() {
         val s = read("SearchDiscography.kt")
         assertTrue(s.contains("TidalSearchCard(card, actions, modifier, onClick)"))
+        assertTrue(read("DerbisApp.kt").contains("TidalAlbumHitRow(albums, onClick, onDownload)"))
+        assertTrue(read("DerbisApp.kt").contains("TidalPlaylistHitRow(playlists, onOpen, onPlay, onDownload)"))
         val card = s.substringAfter("private fun TidalSearchCard(").substringBefore("private fun SearchCardActions(")
         assertFalse(card.contains("RoundedCornerShape"))
         assertFalse(card.contains("PrismAccent"))
