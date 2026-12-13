@@ -79,6 +79,7 @@ import com.yasuda.derbis.ui.i18n.LocalDerbisStrings
 import com.yasuda.derbis.ui.i18n.searchDiscographyCopy
 import com.yasuda.derbis.ui.theme.DerbisActivePalette
 import com.yasuda.derbis.ui.theme.DerbisCyan
+import com.yasuda.derbis.ui.theme.DerbisIsTidal
 import com.yasuda.derbis.ui.theme.DerbisIsPixel
 import com.yasuda.derbis.ui.theme.DerbisIsPrism
 import com.yasuda.derbis.ui.theme.DerbisIsSpotify
@@ -577,6 +578,10 @@ internal fun SearchAlbumKindChips(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun SearchArtistListRow(artist: ArtistHit, onClick: () -> Unit) {
+    if (DerbisIsTidal) {
+        TidalSearchArtistRow(artist, onClick)
+        return
+    }
     val style = currentSearchCardStyle
     val avatarShape: Shape = when (style) {
         SearchCardStyle.Expressive -> MaterialShapes.Cookie9Sided.toShape()

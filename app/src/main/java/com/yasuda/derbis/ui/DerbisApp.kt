@@ -7614,7 +7614,29 @@ internal fun QueueOverlay(
             backgroundContent = { Box(Modifier.fillMaxSize()) },
             modifier = rowModifier.fillMaxWidth()
         ) {
-            if (DerbisIsLiquidGlass) {
+            if (DerbisIsTidal) {
+                TidalFlatTrackRow(track, selected = rowSelected,
+                    onClick = {
+                        if (selectionActive) selectedQueueKeys = if (rowSelected) selectedQueueKeys - entry.key else selectedQueueKeys + entry.key
+                        else onPlay(track)
+                    }, onLongClick = { selectedQueueKeys = selectedQueueKeys + entry.key }) {
+                    if (selectionActive) {
+                        Icon(if (rowSelected) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+                            strings.selectTrack, tint = TidalDesign.white, modifier = Modifier.size(24.dp))
+                    } else {
+                        IconButton(onClick = { onRemove(QueueRemovalTarget(track, state.activeQueueSpaceId, !isCurrent)) }) {
+                            Icon(Icons.Rounded.Close, strings.remove, tint = TidalDesign.muted, modifier = Modifier.size(20.dp))
+                        }
+                        IconButton(onClick = { onTrackActions(QueueRemovalTarget(track, state.activeQueueSpaceId, !isCurrent)) },
+                            modifier = buildReorderModifier(index).semantics {
+                                contentDescription = strings.dragToReorder
+                                customActions = listOf(
+                                    CustomAccessibilityAction(strings.previous) { if (index > 0) onMoveEntry(index, index - 1); true },
+                                    CustomAccessibilityAction(strings.next) { if (index < upcomingEntries.lastIndex) onMoveEntry(index, index + 1); true })
+                            }) { Icon(Icons.Rounded.DragHandle, null, tint = TidalDesign.muted) }
+                    }
+                }
+            } else if (DerbisIsLiquidGlass) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -7845,7 +7867,22 @@ internal fun QueueOverlay(
 
     val currentTrack = state.currentTrack ?: currentQueueEntry?.track
     val queueFocusTrack = upcomingEntries.firstOrNull()?.track ?: currentTrack
-    if (DerbisIsLiquidGlass) {
+    if (DerbisIsTidal) {
+        TidalQueueContent(state, currentTrack, upcomingEntries, queueListState, queueTrackRow,
+            selection = {
+                if (selectionActive) QueueSelectionBar(count = selectedTracks.size, allSelected = allSelected,
+                    canRemove = removableIndices.isNotEmpty(),
+                    onSelectAll = { selectedQueueKeys = upcomingEntries.map { it.key }.toSet() },
+                    onClear = { selectedQueueKeys = emptySet() }, onAddToPlaylist = { addToPlaylistTracks = selectedTracks },
+                    onDownload = { onDownloadSelected(selectedTracks); selectedQueueKeys = emptySet() },
+                    onRemove = { onRemoveSelected(removableIndices); selectedQueueKeys = emptySet() })
+            }, onClose = onClose, onPrevious = onPrevious, onTogglePlay = onTogglePlay, onNext = onNext, onSeek = onSeek,
+            onShuffle = onToggleShuffle, onRepeat = onToggleRepeat,
+            onClear = { onRemoveSelected(upcomingEntries.map { it.queueIndex }) },
+            onSave = { onPrepareQueuePlaylist(state.activeQueueSpaceId) }, onToggleRadio = onToggleRadio,
+            onUndo = if (state.queueUndoAvailable) onUndo else null, onOpenJam = onOpenJam,
+            output = { Column { CastRouteButton(); PlayerOutputVolume(condensed = true) } })
+    } else if (DerbisIsLiquidGlass) {
         LiquidGlassQueueOverlay(
             state = state,
             currentTrack = currentTrack,
@@ -9543,6 +9580,17 @@ internal fun LyricsOverlay(
             onOpenTiming = { showSyncSheet = true },
             onOpenInfo = { onClose(); onOpenInfo() }, onClose = onClose
         )
+    } else if (DerbisIsTidal && !isSpicyLyrics) {
+        TidalExpandedLyrics(state.copy(lyrics = visibleLyrics), lyricsOffsetMs, showTranslation,
+            showRomanization, showFurigana, calibrateMode,
+            onCalibrateLine = { lineStartMs ->
+                track?.id?.let { onSetTrackOffset(it, calibratedLyricsTrackOffset(state.positionMs, lineStartMs, latencyOffsetMs)) }
+                calibrateMode = false
+            }, onSeekToMs = onSeekToMs, onPrevious = onPrevious, onTogglePlay = onTogglePlay, onNext = onNext,
+            onShuffle = onToggleShuffle, onRepeat = onToggleRepeat,
+            onOpenQueue = { onClose(); onOpenQueue() }, onOpenOptions = { showLyricsOptions = true }, onClose = onClose,
+            onFavorite = { track?.let(onToggleFavorite) },
+            onShare = { shareSnapshot = lyricsShareSnapshot(track, it) })
     } else if (DerbisIsPixel) {
         PixelFullscreenLyrics(
             state = state,
@@ -17575,6 +17623,10 @@ internal fun SearchScreen(viewModel: SearchViewModel, state: DerbisUiState, onTr
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         // Liquid Glass (.vt): Anton 44/1 display title above the field.
+        if (DerbisIsTidal && queryClean.isEmpty()) {
+            Text(strings.search, color = TidalDesign.white, fontSize = 30.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(top = 12.dp).semantics { heading() })
+        }
         if (DerbisIsLiquidGlass) {
             Text(
                 strings.search,
@@ -17691,7 +17743,7 @@ internal fun SearchScreen(viewModel: SearchViewModel, state: DerbisUiState, onTr
             verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             if (queryClean.isEmpty()) {
-                item(key = "search-taste-hints", contentType = "search-taste-hints") {
+                if (!DerbisIsTidal) item(key = "search-taste-hints", contentType = "search-taste-hints") {
                     SearchTasteHints(
                         suggestions = tasteHintQueries,
                         onClick = { suggestion ->
@@ -17728,7 +17780,7 @@ internal fun SearchScreen(viewModel: SearchViewModel, state: DerbisUiState, onTr
                     }
                 }
 
-                item(key = "search-artist-suggestions", contentType = "search-artist-suggestions") {
+                if (!DerbisIsTidal) item(key = "search-artist-suggestions", contentType = "search-artist-suggestions") {
                     SearchSectionGap()
                     val fallbackSuggestions = DerbisContentLocales.artistSuggestions(state.languageCode)
                     SearchArtistSuggestions(
@@ -17754,7 +17806,7 @@ internal fun SearchScreen(viewModel: SearchViewModel, state: DerbisUiState, onTr
                     )
                 }
             } else {
-                if (querySuggestions.isNotEmpty() && !(DerbisIsYouTubeMusic && !data.isEmpty)) {
+                if (querySuggestions.isNotEmpty() && !((DerbisIsYouTubeMusic || DerbisIsTidal) && !data.isEmpty)) {
                     item(key = "search-query-suggestions", contentType = "search-query-suggestions") {
                         SearchQueryChips(
                             query = state.query,
@@ -17910,7 +17962,7 @@ internal fun SearchScreen(viewModel: SearchViewModel, state: DerbisUiState, onTr
                                 keyboardController?.hide()
                                 viewModel.openArtistFromHit(hit)
                             }
-                            if (filter == SearchFilter.Artists) {
+                            if (filter == SearchFilter.Artists || DerbisIsTidal) {
                                 itemsIndexed(
                                     data.artists,
                                     key = { index, hit -> "search-artist-row-$index-${hit.browseId.ifBlank { hit.name.trim().lowercase(Locale.ROOT) }}" },
@@ -18348,6 +18400,13 @@ private fun SearchHeader(
             microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
         }
     }
+    if (DerbisIsTidal) {
+        TidalSearchHeader(query, isSearching, recognitionAvailable, recognitionBusy,
+            onQuery, { text -> focusManager.clearFocus(); keyboardController?.hide(); onSearch(text) }, onClear,
+            { onBack(); focusManager.clearFocus(); keyboardController?.hide() },
+            launchVoiceSearch, toggleRecognition, onToggleLyrics)
+        return
+    }
     if (DerbisIsYouTubeMusic) {
         YouTubeMusicSearchHeader(
             query = query,
@@ -18642,6 +18701,23 @@ private fun RecentSearchesRow(
     onArtist: (Track) -> Unit
 ) {
     val strings = LocalDerbisStrings.current
+    if (DerbisIsTidal) {
+        Column {
+            Text(title, color = TidalDesign.white, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(vertical = 14.dp))
+            tracks.forEach { track ->
+                var menu by remember(track.id) { mutableStateOf(false) }
+                TidalFlatTrackRow(track, onClick = { onTrackClick(track) }) {
+                    Box {
+                        IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, strings.options, tint = TidalDesign.muted) }
+                        SearchTrackActionsMenu(track, menu, track.id in favoriteIds, track.id in downloadedTrackIds,
+                            allowRemove, { menu = false }, onRemove, onFavorite, onAddToPlaylist, onPlayNext, onAddToQueue, onDownload, onArtist)
+                    }
+                }
+            }
+        }
+        return
+    }
     val scheme = MaterialTheme.colorScheme
     val artworkShapes = recentSearchArtworkShapes()
 
@@ -28027,6 +28103,10 @@ private fun SearchFilterChips(
     onSelect: (SearchFilter) -> Unit
 ) {
     val strings = LocalDerbisStrings.current
+    if (DerbisIsTidal) {
+        TidalSearchTabs(selected, hasArtists, hasAlbums, hasPlaylists, onSelect)
+        return
+    }
     if (DerbisIsYouTubeMusic) {
         val chips = buildList {
             add(SearchFilter.Lyrics to strings.lyrics)
@@ -28112,6 +28192,42 @@ private fun TopResultCard(
 ) {
     val hero = tracks.firstOrNull() ?: return
     val strings = LocalDerbisStrings.current
+    if (DerbisIsTidal) {
+        Column {
+            var topMenu by remember { mutableStateOf(false) }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(strings.topResult, color = TidalDesign.white, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Box {
+                    IconButton(onClick = { topMenu = true }) { Icon(Icons.Rounded.MoreHoriz, strings.options, tint = TidalDesign.muted) }
+                    DropdownMenu(topMenu, { topMenu = false }) {
+                        DropdownMenuItem(text = { Text(strings.shuffle) }, onClick = { topMenu = false; onShuffle() })
+                        DropdownMenuItem(text = { Text(strings.mix) }, onClick = { topMenu = false; onMix() })
+                        DropdownMenuItem(text = { Text(strings.openArtist) }, onClick = { topMenu = false; onArtist() })
+                    }
+                }
+            }
+            if (artist != null) TidalSearchArtistRow(artist, onArtist)
+            tracks.take(3).forEach { track ->
+                var menu by remember(track.id) { mutableStateOf(false) }
+                TidalFlatTrackRow(track, current = track.id == currentTrackId,
+                    selected = selection.isSelected(trackSelectionKey(track)),
+                    onClick = { if (selection.isActive) selection.toggle(trackSelectionKey(track)) else onPlay(track) },
+                    onLongClick = { selection.start(trackSelectionKey(track)) }) {
+                    Box {
+                        IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, strings.options, tint = TidalDesign.muted) }
+                        DropdownMenu(menu, { menu = false }) {
+                            DropdownMenuItem(text = { Text(if (track.id in favoriteIds) strings.removeFromFavorites else strings.addToFavorites) }, onClick = { menu = false; onFavorite(track) })
+                            DropdownMenuItem(text = { Text(strings.playNext) }, onClick = { menu = false; onPlayNext(track) })
+                            DropdownMenuItem(text = { Text(strings.addToQueue) }, onClick = { menu = false; onAddToQueue(track) })
+                            DropdownMenuItem(text = { Text(strings.addToPlaylist) }, onClick = { menu = false; onAddToPlaylist(track) })
+                            DropdownMenuItem(text = { Text(strings.openArtist) }, onClick = { menu = false; onArtist() })
+                        }
+                    }
+                }
+            }
+        }
+        return
+    }
     val cardBg = MaterialTheme.colorScheme.surfaceContainer
     val heroArtwork = hero.largeThumbnailUrl.ifBlank { hero.thumbnailUrl }
 
@@ -28614,6 +28730,24 @@ private fun SearchTrackCard(
     onDownload: () -> Unit
 ) {
     val strings = LocalDerbisStrings.current
+    if (DerbisIsTidal) {
+        var menu by remember(track.id) { mutableStateOf(false) }
+        TidalFlatTrackRow(track, onClick, onLongClick, selected, isCurrent) {
+            Box {
+                IconButton(onClick = { menu = true }) {
+                    if (isResolving || isDownloading) DerbisLoadingIndicator(Modifier.size(20.dp), TidalDesign.white)
+                    else Icon(Icons.Rounded.MoreVert, strings.options, tint = TidalDesign.muted)
+                }
+                DropdownMenu(menu, { menu = false }) {
+                    DropdownMenuItem(text = { Text(if (isFavorite) strings.removeFromFavorites else strings.addToFavorites) }, onClick = { menu = false; onFavorite() })
+                    DropdownMenuItem(text = { Text(strings.addToPlaylist) }, onClick = { menu = false; onAddToPlaylist() })
+                    DropdownMenuItem(text = { Text(if (isDownloaded) strings.alreadyOffline else strings.download) }, enabled = !isDownloaded && !isDownloading,
+                        onClick = { menu = false; onDownload() })
+                }
+            }
+        }
+        return
+    }
     val rowAccent = if (isCurrent) rememberNowPlayingAccent(track, DerbisCyan) else DerbisCyan
     val rowPadding by animateDpAsState(
         targetValue = if (isCurrent || selected) 9.dp else 0.dp,

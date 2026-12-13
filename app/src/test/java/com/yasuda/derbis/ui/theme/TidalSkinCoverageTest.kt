@@ -101,6 +101,50 @@ class TidalSkinCoverageTest {
         assertTrue(read("media/ImmersiveMediaHero.kt").contains("TidalMediaHero("))
         assertTrue(read("components/DerbisTrackActionSheet.kt").contains("if (com.yasuda.derbis.ui.theme.DerbisIsTidal) RoundedCornerShape"))
     }
+    @Test fun tidalSearchUsesWhiteFieldAndMovesUtilitiesToRealMenu() {
+        val s = read("TidalBrowseSurfaces.kt")
+        val header = s.substringAfter("internal fun TidalSearchHeader(").substringBefore("internal fun TidalSearchTabs(")
+        assertTrue(header.contains(".background(Color.White)"))
+        listOf("onSearch(query)", "onQuery", "onClear", "onVoice()", "onRecognize()", "onToggleLyrics()", "DropdownMenu(menu").forEach { assertTrue(it, header.contains(it)) }
+        assertTrue(read("DerbisApp.kt").contains("if (DerbisIsTidal) {\n        TidalSearchHeader("))
+    }
+    @Test fun tidalSearchKeepsLiveResultsAndSelectionButNotGenericHeroCards() {
+        val s = read("DerbisApp.kt")
+        assertTrue(s.contains("if (filter == SearchFilter.Artists || DerbisIsTidal)"))
+        assertTrue(s.contains("TidalFlatTrackRow(track, current = track.id == currentTrackId"))
+        assertTrue(s.contains("if (!DerbisIsTidal) item(key = \"search-taste-hints\""))
+        listOf("viewModel::setSearchFilter", "viewModel.loadMoreSearchSection(filter)", "selection.resolveSelected", "SearchTrackActionsMenu(track, menu").forEach { assertTrue(it, s.contains(it)) }
+    }
+    @Test fun tidalQueueDispatchesBeforeOtherShellsAndSharesMutationEngine() {
+        val s = read("DerbisApp.kt").substringAfter("internal fun QueueOverlay(").substringBefore("private fun QueueReferenceArtworkBackdrop(")
+        assertTrue(s.contains("if (DerbisIsTidal) {\n        TidalQueueContent("))
+        listOf("queueListState, queueTrackRow", "onRemove(QueueRemovalTarget(track", "buildReorderModifier(index)", "latestMove(dragIndex, dragIndex + 1)", "onRemoveSelected(upcomingEntries.map", "onPrepareQueuePlaylist(state.activeQueueSpaceId)", "QueueSelectionBar(").forEach { assertTrue(it, s.contains(it)) }
+    }
+    @Test fun tidalQueueDoesNotReuseTheGenericDashboard() {
+        val s = read("TidalBrowseSurfaces.kt").substringAfter("internal fun TidalQueueContent(").substringBefore("internal fun TidalCompactTransport(")
+        assertTrue(s.contains("Next Up"))
+        assertTrue(s.contains("LazyColumn(Modifier.weight(1f)"))
+        assertTrue(s.contains("TidalQueueSeekStrip(state, onSeek)"))
+        assertFalse(s.contains("QueueReferencePlaybackRail("))
+        assertFalse(s.contains("PlayerOutputVolume("))
+        listOf("onSave()", "onClear()", "onToggleRadio()", "selection()", "output()").forEach { assertTrue(it, s.contains(it)) }
+    }
+    @Test fun tidalExpandedLyricsAreDedicatedAndLineSyncedNotAppleKaraoke() {
+        val root = read("DerbisApp.kt")
+        assertTrue(root.contains("else if (DerbisIsTidal && !isSpicyLyrics) {\n        TidalExpandedLyrics("))
+        val s = read("TidalBrowseSurfaces.kt").substringAfter("internal fun TidalExpandedLyrics(").substringBefore("private fun TidalQueueSeekStrip(")
+        listOf("rememberLyricsPlaybackClock(", "activeLyricIndex(", "lyricsOffsetPosition(clock.positionMs, offset)", "centerLyricsItem(", "NestedScrollSource.UserInput", "manualScroll = true", "onSeekToMs((line.startMs + lyricsOffsetMs)", "onCalibrateLine(line.startMs)", "showTranslation &&", "showRomanization &&", "showFurigana &&", "toggleLyricsShareSelection(", "onShare(selected)").forEach { assertTrue(it, s.contains(it)) }
+        assertFalse(s.contains("KaraokeWordTimedText("))
+        assertFalse(s.contains("AppleMusic13LyricsFloatingButton("))
+        assertFalse(s.contains("PlayerOutputVolume("))
+        assertFalse(s.contains("Slider("))
+    }
+    @Test fun tidalQueueSeekStripNeverDrawsThumbOrStopDot() {
+        val s = read("TidalBrowseSurfaces.kt").substringAfter("private fun TidalQueueSeekStrip(")
+        assertTrue(s.contains("thumb = {}"))
+        assertTrue(s.contains("drawStopIndicator = null"))
+        assertTrue(s.contains("drag?.let(onSeek)"))
+    }
     private fun read(name: String): String = generateSequence(File(System.getProperty("user.dir"))) { it.parentFile }
         .map { File(it, "app/src/main/java/com/yasuda/derbis/ui/$name") }.first(File::isFile).readText()
 }

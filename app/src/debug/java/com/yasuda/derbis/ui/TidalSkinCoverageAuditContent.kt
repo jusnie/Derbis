@@ -29,13 +29,24 @@ internal fun TidalSkinCoverageAuditContent(root: DerbisViewModel, fixture: Derbi
     var event by remember { mutableStateOf("Ready") }
     val tracks = remember { (1..6).map { fixture.currentTrack!!.copy(id = "coverage-$it", title = "Original track $it") } }
     val album = remember { AlbumHit("Midnight Windows", "Derbis Studio", "2026", tracks.first().thumbnailUrl, "Original album", "coverage-album") }
+    LaunchedEffect(event) { android.util.Log.i("TidalCoverageEvent", event) }
     val input = fixture.copy(queue = tracks, queueCurrentIndex = 0,
         artistProfile = fixture.artistProfile?.copy(topSongs = tracks),
         albumDetail = AlbumDetail(album, "Original local album fixture", tracks))
     Box(Modifier.fillMaxSize().background(DerbisBlack).testTag("skin-coverage-$scene")
         .semantics { testTagsAsResourceId = true }) {
         when (scene) {
-            "search" -> SearchScreen(remember(root) { SearchViewModel(root) }, input)
+            "search", "search-results", "search-artists" -> {
+                val resultScene = scene != "search"
+                SearchScreen(remember(root) { SearchViewModel(root) }, input.copy(
+                    query = if (resultScene) "Derbis" else "",
+                    recentSearches = if (resultScene) emptyList() else tracks.take(3),
+                    searchFilter = if (scene == "search-artists") SearchFilter.Artists else SearchFilter.All,
+                    searchData = if (resultScene) SearchResults(topTrack = tracks.first(), songs = tracks,
+                        artists = listOf(ArtistHit("Derbis Studio", "", tracks.first().thumbnailUrl, 0, 0, "fixture-artist")),
+                        albums = listOf(album)) else SearchResults(),
+                    isSearching = false, searchPending = false))
+            }
             "queue" -> QueueOverlay(
                 state = input,
                 onPlay = { _ -> event = "onPlay" },

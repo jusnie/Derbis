@@ -104,6 +104,31 @@ def scene(mode, large=False):
         assert any(n.get('resource-id', '').endswith(marker) for n in root.iter('node')), 'Wrong actual production host: ' + marker
     if mode == 'coverage-queue' and large:
         assert all(has(root, label) for label in ('Previous', 'Play', 'Next')), 'Large-text queue transport inaccessible'
+    if mode == 'coverage-queue' and not large:
+        assert has(root, 'Next Up'), 'Missing TIDAL next-up list'
+        assert not has(root, 'Endless listening'), 'Generic dashboard remains on TIDAL queue'
+        click('Remove')
+        assert 'onRemove' in adb('logcat', '-d', '-s', 'TidalCoverageEvent').decode(), 'Remove callback did not run'
+        click('Options')
+        capture('queue-menu')
+        click('Save')
+        assert 'onPrepareQueuePlaylist' in adb('logcat', '-d', '-s', 'TidalCoverageEvent').decode(), 'Save queue callback did not run'
+        click('Options')
+        click('Clear')
+        assert 'onRemoveSelected' in adb('logcat', '-d', '-s', 'TidalCoverageEvent').decode(), 'Clear callback did not run'
+        capture('queue-actions')
+    if mode in ('coverage-search-results', 'coverage-search-artists'):
+        assert has(root, 'Derbis'), 'Missing live search field state'
+        assert has(root, 'Derbis Studio'), 'Search fixture results not rendered'
+        click('More')
+        capture(mode + '-utilities')
+        assert has(ET.fromstring(dump()), 'Voice'), 'Voice search removed rather than moved to menu'
+    if mode == 'fullscreen-synced' and not large:
+        assert not has(root, 'Volume'), 'Generic lyric volume panel still visible'
+        click('Options')
+        capture('lyrics-menu')
+        assert has(ET.fromstring(dump()), 'Share lyrics'), 'Verse sharing no longer accessible'
+        adb('shell', 'input', 'keyevent', '4')
     if mode == 'coverage-chrome' and not large:
         click('Artists')
         assert has(ET.fromstring(dump()), 'Event: Filter Artists'), 'Real shared filter callback did not run'
@@ -129,9 +154,9 @@ def scene(mode, large=False):
     (base / ('tidal-coverage-' + mode + ('-large' if large else '') + '-runtime.txt')).write_text(logs)
 
 adb('install', '-r', 'app/build/outputs/apk/debug/app-debug.apk')
-scenes = [(mode, False) for mode in ('coverage-chrome', 'coverage-artist', 'coverage-album', 'coverage-search', 'coverage-queue',
+scenes = [(mode, False) for mode in ('coverage-chrome', 'coverage-artist', 'coverage-album', 'coverage-search', 'coverage-search-results', 'coverage-search-artists', 'coverage-queue',
     'fullscreen-synced', 'home', 'collection', 'explore', 'playlist', 'synced', 'settings', 'settings-audio', 'recap', 'recap-empty')]
-scenes += [(mode, True) for mode in ('coverage-chrome', 'coverage-artist', 'coverage-search', 'coverage-queue', 'fullscreen-synced')]
+scenes += [(mode, True) for mode in ('coverage-chrome', 'coverage-artist', 'coverage-search', 'coverage-search-results', 'coverage-queue', 'fullscreen-synced')]
 for mode, large in scenes:
     run(mode + ('-large' if large else ''), lambda mode=mode, large=large: scene(mode, large))
 (base / 'tidal-coverage-results.txt').write_text(f'{len(scenes)} native fixture scenarios; failures={len(failures)}\n' + '\n'.join(failures) + '\nNot provider/account/persistence/playback E2E.')
