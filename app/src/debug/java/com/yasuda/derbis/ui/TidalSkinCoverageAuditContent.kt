@@ -27,10 +27,11 @@ import com.yasuda.derbis.viewmodel.*
 internal fun TidalSkinCoverageAuditContent(root: DerbisViewModel, fixture: DerbisUiState, initialScene: String) {
     var scene by remember { mutableStateOf(initialScene) }
     var event by remember { mutableStateOf("Ready") }
+    var queueRadioEnabled by remember { mutableStateOf(fixture.radioEnabled) }
     val tracks = remember { (1..6).map { fixture.currentTrack!!.copy(id = "coverage-$it", title = "Original track $it") } }
     val album = remember { AlbumHit("Midnight Windows", "Derbis Studio", "2026", tracks.first().thumbnailUrl, "Original album", "coverage-album") }
     LaunchedEffect(event) { android.util.Log.i("TidalCoverageEvent", event) }
-    val input = fixture.copy(queue = tracks, queueCurrentIndex = 0,
+    val input = fixture.copy(queue = tracks, queueCurrentIndex = 0, radioEnabled = queueRadioEnabled,
         artistProfile = fixture.artistProfile?.copy(topSongs = tracks),
         albumDetail = AlbumDetail(album, "Original local album fixture", tracks))
     Box(Modifier.fillMaxSize().background(DerbisBlack).testTag("skin-coverage-$scene")
@@ -61,7 +62,8 @@ internal fun TidalSkinCoverageAuditContent(root: DerbisViewModel, fixture: Derbi
                 onRemoveSelected = { _ -> event = "onRemoveSelected" },
                 onMove = { _, _ -> event = "onMove" },
                 onUndo = { event = "onUndo" },
-                onToggleRadio = { event = "onToggleRadio" },
+                onToggleRadio = { queueRadioEnabled = !queueRadioEnabled; event = "onToggleRadio=$queueRadioEnabled" },
+                onOpenJam = { event = "onOpenJam" },
                 onLoadMoreEndless = { event = "onLoadMoreEndless" },
                 onPrepareQueuePlaylist = { _ -> event = "onPrepareQueuePlaylist" },
                 onDismissQueuePlaylist = { event = "onDismissQueuePlaylist" },

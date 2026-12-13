@@ -106,7 +106,21 @@ def scene(mode, large=False):
         assert all(has(root, label) for label in ('Previous', 'Play', 'Next')), 'Large-text queue transport inaccessible'
     if mode == 'coverage-queue' and not large:
         assert has(root, 'Next Up'), 'Missing TIDAL next-up list'
-        assert not has(root, 'Endless listening'), 'Generic dashboard remains on TIDAL queue'
+        assert has(root, 'Derbis Jam'), 'Jam button missing beside Next Up'
+        assert has(root, 'Endless listening'), 'Endless switch missing beside Next Up'
+        click('Derbis Jam')
+        assert 'onOpenJam' in adb('logcat', '-d', '-s', 'TidalCoverageEvent').decode(), 'Jam callback did not run'
+        def endless_checked():
+            controls = [n for n in ET.fromstring(dump()).iter('node') if n.get('content-desc') == 'Endless listening']
+            assert len(controls) == 1, 'Missing or duplicate Endless switch'
+            return controls[0].get('checked')
+        before = endless_checked()
+        click('Endless listening')
+        assert endless_checked() != before, 'Endless switch did not reflect controller state'
+        assert 'onToggleRadio=' in adb('logcat', '-d', '-s', 'TidalCoverageEvent').decode(), 'Endless callback did not run'
+        capture('queue-endless-toggled')
+        click('Endless listening')
+        assert endless_checked() == before, 'Endless switch did not toggle back'
         click('Remove')
         assert 'onRemove' in adb('logcat', '-d', '-s', 'TidalCoverageEvent').decode(), 'Remove callback did not run'
         click('More')

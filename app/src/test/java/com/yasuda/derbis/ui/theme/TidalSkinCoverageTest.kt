@@ -129,6 +129,15 @@ class TidalSkinCoverageTest {
         assertFalse(s.contains("PlayerOutputVolume("))
         listOf("onSave()", "onClear()", "onToggleRadio()", "selection()", "output()").forEach { assertTrue(it, s.contains(it)) }
     }
+    @Test fun tidalNextUpExposesJamAndStateBackedEndlessSwitch() {
+        val s = read("TidalBrowseSurfaces.kt").substringAfter("item(key = \"tidal-next-up\")").substringBefore("if (entries.isEmpty())")
+        listOf("Next Up", "Derbis Jam", "onClick = onOpenJam", "state.radioEnabled", "role = Role.Switch",
+            "onToggleRadio()", "Switch(checked = state.radioEnabled", "LocalDensity.current.fontScale", "FlowRow(")
+            .forEach { assertTrue(it, s.contains(it)) }
+        val menu = read("TidalBrowseSurfaces.kt").substringAfter("internal fun TidalQueueContent(").substringBefore("LazyColumn(")
+        assertFalse(menu.contains("onOpenJam()"))
+        assertFalse(menu.contains("onToggleRadio()"))
+    }
     @Test fun tidalExpandedLyricsAreDedicatedAndLineSyncedNotAppleKaraoke() {
         val root = read("DerbisApp.kt")
         assertTrue(root.contains("else if (DerbisIsTidal && !isSpicyLyrics) {\n        TidalExpandedLyrics("))

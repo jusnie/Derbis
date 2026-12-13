@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,6 +28,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -183,11 +185,7 @@ internal fun TidalQueueContent(state: DerbisUiState, currentTrack: Track?, entri
                     DropdownMenuItem(text = { Text(s.save) }, onClick = { menu = false; onSave() })
                     DropdownMenuItem(text = { Text(s.clear) }, onClick = { menu = false; onClear() }, enabled = entries.isNotEmpty())
                     if (onUndo != null) DropdownMenuItem(text = { Text(s.undoRemoval) }, onClick = { menu = false; onUndo() })
-                    DropdownMenuItem(text = { Text(s.continuousRadio) },
-                        trailingIcon = { Icon(if (state.radioEnabled) Icons.Rounded.CheckBox else Icons.Rounded.CheckBoxOutlineBlank, null) },
-                        onClick = { menu = false; onToggleRadio() })
                     DropdownMenuItem(text = { Text(s.volume) }, onClick = { menu = false; showOutput = true })
-                    DropdownMenuItem(text = { Text(s.jamListenTogether) }, onClick = { menu = false; onOpenJam() })
                 }
             }
         }
@@ -208,10 +206,46 @@ internal fun TidalQueueContent(state: DerbisUiState, currentTrack: Track?, entri
                 }
             }
             item(key = "tidal-next-up") {
-                Row(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (s.code == "en") "Next Up" else s.playNext, color = TidalDesign.white, fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).semantics { heading() })
-                    if (entries.isNotEmpty()) Text(entries.size.toString(), color = TidalDesign.muted, fontSize = 13.sp)
+                BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp)) {
+                    // Keep actions beside Next Up, but let large text/narrow screens wrap below it.
+                    val stacked = maxWidth < 320.dp || LocalDensity.current.fontScale > 1.3f
+                    val title: @Composable () -> Unit = {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(if (s.code == "en") "Next Up" else s.playNext, color = TidalDesign.white, fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
+                            if (entries.isNotEmpty()) Text(entries.size.toString(), color = TidalDesign.muted, fontSize = 11.sp)
+                        }
+                    }
+                    val actions: @Composable () -> Unit = {
+                        FlowRow(modifier = Modifier.widthIn(max = if (stacked) maxWidth else maxWidth - 90.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            TextButton(onClick = onOpenJam, contentPadding = PaddingValues(horizontal = 10.dp),
+                                modifier = Modifier.heightIn(min = 48.dp), shape = RoundedCornerShape(16.dp),
+                                colors = ButtonDefaults.textButtonColors(contentColor = TidalDesign.white,
+                                    containerColor = TidalDesign.elevated)) {
+                                Text("Derbis Jam", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                            Row(Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(16.dp))
+                                .background(TidalDesign.elevated)
+                                .toggleable(value = state.radioEnabled, role = Role.Switch, onValueChange = { onToggleRadio() })
+                                .semantics { contentDescription = s.continuousRadio }
+                                .padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(if (s.code == "en") "Endless\nListening" else s.continuousRadio,
+                                    color = TidalDesign.white, fontSize = 11.sp, lineHeight = 14.sp,
+                                    fontWeight = FontWeight.Medium, modifier = Modifier.widthIn(max = 100.dp))
+                                Switch(checked = state.radioEnabled, onCheckedChange = null,
+                                    colors = SwitchDefaults.colors(checkedThumbColor = Color.Black,
+                                        checkedTrackColor = Color.White, uncheckedThumbColor = TidalDesign.muted,
+                                        uncheckedTrackColor = TidalDesign.surface, uncheckedBorderColor = TidalDesign.muted))
+                            }
+                        }
+                    }
+                    if (stacked) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { title(); actions() }
+                    else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(Modifier.weight(1f)) { title() }
+                        actions()
+                    }
                 }
             }
             if (entries.isEmpty()) item { Text(s.queueEmpty, color = TidalDesign.muted, modifier = Modifier.padding(vertical = 24.dp)) }
