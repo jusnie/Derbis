@@ -29,6 +29,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import com.yasuda.derbis.R
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -219,11 +221,11 @@ internal fun TidalQueueContent(state: DerbisUiState, currentTrack: Track?, entri
                     val actions: @Composable () -> Unit = {
                         FlowRow(modifier = Modifier.widthIn(max = if (stacked) maxWidth else maxWidth - 90.dp),
                             horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            TextButton(onClick = onOpenJam, contentPadding = PaddingValues(horizontal = 10.dp),
-                                modifier = Modifier.heightIn(min = 48.dp), shape = RoundedCornerShape(16.dp),
-                                colors = ButtonDefaults.textButtonColors(contentColor = TidalDesign.white,
-                                    containerColor = TidalDesign.elevated)) {
-                                Text("Derbis Jam", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            IconButton(onClick = onOpenJam,
+                                modifier = Modifier.size(48.dp).clip(RoundedCornerShape(16.dp))
+                                    .background(TidalDesign.elevated)) {
+                                Icon(painterResource(R.drawable.ic_tidal_jam), contentDescription = "Derbis Jam",
+                                    tint = TidalDesign.white, modifier = Modifier.size(22.dp))
                             }
                             Row(Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(16.dp))
                                 .background(TidalDesign.elevated)
@@ -231,9 +233,10 @@ internal fun TidalQueueContent(state: DerbisUiState, currentTrack: Track?, entri
                                 .semantics { contentDescription = s.continuousRadio }
                                 .padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(if (s.code == "en") "Endless\nListening" else s.continuousRadio,
-                                    color = TidalDesign.white, fontSize = 11.sp, lineHeight = 14.sp,
-                                    fontWeight = FontWeight.Medium, modifier = Modifier.widthIn(max = 100.dp))
+                                Text(if (s.code == "en") "Endless Listening" else s.continuousRadio,
+                                    color = TidalDesign.white, fontSize = 12.sp, maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium,
+                                    modifier = Modifier.widthIn(max = 180.dp))
                                 Switch(checked = state.radioEnabled, onCheckedChange = null,
                                     colors = SwitchDefaults.colors(checkedThumbColor = Color.Black,
                                         checkedTrackColor = Color.White, uncheckedThumbColor = TidalDesign.muted,

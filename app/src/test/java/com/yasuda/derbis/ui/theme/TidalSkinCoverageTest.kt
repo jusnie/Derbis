@@ -138,6 +138,15 @@ class TidalSkinCoverageTest {
         assertFalse(menu.contains("onOpenJam()"))
         assertFalse(menu.contains("onToggleRadio()"))
     }
+    @Test fun tidalNextUpUsesVectorJamAndSingleLineEndlessLabel() {
+        val s = read("TidalBrowseSurfaces.kt").substringAfter("item(key = \"tidal-next-up\")").substringBefore("if (entries.isEmpty())")
+        assertTrue(s.contains("IconButton(onClick = onOpenJam"))
+        assertTrue(s.contains("painterResource(R.drawable.ic_tidal_jam)"))
+        assertTrue(s.contains("contentDescription = \"Derbis Jam\""))
+        assertTrue(s.contains("\"Endless Listening\""))
+        assertTrue(s.contains("fontSize = 12.sp, maxLines = 1"))
+        assertFalse(s.contains("Endless\\nListening"))
+    }
     @Test fun tidalExpandedLyricsAreDedicatedAndLineSyncedNotAppleKaraoke() {
         val root = read("DerbisApp.kt")
         assertTrue(root.contains("else if (DerbisIsTidal && !isSpicyLyrics) {\n        TidalExpandedLyrics("))
