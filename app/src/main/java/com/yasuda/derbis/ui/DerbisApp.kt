@@ -7877,7 +7877,8 @@ internal fun QueueOverlay(
                     onClear = { selectedQueueKeys = emptySet() }, onAddToPlaylist = { addToPlaylistTracks = selectedTracks },
                     onDownload = { onDownloadSelected(selectedTracks); selectedQueueKeys = emptySet() },
                     onRemove = { onRemoveSelected(removableIndices); selectedQueueKeys = emptySet() })
-            }, onClose = onClose, onPrevious = onPrevious, onTogglePlay = onTogglePlay, onNext = onNext, onSeek = onSeek,
+            }, onCurrentMore = { currentTrack?.let { onTrackActions(QueueRemovalTarget(it, state.activeQueueSpaceId, false)) } },
+            onClose = onClose, onPrevious = onPrevious, onTogglePlay = onTogglePlay, onNext = onNext, onSeek = onSeek,
             onShuffle = onToggleShuffle, onRepeat = onToggleRepeat,
             onClear = { onRemoveSelected(upcomingEntries.map { it.queueIndex }) },
             onSave = { onPrepareQueuePlaylist(state.activeQueueSpaceId) }, onToggleRadio = onToggleRadio,

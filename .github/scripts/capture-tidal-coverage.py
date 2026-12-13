@@ -109,11 +109,11 @@ def scene(mode, large=False):
         assert not has(root, 'Endless listening'), 'Generic dashboard remains on TIDAL queue'
         click('Remove')
         assert 'onRemove' in adb('logcat', '-d', '-s', 'TidalCoverageEvent').decode(), 'Remove callback did not run'
-        click('Options')
+        click('More')
         capture('queue-menu')
         click('Save')
         assert 'onPrepareQueuePlaylist' in adb('logcat', '-d', '-s', 'TidalCoverageEvent').decode(), 'Save queue callback did not run'
-        click('Options')
+        click('More')
         click('Clear')
         assert 'onRemoveSelected' in adb('logcat', '-d', '-s', 'TidalCoverageEvent').decode(), 'Clear callback did not run'
         capture('queue-actions')

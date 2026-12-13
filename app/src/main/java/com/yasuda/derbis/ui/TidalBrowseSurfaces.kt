@@ -166,7 +166,7 @@ internal fun TidalSearchArtistRow(artist: ArtistHit, onClick: () -> Unit) {
 @Composable
 internal fun TidalQueueContent(state: DerbisUiState, currentTrack: Track?, entries: List<QueueEntry>,
     listState: LazyListState, row: @Composable (Int, QueueEntry, Modifier) -> Unit,
-    selection: @Composable () -> Unit, onClose: () -> Unit, onPrevious: () -> Unit, onTogglePlay: () -> Unit,
+    selection: @Composable () -> Unit, onCurrentMore: () -> Unit, onClose: () -> Unit, onPrevious: () -> Unit, onTogglePlay: () -> Unit,
     onNext: () -> Unit, onSeek: (Float) -> Unit, onShuffle: () -> Unit, onRepeat: () -> Unit,
     onClear: () -> Unit, onSave: () -> Unit, onToggleRadio: () -> Unit, onUndo: (() -> Unit)?,
     onOpenJam: () -> Unit, output: @Composable () -> Unit) {
@@ -178,7 +178,7 @@ internal fun TidalQueueContent(state: DerbisUiState, currentTrack: Track?, entri
             IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, s.back, tint = TidalDesign.white) }
             Text(s.queue, Modifier.weight(1f), color = TidalDesign.white, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreHoriz, s.options, tint = TidalDesign.white) }
+                IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreHoriz, s.more, tint = TidalDesign.white) }
                 DropdownMenu(menu, { menu = false }) {
                     DropdownMenuItem(text = { Text(s.save) }, onClick = { menu = false; onSave() })
                     DropdownMenuItem(text = { Text(s.clear) }, onClick = { menu = false; onClear() }, enabled = entries.isNotEmpty())
@@ -200,9 +200,8 @@ internal fun TidalQueueContent(state: DerbisUiState, currentTrack: Track?, entri
                     .padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f)) {
                         TidalFlatTrackRow(currentTrack, onClick = onTogglePlay, current = true) {
-                            IconButton(onClick = onTogglePlay) {
-                                Icon(if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                                    if (state.isPlaying) s.pause else s.play, tint = TidalDesign.white)
+                            IconButton(onClick = onCurrentMore) {
+                                Icon(Icons.Rounded.MoreHoriz, s.options, tint = TidalDesign.white)
                             }
                         }
                     }
