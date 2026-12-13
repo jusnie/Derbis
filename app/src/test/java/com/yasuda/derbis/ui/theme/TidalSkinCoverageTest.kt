@@ -61,6 +61,8 @@ class TidalSkinCoverageTest {
         val s = read("DerbisApp.kt")
         assertTrue(s.contains("val largeTidalQueue = DerbisIsTidal && LocalDensity.current.fontScale > 1.3f"))
         assertTrue(s.contains(".then(if (largeTidalQueue) Modifier.heightIn(max = queueHeaderMaxHeight)"))
+        assertTrue(s.contains("val stackedTidalActions = DerbisIsTidal && LocalDensity.current.fontScale > 1.3f"))
+        assertTrue(s.contains("screenHeightDp * 0.25f"))
         assertTrue(s.contains("val queueCardShape = RoundedCornerShape(if (DerbisIsTidal) 12.dp else 22.dp)"))
         assertTrue(s.contains("val accent = if (DerbisIsTidal) TidalDesign.white else Color(0xFFA284FA)"))
         assertTrue(s.contains("color = if (DerbisIsTidal) TidalDesign.white else Color(0xFFA284FA)"))

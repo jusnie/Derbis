@@ -6903,6 +6903,13 @@ private fun ArtistActionBar(
         label = "artist-shuffle-corner"
     )
     val playInteraction = remember { MutableInteractionSource() }
+    val stackedTidalActions = DerbisIsTidal && LocalDensity.current.fontScale > 1.3f
+    Column {
+    if (stackedTidalActions) {
+        Box(Modifier.padding(start = 20.dp, end = 16.dp, top = 6.dp)) {
+            ArtistFollowButton(isFollowed = isFollowed, onClick = onToggleFollow)
+        }
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -6910,9 +6917,9 @@ private fun ArtistActionBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ArtistFollowButton(isFollowed = isFollowed, onClick = onToggleFollow,
+        if (!stackedTidalActions) ArtistFollowButton(isFollowed = isFollowed, onClick = onToggleFollow,
             modifier = if (DerbisIsTidal) Modifier.weight(1f) else Modifier)
-        if (!DerbisIsTidal) Spacer(modifier = Modifier.weight(1f))
+        if (!DerbisIsTidal || stackedTidalActions) Spacer(modifier = Modifier.weight(1f))
         Box {
             Box(
                 modifier = Modifier
@@ -6985,6 +6992,7 @@ private fun ArtistActionBar(
                 )
             }
         }
+    }
     }
 }
 
@@ -7502,7 +7510,7 @@ internal fun QueueOverlay(
     val strings = LocalDerbisStrings.current
     val haptics = LocalDerbisHaptics.current
     val largeTidalQueue = DerbisIsTidal && LocalDensity.current.fontScale > 1.3f
-    val queueHeaderMaxHeight = (LocalConfiguration.current.screenHeightDp * 0.40f).dp
+    val queueHeaderMaxHeight = (LocalConfiguration.current.screenHeightDp * 0.25f).dp
     val queueCardShape = RoundedCornerShape(if (DerbisIsTidal) 12.dp else 22.dp)
     val queueAccent = if (DerbisIsTidal) TidalDesign.white else rememberNowPlayingAccent(state.currentTrack, DerbisCyan)
     var selectedQueueKeys by rememberSaveable(stateSaver = queueSelectionSaver) { mutableStateOf(emptySet<String>()) }
