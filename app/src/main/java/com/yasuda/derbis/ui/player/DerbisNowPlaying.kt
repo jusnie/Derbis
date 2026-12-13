@@ -1066,8 +1066,10 @@ private fun DerbisNowPlayingContent(
                     motionActive = !motionSuspended,
                     compact = compactPlayer,
                     crossfadeSeconds = state.audioSettings.crossfadeSeconds,
-                    onSeek = if (DerbisIsTidal) { fraction ->
-                        if (tidalCanCommitSeek(track?.id, latestSeekTrackId)) viewModel.seekTo(fraction)
+                    onSeek = if (DerbisIsTidal) {
+                        { fraction: Float ->
+                            if (tidalCanCommitSeek(track?.id, latestSeekTrackId)) viewModel.seekTo(fraction)
+                        }
                     } else viewModel::seekTo,
                     style = style
                 )
