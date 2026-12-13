@@ -86,6 +86,11 @@ if [[ "${1:-}" == --capture ]]; then
   exit 0
 fi
 adb install -r app/build/outputs/apk/debug/app-debug.apk
+# Disposable audit AVD only: fixtures are launched directly, never via HOME.
+# Pixel Launcher's boot/resizing ANR otherwise leaves a system dialog over every
+# app window. Do not dismiss/suppress any Derbis ANR or weaken scene assertions.
+adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher > audit-output/player-audit/emulator-launcher.txt
+adb shell am force-stop com.google.android.apps.nexuslauncher
 failures=0
 run_capture() {
   if bash "$0" --capture "$@"; then
