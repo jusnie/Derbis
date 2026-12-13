@@ -373,7 +373,9 @@ private fun TidalQueueSeekStrip(state: DerbisUiState, onSeek: (Float) -> Unit) {
     var drag by remember(state.currentTrack?.id) { mutableStateOf<Float?>(null) }
     val progress = if (state.durationMs > 0) (state.positionMs.toFloat() / state.durationMs).coerceIn(0f, 1f) else 0f
     val colors = SliderDefaults.colors(activeTrackColor = TidalDesign.white, inactiveTrackColor = TidalDesign.elevated)
-    Slider(value = drag ?: progress, onValueChange = { drag = it },
+    val sliderState = rememberSliderState(value = progress, trackRange = 0f..1f)
+    LaunchedEffect(progress) { if (drag == null) sliderState.value = progress }
+    Slider(state = sliderState, onValueChange = { sliderState.value = it; drag = it },
         onValueChangeFinished = { drag?.let(onSeek); drag = null }, enabled = state.durationMs > 0,
         thumb = {}, colors = colors,
         track = { SliderDefaults.Track(sliderState = it, colors = colors,
