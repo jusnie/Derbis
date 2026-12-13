@@ -63,7 +63,7 @@ class TidalMusicPlayerTest {
         val rail = read("TidalPlayerProgress.kt")
         listOf("rememberSliderState", "drag?.let(onSeek)", "durationMs > 0L", "bufferedPositionMs", "formatSeekbarMillis",
             "Canvas(Modifier.fillMaxWidth().height(10.dp))", "val railHeight = 2.dp.toPx()", "heightIn(min = 48.dp)",
-            "center.y - railHeight / 2f", "geometry.thumbLeftPx", "thumb = { Spacer(Modifier.size(0.dp)) }",
+            "center.y - railHeight / 2f", "geometry.thumbLeftPx", "thumb = { Spacer(Modifier.width(0.dp).height(48.dp)) }",
             "SideEffect { slider.value = drag ?: progress }", "contentDescription = seekLabel")
             .forEach { assertTrue(it, rail.contains(it)) }
     }

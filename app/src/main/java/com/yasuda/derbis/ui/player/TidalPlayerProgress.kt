@@ -32,7 +32,8 @@ internal fun TidalPlayerProgress(positionMs: Long, bufferedPositionMs: Long, dur
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { contentDescription = seekLabel },
             // Material owns tap/drag, keyboard and accessibility. Draw the handle ourselves
             // with the rail, not in Material's independently positioned thumb slot.
-            thumb = { Spacer(Modifier.size(0.dp)) },
+            // The transparent slot keeps Material's measured/accessible target 48dp tall.
+            thumb = { Spacer(Modifier.width(0.dp).height(48.dp)) },
             track = { state ->
                 Canvas(Modifier.fillMaxWidth().height(10.dp)) {
                     val railHeight = 2.dp.toPx()
