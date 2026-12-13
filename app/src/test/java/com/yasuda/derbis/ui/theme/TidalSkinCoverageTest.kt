@@ -67,6 +67,12 @@ class TidalSkinCoverageTest {
         assertTrue(s.contains("} else if (imageShareSelectionMode) {"))
         assertTrue(s.contains("AppleMusic13LyricsArtworkBackdrop("))
     }
+    @Test fun whiteTidalBadgesAndPlayButtonsKeepDarkReadableForegrounds() {
+        assertTrue(read("DerbisApp.kt").contains("DerbisIsTidal -> TidalDesign.black"))
+        assertTrue(read("SearchDiscography.kt").contains("if (com.yasuda.derbis.ui.theme.DerbisIsTidal) Color.Black else Color.White"))
+        assertTrue(read("SkinHomeSections.kt").contains("color = if (DerbisIsTidal) TidalDesign.black else Color.White"))
+        assertTrue(read("theme/HomeDesign.kt").contains("val ArtworkCorner: Dp get() = if (DerbisIsTidal) 2.dp"))
+    }
     @Test fun mediaDescendantsAlreadyRouteToNeutralTidalColorsAndHeroes() {
         val s = read("media/SkinMediaHero.kt")
         assertTrue(s.contains("if (DerbisIsTidal) return ImmersiveMediaColors("))

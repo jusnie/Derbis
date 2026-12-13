@@ -431,7 +431,7 @@ private fun PrismSearchCard(card: SearchCardModel, actions: List<SearchCardActio
             if (card.badge.isNotBlank()) {
                 Text(
                     text = card.badge,
-                    color = Color.White,
+                    color = if (com.yasuda.derbis.ui.theme.DerbisIsTidal) Color.Black else Color.White,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,

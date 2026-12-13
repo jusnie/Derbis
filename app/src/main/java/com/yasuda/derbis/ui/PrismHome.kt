@@ -313,7 +313,7 @@ internal fun PrismArtworkShelf(items: List<StudioShelfItem>, isPlaying: Boolean,
                         Box(
                             Modifier.align(Alignment.BottomEnd).padding(8.dp).size(28.dp).then(currentMarker),
                             contentAlignment = Alignment.Center
-                        ) { DerbisPlayingIndicator(playing = isPlaying, color = Color.White, size = 12.dp) }
+                        ) { DerbisPlayingIndicator(playing = isPlaying, color = if (DerbisIsTidal) TidalDesign.black else Color.White, size = 12.dp) }
                     }
                 }
                 Spacer(Modifier.height(2.dp))

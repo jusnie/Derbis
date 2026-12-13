@@ -6602,6 +6602,15 @@ private val ArtistNameRise = 14.dp
 @Composable
 private fun ArtistFollowButton(isFollowed: Boolean, onClick: () -> Unit) {
     val strings = LocalDerbisStrings.current
+    if (DerbisIsTidal) {
+        androidx.compose.material3.OutlinedButton(
+            onClick = onClick, shape = CircleShape,
+            border = BorderStroke(1.dp, TidalDesign.muted),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = TidalDesign.white),
+            modifier = Modifier.heightIn(min = 48.dp)
+        ) { Text(if (isFollowed) strings.followingArtist else strings.followArtist) }
+        return
+    }
     if (SkinFollowPill(isFollowed, strings.followArtist, strings.followingArtist, onClick)) return
     val animated = LocalAnimationsEnabled.current
     val followProgress by animateFloatAsState(
@@ -31614,6 +31623,7 @@ private fun searchSectionTitleSpacing(): TextUnit = when {
 }
 
 private fun artistPlayContent(fallback: Color): Color = when {
+    DerbisIsTidal -> TidalDesign.black
     DerbisIsSpotify || DerbisIsYouTubeMusic -> Color.Black
     DerbisIsPrism -> Color.White
     DerbisIsPixel -> DerbisCyan

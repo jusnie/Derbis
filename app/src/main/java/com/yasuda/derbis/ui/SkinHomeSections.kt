@@ -344,7 +344,7 @@ private fun LiquidGlassAlbumCard(item: StudioShelfItem, isPlaying: Boolean) {
                         ),
                     contentAlignment = Alignment.Center
                 ) {
-                    DerbisPlayingIndicator(playing = isPlaying, color = Color.White, size = 12.dp)
+                    DerbisPlayingIndicator(playing = isPlaying, color = if (DerbisIsTidal) TidalDesign.black else Color.White, size = 12.dp)
                 }
             }
         }
@@ -381,7 +381,7 @@ private fun PrismAlbumCard(item: StudioShelfItem, isPlaying: Boolean) {
             Box(Modifier.fillMaxSize().clip(RoundedCornerShape(PrismDesign.artworkCorner))) {
                 item.artwork(Modifier.fillMaxSize(), false)
                 if (item.current) Box(Modifier.align(Alignment.BottomEnd).padding(8.dp).size(28.dp).clip(CircleShape).background(PrismAccent.gradient()), contentAlignment = Alignment.Center) {
-                    DerbisPlayingIndicator(playing = isPlaying, color = Color.White, size = 12.dp)
+                    DerbisPlayingIndicator(playing = isPlaying, color = if (DerbisIsTidal) TidalDesign.black else Color.White, size = 12.dp)
                 }
             }
         }
