@@ -1,5 +1,8 @@
 package com.yasuda.derbis.ui.player
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import com.yasuda.derbis.ui.playerContrastRatio
 import java.io.File
 import org.junit.Assert.*
 import org.junit.Test
@@ -46,7 +49,7 @@ class TidalMusicPlayerTest {
     }
     @Test fun mobile2026HierarchyUsesArtworkTonePlusActionAndUnboxedPlayback() {
         val source = read("TidalMusicPlayer.kt")
-        listOf("Color(track.accentStart)", "lyricsAction.onClick", "onClick = onOutput", "TidalIcons.Check else TidalIcons.Add",
+        listOf("tidalPlayerCanvas(artworkColor)", "lyricsAction.onClick", "onClick = onOutput", "TidalIcons.Check else TidalIcons.Add",
             "fontSize = 18.sp", "slots.stage(track, Modifier.fillMaxSize(), 0.dp)", "TidalIcons.Queue", "TidalIcons.More",
             "onClick = onShare", "TidalIcons.ShareAndroid", "actions.filter { it.key == \"queue\" }")
             .forEach { assertTrue(it, source.contains(it)) }
@@ -100,8 +103,8 @@ class TidalMusicPlayerTest {
     }
     @Test fun singleAndroidReferencePinsFooterAndUsesRealArtistArtworkWithoutInitialBadge() {
         val source = read("TidalMusicPlayer.kt")
-        listOf("geometry.portraitFits", "Spacer(Modifier.weight(1f))", "geometry.artworkTopDp", "geometry.artworkGapDp",
-            "artists.filter { it.thumbnailUrl.isNotBlank() }", "AsyncImage(artist.thumbnailUrl", "TidalIcons.ShareAndroid",
+        listOf("heightIn(min = maxHeight)", "Arrangement.SpaceBetween", "geometry.artworkTopDp", "geometry.artworkGapDp",
+            "artists.take(2).forEachIndexed { index, artist -> portrait(artist, index) }", "AsyncImage(artist.thumbnailUrl", "TidalIcons.ShareAndroid",
             "selectableGroup()", "onClick = lyricsAction.onClick", "Modifier.size(32.dp)")
             .forEach { assertTrue(it, source.contains(it)) }
         assertFalse(source.contains("track.artist.trim().take(1)"))
@@ -109,14 +112,53 @@ class TidalMusicPlayerTest {
         assertFalse(source.contains("lerp(Color(track.accentStart), Color.Black, 0.38f)"))
         assertTrue(read("DerbisNowPlaying.kt").contains("artists = playerArtistHits"))
     }
-    @Test fun portraitFitUsesMeasuredBudgetAndFallsBackToScrollingAtLargeType() {
+    @Test fun actualContentHeightDecidesScrollingInsteadOfAStaleFitBudget() {
+        val source = read("TidalMusicPlayer.kt")
+        assertTrue(source.contains("fillMaxSize().verticalScroll(scroll).heightIn(min = maxHeight)"))
+        assertTrue(source.contains("verticalArrangement = Arrangement.SpaceBetween"))
+        assertFalse(source.contains("geometry.portraitFits"))
+        assertTrue(source.contains("key(track.id) { slots.progress(PlayerProgressStyle.Classic) }"))
         val portrait = tidalPlayerGeometry(412f, 860f, 1f, 480f)
-        assertTrue(portrait.portraitFits)
         assertEquals(154.8f, portrait.artworkTopDp, 0.01f)
         assertEquals(68f, portrait.artworkGapDp, 0.01f)
-        assertFalse(tidalPlayerGeometry(320f, 640f, 1f, 480f).portraitFits)
-        assertFalse(tidalPlayerGeometry(412f, 860f, 1.8f, 480f).portraitFits)
-        assertFalse(tidalPlayerGeometry(900f, 440f, 1f, 480f).portraitFits)
+    }
+    @Test fun artworkExtractionIsNotDisabledByTheSharedPrismFamily() {
+        val source = read("DerbisNowPlaying.kt")
+        assertTrue(source.contains("val fixedAccents = if (DerbisIsTidal) null else if (appleMusicPalette != null)"))
+        assertTrue(source.contains("artworkColor = Color(activePalette.start)"))
+        assertFalse(read("TidalMusicPlayer.kt").contains("Color(track.accentStart)"))
+    }
+    @Test fun brightSaturatedAndNeutralCoversMeetMeasuredTextAndButtonContrast() {
+        val levels = listOf(0, 51, 102, 153, 204, 255)
+        for (r in levels) for (g in levels) for (b in levels) {
+            val canvas = tidalPlayerCanvas(Color(r, g, b))
+            val button = Color.White.copy(alpha = 0.12f).compositeOver(canvas)
+            assertEquals(1f, canvas.alpha, 0f)
+            assertTrue("button: $r $g $b", playerContrastRatio(Color.White, button) >= 4.5f)
+            assertTrue("muted text: $r $g $b", playerContrastRatio(Color.White.copy(alpha = TidalMutedContentAlpha), canvas) >= 4.5f)
+        }
+    }
+    @Test fun readableDarkCoversKeepTheirToneAndTransparentInputsBecomeOpaque() {
+        val dark = Color(0xFF172936)
+        assertEquals(dark, tidalPlayerCanvas(dark))
+        for (input in listOf(Color.Transparent, Color.Unspecified, Color.White.copy(alpha = 0.2f))) {
+            assertEquals(1f, tidalPlayerCanvas(input).alpha, 0f)
+            assertTrue(playerContrastRatio(Color.White, tidalPlayerCanvas(input)) >= 4.5f)
+        }
+    }
+    @Test fun separateArtistTargetsPreserveUnfilteredIndicesAndAlwaysHaveAFallback() {
+        val source = read("TidalMusicPlayer.kt").substringAfter("internal fun TidalArtistPortraits(")
+            .substringBefore("private fun TidalPlayerActions(")
+        assertTrue(source.contains("artists.take(2).forEachIndexed { index, artist -> portrait(artist, index) }"))
+        assertTrue(source.contains("onClick = { onArtist(index) }"))
+        assertTrue(source.contains("Icon(TidalIcons.Person, null"))
+        assertFalse(source.contains("artists.filter"))
+        assertFalse(source.contains("onArtist(0)"))
+    }
+    @Test fun narrowFooterStacksRowsBeforeTouchTargetsOverlap() {
+        for (width in listOf(200f, 248f, 280f, 287.9f)) assertTrue(tidalFooterNeedsTwoRows(width))
+        for (width in listOf(288f, 300f, 364f, 800f)) assertFalse(tidalFooterNeedsTwoRows(width))
+        assertTrue(read("TidalMusicPlayer.kt").contains("if (tidalFooterNeedsTwoRows(maxWidth.value))"))
     }
     @Test fun tidalSkinAlwaysRoutesToItsOwnResponsiveSceneWithMediaFallbacks() {
         com.yasuda.derbis.domain.PlayerVisualMode.entries.forEach { saved ->

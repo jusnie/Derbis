@@ -28,3 +28,20 @@ internal fun TidalProgressAuditContent(events: File) {
         TextButton(onClick = { duration = 0L; position = 0L }) { Text("Unknown duration", color = Color.White) }
     }
 }
+
+/** Missing first portrait and failed second image must not change either callback index. */
+@Composable
+internal fun TidalArtistAuditContent() {
+    var selected by remember { mutableStateOf(-1) }
+    val artists = remember {
+        listOf(
+            com.yasuda.derbis.domain.ArtistHit("First artist", "", "", 0, 0, "first"),
+            com.yasuda.derbis.domain.ArtistHit("Second artist", "", "file:///missing-audit-portrait.png", 0, 0, "second")
+        )
+    }
+    Column(Modifier.fillMaxSize().background(Color(0xFF172936)).safeDrawingPadding(),
+        verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text("Selected artist: $selected", color = Color.White)
+        com.yasuda.derbis.ui.player.TidalArtistPortraits(artists) { selected = it }
+    }
+}

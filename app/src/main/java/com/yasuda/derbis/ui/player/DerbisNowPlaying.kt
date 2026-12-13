@@ -311,7 +311,8 @@ private fun DerbisNowPlayingContent(
     val paletteArtworkUrl = track?.let { current ->
         artworkUrl.ifBlank { current.largeThumbnailUrl.ifBlank { current.thumbnailUrl } }
     }.orEmpty()
-    val fixedAccents = if (appleMusicPalette != null) {
+    // TIDAL is artwork-toned even though it shares Prism's component family.
+    val fixedAccents = if (DerbisIsTidal) null else if (appleMusicPalette != null) {
         PlayerAccentPair(appleMusicPalette.cyan, appleMusicPalette.violet)
     } else if (DerbisIsPrism) PlayerAccentPair(DerbisCyan, DerbisViolet) else rememberPlayerFixedAccents(state.interfaceSettings)
     val activePalette by rememberArtworkPalette(
@@ -1430,6 +1431,7 @@ private fun DerbisNowPlayingContent(
             TidalMusicPlayerScene(
                 track = track,
                 artists = playerArtistHits,
+                artworkColor = Color(activePalette.start),
                 slots = deckSlots,
                 artworkCap = artworkCap,
                 isPlaying = state.isPlaying,

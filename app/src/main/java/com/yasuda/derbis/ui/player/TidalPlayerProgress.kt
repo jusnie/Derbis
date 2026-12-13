@@ -52,9 +52,9 @@ internal fun TidalPlayerProgress(positionMs: Long, bufferedPositionMs: Long, dur
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             val elapsed = drag?.let { (it * durationMs.coerceAtLeast(0L)).toLong() }
                 ?: positionMs.coerceIn(0L, durationMs.coerceAtLeast(0L))
-            Text(formatSeekbarMillis(elapsed), color = Color.White.copy(alpha = 0.6f), fontSize = 10.sp, lineHeight = 12.sp)
+            Text(formatSeekbarMillis(elapsed), color = Color.White.copy(alpha = TidalMutedContentAlpha), fontSize = 10.sp, lineHeight = 12.sp)
             Text(formatSeekbarMillis(durationMs.coerceAtLeast(0L)),
-                color = Color.White.copy(alpha = 0.6f), fontSize = 10.sp, lineHeight = 12.sp)
+                color = Color.White.copy(alpha = TidalMutedContentAlpha), fontSize = 10.sp, lineHeight = 12.sp)
         }
     }
 }

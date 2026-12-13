@@ -137,11 +137,11 @@ class PlayerAuditActivity : ComponentActivity() {
         val fullscreen = mode.startsWith("fullscreen")
         val lyricMode = mode.removePrefix("fullscreen-")
         val track = com.yasuda.derbis.domain.Track(
-            id = "classic-audit", title = if (lyricMode == "long") "After the Rain — A Very Long Title for Small Screens" else "After the Rain",
+            id = if (mode == "palette") "tidal-palette-audit" else "classic-audit", title = if (lyricMode == "long") "After the Rain — A Very Long Title for Small Screens" else "After the Rain",
             artist = "Derbis Studio", album = "Midnight Windows", durationMs = 210_000,
             streamUrl = "", videoUrl = "", thumbnailUrl = cover.toURI().toString(), largeThumbnailUrl = cover.toURI().toString(),
             source = "Visual audit", moodTags = emptySet(), energy = 40, vocal = 50, replayScore = 0, cacheScore = 0,
-            accentStart = 0xFF506E74.toInt(), accentEnd = 0xFF172936.toInt()
+            accentStart = if (mode == "palette") 0xFFFF00FF.toInt() else 0xFF506E74.toInt(), accentEnd = 0xFF172936.toInt()
         )
         val text = listOf("The city opens slowly", "A silver line across the street", "We watch the morning find us", "And hear the rain beneath our feet", "The windows catch the daylight", "The last cloud drifts away", "We carry all this quiet", "Into another day")
         val lines = if (lyricMode == "empty" || lyricMode == "loading") emptyList() else text.mapIndexed { i, line ->
@@ -219,7 +219,9 @@ class PlayerAuditActivity : ComponentActivity() {
         setContent {
             DerbisTheme(animationsEnabled = motionAudit || mode == "dock-motion") {
                 val anchors = rememberPlayerMorphAnchors { 1f }
-                if (mode == "seek") {
+                if (mode == "portraits") {
+                    TidalArtistAuditContent()
+                } else if (mode == "seek") {
                     val events = androidx.compose.runtime.remember {
                         File(getExternalFilesDir(null), "tidal-seek-events.txt").apply { writeText("") }
                     }

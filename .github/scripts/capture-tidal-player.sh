@@ -107,6 +107,15 @@ run_capture tidal-playlist-large-type 840 1680 1.8 playlist
 run_capture tidal-portrait 1080 2340 1.0 synced
 run_capture tidal-landscape 1920 1080 1.0 synced
 run_capture tidal-large-type 840 1680 1.8 long
+run_capture tidal-compact-long 756 1800 1.0 long
+run_capture tidal-palette 1080 2340 1.0 palette
+
+if python3 .github/scripts/probe-tidal-player-audit.py; then
+  echo "::notice::TIDAL_SCENE_PASS tidal-player-audit-pointer"
+else
+  failures=$((failures + 1))
+  echo "::error::TIDAL_SCENE_FAIL tidal-player-audit-pointer"
+fi
 
 if python3 .github/scripts/probe-tidal-progress.py; then
   echo "::notice::TIDAL_SCENE_PASS tidal-progress-pointer"

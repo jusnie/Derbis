@@ -4,7 +4,6 @@ internal data class TidalPlayerGeometry(
     val wide: Boolean,
     val gutterDp: Float,
     val artworkDp: Float,
-    val portraitFits: Boolean,
     val artworkTopDp: Float,
     val artworkGapDp: Float,
 )
@@ -20,11 +19,7 @@ internal fun tidalPlayerGeometry(width: Float, height: Float, fontScale: Float, 
     val artwork = minOf(available, heightCap, artworkCap).coerceAtLeast(0f)
     val artworkTop = (h * 0.18f).coerceIn(72f, 180f)
     val artworkGap = (h * 0.08f).coerceIn(28f, 68f)
-    // Metadata, rail, transport, footer and spacing need room before using weighted layout.
-    // Long metadata still wraps/ellipsizes; large text always uses the scrollable fallback.
-    val minimumHeight = artworkTop + artwork + artworkGap + 216f + 64f * (fontScale - 1f).coerceAtLeast(0f)
-    val fits = !wide && fontScale <= 1.3f && h >= minimumHeight
-    return TidalPlayerGeometry(wide, gutter, artwork, fits, artworkTop, artworkGap)
+    return TidalPlayerGeometry(wide, gutter, artwork, artworkTop, artworkGap)
 }
 
 internal fun tidalProgressFraction(positionMs: Long, durationMs: Long): Float =
@@ -51,3 +46,6 @@ internal fun tidalProgressGeometry(widthPx: Float, thumbWidthPx: Float, progress
     }
     return TidalProgressGeometry(left + thumb / 2f, bufferEnd, left, thumb)
 }
+
+/** 48dp Queue + centered 96dp selector + 96dp trailing actions need 288dp to not overlap. */
+internal fun tidalFooterNeedsTwoRows(contentWidthDp: Float): Boolean = contentWidthDp < 288f
