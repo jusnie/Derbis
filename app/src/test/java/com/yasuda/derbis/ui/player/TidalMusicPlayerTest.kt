@@ -3,6 +3,7 @@ package com.yasuda.derbis.ui.player
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import com.yasuda.derbis.ui.playerContrastRatio
+import com.yasuda.derbis.ui.theme.TidalDesign
 import java.io.File
 import org.junit.Assert.*
 import org.junit.Test
@@ -134,8 +135,8 @@ class TidalMusicPlayerTest {
             val canvas = tidalPlayerCanvas(Color(r, g, b))
             val button = Color.White.copy(alpha = 0.12f).compositeOver(canvas)
             assertEquals(1f, canvas.alpha, 0f)
-            assertTrue("button: $r $g $b", playerContrastRatio(Color.White, button) >= 4.5f)
-            assertTrue("muted text: $r $g $b", playerContrastRatio(Color.White.copy(alpha = TidalMutedContentAlpha), canvas) >= 4.5f)
+            assertTrue("button: $r $g $b", playerContrastRatio(TidalDesign.white, button) >= 4.5f)
+            assertTrue("muted text: $r $g $b", playerContrastRatio(TidalDesign.white.copy(alpha = TidalMutedContentAlpha), canvas) >= 4.5f)
         }
     }
     @Test fun readableDarkCoversKeepTheirToneAndTransparentInputsBecomeOpaque() {

@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
 import com.yasuda.derbis.ui.playerContrastRatio
+import com.yasuda.derbis.ui.theme.TidalDesign
 
 internal const val TidalMutedContentAlpha = 0.78f
 
@@ -12,8 +13,8 @@ internal fun tidalPlayerCanvas(artwork: Color): Color {
     val opaque = (if (artwork == Color.Unspecified) Color(0xFF171717) else artwork).copy(alpha = 1f)
     fun readable(canvas: Color): Boolean {
         val button = Color.White.copy(alpha = 0.12f).compositeOver(canvas)
-        val muted = Color.White.copy(alpha = TidalMutedContentAlpha).compositeOver(canvas)
-        return playerContrastRatio(Color.White, button) >= 4.5f &&
+        val muted = TidalDesign.white.copy(alpha = TidalMutedContentAlpha).compositeOver(canvas)
+        return playerContrastRatio(TidalDesign.white, button) >= 4.5f &&
             playerContrastRatio(muted, canvas) >= 4.5f
     }
     if (readable(opaque)) return opaque
