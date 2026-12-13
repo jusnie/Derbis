@@ -34,7 +34,7 @@ class TidalMusicPlayerTest {
         val source = read("TidalMusicPlayer.kt")
         listOf("slots.stage(track, Modifier.fillMaxSize(), 0.dp)", "slots.gestures(track", "slots.progress(PlayerProgressStyle.Classic)",
             "slots.engagement(track)", "slots.dockActions(track)", "PlayerArtistText(track", "onFavorite()", "BackHandler(onBack = onCollapse)",
-            "onClick = onMore", "Modifier.verticalScroll(scroll)", "maxLines = 2", "TextOverflow.Ellipsis",
+            "onClick = onMore", ".verticalScroll(scroll)", "maxLines = 2", "TextOverflow.Ellipsis",
             "LocalLayoutDirection provides LayoutDirection.Ltr").forEach { assertTrue(it, source.contains(it)) }
         assertFalse(source.contains("DERBIS PLAYING"))
         assertFalse(source.contains("RoundedCornerShape(20.dp)"))
@@ -154,6 +154,16 @@ class TidalMusicPlayerTest {
         assertTrue(source.contains("Icon(TidalIcons.Person, null"))
         assertFalse(source.contains("artists.filter"))
         assertFalse(source.contains("onArtist(0)"))
+    }
+    @Test fun staleSeekCompletionCannotSeekANewOrMissingTrack() {
+        assertTrue(tidalCanCommitSeek("first", "first"))
+        assertFalse(tidalCanCommitSeek("first", "second"))
+        assertFalse(tidalCanCommitSeek("first", null))
+        assertFalse(tidalCanCommitSeek(null, null))
+        assertFalse(tidalCanCommitSeek("", ""))
+        val source = read("DerbisNowPlaying.kt")
+        assertTrue(source.contains("val latestSeekTrackId by rememberUpdatedState(track?.id)"))
+        assertTrue(source.contains("if (tidalCanCommitSeek(track?.id, latestSeekTrackId)) viewModel.seekTo(fraction)"))
     }
     @Test fun narrowFooterStacksRowsBeforeTouchTargetsOverlap() {
         for (width in listOf(200f, 248f, 280f, 287.9f)) assertTrue(tidalFooterNeedsTwoRows(width))

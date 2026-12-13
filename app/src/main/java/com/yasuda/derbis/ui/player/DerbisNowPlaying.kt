@@ -1031,6 +1031,7 @@ private fun DerbisNowPlayingContent(
             }
         }
 
+        val latestSeekTrackId by rememberUpdatedState(track?.id)
         val progressBlock: @Composable (PlayerProgressStyle) -> Unit = { style ->
             if (liveRadio) {
                 Box(
@@ -1065,7 +1066,9 @@ private fun DerbisNowPlayingContent(
                     motionActive = !motionSuspended,
                     compact = compactPlayer,
                     crossfadeSeconds = state.audioSettings.crossfadeSeconds,
-                    onSeek = viewModel::seekTo,
+                    onSeek = if (DerbisIsTidal) { fraction ->
+                        if (tidalCanCommitSeek(track?.id, latestSeekTrackId)) viewModel.seekTo(fraction)
+                    } else viewModel::seekTo,
                     style = style
                 )
             }

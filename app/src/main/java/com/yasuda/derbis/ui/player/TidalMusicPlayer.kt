@@ -13,6 +13,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.testTagsAsResourceId
@@ -81,7 +82,7 @@ internal fun TidalMusicPlayerScene(
     val actions = slots.dockActions(track)
     val lyricsAction = actions.firstOrNull { it.key == "lyrics" }
     BackHandler(onBack = onCollapse)
-    val canvas = tidalPlayerCanvas(artworkColor)
+    val canvas = remember(artworkColor) { tidalPlayerCanvas(artworkColor) }
     BoxWithConstraints(
         modifier.fillMaxSize().testTag("tidal-player-scene").semantics { testTagsAsResourceId = true }
             .background(canvas).derbisSafeTopPadding().navigationBarsPadding()
@@ -167,7 +168,8 @@ internal fun TidalMusicPlayerScene(
             }
             Column(Modifier.fillMaxWidth()) {
                 if (!geometry.wide) {
-                    Spacer(Modifier.height(16.dp))
+                    // Leave only the required gap here; SpaceBetween supplies spare room.
+                    Spacer(Modifier.height(4.dp))
                     controlsAndFooter()
                 }
                 if (fontScale > 1.3f || geometry.wide) slots.engagement(track)

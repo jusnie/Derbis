@@ -49,3 +49,7 @@ internal fun tidalProgressGeometry(widthPx: Float, thumbWidthPx: Float, progress
 
 /** 48dp Queue + centered 96dp selector + 96dp trailing actions need 288dp to not overlap. */
 internal fun tidalFooterNeedsTwoRows(contentWidthDp: Float): Boolean = contentWidthDp < 288f
+
+/** A cancelled gesture from a disposed track must never seek the newly selected track. */
+internal fun tidalCanCommitSeek(requestTrackId: String?, currentTrackId: String?): Boolean =
+    !requestTrackId.isNullOrBlank() && requestTrackId == currentTrackId
