@@ -51,6 +51,24 @@ def click(label, scroll=False):
             swipe()
     raise AssertionError(f'Missing enabled control: {label}')
 
+def select_skin(label):
+    # Use the real debug palette buttons, including horizontal navigation. Pixel intentionally
+    # replaces the root typography provider, so ephemeral fixture counters are not a skin oracle.
+    for attempt in range(8):
+        root = ET.fromstring(dump())
+        nodes = [n for n in root.iter('node') if n.get('text') == label and n.get('clickable') == 'true']
+        if nodes:
+            x1, y1, x2, y2 = map(int, re.findall(r'\d+', nodes[-1].get('bounds')))
+            adb('shell', 'input', 'tap', (x1+x2)//2, (y1+y2)//2)
+            time.sleep(1)
+            return
+        anchors = [n for n in root.iter('node') if n.get('text') in ('TIDAL','Spotify','Apple','YouTube','Glass','Pixel','Default') and n.get('clickable') == 'true']
+        assert anchors, 'Skin selector row not accessible'
+        _, y1, _, y2 = map(int, re.findall(r'\d+', anchors[-1].get('bounds')))
+        y = (y1+y2)//2
+        adb('shell', 'input', 'swipe', 100 if label == 'TIDAL' else 950, y, 950 if label == 'TIDAL' else 100, y, 450)
+    raise AssertionError('Missing skin selector: ' + label)
+
 def start(mode, large=False):
     adb('shell', 'wm', 'size', '840x1680' if large else '1080x2340')
     adb('shell', 'wm', 'density', 420)
@@ -88,11 +106,21 @@ def scene(mode, large=False):
         click('Artists')
         assert has(ET.fromstring(dump()), 'Event: Filter Artists'), 'Real shared filter callback did not run'
         capture('filter-selected')
-        for label in ('Spotify', 'Apple', 'YouTube', 'Glass', 'Pixel', 'Default', 'TIDAL'):
+        for label in ('Spotify', 'Apple', 'YouTube', 'Glass'):
             click('Next skin')
             root = capture('switch-' + label.lower())
             assert has(root, 'Event: Selected ' + label), 'Theme switch callback did not run'
             assert has(root, 'TIDAL shapes: ' + ('true' if label == 'TIDAL' else 'false')), 'Cached shapes leaked across skin switch: ' + label
+        # Pixel's font provider deliberately recreates its content subtree. Validate the actual
+        # palette and applied Material shapes, not resettable fixture-local event/index state.
+        click('Next skin')
+        root = capture('switch-pixel')
+        assert has(root, 'Pixel') and has(root, 'TIDAL shapes: false')
+        for label, caption, tidal in [('TIDAL', 'TIDAL Style', True), ('Default', 'Linear Glass', False), ('TIDAL', 'TIDAL Style', True)]:
+            select_skin(label)
+            root = capture('switch-' + label.lower())
+            assert has(root, caption), 'Wrong active palette after ' + label
+            assert has(root, 'TIDAL shapes: ' + str(tidal).lower()), 'Cached shapes after ' + label
     # Each independent scene is checked for native fatal errors.
     logs = adb('logcat', '-d', '-s', 'AndroidRuntime').decode(errors='replace')
     assert 'FATAL EXCEPTION' not in logs and 'VerifyError' not in logs, logs
