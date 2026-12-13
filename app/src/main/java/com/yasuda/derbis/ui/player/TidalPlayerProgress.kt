@@ -28,15 +28,15 @@ internal fun TidalPlayerProgress(positionMs: Long, bufferedPositionMs: Long, dur
                 .align(androidx.compose.ui.Alignment.CenterStart))
             Slider(state = slider, onValueChange = { slider.value = it; drag = it },
                 onValueChangeFinished = { drag?.let(onSeek); drag = null }, enabled = durationMs > 0,
-                colors = colors, thumb = { Box(Modifier.width(3.dp).height(12.dp).background(Color.White)) },
+                colors = colors, thumb = { Box(Modifier.width(3.dp).height(10.dp).background(Color.White)) },
                 track = { SliderDefaults.Track(sliderState = it, colors = colors, modifier = Modifier.height(2.dp),
                     drawStopIndicator = null, thumbTrackGapSize = 0.dp) }, modifier = Modifier.fillMaxWidth().height(24.dp))
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             val elapsed = drag?.let { (it * durationMs).toLong() } ?: positionMs
-            Text(formatSeekbarMillis(elapsed), color = Color.White.copy(alpha = 0.6f), fontSize = 10.sp)
-            Text("−" + formatSeekbarMillis((durationMs - elapsed).coerceAtLeast(0L)),
-                color = Color.White.copy(alpha = 0.6f), fontSize = 10.sp)
+            Text(formatSeekbarMillis(elapsed), color = Color.White.copy(alpha = 0.6f), fontSize = 10.sp, lineHeight = 12.sp)
+            Text(formatSeekbarMillis(durationMs),
+                color = Color.White.copy(alpha = 0.6f), fontSize = 10.sp, lineHeight = 12.sp)
         }
     }
 }

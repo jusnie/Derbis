@@ -1429,6 +1429,7 @@ private fun DerbisNowPlayingContent(
         } else if (deckLayout == PlayerDeckLayout.TidalMusic && track != null) {
             TidalMusicPlayerScene(
                 track = track,
+                artists = playerArtistHits,
                 slots = deckSlots,
                 artworkCap = artworkCap,
                 isPlaying = state.isPlaying,

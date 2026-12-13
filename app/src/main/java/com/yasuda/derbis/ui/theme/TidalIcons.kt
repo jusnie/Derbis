@@ -51,4 +51,6 @@ internal object TidalIcons {
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_tidal_reorder)
     val Person: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_tidal_person)
+    val ShareAndroid: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.ic_tidal_share_android)
 }

@@ -8,8 +8,8 @@ class TidalMusicPlayerTest {
     @Test fun portraitArtworkIsSquareAndRespectsTheGutters() {
         val g = tidalPlayerGeometry(412f, 860f, 1f, 480f)
         assertFalse(g.wide)
-        assertEquals(28f, g.gutterDp, 0f)
-        assertEquals(356f, g.artworkDp, 0.01f)
+        assertEquals(24f, g.gutterDp, 0f)
+        assertEquals(364f, g.artworkDp, 0.01f)
     }
     @Test fun landscapeUsesTwoColumnsWithoutOverflowingHeight() {
         val g = tidalPlayerGeometry(900f, 440f, 1f, 480f)
@@ -21,7 +21,7 @@ class TidalMusicPlayerTest {
         assertFalse(tidalPlayerGeometry(650f, 400f, 1f, 480f).wide)
     }
     @Test fun compactPhonesAndInvalidMeasurementsNeverCreateNegativeArtwork() {
-        assertEquals(20f, tidalPlayerGeometry(320f, 640f, 1f, 480f).gutterDp, 0f)
+        assertEquals(16f, tidalPlayerGeometry(320f, 640f, 1f, 480f).gutterDp, 0f)
         assertEquals(0f, tidalPlayerGeometry(0f, 0f, 1f, 480f).artworkDp, 0f)
         assertEquals(0f, tidalPlayerGeometry(-100f, -1f, 1f, 480f).artworkDp, 0f)
         assertEquals(0f, tidalPlayerGeometry(400f, 800f, 1f, -1f).artworkDp, 0f)
@@ -30,8 +30,8 @@ class TidalMusicPlayerTest {
     @Test fun editorialLayoutPreservesRealArtworkAndPlaybackSlots() {
         val source = read("TidalMusicPlayer.kt")
         listOf("slots.stage(track, Modifier.fillMaxSize(), 0.dp)", "slots.gestures(track", "slots.progress(PlayerProgressStyle.Classic)",
-            "slots.engagement(track)", "slots.dockActions(track)", "PlayerArtistText(track", "onFavorite()", "onClick = onCollapse",
-            "onClick = onMore", "verticalScroll(rememberScrollState())", "maxLines = 2", "TextOverflow.Ellipsis",
+            "slots.engagement(track)", "slots.dockActions(track)", "PlayerArtistText(track", "onFavorite()", "BackHandler(onBack = onCollapse)",
+            "onClick = onMore", "Modifier.verticalScroll(scroll)", "maxLines = 2", "TextOverflow.Ellipsis",
             "LocalLayoutDirection provides LayoutDirection.Ltr").forEach { assertTrue(it, source.contains(it)) }
         assertFalse(source.contains("DERBIS PLAYING"))
         assertFalse(source.contains("RoundedCornerShape(20.dp)"))
@@ -47,8 +47,8 @@ class TidalMusicPlayerTest {
     @Test fun mobile2026HierarchyUsesArtworkTonePlusActionAndUnboxedPlayback() {
         val source = read("TidalMusicPlayer.kt")
         listOf("Color(track.accentStart)", "lyricsAction.onClick", "onClick = onOutput", "TidalIcons.Check else TidalIcons.Add",
-            "fontSize = 20.sp", "slots.stage(track, Modifier.fillMaxSize(), 0.dp)", "TidalIcons.Queue", "TidalIcons.More",
-            "onClick = onShare", "TidalIcons.Share", "actions.filter { it.key == \"queue\" }")
+            "fontSize = 18.sp", "slots.stage(track, Modifier.fillMaxSize(), 0.dp)", "TidalIcons.Queue", "TidalIcons.More",
+            "onClick = onShare", "TidalIcons.ShareAndroid", "actions.filter { it.key == \"queue\" }")
             .forEach { assertTrue(it, source.contains(it)) }
         val transport = source.substringAfter("private fun TidalMusicTransport(")
         assertFalse(transport.contains(".background("))
@@ -62,8 +62,28 @@ class TidalMusicPlayerTest {
         assertTrue(source.indexOf("if (com.yasuda.derbis.ui.theme.DerbisIsTidal)") < source.indexOf("if (PlayerPrismStyle)"))
         val rail = read("TidalPlayerProgress.kt")
         listOf("rememberSliderState", "drag?.let(onSeek)", "durationMs > 0", "bufferedPositionMs", "formatSeekbarMillis",
-            "Modifier.height(2.dp)", "Modifier.width(3.dp).height(12.dp)", "drawStopIndicator = null")
+            "Modifier.height(2.dp)", "Modifier.width(3.dp).height(10.dp)", "drawStopIndicator = null")
             .forEach { assertTrue(it, rail.contains(it)) }
+    }
+    @Test fun singleAndroidReferencePinsFooterAndUsesRealArtistArtworkWithoutInitialBadge() {
+        val source = read("TidalMusicPlayer.kt")
+        listOf("geometry.portraitFits", "Spacer(Modifier.weight(1f))", "geometry.artworkTopDp", "geometry.artworkGapDp",
+            "artists.filter { it.thumbnailUrl.isNotBlank() }", "AsyncImage(artist.thumbnailUrl", "TidalIcons.ShareAndroid",
+            "selectableGroup()", "onClick = lyricsAction.onClick", "Modifier.size(32.dp)")
+            .forEach { assertTrue(it, source.contains(it)) }
+        assertFalse(source.contains("track.artist.trim().take(1)"))
+        assertFalse(source.contains("Modifier.width(32.dp).height(4.dp)"))
+        assertFalse(source.contains("0.38f)"))
+        assertTrue(read("DerbisNowPlaying.kt").contains("artists = playerArtistHits"))
+    }
+    @Test fun portraitFitUsesMeasuredBudgetAndFallsBackToScrollingAtLargeType() {
+        val portrait = tidalPlayerGeometry(412f, 860f, 1f, 480f)
+        assertTrue(portrait.portraitFits)
+        assertEquals(154.8f, portrait.artworkTopDp, 0.01f)
+        assertEquals(68f, portrait.artworkGapDp, 0.01f)
+        assertFalse(tidalPlayerGeometry(320f, 640f, 1f, 480f).portraitFits)
+        assertFalse(tidalPlayerGeometry(412f, 860f, 1.8f, 480f).portraitFits)
+        assertFalse(tidalPlayerGeometry(900f, 440f, 1f, 480f).portraitFits)
     }
     @Test fun tidalSkinAlwaysRoutesToItsOwnResponsiveSceneWithMediaFallbacks() {
         com.yasuda.derbis.domain.PlayerVisualMode.entries.forEach { saved ->

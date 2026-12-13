@@ -1,6 +1,9 @@
 package com.yasuda.derbis.ui.player
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -18,6 +21,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -36,6 +41,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yasuda.derbis.domain.RepeatMode
 import com.yasuda.derbis.domain.Track
+import com.yasuda.derbis.domain.ArtistHit
+import coil3.compose.AsyncImage
 import com.yasuda.derbis.ui.components.DerbisLoadingIndicator
 import com.yasuda.derbis.ui.components.PlayerControlLabels
 import com.yasuda.derbis.ui.derbisSafeTopPadding
@@ -48,6 +55,7 @@ import com.yasuda.derbis.ui.theme.TidalIcons
 @Composable
 internal fun TidalMusicPlayerScene(
     track: Track,
+    artists: List<ArtistHit>,
     slots: PlayerDeckSlots,
     artworkCap: Dp,
     isPlaying: Boolean,
@@ -73,41 +81,51 @@ internal fun TidalMusicPlayerScene(
     val fontScale = LocalDensity.current.fontScale
     val actions = slots.dockActions(track)
     val lyricsAction = actions.firstOrNull { it.key == "lyrics" }
-    // Actual track palette, not an invented album/quality badge or a fixed generic black gradient.
-    val canvas = lerp(Color(track.accentStart), Color.Black, 0.38f)
+    BackHandler(onBack = onCollapse)
+    val coverTone = Color(track.accentStart)
+    val canvas = if (coverTone.luminance() > 0.38f) lerp(coverTone, Color.Black, 0.25f) else coverTone
     BoxWithConstraints(
         modifier.fillMaxSize().testTag("tidal-player-scene").semantics { testTagsAsResourceId = true }
             .background(canvas).derbisSafeTopPadding().navigationBarsPadding()
     ) {
         val geometry = tidalPlayerGeometry(maxWidth.value, maxHeight.value, fontScale, artworkCap.value)
         val gutter = geometry.gutterDp.dp
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = gutter)) {
-            // The handle is also a full-sized accessible collapse target.
-            Box(Modifier.fillMaxWidth().height(36.dp).clickable(role = Role.Button, onClick = onCollapse)
-                .semantics { contentDescription = strings.collapsePlayer }, contentAlignment = Alignment.Center) {
-                Box(Modifier.width(32.dp).height(4.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.3f)))
-            }
+        val scroll = rememberScrollState()
+        Column(Modifier.fillMaxSize()
+            .then(if (!geometry.portraitFits) Modifier.verticalScroll(scroll) else Modifier)
+            .padding(horizontal = gutter)) {
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                // No fabricated artist portrait: use the actual artist's initial when none is supplied.
-                Box(Modifier.size(36.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f))
-                    .clickable(role = Role.Button) { onArtist(0) }
-                    .semantics { contentDescription = strings.openArtist + ": " + track.artist }, contentAlignment = Alignment.Center) {
-                    Text(track.artist.trim().take(1).uppercase(), color = TidalDesign.white, fontSize = 14.sp)
+                horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                IconButton(onClick = { onArtist(0) }, modifier = Modifier.width(56.dp).height(48.dp)) {
+                    val portraits = artists.filter { it.thumbnailUrl.isNotBlank() }.take(2)
+                    Box(Modifier.width(48.dp).height(28.dp)) {
+                        if (portraits.isEmpty()) Box(Modifier.size(28.dp).clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
+                            Icon(TidalIcons.Person, strings.openArtist, tint = TidalDesign.white, modifier = Modifier.size(18.dp))
+                        } else portraits.forEachIndexed { i, artist ->
+                            AsyncImage(artist.thumbnailUrl, strings.openArtist + ": " + artist.name,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.offset(x = (18 * i).dp).size(28.dp).clip(CircleShape))
+                        }
+                    }
                 }
                 Spacer(Modifier.weight(1f))
-                if (lyricsAction != null) {
+                if (lyricsAction != null) Box(Modifier.height(48.dp), contentAlignment = Alignment.Center) {
                     TextButton(onClick = lyricsAction.onClick, enabled = lyricsAction.enabled && !lyricsAction.busy,
+                        modifier = Modifier.heightIn(min = 36.dp), contentPadding = PaddingValues(horizontal = 16.dp),
                         shape = CircleShape, colors = ButtonDefaults.textButtonColors(
                             containerColor = Color.White.copy(alpha = 0.09f), contentColor = TidalDesign.white)) {
-                        Text(lyricsAction.label, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(lyricsAction.label, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 IconButton(onClick = onOutput, modifier = Modifier.size(48.dp)) {
-                    Icon(TidalIcons.Output, strings.phoneSpeaker, tint = TidalDesign.white, modifier = Modifier.size(22.dp))
+                    Box(Modifier.size(32.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.07f)),
+                        contentAlignment = Alignment.Center) {
+                        Icon(TidalIcons.Output, strings.phoneSpeaker, tint = TidalDesign.white, modifier = Modifier.size(18.dp))
+                    }
                 }
             }
-            Spacer(Modifier.height(if (geometry.wide) 16.dp else 32.dp))
+            Spacer(Modifier.height(if (geometry.wide) 16.dp else (geometry.artworkTopDp - 48f).coerceAtLeast(0f).dp))
             val artwork: @Composable () -> Unit = {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     Box(Modifier.size(geometry.artworkDp.dp)) {
@@ -116,17 +134,17 @@ internal fun TidalMusicPlayerScene(
                     }
                 }
             }
-            val details: @Composable () -> Unit = {
+            val metadataAndProgress: @Composable () -> Unit = {
                 Column(Modifier.fillMaxWidth()) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f).semantics {
                             contentDescription = strings.playingFrom + ": " + track.album.ifBlank { track.artist }
                         }) {
-                            Text(track.title, color = TidalDesign.white, fontSize = 20.sp, lineHeight = 26.sp,
+                            Text(track.title, color = TidalDesign.white, fontSize = 18.sp, lineHeight = 24.sp,
                                 fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Spacer(Modifier.height(4.dp))
-                            PlayerArtistText(track, Color.White.copy(alpha = 0.65f), TextStyle(fontSize = 14.sp, lineHeight = 20.sp),
-                                strings.openArtist, onArtist, Modifier.fillMaxWidth().heightIn(min = 32.dp))
+                            PlayerArtistText(track, Color.White.copy(alpha = 0.65f), TextStyle(fontSize = 13.sp, lineHeight = 18.sp),
+                                strings.openArtist, onArtist, Modifier.fillMaxWidth().heightIn(min = 24.dp))
                         }
                         Spacer(Modifier.width(8.dp))
                         IconToggleButton(isFavorite, { onFavorite() }, modifier = Modifier.size(48.dp)) {
@@ -137,57 +155,81 @@ internal fun TidalMusicPlayerScene(
                     Spacer(Modifier.height(12.dp))
                     // The production slot preserves seeking, duration, buffering and stream errors.
                     slots.progress(PlayerProgressStyle.Classic)
-                    Spacer(Modifier.height(4.dp))
-                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                        TidalMusicTransport(isPlaying, isResolving, shuffleOn, repeatMode, labels,
-                            onShuffle, onPrevious, onTogglePlay, onNext, onRepeat)
-                    }
-                    Spacer(Modifier.height(16.dp))
-                    TidalPlayerActions(actions.filter { it.key == "queue" }, onShare, onMore)
-                    slots.engagement(track)
                 }
+            }
+            val controlsAndFooter: @Composable () -> Unit = {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    TidalMusicTransport(isPlaying, isResolving, shuffleOn, repeatMode, labels,
+                        onShuffle, onPrevious, onTogglePlay, onNext, onRepeat)
+                }
+                Spacer(Modifier.height(12.dp))
+                TidalPlayerActions(actions.filter { it.key == "queue" }, lyricsAction, onShare, onMore)
             }
             if (geometry.wide) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gutter), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f)) { artwork() }
-                    Box(Modifier.weight(1f)) { details() }
+                    Column(Modifier.weight(1f)) { metadataAndProgress(); Spacer(Modifier.height(16.dp)); controlsAndFooter() }
                 }
             } else {
                 artwork()
-                Spacer(Modifier.height(28.dp))
-                details()
+                Spacer(Modifier.height(geometry.artworkGapDp.dp))
+                metadataAndProgress()
+                if (geometry.portraitFits) Spacer(Modifier.weight(1f)) else Spacer(Modifier.height(16.dp))
+                controlsAndFooter()
             }
-            Spacer(Modifier.height(24.dp))
+            // The normal-height player keeps engagement in the existing More sheet.
+            if (!geometry.portraitFits) slots.engagement(track)
+            Spacer(Modifier.height(8.dp))
         }
     }
 }
 
 @Composable
-private fun TidalPlayerActions(actions: List<PlayerDockAction>, onShare: () -> Unit, onMore: () -> Unit) {
+private fun TidalPlayerActions(actions: List<PlayerDockAction>, lyricsAction: PlayerDockAction?,
+    onShare: () -> Unit, onMore: () -> Unit) {
     val strings = LocalDerbisStrings.current
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        actions.forEach { action -> key(action.key) {
-            IconButton(onClick = action.onClick, enabled = action.enabled && !action.busy,
-                modifier = Modifier.size(48.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.08f)).semantics {
-                    action.stateDescription?.let { stateDescription = it }
-                    if (action.toggle) toggleableState = ToggleableState(action.active)
-                }) {
-                if (action.busy) DerbisLoadingIndicator(color = TidalDesign.white, modifier = Modifier.size(22.dp))
-                else Icon(when (action.key) {
-                    "queue" -> TidalIcons.Queue
-                    "download" -> if (action.active) TidalIcons.Check else TidalIcons.Download
-                    else -> action.icon // Keep user-facing Derbis features; do not fake a TIDAL destination.
-                }, action.label, modifier = Modifier.size(22.dp),
-                    tint = if (action.enabled) TidalDesign.white else TidalDesign.white.copy(alpha = 0.4f))
+    Box(Modifier.fillMaxWidth().height(48.dp)) {
+        Row(Modifier.align(Alignment.CenterStart)) {
+            actions.forEach { action -> key(action.key) {
+                IconButton(onClick = action.onClick, enabled = action.enabled && !action.busy,
+                    modifier = Modifier.size(48.dp).semantics {
+                        action.stateDescription?.let { stateDescription = it }
+                        if (action.toggle) toggleableState = ToggleableState(action.active)
+                    }) {
+                    Box(Modifier.size(32.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.08f)),
+                        contentAlignment = Alignment.Center) {
+                        if (action.busy) DerbisLoadingIndicator(color = TidalDesign.white, modifier = Modifier.size(18.dp))
+                        else Icon(TidalIcons.Queue, action.label, modifier = Modifier.size(18.dp),
+                            tint = if (action.enabled) TidalDesign.white else TidalDesign.white.copy(alpha = 0.4f))
+                    }
+                }
+            } }
+        }
+        if (lyricsAction != null) Box(Modifier.width(96.dp).height(48.dp).align(Alignment.Center), contentAlignment = Alignment.Center) {
+            Row(Modifier.width(28.dp).height(18.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.5f)),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally)) {
+                Box(Modifier.size(6.dp).clip(CircleShape).background(Color.White))
+                Box(Modifier.size(6.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.35f)))
             }
-        } }
-        Spacer(Modifier.weight(1f))
-        Row(Modifier.clip(CircleShape).background(Color.White.copy(alpha = 0.08f))) {
+            // Two real navigation targets: current Player and the existing Lyrics route.
+            Row(Modifier.fillMaxSize().selectableGroup()) {
+                Box(Modifier.size(48.dp).selectable(selected = true, role = Role.Tab, onClick = {})
+                    .semantics { contentDescription = strings.player })
+                Box(Modifier.size(48.dp).selectable(selected = false, role = Role.Tab,
+                    enabled = lyricsAction.enabled && !lyricsAction.busy, onClick = lyricsAction.onClick)
+                    .semantics { contentDescription = lyricsAction.label })
+            }
+        }
+        Row(Modifier.align(Alignment.CenterEnd)) {
             IconButton(onClick = onShare, modifier = Modifier.size(48.dp)) {
-                Icon(TidalIcons.Share, strings.shareSong, tint = TidalDesign.white, modifier = Modifier.size(22.dp))
+                Box(Modifier.size(32.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.08f)), contentAlignment = Alignment.Center) {
+                    Icon(TidalIcons.ShareAndroid, strings.shareSong, tint = TidalDesign.white, modifier = Modifier.size(18.dp))
+                }
             }
             IconButton(onClick = onMore, modifier = Modifier.size(48.dp)) {
-                Icon(TidalIcons.More, strings.more, tint = TidalDesign.white, modifier = Modifier.size(22.dp))
+                Box(Modifier.size(32.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.08f)), contentAlignment = Alignment.Center) {
+                    Icon(TidalIcons.More, strings.more, tint = TidalDesign.white, modifier = Modifier.size(18.dp))
+                }
             }
         }
     }
