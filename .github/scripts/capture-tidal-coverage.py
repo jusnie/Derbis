@@ -102,6 +102,8 @@ def scene(mode, large=False):
     if mode.startswith('coverage-'):
         marker = 'skin-' + mode
         assert any(n.get('resource-id', '').endswith(marker) for n in root.iter('node')), 'Wrong actual production host: ' + marker
+    if mode == 'coverage-queue' and large:
+        assert all(has(root, label) for label in ('Previous', 'Play', 'Next')), 'Large-text queue transport inaccessible'
     if mode == 'coverage-chrome' and not large:
         click('Artists')
         assert has(ET.fromstring(dump()), 'Event: Filter Artists'), 'Real shared filter callback did not run'
