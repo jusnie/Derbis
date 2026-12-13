@@ -6600,15 +6600,16 @@ private const val ArtistTitleDockStart = 0.82f
 private val ArtistNameRise = 14.dp
 
 @Composable
-private fun ArtistFollowButton(isFollowed: Boolean, onClick: () -> Unit) {
+private fun ArtistFollowButton(isFollowed: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val strings = LocalDerbisStrings.current
     if (DerbisIsTidal) {
         androidx.compose.material3.OutlinedButton(
             onClick = onClick, shape = CircleShape,
             border = BorderStroke(1.dp, TidalDesign.muted),
             colors = ButtonDefaults.outlinedButtonColors(contentColor = TidalDesign.white),
-            modifier = Modifier.heightIn(min = 48.dp)
-        ) { Text(if (isFollowed) strings.followingArtist else strings.followArtist) }
+            modifier = modifier.heightIn(min = 48.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+        ) { Text(if (isFollowed) strings.followingArtist else strings.followArtist, maxLines = 2, overflow = TextOverflow.Ellipsis) }
         return
     }
     if (SkinFollowPill(isFollowed, strings.followArtist, strings.followingArtist, onClick)) return
@@ -6909,8 +6910,9 @@ private fun ArtistActionBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ArtistFollowButton(isFollowed = isFollowed, onClick = onToggleFollow)
-        Spacer(modifier = Modifier.weight(1f))
+        ArtistFollowButton(isFollowed = isFollowed, onClick = onToggleFollow,
+            modifier = if (DerbisIsTidal) Modifier.weight(1f) else Modifier)
+        if (!DerbisIsTidal) Spacer(modifier = Modifier.weight(1f))
         Box {
             Box(
                 modifier = Modifier
@@ -7499,6 +7501,8 @@ internal fun QueueOverlay(
 ) {
     val strings = LocalDerbisStrings.current
     val haptics = LocalDerbisHaptics.current
+    val largeTidalQueue = DerbisIsTidal && LocalDensity.current.fontScale > 1.3f
+    val queueHeaderMaxHeight = (LocalConfiguration.current.screenHeightDp * 0.40f).dp
     val queueCardShape = RoundedCornerShape(if (DerbisIsTidal) 12.dp else 22.dp)
     val queueAccent = if (DerbisIsTidal) TidalDesign.white else rememberNowPlayingAccent(state.currentTrack, DerbisCyan)
     var selectedQueueKeys by rememberSaveable(stateSaver = queueSelectionSaver) { mutableStateOf(emptySet<String>()) }
@@ -7902,6 +7906,8 @@ internal fun QueueOverlay(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp)
+                    .then(if (largeTidalQueue) Modifier.heightIn(max = queueHeaderMaxHeight)
+                        .verticalScroll(rememberScrollState()) else Modifier)
             ) {
                 // Queue title row — the mock's "Queue" + playing-from subtitle + close button.
                 Row(
@@ -8302,8 +8308,8 @@ private fun QueueReferencePlaybackRail(
             .background(
                 Brush.verticalGradient(
                     0f to Color.Transparent,
-                    0.20f to Color(0x4210171B),
-                    1f to Color(0xB0091014)
+                    0.20f to if (DerbisIsTidal) TidalDesign.black else Color(0x4210171B),
+                    1f to if (DerbisIsTidal) TidalDesign.black else Color(0xB0091014)
                 )
             )
             .navigationBarsPadding()
