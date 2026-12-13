@@ -219,7 +219,12 @@ class PlayerAuditActivity : ComponentActivity() {
         setContent {
             DerbisTheme(animationsEnabled = motionAudit || mode == "dock-motion") {
                 val anchors = rememberPlayerMorphAnchors { 1f }
-                if (mode.startsWith("coverage")) {
+                if (mode == "seek") {
+                    val events = androidx.compose.runtime.remember {
+                        File(getExternalFilesDir(null), "tidal-seek-events.txt").apply { writeText("") }
+                    }
+                    TidalProgressAuditContent(events)
+                } else if (mode.startsWith("coverage")) {
                     TidalSkinCoverageAuditContent(root, rendered, mode.removePrefix("coverage-"))
                 } else if (mode.startsWith("recap")) {
                     com.yasuda.derbis.ui.insights.TidalRecapAuditContent(mode)

@@ -26,3 +26,28 @@ internal fun tidalPlayerGeometry(width: Float, height: Float, fontScale: Float, 
     val fits = !wide && fontScale <= 1.3f && h >= minimumHeight
     return TidalPlayerGeometry(wide, gutter, artwork, fits, artworkTop, artworkGap)
 }
+
+internal fun tidalProgressFraction(positionMs: Long, durationMs: Long): Float =
+    if (durationMs > 0L) (positionMs.toDouble() / durationMs.toDouble()).toFloat().coerceIn(0f, 1f) else 0f
+
+internal data class TidalProgressGeometry(
+    val playedEndPx: Float,
+    val bufferedEndPx: Float,
+    val thumbLeftPx: Float,
+    val thumbWidthPx: Float,
+)
+
+/** Handle stays inside the rail at both endpoints; buffer shares its playback coordinates. */
+internal fun tidalProgressGeometry(widthPx: Float, thumbWidthPx: Float, progress: Float, buffered: Float): TidalProgressGeometry {
+    val width = widthPx.takeIf { it.isFinite() }?.coerceAtLeast(0f) ?: 0f
+    val thumb = thumbWidthPx.takeIf { it.isFinite() }?.coerceIn(0f, width) ?: 0f
+    val fraction = progress.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
+    val buffer = buffered.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
+    val left = (width - thumb) * fraction
+    val bufferEnd = when (buffer) {
+        0f -> 0f
+        1f -> width
+        else -> thumb / 2f + (width - thumb) * buffer
+    }
+    return TidalProgressGeometry(left + thumb / 2f, bufferEnd, left, thumb)
+}

@@ -61,9 +61,42 @@ class TidalMusicPlayerTest {
         val source = read("PlayerProgress.kt")
         assertTrue(source.indexOf("if (com.yasuda.derbis.ui.theme.DerbisIsTidal)") < source.indexOf("if (PlayerPrismStyle)"))
         val rail = read("TidalPlayerProgress.kt")
-        listOf("rememberSliderState", "drag?.let(onSeek)", "durationMs > 0", "bufferedPositionMs", "formatSeekbarMillis",
-            "Modifier.height(2.dp)", "Modifier.width(3.dp).height(10.dp)", "drawStopIndicator = null")
+        listOf("rememberSliderState", "drag?.let(onSeek)", "durationMs > 0L", "bufferedPositionMs", "formatSeekbarMillis",
+            "Canvas(Modifier.fillMaxWidth().height(10.dp))", "val railHeight = 2.dp.toPx()", "heightIn(min = 48.dp)",
+            "center.y - railHeight / 2f", "geometry.thumbLeftPx", "thumb = { Spacer(Modifier.size(0.dp)) }",
+            "SideEffect { slider.value = drag ?: progress }", "contentDescription = seekLabel")
             .forEach { assertTrue(it, rail.contains(it)) }
+    }
+    @Test fun tidalProgressClampsInvalidTimesWithoutInventingDuration() {
+        assertEquals(0f, tidalProgressFraction(100L, 0L), 0f)
+        assertEquals(0f, tidalProgressFraction(100L, -1L), 0f)
+        assertEquals(0f, tidalProgressFraction(-100L, 200L), 0f)
+        assertEquals(1f, tidalProgressFraction(300L, 200L), 0f)
+        assertEquals(0.25f, tidalProgressFraction(50L, 200L), 0f)
+        assertEquals(1f, tidalProgressFraction(Long.MAX_VALUE, Long.MAX_VALUE), 0f)
+    }
+    @Test fun tidalScrubberCentersOnPlayedEdgeAndStaysInsideAtEndpoints() {
+        for (fraction in listOf(0f, 0.1f, 0.5f, 0.9f, 1f)) {
+            val g = tidalProgressGeometry(300f, 3f, fraction, fraction)
+            assertEquals(g.thumbLeftPx + g.thumbWidthPx / 2f, g.playedEndPx, 0.001f)
+            assertTrue(g.thumbLeftPx >= 0f)
+            assertTrue(g.thumbLeftPx + g.thumbWidthPx <= 300f)
+            if (fraction > 0f && fraction < 1f) assertEquals(g.playedEndPx, g.bufferedEndPx, 0f)
+        }
+        assertEquals(0f, tidalProgressGeometry(300f, 3f, 0f, 0f).thumbLeftPx, 0f)
+        assertEquals(297f, tidalProgressGeometry(300f, 3f, 1f, 1f).thumbLeftPx, 0f)
+        assertEquals(150f, tidalProgressGeometry(300f, 3f, 0.5f, 0.5f).playedEndPx, 0f)
+    }
+    @Test fun tidalRailAndBufferHandleTinyOrInvalidMeasurement() {
+        for (width in listOf(-1f, 0f, 1f, 3f, 12f, 300f, Float.NaN)) {
+            val g = tidalProgressGeometry(width, 3f, Float.NaN, Float.POSITIVE_INFINITY)
+            assertTrue(g.playedEndPx.isFinite())
+            assertTrue(g.thumbLeftPx >= 0f)
+            assertEquals(0f, g.bufferedEndPx, 0f)
+            if (width.isFinite() && width >= 0f) assertTrue(g.thumbLeftPx + g.thumbWidthPx <= width)
+        }
+        assertEquals(0f, tidalProgressGeometry(300f, 3f, 0.5f, -1f).bufferedEndPx, 0f)
+        assertEquals(300f, tidalProgressGeometry(300f, 3f, 0.5f, 2f).bufferedEndPx, 0f)
     }
     @Test fun singleAndroidReferencePinsFooterAndUsesRealArtistArtworkWithoutInitialBadge() {
         val source = read("TidalMusicPlayer.kt")
