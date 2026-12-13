@@ -7499,6 +7499,7 @@ internal fun QueueOverlay(
 ) {
     val strings = LocalDerbisStrings.current
     val haptics = LocalDerbisHaptics.current
+    val queueCardShape = RoundedCornerShape(if (DerbisIsTidal) 12.dp else 22.dp)
     val queueAccent = if (DerbisIsTidal) TidalDesign.white else rememberNowPlayingAccent(state.currentTrack, DerbisCyan)
     var selectedQueueKeys by rememberSaveable(stateSaver = queueSelectionSaver) { mutableStateOf(emptySet<String>()) }
     var addToPlaylistTracks by remember { mutableStateOf(emptyList<Track>()) }
@@ -7937,9 +7938,9 @@ internal fun QueueOverlay(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(22.dp))
+                        .clip(queueCardShape)
                         .background(Color.White.copy(alpha = 0.10f))
-                        .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(22.dp))
+                        .border(1.dp, Color.White.copy(alpha = 0.14f), queueCardShape)
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
@@ -7968,9 +7969,9 @@ internal fun QueueOverlay(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(22.dp))
+                            .clip(queueCardShape)
                             .background(Color.White.copy(alpha = 0.10f))
-                            .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(22.dp))
+                            .border(1.dp, Color.White.copy(alpha = 0.14f), queueCardShape)
                             .padding(horizontal = 12.dp, vertical = 6.dp)
                     ) {
                         QueueReferenceCurrentTrack(
@@ -8203,7 +8204,7 @@ private fun QueueReferenceCurrentTrack(
         }
         DerbisPlayingIndicator(
             playing = playing,
-            color = Color(0xFFA284FA),
+            color = if (DerbisIsTidal) TidalDesign.white else Color(0xFFA284FA),
             size = 18.dp,
             contentDescription = null
         )
@@ -31671,7 +31672,7 @@ private fun QueueEndlessToggle(
     checked: Boolean,
     onToggle: () -> Unit
 ) {
-    val accent = Color(0xFFA284FA)
+    val accent = if (DerbisIsTidal) TidalDesign.white else Color(0xFFA284FA)
     val knob by animateDpAsState(
         targetValue = if (checked) 23.dp else 3.dp,
         animationSpec = spring(dampingRatio = 0.65f, stiffness = 500f),
@@ -31691,7 +31692,7 @@ private fun QueueEndlessToggle(
                 .offset(x = knob)
                 .size(26.dp)
                 .clip(CircleShape)
-                .background(Color.White)
+                .background(if (DerbisIsTidal && checked) TidalDesign.black else Color.White)
         )
     }
 }
@@ -31745,7 +31746,7 @@ private fun QueueSectionHeader(
         ) {
             Text(
                 clearLabel,
-                color = Color(0xFFA284FA),
+                color = if (DerbisIsTidal) TidalDesign.white else Color(0xFFA284FA),
                 fontSize = 12.5.sp,
                 fontWeight = FontWeight.Bold
             )

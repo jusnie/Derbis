@@ -57,6 +57,13 @@ class TidalSkinCoverageTest {
         assertTrue(backdrop.contains("if (DerbisIsTidal) {"))
         assertTrue(backdrop.contains("SeamlessArtworkImage(")) // Other skins retain artwork-backed queues.
     }
+    @Test fun queueHardcodedControlsAreNeutralOnlyForTidal() {
+        val s = read("DerbisApp.kt")
+        assertTrue(s.contains("val queueCardShape = RoundedCornerShape(if (DerbisIsTidal) 12.dp else 22.dp)"))
+        assertTrue(s.contains("val accent = if (DerbisIsTidal) TidalDesign.white else Color(0xFFA284FA)"))
+        assertTrue(s.contains("color = if (DerbisIsTidal) TidalDesign.white else Color(0xFFA284FA)"))
+        assertTrue(s.contains("if (DerbisIsTidal && checked) TidalDesign.black else Color.White"))
+    }
     @Test fun lyricsAdaptPresentationNotTimingSelectionOrPlaybackEngine() {
         val s = read("DerbisApp.kt").substringAfter("private fun AppleMusic13FullscreenLyrics(").substringBefore("private fun ImageLyricsSelectionHeader(")
         listOf("if (tidalLyrics) TidalTypography else AppleMusic13Typography", "if (tidalLyrics) LiquidGlassInter else AppleMusic13SfProFallbackFont",
