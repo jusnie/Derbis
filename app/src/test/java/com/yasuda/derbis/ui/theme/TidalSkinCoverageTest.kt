@@ -82,6 +82,16 @@ class TidalSkinCoverageTest {
         assertTrue(read("SkinHomeSections.kt").contains("color = if (DerbisIsTidal) TidalDesign.black else Color.White"))
         assertTrue(read("theme/HomeDesign.kt").contains("val ArtworkCorner: Dp get() = if (DerbisIsTidal) 2.dp"))
     }
+    @Test fun detailDockNoLongerFallsThroughToGenericCyanMiniPlayer() {
+        val s = read("AlbumNowPlayingDock.kt")
+        val tidal = s.substringAfter("if (DerbisIsTidal) {").substringBefore("if (DerbisIsSpotify) {")
+        assertTrue(s.indexOf("if (DerbisIsTidal)") < s.indexOf("if (DerbisIsSpotify)"))
+        assertTrue(tidal.contains(".background(TidalDesign.elevated)"))
+        assertTrue(tidal.contains("IconButton(onClick = onToggle"))
+        assertTrue(tidal.contains("clickable(onClick = onOpenPlayer)"))
+        assertTrue(tidal.contains("if (isResolving) DerbisLoadingIndicator"))
+        assertFalse(tidal.contains("MiniPlayerToggleButton("))
+    }
     @Test fun mediaDescendantsAlreadyRouteToNeutralTidalColorsAndHeroes() {
         val s = read("media/SkinMediaHero.kt")
         assertTrue(s.contains("if (DerbisIsTidal) return ImmersiveMediaColors("))
