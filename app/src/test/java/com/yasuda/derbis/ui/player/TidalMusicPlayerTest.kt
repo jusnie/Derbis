@@ -47,12 +47,15 @@ class TidalMusicPlayerTest {
     @Test fun mobile2026HierarchyUsesArtworkTonePlusActionAndUnboxedPlayback() {
         val source = read("TidalMusicPlayer.kt")
         listOf("Color(track.accentStart)", "lyricsAction.onClick", "onClick = onOutput", "TidalIcons.Check else TidalIcons.Add",
-            "fontSize = 20.sp", "slots.stage(track, Modifier.fillMaxSize(), 0.dp)", "TidalIcons.Queue", "TidalIcons.More")
+            "fontSize = 20.sp", "slots.stage(track, Modifier.fillMaxSize(), 0.dp)", "TidalIcons.Queue", "TidalIcons.More",
+            "onClick = onShare", "TidalIcons.Share", "actions.filter { it.key == \"queue\" }")
             .forEach { assertTrue(it, source.contains(it)) }
         val transport = source.substringAfter("private fun TidalMusicTransport(")
         assertFalse(transport.contains(".background("))
         assertFalse(transport.contains("TidalDesign.accent"))
         assertFalse(source.contains("Icons.Rounded.Favorite"))
+        assertTrue(read("DerbisNowPlaying.kt").contains("if (DerbisIsSpotify || DerbisIsTidal)"))
+        assertTrue(read("DerbisNowPlaying.kt").contains("onShare = { showTrackStoryShare = true }"))
     }
     @Test fun thinTidalProgressDispatchesBeforePrismWithoutChangingOtherSkins() {
         val source = read("PlayerProgress.kt")

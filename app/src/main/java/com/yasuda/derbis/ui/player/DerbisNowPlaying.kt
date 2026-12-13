@@ -1445,6 +1445,7 @@ private fun DerbisNowPlayingContent(
                 onCollapse = collapseActions.collapse,
                 onMore = { showActions = true },
                 onOutput = { showAudioRouteCenter = true },
+                onShare = { showTrackStoryShare = true },
                 onShuffle = viewModel::toggleShuffle,
                 onPrevious = viewModel::previous,
                 onTogglePlay = viewModel::togglePlay,
@@ -2039,8 +2040,8 @@ private fun DerbisNowPlayingContent(
                         viewModel.openArtist(track)
                     }
                 }
-            ) + if (DerbisIsSpotify) {
-                // Classic's below-lyrics space belongs to the artist card. Preserve the
+            ) + if (DerbisIsSpotify || DerbisIsTidal) {
+                // TIDAL's compact footer and Classic's below-lyrics space belongs to the artist card. Preserve the
                 // removed dock's unique actions in More; lyrics/queue already have controls.
                 dockActionsFor(track).filter { it.key == "visual-mode" || it.key == "download" }.map { action ->
                     PlayerSheetAction(

@@ -343,7 +343,9 @@ internal fun TidalAlbumHitRow(albums: List<AlbumHit>, onClick: (AlbumHit) -> Uni
     val s = LocalDerbisStrings.current
     LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         itemsIndexed(albums, key = { i, album -> "tidal-search-album-$i-${album.browseId}" }) { _, album ->
-            SearchCard(album.searchCardModel(s.albumPlain, s.singlePlain), modifier = Modifier.width(164.dp),
+            SearchCard(album.searchCardModel(s.albumPlain, s.singlePlain).copy(
+                subtitle = listOf(album.year, album.artist).filter(String::isNotBlank).joinToString(" · ")),
+                modifier = Modifier.width(164.dp),
                 actions = onDownload?.let { download -> listOf(SearchCardAction(
                     com.yasuda.derbis.ui.theme.TidalIcons.Download, s.download) { download(album) }) }.orEmpty(),
                 onClick = { onClick(album) })

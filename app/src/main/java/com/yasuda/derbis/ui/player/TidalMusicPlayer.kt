@@ -61,6 +61,7 @@ internal fun TidalMusicPlayerScene(
     onCollapse: () -> Unit,
     onMore: () -> Unit,
     onOutput: () -> Unit,
+    onShare: () -> Unit,
     onShuffle: () -> Unit,
     onPrevious: () -> Unit,
     onTogglePlay: () -> Unit,
@@ -142,7 +143,7 @@ internal fun TidalMusicPlayerScene(
                             onShuffle, onPrevious, onTogglePlay, onNext, onRepeat)
                     }
                     Spacer(Modifier.height(16.dp))
-                    TidalPlayerActions(actions.filterNot { it.key == "lyrics" }, onMore)
+                    TidalPlayerActions(actions.filter { it.key == "queue" }, onShare, onMore)
                     slots.engagement(track)
                 }
             }
@@ -162,7 +163,7 @@ internal fun TidalMusicPlayerScene(
 }
 
 @Composable
-private fun TidalPlayerActions(actions: List<PlayerDockAction>, onMore: () -> Unit) {
+private fun TidalPlayerActions(actions: List<PlayerDockAction>, onShare: () -> Unit, onMore: () -> Unit) {
     val strings = LocalDerbisStrings.current
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         actions.forEach { action -> key(action.key) {
@@ -180,8 +181,14 @@ private fun TidalPlayerActions(actions: List<PlayerDockAction>, onMore: () -> Un
                     tint = if (action.enabled) TidalDesign.white else TidalDesign.white.copy(alpha = 0.4f))
             }
         } }
-        IconButton(onClick = onMore, modifier = Modifier.size(48.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.08f))) {
-            Icon(TidalIcons.More, strings.more, tint = TidalDesign.white, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.weight(1f))
+        Row(Modifier.clip(CircleShape).background(Color.White.copy(alpha = 0.08f))) {
+            IconButton(onClick = onShare, modifier = Modifier.size(48.dp)) {
+                Icon(TidalIcons.Share, strings.shareSong, tint = TidalDesign.white, modifier = Modifier.size(22.dp))
+            }
+            IconButton(onClick = onMore, modifier = Modifier.size(48.dp)) {
+                Icon(TidalIcons.More, strings.more, tint = TidalDesign.white, modifier = Modifier.size(22.dp))
+            }
         }
     }
 }
