@@ -147,6 +147,14 @@ class TidalSkinCoverageTest {
         assertTrue(s.contains("fontSize = 12.sp, maxLines = 1"))
         assertFalse(s.contains("Endless\\nListening"))
     }
+    @Test fun tidalCompactTransportUsesSharedOriginalVectorAssetsAndExistingCallbacks() {
+        val s = read("TidalBrowseSurfaces.kt").substringAfter("internal fun TidalCompactTransport(").substringBefore("internal fun TidalExpandedLyrics(")
+        listOf("ic_tidal_shuffle", "ic_tidal_previous", "ic_tidal_play", "ic_tidal_pause", "ic_tidal_next",
+            "ic_tidal_repeat_one", "ic_tidal_repeat", "onClick = onShuffle", "onClick = onPrevious",
+            "onClick = onTogglePlay", "onClick = onNext", "onClick = onRepeat", "state.shuffleEnabled", "RepeatMode.One")
+            .forEach { assertTrue(it, s.contains(it)) }
+        assertFalse(s.contains("Icons.Rounded."))
+    }
     @Test fun tidalExpandedLyricsAreDedicatedAndLineSyncedNotAppleKaraoke() {
         val root = read("DerbisApp.kt")
         assertTrue(root.contains("else if (DerbisIsTidal && !isSpicyLyrics) {\n        TidalExpandedLyrics("))

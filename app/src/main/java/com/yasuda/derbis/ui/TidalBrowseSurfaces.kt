@@ -269,15 +269,15 @@ internal fun TidalCompactTransport(state: DerbisUiState, onPrevious: () -> Unit,
     val s = LocalDerbisStrings.current
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onShuffle) { Icon(Icons.Rounded.Shuffle, s.shuffle,
+        IconButton(onClick = onShuffle) { Icon(painterResource(R.drawable.ic_tidal_shuffle), s.shuffle,
             tint = if (state.shuffleEnabled) TidalDesign.white else TidalDesign.muted, modifier = Modifier.size(22.dp)) }
-        IconButton(onClick = onPrevious) { Icon(Icons.Rounded.SkipPrevious, s.previous, tint = TidalDesign.white, modifier = Modifier.size(30.dp)) }
+        IconButton(onClick = onPrevious) { Icon(painterResource(R.drawable.ic_tidal_previous), s.previous, tint = TidalDesign.white, modifier = Modifier.size(30.dp)) }
         IconButton(onClick = onTogglePlay, modifier = Modifier.size(56.dp)) {
-            Icon(if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+            Icon(painterResource(if (state.isPlaying) R.drawable.ic_tidal_pause else R.drawable.ic_tidal_play),
                 if (state.isPlaying) s.pause else s.play, tint = TidalDesign.white, modifier = Modifier.size(44.dp))
         }
-        IconButton(onClick = onNext) { Icon(Icons.Rounded.SkipNext, s.next, tint = TidalDesign.white, modifier = Modifier.size(30.dp)) }
-        IconButton(onClick = onRepeat) { Icon(if (state.repeatMode == RepeatMode.One) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, s.repeat,
+        IconButton(onClick = onNext) { Icon(painterResource(R.drawable.ic_tidal_next), s.next, tint = TidalDesign.white, modifier = Modifier.size(30.dp)) }
+        IconButton(onClick = onRepeat) { Icon(painterResource(if (state.repeatMode == RepeatMode.One) R.drawable.ic_tidal_repeat_one else R.drawable.ic_tidal_repeat), s.repeat,
             tint = if (state.repeatMode == RepeatMode.Off) TidalDesign.muted else TidalDesign.white, modifier = Modifier.size(22.dp)) }
     }
 }
