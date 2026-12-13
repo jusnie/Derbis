@@ -1,0 +1,38 @@
+# TIDAL mobile-reference alignment
+
+## Evidence boundary
+See [the reference plan](TIDAL_REFERENCE_PARITY_PLAN.md) for browsed mobile screenshots, provenance, version limitations and the implementation checklist. This pass addresses concrete discrepancies visible in the prior native screenshots. It is not a claim that every pixel, font metric, gesture or optional screen has been compared with an authenticated current TIDAL installation.
+
+## Changes by surface
+| Surface | Reference-led corrections | Deliberate preservation / limit |
+| --- | --- | --- |
+| Main player | Artwork-tone canvas instead of generic black gradient; square 0dp artwork; compact artist/lyrics/output header; 20sp title/14sp artist; plus/check library action instead of heart; thin progress rail and rectangular thumb; white unboxed play/pause; compact circular footer actions instead of captioned generic dock | Existing artwork/gesture/progress/error/engagement slots, artist/favorite/queue/lyrics/download/options/output callbacks, resolving/disabled/busy/toggle state and responsive columns. An artist initial is shown when no actual artist portrait is supplied; no invented portrait, format, bit depth or codec |
+| Shared transport | Same geometric play triangle, rectangular pause bars, connected bar/triangle previous/next, crossing shuffle and two-arrow repeat/repeat-one shapes in queue, expanded lyrics, main player and mini-player | Real callback and playback state retained; no button/icon deformation added |
+| Queue | Neutral current-track title; same family for back, overflow, row remove and reorder; corrected SVG transport | User-requested Jam icon + Endless Listening remain beside Next Up. These are Derbis extensions, not TIDAL-parity claims. Existing selection/reorder/remove/save/clear/undo engine retained |
+| Search | Crisp square album/playlist artwork and flat text bypass Prism rounded/glowing cards; back/search/clear/overflow/artist placeholders use the TIDAL family | Real search field/results, artist rows, filters, actions and paging retained. Search references are older and not proof of today's exact release |
+| Expanded lyrics | Subdued blurred actual artwork behind the line-synced text; consistent header and playback glyphs | Clock/offset/translation/romanization/furigana/calibration/share/manual-scroll behavior retained. Capture version is not independently dated |
+| Shared mini-player / detail dock | Same geometric play/pause/next glyphs as the full player; existing white circular mini-player play button retained, as shown in the March 2026 Android dock reference | User-selected navigation icons, radio policy, gestures, morph anchors and metadata remain unchanged. Only the gray selection background retains the explicitly requested motion |
+| Home / Explore / media hero | Matching search/profile/close/play/shuffle/download glyphs where applicable; existing black/white square-grid presentation retained | Original feeds, provider data, navigation and feature callbacks preserved; no fake uploads, notifications, user accounts or curation |
+| Settings / Recap / other optional destinations | Existing TIDAL Material policy and prior user-requested monochrome/simplified styling retained | No claim of exact TIDAL reproduction of Derbis-only settings, annual statistics, Jam, integrations or system-owned dialogs |
+
+## Icon assets
+`design/tidal-icons/generate_transport.py` defines 22 original reference-led glyphs and emits matching SVG and Android VectorDrawable assets. The Jam SVG remains the existing Derbis identity. These are not represented as extracted proprietary TIDAL assets. The workflow verifies generated asset freshness with `--check` before compiling.
+
+## Isolation and local checks
+- Exact source-reversal against pre-pass `bcc3863` passed for all five shared production files: `DerbisApp.kt`, `DerbisNowPlaying.kt`, `PlayerProgress.kt`, `AlbumNowPlayingDock.kt` and `SearchDiscography.kt`. Reversing only new TIDAL branches/glyph substitutions/helper restores each complete baseline file; non-TIDAL implementations are untouched.
+- Four unrelated dirty Home/i18n/ViewModel files remain excluded from commits.
+- Kotlin syntax parsing of all new/dedicated changed leaves and tests, Python syntax, generated SVG/vector freshness and whitespace checks passed. Syntax parsing is not Android compiler proof.
+- Added source contracts for the 2026 player hierarchy, TIDAL-before-Prism progress dispatch, sharp Search artwork, shared glyph routing and callback retention. Existing contracts updated specifically for 0dp artwork and reference glyph identifiers, not removed.
+
+## Android verification
+- Initial reference pass `3a5e58c`: https://github.com/jusnie/Derbis/actions/runs/49119123275 **succeeded**. Android debug build, **120 isolated JVM tests** (zero failures/errors/skips) and **23 native fixture scenarios** passed. Retrieved 119 evidence files. Inspected main player, Queue, expanded lyrics, Search, Home, Collection and normal/large-text captures.
+- Native visual review caught a second Search route: the All/Top results album/playlist shelves still used separate generic row renderers. Follow-up `ed7f349` routes those TIDAL-only shelves through the sharp card family while keeping open/play/download callbacks. Album year and artist are preserved.
+- Follow-up `aac478b` aligns the footer to queue at left and grouped share/more at right. The real share-story flow is wired directly; Download and visual-mode actions move into the existing More sheet with their enabled/busy/state callbacks retained. No removed functionality or fake share button.
+- Final production revision: `aac478b`.
+- Final workflow: https://github.com/jusnie/Derbis/actions/runs/49121968837.
+- **Final result: SUCCESS.** Android debug build succeeded; all **120 isolated JVM tests** passed (zero failures/errors/skips); all **23 native fixture scenarios** passed, including Jam callback, state-backed Endless on/off, queue remove/save/clear, search utility access, lyric share access and skin switching.
+- Retrieved 119 evidence files including 37 native PNGs. Visually inspected final portrait player (queue/share/more footer), square Top results album artwork, Queue and expanded lyrics; earlier reviewed large-text Queue/Search/lyrics and other destination captures in this same pass. The formerly rounded Top results artwork is now square in the final native image.
+- Native evidence gallery contains **34 captures**, starts on the updated player, and is served on port 4210. The older port 4209 layout preview now also serves the actual native gallery. All 34 gallery tabs/images loaded and decoded at a 390px browser viewport with zero page errors and no horizontal page overflow. This checks the evidence browser, not Android layout.
+- Main comparison image: `.report/tidal-coverage/tidal-reference-pass-native.png`. Gallery and downloaded native evidence remain local/ignored; no third-party screenshot/artwork or large test artifacts were added to Git.
+- Native large-text fixtures cover Queue, Search, expanded lyrics, Artist and shared controls. The main player is captured in portrait in this whole-app workflow; its landscape/large-type geometry has JVM coverage, not a fresh native landscape/large-type capture for this pass.
+- Native fixtures exercise production UI with original local artwork/text and callback probes. They are not live TIDAL login/catalog/provider/audio/persistence E2E. The final main-player More/share routing has source-contract coverage; opening an external share target or performing a live download is not exercised by these fixtures.
