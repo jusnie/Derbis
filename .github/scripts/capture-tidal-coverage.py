@@ -111,9 +111,16 @@ def scene(mode, large=False):
         click('Derbis Jam')
         assert 'onOpenJam' in adb('logcat', '-d', '-s', 'TidalCoverageEvent').decode(), 'Jam callback did not run'
         def endless_checked():
-            controls = [n for n in ET.fromstring(dump()).iter('node') if n.get('content-desc') == 'Endless listening']
+            root = ET.fromstring(dump())
+            parents = {child: parent for parent in root.iter('node') for child in parent}
+            controls = [n for n in root.iter('node') if n.get('content-desc') == 'Endless listening']
             assert len(controls) == 1, 'Missing or duplicate Endless switch'
-            return controls[0].get('checked')
+            control = controls[0]
+            # Compose exports the label as a child of the checkable/clickable switch row.
+            while control.get('checkable') != 'true' and control in parents:
+                control = parents[control]
+            assert control.get('checkable') == 'true', 'Endless control is not checkable'
+            return control.get('checked')
         before = endless_checked()
         click('Endless listening')
         assert endless_checked() != before, 'Endless switch did not reflect controller state'
