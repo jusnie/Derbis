@@ -17,6 +17,7 @@ import com.yasuda.derbis.ui.player.PlayerSurfaceTokens
 
 @Composable
 internal fun prismGlassColor(): Color {
+    if (DerbisIsTidal) return TidalDesign.surface
     val capabilities = LocalDerbisVisualCapabilities.current
     val opaque = activePrismSettings.translucency == PrismTranslucency.Reduced || !capabilities.heavyBlur
 
@@ -83,7 +84,7 @@ internal fun PrismAtmosphere(modifier: Modifier = Modifier) {
 @Composable
 internal fun PrismPlayerAtmosphere(modifier: Modifier = Modifier) {
     val palette = DerbisActivePalette
-    if (DerbisIsSpotify || DerbisIsAppleMusic || DerbisIsYouTubeMusic) {
+    if (DerbisIsTidal || DerbisIsSpotify || DerbisIsAppleMusic || DerbisIsYouTubeMusic) {
         Box(modifier.fillMaxSize().background(if (DerbisIsAppleMusic || DerbisIsYouTubeMusic) Color.Black else palette.black))
         return
     }
@@ -105,7 +106,12 @@ internal fun PrismPlayerAtmosphere(modifier: Modifier = Modifier) {
     })
 }
 
-internal fun prismPlayerSurfaces(palette: DerbisPalette): PlayerSurfaceTokens = if (palette.id == AppleMusicPaletteId) PlayerSurfaceTokens(
+internal fun prismPlayerSurfaces(palette: DerbisPalette): PlayerSurfaceTokens = if (palette.id == TidalPaletteId) PlayerSurfaceTokens(
+    amoled = true, control = TidalDesign.elevated, controlQuiet = TidalDesign.surface, outline = Color.Transparent,
+    active = TidalDesign.elevated, activeContent = TidalDesign.accent, tonal = TidalDesign.surface,
+    hero = TidalDesign.white, heroContent = TidalDesign.black,
+    content = TidalDesign.white, contentMuted = TidalDesign.muted, contentFaint = TidalDesign.muted, glow = Color.Transparent
+) else if (palette.id == AppleMusicPaletteId) PlayerSurfaceTokens(
     amoled = false, control = AppleMusicVibrant.quaternary, controlQuiet = Color.Transparent, outline = Color.Transparent,
     active = AppleMusicVibrant.tertiary, activeContent = AppleMusicVibrant.primary, tonal = AppleMusicVibrant.quaternary,
     hero = AppleMusicVibrant.primary, heroContent = Color.Black,

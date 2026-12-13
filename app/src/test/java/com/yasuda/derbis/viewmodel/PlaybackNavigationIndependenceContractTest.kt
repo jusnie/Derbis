@@ -35,7 +35,7 @@ class PlaybackNavigationIndependenceContractTest {
 
     @Test
     fun `artist page track and video taps play inside the artist page`() {
-        val overlay = composableBody(app, "private fun ArtistOverlay(")
+        val overlay = composableBody(app, "internal fun ArtistOverlay(")
 
         assertTrue(overlay.contains("onClick = { onPlayFrom(shownVideos, track) }"))
         assertFalse(overlay.contains("onClick = { onPlay(track) }"))
@@ -43,7 +43,7 @@ class PlaybackNavigationIndependenceContractTest {
 
     @Test
     fun `artist page shows the shared detail now playing dock while playback is active`() {
-        val overlay = composableBody(app, "private fun ArtistOverlay(")
+        val overlay = composableBody(app, "internal fun ArtistOverlay(")
         val dock = overlay.substringAfter("state.currentTrack?.let { current ->", missingDelimiterValue = "")
 
         assertTrue(dock.trimStart().startsWith("AlbumNowPlayingDock("))

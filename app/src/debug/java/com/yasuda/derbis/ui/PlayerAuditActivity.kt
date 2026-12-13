@@ -155,7 +155,7 @@ class PlayerAuditActivity : ComponentActivity() {
                         i * 10_000L + (j + 1) * 10_000L / tokens.size, word)
                 } else emptyList())
         }
-        val auditArtist = if (lyricMode == "artist") {
+        val auditArtist = if (lyricMode == "artist" || mode == "coverage-artist") {
             // Separate original portrait illustration: never reuse the album cover as an artist.
             val portrait = File(cacheDir, "classic-audit-artist.png")
             val image = android.graphics.Bitmap.createBitmap(720, 600, android.graphics.Bitmap.Config.ARGB_8888)
@@ -197,8 +197,8 @@ class PlayerAuditActivity : ComponentActivity() {
                 playerVisualMode = if (skin == DerbisSkin.TidalStyle) PlayerVisualMode.TidalMusic else PlayerVisualMode.Artwork,
                 motionArtworkEnabled = motionOn, liteMode = mode == "canvas-lite"))
         DerbisThemeController.apply(presetId = "cosmic", skin = skin, systemDark = true)
-        val surface = if (mode.startsWith("recap")) "TidalListeningRecap production scrolling recap, receipt and story" else if (mode.startsWith("settings")) "SettingsOverlay production settings and AudioSettingsPanel" else if (skin == DerbisSkin.TidalStyle && mode in listOf("collection", "explore", "playlist")) "Tidal destinations production controllers" else if (skin == DerbisSkin.TidalStyle && mode in listOf("home", "dock-motion", "dock-static")) "TidalHome production components" else if (skin == DerbisSkin.TidalStyle) "TidalMusicPlayerScene" else if (fullscreen) "SpotifyClassicFullscreenLyrics via LyricsOverlay (SimpMusic Classic adaptation)" else "SpotifyClassicPlayerScene"
-        val auditScope = if (mode.startsWith("recap")) "Production recap/receipt/story with original local calendar-year fixtures and stateful navigation callbacks. Not the complete insights router or recorded-history persistence validation." else if (mode in listOf("collection", "explore", "playlist")) "Real production Library/Explore controllers and local navigation with original catalog inputs; settings/account/playlist-network/audio outcomes not validated." else if (mode in listOf("home", "dock-motion", "dock-static")) "Production Home/dock component fixture with stateful callback probes, not the complete app router." else "Direct-host native player visual capture; callbacks inert."
+        val surface = if (mode.startsWith("coverage")) "TIDAL coverage production shared theme and routed descendants" else if (mode.startsWith("recap")) "TidalListeningRecap production scrolling recap, receipt and story" else if (mode.startsWith("settings")) "SettingsOverlay production settings and AudioSettingsPanel" else if (skin == DerbisSkin.TidalStyle && mode in listOf("collection", "explore", "playlist")) "Tidal destinations production controllers" else if (skin == DerbisSkin.TidalStyle && mode in listOf("home", "dock-motion", "dock-static")) "TidalHome production components" else if (skin == DerbisSkin.TidalStyle) "TidalMusicPlayerScene" else if (fullscreen) "SpotifyClassicFullscreenLyrics via LyricsOverlay (SimpMusic Classic adaptation)" else "SpotifyClassicPlayerScene"
+        val auditScope = if (mode.startsWith("coverage")) "Production shared chrome and descendants with original local fixtures; chrome filters/theme switches are stateful, media callbacks are probes, not playback or persistence E2E." else if (mode.startsWith("recap")) "Production recap/receipt/story with original local calendar-year fixtures and stateful navigation callbacks. Not the complete insights router or recorded-history persistence validation." else if (mode in listOf("collection", "explore", "playlist")) "Real production Library/Explore controllers and local navigation with original catalog inputs; settings/account/playlist-network/audio outcomes not validated." else if (mode in listOf("home", "dock-motion", "dock-static")) "Production Home/dock component fixture with stateful callback probes, not the complete app router." else "Direct-host native player visual capture; callbacks inert."
         File(getExternalFilesDir(null), "player-audit-source.txt").writeText("Production $surface. Original generated artwork/lyrics fixture. Fixed paused 22s. State=$mode. $auditScope NOT playback E2E or live-provider validation.")
         if (motionAudit) File(getExternalFilesDir(null), "player-audit-source.txt").appendText(
             "\nMotion fixture: generated local file, NOT a live provider match. mode=$mode fileExists=${motionFile.exists()} " +
@@ -219,7 +219,9 @@ class PlayerAuditActivity : ComponentActivity() {
         setContent {
             DerbisTheme(animationsEnabled = motionAudit || mode == "dock-motion") {
                 val anchors = rememberPlayerMorphAnchors { 1f }
-                if (mode.startsWith("recap")) {
+                if (mode.startsWith("coverage")) {
+                    TidalSkinCoverageAuditContent(root, rendered, mode.removePrefix("coverage-"))
+                } else if (mode.startsWith("recap")) {
                     com.yasuda.derbis.ui.insights.TidalRecapAuditContent(mode)
                 } else if (mode.startsWith("settings")) {
                     SettingsAuditContent(rendered, mode.removePrefix("settings").removePrefix("-").takeIf { it.isNotBlank() })

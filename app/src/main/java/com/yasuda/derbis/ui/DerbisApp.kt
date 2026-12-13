@@ -4692,7 +4692,7 @@ private fun formatTimerRemaining(totalSeconds: Long): String {
 }
 
 @Composable
-private fun AlbumOverlay(
+internal fun AlbumOverlay(
     state: DerbisUiState,
     onPlayAll: () -> Unit,
     onShuffleAll: () -> Unit,
@@ -5680,7 +5680,7 @@ private val ALBUM_TRACK_ROW_HEIGHT = DerbisCardDesign.RowHeight
 private val ALBUM_TRACK_INDEX_WIDTH = 30.dp
 
 @Composable
-private fun ArtistOverlay(
+internal fun ArtistOverlay(
     state: DerbisUiState,
     onPlay: (Track) -> Unit,
     onPlayFrom: (List<Track>, Track) -> Unit,
@@ -5778,8 +5778,9 @@ private fun ArtistOverlay(
         fallback = fallbackPalette
     )
     val pixel = DerbisIsPixel
-    val atmosphereTargets = remember(artistPalette, pixel) {
-        if (pixel) PixelPalette.black to PixelPalette.cyan else {
+    val tidalArtist = DerbisIsTidal
+    val atmosphereTargets = remember(artistPalette, pixel, tidalArtist) {
+        if (tidalArtist) TidalDesign.black to TidalDesign.white else if (pixel) PixelPalette.black to PixelPalette.cyan else {
         val pair = harmonizePlayerAccents(Color(artistPalette.start), Color(artistPalette.end))
         playerAmbienceOf(pair.primary, pair.secondary).tint to playerHighlightOf(pair.primary, pair.secondary)
         }
@@ -7382,7 +7383,7 @@ internal data class QueueEntry(
     val queueIndex: Int = -1
 )
 
-private data class QueueRemovalTarget(
+internal data class QueueRemovalTarget(
     val track: Track,
     val spaceId: String,
     val removable: Boolean
@@ -7462,7 +7463,7 @@ private val queueSelectionSaver = listSaver<Set<String>, String>(
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
-private fun QueueOverlay(
+internal fun QueueOverlay(
     state: DerbisUiState,
     onPlay: (Track) -> Unit,
     onPrevious: () -> Unit,
@@ -7489,7 +7490,7 @@ private fun QueueOverlay(
 ) {
     val strings = LocalDerbisStrings.current
     val haptics = LocalDerbisHaptics.current
-    val queueAccent = rememberNowPlayingAccent(state.currentTrack, DerbisCyan)
+    val queueAccent = if (DerbisIsTidal) TidalDesign.white else rememberNowPlayingAccent(state.currentTrack, DerbisCyan)
     var selectedQueueKeys by rememberSaveable(stateSaver = queueSelectionSaver) { mutableStateOf(emptySet<String>()) }
     var addToPlaylistTracks by remember { mutableStateOf(emptyList<Track>()) }
     var queueEntries by remember(state.activeQueueSpaceId) { mutableStateOf(buildQueueEntries(state.queue)) }
@@ -8114,6 +8115,10 @@ private fun QueueReferenceArtworkBackdrop(
     track: Track?,
     accent: Color
 ) {
+    if (DerbisIsTidal) {
+        Box(Modifier.fillMaxSize().background(TidalDesign.black))
+        return
+    }
     val artworkUrl = track?.let { active ->
         active.largeThumbnailUrl.ifBlank { active.thumbnailUrl }
     }.orEmpty()
@@ -9851,6 +9856,9 @@ private fun AppleMusic13FullscreenLyrics(
     calibrateMode: Boolean,
     onCalibrateLine: (Long) -> Unit
 ) {
+    val tidalLyrics = DerbisIsTidal
+    val lyricsTypography = if (tidalLyrics) TidalTypography else AppleMusic13Typography
+    val lyricsFont = if (tidalLyrics) LiquidGlassInter else AppleMusic13SfProFallbackFont
     val strings = LocalDerbisStrings.current
     val track = state.currentTrack
     val lyrics = state.lyrics
@@ -9937,11 +9945,13 @@ private fun AppleMusic13FullscreenLyrics(
 
     MaterialTheme(
         colorScheme = MaterialTheme.colorScheme,
-        typography = AppleMusic13Typography,
+        typography = lyricsTypography,
         shapes = MaterialTheme.shapes
     ) {
         Box(Modifier.fillMaxSize().consumeOverlayTouches()) {
-        if (imageShareSelectionMode) {
+        if (tidalLyrics) {
+            Box(Modifier.fillMaxSize().background(TidalDesign.black))
+        } else if (imageShareSelectionMode) {
             // A dedicated selection surface keeps image-card choices separate from live lyrics.
             Box(
                 modifier = Modifier
@@ -10006,8 +10016,8 @@ private fun AppleMusic13FullscreenLyrics(
                         Text(
                             text = track?.title ?: strings.lyrics,
                             color = Color.White,
-                            style = AppleMusic13Typography.titleMedium.copy(
-                                fontFamily = AppleMusic13SfProFallbackFont,
+                            style = lyricsTypography.titleMedium.copy(
+                                fontFamily = lyricsFont,
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.ExtraBold
                             ),
@@ -10017,8 +10027,8 @@ private fun AppleMusic13FullscreenLyrics(
                         Text(
                             text = track?.artist.orEmpty(),
                             color = Color.White.copy(alpha = 0.70f),
-                            style = AppleMusic13Typography.bodyMedium.copy(
-                                fontFamily = AppleMusic13SfProFallbackFont,
+                            style = lyricsTypography.bodyMedium.copy(
+                                fontFamily = lyricsFont,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Medium
                             ),
@@ -10089,7 +10099,7 @@ private fun AppleMusic13FullscreenLyrics(
                             Text(
                                 text = if (state.lyricsLoading) strings.searchingLyrics else strings.lyricsUnavailable,
                                 color = Color.White.copy(alpha = 0.58f),
-                                style = AppleMusic13Typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold)
+                                style = lyricsTypography.titleLarge.copy(fontWeight = FontWeight.ExtraBold)
                             )
                         }
                     } else {
@@ -10099,7 +10109,7 @@ private fun AppleMusic13FullscreenLyrics(
                             val liveLyricActive = !imageShareSelectionMode && index == activeIndex
                             val imageShareSelected = imageShareRange?.contains(index) == true && isLyricsShareSelectable(line)
                             val imageSelectionActive = imageShareSelectionMode && imageShareSelected
-                            val lyricLineBlur = if (!imageShareSelectionMode && !liveLyricActive) 2.dp else 0.dp
+                            val lyricLineBlur = if (!tidalLyrics && !imageShareSelectionMode && !liveLyricActive) 2.dp else 0.dp
                             val lineColor by animateColorAsState(
                                 targetValue = when {
                                     imageSelectionActive -> Color(0xFF102026)
@@ -10110,7 +10120,7 @@ private fun AppleMusic13FullscreenLyrics(
                                 label = "simp-lyrics-line-color"
                             )
                             val lineScale by animateFloatAsState(
-                                targetValue = if (liveLyricActive) 1f else 0.94f,
+                                targetValue = if (tidalLyrics || liveLyricActive) 1f else 0.94f,
                                 animationSpec = tween(if (state.animationsEnabled) 180 else 0),
                                 label = "simp-lyrics-line-scale"
                             )
@@ -10123,7 +10133,7 @@ private fun AppleMusic13FullscreenLyrics(
                                         transformOrigin = TransformOrigin(0f, 0.5f)
                                     }
                                     .blur(lyricLineBlur)
-                                    .clip(RoundedCornerShape(if (imageShareSelectionMode) 14.dp else 16.dp))
+                                    .clip(RoundedCornerShape(if (tidalLyrics) 4.dp else if (imageShareSelectionMode) 14.dp else 16.dp))
                                     .background(
                                         if (imageSelectionActive) Color.White else Color.Transparent
                                     )
@@ -10152,7 +10162,7 @@ private fun AppleMusic13FullscreenLyrics(
                                         fontSize = 31.sp,
                                         lineHeight = 38.sp,
                                         fontWeight = FontWeight.ExtraBold,
-                                        fontFamily = AppleMusic13SfProFallbackFont
+                                        fontFamily = lyricsFont
                                     )
                                 } else if (state.lyricsSynced) {
                                     // Word-synced mode (preview/now-playing-player.html): each word
@@ -10172,14 +10182,14 @@ private fun AppleMusic13FullscreenLyrics(
                                         activeColor = Color.White,
                                         pendingColor = Color.White.copy(alpha = 0.52f),
                                         fontWeight = FontWeight.ExtraBold,
-                                        fontFamily = AppleMusic13SfProFallbackFont
+                                        fontFamily = lyricsFont
                                     )
                                 } else {
                                     Text(
                                         text = line.text,
                                         color = lineColor,
-                                        style = AppleMusic13Typography.headlineLarge.copy(
-                                            fontFamily = AppleMusic13SfProFallbackFont,
+                                        style = lyricsTypography.headlineLarge.copy(
+                                            fontFamily = lyricsFont,
                                             fontSize = 31.sp,
                                             lineHeight = 38.sp,
                                             fontWeight = FontWeight.ExtraBold
@@ -10190,8 +10200,8 @@ private fun AppleMusic13FullscreenLyrics(
                                     Text(
                                         text = line.romanized,
                                         color = lineColor.copy(alpha = 0.72f),
-                                        style = AppleMusic13Typography.bodyLarge.copy(
-                                            fontFamily = AppleMusic13SfProFallbackFont,
+                                        style = lyricsTypography.bodyLarge.copy(
+                                            fontFamily = lyricsFont,
                                             fontSize = 17.sp,
                                             lineHeight = 22.sp,
                                             fontWeight = FontWeight.Medium
@@ -10203,8 +10213,8 @@ private fun AppleMusic13FullscreenLyrics(
                                     Text(
                                         text = line.translated,
                                         color = lineColor.copy(alpha = 0.82f),
-                                        style = AppleMusic13Typography.bodyLarge.copy(
-                                            fontFamily = AppleMusic13SfProFallbackFont,
+                                        style = lyricsTypography.bodyLarge.copy(
+                                            fontFamily = lyricsFont,
                                             fontSize = 18.sp,
                                             lineHeight = 23.sp,
                                             fontWeight = FontWeight.Medium
@@ -10337,12 +10347,12 @@ private fun AppleMusic13FullscreenLyrics(
                                 Text(
                                     text = formatSeekbarMillis(shownPosition),
                                     color = Color.White.copy(alpha = 0.76f),
-                                    style = AppleMusic13Typography.labelMedium.copy(fontFamily = AppleMusic13SfProFallbackFont)
+                                    style = lyricsTypography.labelMedium.copy(fontFamily = lyricsFont)
                                 )
                                 Text(
                                     text = if (state.durationMs > 0L) formatSeekbarMillis(state.durationMs) else "--:--",
                                     color = Color.White.copy(alpha = 0.76f),
-                                    style = AppleMusic13Typography.labelMedium.copy(fontFamily = AppleMusic13SfProFallbackFont)
+                                    style = lyricsTypography.labelMedium.copy(fontFamily = lyricsFont)
                                 )
                             }
                         }
@@ -10396,12 +10406,12 @@ private fun AppleMusic13FullscreenLyrics(
                         Text(
                             text = formatSeekbarMillis(shownPosition),
                             color = Color.White.copy(alpha = 0.78f),
-                            style = AppleMusic13Typography.labelMedium.copy(fontFamily = AppleMusic13SfProFallbackFont)
+                            style = lyricsTypography.labelMedium.copy(fontFamily = lyricsFont)
                         )
                         Text(
                             text = if (state.durationMs > 0L) "-" + formatSeekbarMillis((state.durationMs - shownPosition).coerceAtLeast(0L)) else "--:--",
                             color = Color.White.copy(alpha = 0.78f),
-                            style = AppleMusic13Typography.labelMedium.copy(fontFamily = AppleMusic13SfProFallbackFont)
+                            style = lyricsTypography.labelMedium.copy(fontFamily = lyricsFont)
                         )
                     }
                     Row(
@@ -10494,9 +10504,9 @@ private fun AppleMusic13LyricsFloatingButton(
 ) {
     Box(
         modifier = modifier
-            .size(38.dp)
+            .size(if (DerbisIsTidal) 48.dp else 38.dp)
             .clip(CircleShape)
-            .background(Color.White.copy(alpha = 0.24f))
+            .background(if (DerbisIsTidal) TidalDesign.elevated else Color.White.copy(alpha = 0.24f))
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center
@@ -17458,7 +17468,7 @@ private fun TrackOverflowMenu(
 }
 
 @Composable
-private fun SearchScreen(viewModel: SearchViewModel, state: DerbisUiState, onTrackActions: (Track) -> Unit = {}) {
+internal fun SearchScreen(viewModel: SearchViewModel, state: DerbisUiState, onTrackActions: (Track) -> Unit = {}) {
     val strings = LocalDerbisStrings.current
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current

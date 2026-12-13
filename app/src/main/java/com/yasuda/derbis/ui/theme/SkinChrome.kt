@@ -34,8 +34,9 @@ internal object SkinChrome {
         DerbisIsPrism -> CircleShape
         else -> RoundedCornerShape(PixelDesign.controlCorner)
     }
-    val iconShape: Shape get() = if (DerbisIsAppleMusic) RoundedCornerShape(AppleMusicDesign.cornerM) else if (DerbisIsPrism) PrismDesign.cut(PrismDesign.controlCorner) else RoundedCornerShape(PixelDesign.controlCorner)
+    val iconShape: Shape get() = if (DerbisIsTidal) CircleShape else if (DerbisIsAppleMusic) RoundedCornerShape(AppleMusicDesign.cornerM) else if (DerbisIsPrism) PrismDesign.cut(PrismDesign.controlCorner) else RoundedCornerShape(PixelDesign.controlCorner)
     val iconBackground: Color get() = when {
+        DerbisIsTidal -> TidalDesign.surface
         DerbisIsYouTubeMusic -> Color.Transparent
         DerbisIsAppleMusic -> AppleMusicDesign.accent
         DerbisIsSpotify -> Color.Transparent
@@ -43,8 +44,9 @@ internal object SkinChrome {
         DerbisIsPixel -> PixelPalette.ink
         else -> DerbisPanelSoft
     }
-    val iconTint: Color get() = if (DerbisIsAppleMusic || DerbisIsYouTubeMusic) Color.White else if (DerbisIsSpotify || DerbisIsPixel) DerbisText else DerbisCyan
+    val iconTint: Color get() = if (DerbisIsTidal) TidalDesign.white else if (DerbisIsAppleMusic || DerbisIsYouTubeMusic) Color.White else if (DerbisIsSpotify || DerbisIsPixel) DerbisText else DerbisCyan
     val chipSelectedContainer: Color get() = when {
+        DerbisIsTidal -> TidalDesign.white
         DerbisIsYouTubeMusic -> Color.White
         DerbisIsAppleMusic -> AppleMusicDesign.accent
 
@@ -53,7 +55,7 @@ internal object SkinChrome {
         DerbisIsPixel -> PixelPalette.cyan
         else -> Color.Transparent
     }
-    val chipSelectedContent: Color get() = if (DerbisIsYouTubeMusic) Color.Black else if (DerbisIsAppleMusic) Color.White else if (DerbisIsSpotify) Color.Black else if (DerbisIsPixel) PixelPalette.ink else DerbisCyan
+    val chipSelectedContent: Color get() = if (DerbisIsTidal) TidalDesign.black else if (DerbisIsYouTubeMusic) Color.Black else if (DerbisIsAppleMusic) Color.White else if (DerbisIsSpotify) Color.Black else if (DerbisIsPixel) PixelPalette.ink else DerbisCyan
     val labelsUppercase: Boolean get() = DerbisIsPixel
 
     fun label(text: String, locale: Locale): String = if (labelsUppercase) text.uppercase(locale) else text

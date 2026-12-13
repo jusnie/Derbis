@@ -54,6 +54,7 @@ internal fun derbisReadableAccent(accent: Color, content: Color): Color {
 }
 
 internal fun derbisColorScheme(palette: DerbisPalette): ColorScheme {
+    if (palette.id == TidalPaletteId) return tidalColorScheme()
     if (palette.id == SpotifyPaletteId) return darkColorScheme(
         primary = SpotifyDesign.green, onPrimary = Color.Black,
         primaryContainer = SpotifyDesign.highlight, onPrimaryContainer = SpotifyDesign.text,

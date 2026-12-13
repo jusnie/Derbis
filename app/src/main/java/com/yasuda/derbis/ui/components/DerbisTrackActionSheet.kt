@@ -112,7 +112,7 @@ import com.yasuda.derbis.ui.theme.DerbisTypeRhythm
 
 private const val TrackActionSheetExitMs = 210
 private const val TrackActionSheetEnterMs = 260
-private val TrackActionSheetShape get() = if (com.yasuda.derbis.ui.theme.DerbisIsSpotify) RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp) else RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
+private val TrackActionSheetShape get() = if (com.yasuda.derbis.ui.theme.DerbisIsTidal) RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp) else if (com.yasuda.derbis.ui.theme.DerbisIsSpotify) RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp) else RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
 private val TrackActionSheetDismissDistance = 108.dp
 
 private val trackActionSheetSurface: Color
@@ -597,7 +597,7 @@ private fun TrackActionDivider() {
             .fillMaxWidth()
             .height(1.dp)
             .background(
-                if (com.yasuda.derbis.ui.theme.DerbisIsSpotify) androidx.compose.ui.graphics.SolidColor(com.yasuda.derbis.ui.theme.SpotifyDesign.highlight) else Brush.horizontalGradient(
+                if (com.yasuda.derbis.ui.theme.DerbisIsTidal) androidx.compose.ui.graphics.SolidColor(com.yasuda.derbis.ui.theme.TidalDesign.elevated) else if (com.yasuda.derbis.ui.theme.DerbisIsSpotify) androidx.compose.ui.graphics.SolidColor(com.yasuda.derbis.ui.theme.SpotifyDesign.highlight) else Brush.horizontalGradient(
                     listOf(
                         Color.Transparent,
                         DerbisCyan.copy(alpha = 0.26f),

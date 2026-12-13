@@ -663,8 +663,10 @@ fun DerbisTheme(
     val pixel = DerbisIsPixel
     val prism = DerbisIsPrism
     val spotify = DerbisIsSpotify
-    val shapes = remember(cornerScale, pixel, prism, spotify) {
+    val tidal = DerbisIsTidal
+    val shapes = remember(cornerScale, pixel, prism, spotify, tidal) {
         if (pixel) PixelShapes
+        else if (tidal) TidalShapes
         else if (prism) PrismShapes
         else if (cornerScale == 1f) DerbisExpressiveShapes else scaledExpressiveShapes(cornerScale)
     }
@@ -675,7 +677,7 @@ fun DerbisTheme(
         colorScheme = colorScheme,
         motionScheme = motionScheme,
         shapes = shapes,
-        typography = if (pixel) PixelTypography else if (DerbisIsSpotify) SpotifyTypography else if (DerbisIsAppleMusic) AppleMusicTypography else if (DerbisIsYouTubeMusic) YouTubeMusicTypography else if (prism) PrismTypography else derbisTypographyFor(fontPreset ?: activeFontPresetState.value),
+        typography = if (pixel) PixelTypography else if (DerbisIsSpotify) SpotifyTypography else if (DerbisIsAppleMusic) AppleMusicTypography else if (DerbisIsYouTubeMusic) YouTubeMusicTypography else if (tidal) TidalTypography else if (prism) PrismTypography else derbisTypographyFor(fontPreset ?: activeFontPresetState.value),
         content = {
             if (pixel) {
                 CompositionLocalProvider(

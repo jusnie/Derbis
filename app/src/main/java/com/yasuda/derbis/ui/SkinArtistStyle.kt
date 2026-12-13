@@ -22,6 +22,7 @@ internal fun artistHeroNameSize(name: String) = when {
 @Composable
 internal fun artistHeroNameWeight(): FontWeight? = when {
 
+    DerbisIsTidal -> FontWeight.Bold
     DerbisIsSpotify -> FontWeight.Black
 
     DerbisIsPrism -> FontWeight.Normal
@@ -37,7 +38,7 @@ internal fun artistHeroOverlineColor(): Color = when {
 
 @Composable
 internal fun artistPortraitFrame(): Modifier {
-    if (DerbisIsSpotify || DerbisIsYouTubeMusic || DerbisIsAppleMusic || !DerbisSkinManagesLayout) return Modifier
+    if (DerbisIsTidal || DerbisIsSpotify || DerbisIsYouTubeMusic || DerbisIsAppleMusic || !DerbisSkinManagesLayout) return Modifier
     if (DerbisIsPixel) {
         val shape = RoundedCornerShape(PixelDesign.artworkCorner)
         return Modifier.derbisSafeTopPadding().padding(start = 20.dp, end = 20.dp, top = 48.dp, bottom = 144.dp)
@@ -54,7 +55,7 @@ internal fun artistHeroScrim(): ArtistHeroScrim =
     if (DerbisIsAppleMusic) ArtistHeroScrim(Color.Black, 0.18f, 0.42f, 0.55f)
     else if (DerbisIsYouTubeMusic) ArtistHeroScrim(Color.Black, 0.2f, 0.78f, 1f) else ArtistHeroScrim(DerbisBlack, 0.55f, 0.94f, 1f)
 
-internal fun artistHeroShowsOverline(): Boolean = !DerbisIsSpotify && !DerbisIsAppleMusic && !DerbisIsYouTubeMusic
+internal fun artistHeroShowsOverline(): Boolean = !DerbisIsTidal && !DerbisIsSpotify && !DerbisIsAppleMusic && !DerbisIsYouTubeMusic
 
 internal fun artistHeroNameColor(): Color = if (DerbisIsAppleMusic || DerbisIsYouTubeMusic) Color.White else DerbisText
 

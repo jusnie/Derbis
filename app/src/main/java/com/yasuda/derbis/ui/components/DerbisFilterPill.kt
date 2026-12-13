@@ -44,6 +44,8 @@ import com.yasuda.derbis.ui.theme.DerbisIsPrism
 import com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass
 import com.yasuda.derbis.ui.theme.DerbisIsSpotify
 import com.yasuda.derbis.ui.theme.SpotifyDesign
+import com.yasuda.derbis.ui.theme.DerbisIsTidal
+import com.yasuda.derbis.ui.theme.TidalDesign
 import com.yasuda.derbis.ui.theme.PrismAccent
 
 private val FilterPillTouchHeight = 48.dp
@@ -70,6 +72,7 @@ private fun animatedFilterPillColors(selected: Boolean, animationsEnabled: Boole
 }
 
 private fun filterPillContainer(selected: Boolean, colors: androidx.compose.material3.ColorScheme): Color = when {
+    DerbisIsTidal -> if (selected) TidalDesign.white else TidalDesign.surface
 
     DerbisIsSpotify -> if (selected) SpotifyDesign.green else SpotifyDesign.highlight
     DerbisIsPrism -> if (selected) PrismAccent.Tint else colors.surfaceContainer
@@ -77,6 +80,7 @@ private fun filterPillContainer(selected: Boolean, colors: androidx.compose.mate
 }
 
 private fun filterPillContent(selected: Boolean, colors: androidx.compose.material3.ColorScheme): Color = when {
+    DerbisIsTidal -> if (selected) TidalDesign.black else TidalDesign.white
 
     DerbisIsSpotify -> if (selected) Color.Black else SpotifyDesign.text
     DerbisIsPrism -> if (selected) colors.primary else colors.onSurfaceVariant
@@ -90,7 +94,7 @@ private fun FilterPillLeading(
     tint: Color,
     animationsEnabled: Boolean
 ) {
-    if (DerbisIsSpotify && leadingIcon == null) return
+    if ((DerbisIsTidal || DerbisIsSpotify) && leadingIcon == null) return
     if (leadingIcon != null) {
         Icon(
             imageVector = leadingIcon,

@@ -32,10 +32,10 @@ internal var activePrismSettings by mutableStateOf(PrismSettings())
     private set
 
 internal object PrismDesign {
-    val artworkCorner: Dp get() = if (DerbisIsYouTubeMusic) YouTubeMusicDesign.playerArtworkCorner else if (DerbisIsAppleMusic) AppleMusicDesign.cornerL else if (DerbisIsSpotify) SpotifyDesign.cornerSmall else 18.dp
-    val tileCorner: Dp get() = if (DerbisIsYouTubeMusic) YouTubeMusicDesign.cardCorner else if (DerbisIsAppleMusic) AppleMusicDesign.cornerL else if (DerbisIsSpotify) SpotifyDesign.cornerSmall else 12.dp
-    val surfaceCorner: Dp get() = if (DerbisIsYouTubeMusic) YouTubeMusicDesign.tileCorner else if (DerbisIsAppleMusic) AppleMusicDesign.cornerXl else if (DerbisIsSpotify) SpotifyDesign.cornerLarge else 20.dp
-    val controlCorner: Dp get() = if (DerbisIsYouTubeMusic) YouTubeMusicDesign.chipCorner else if (DerbisIsAppleMusic) AppleMusicDesign.cornerL else if (DerbisIsSpotify) SpotifyDesign.corner else 14.dp
+    val artworkCorner: Dp get() = if (DerbisIsTidal) 2.dp else if (DerbisIsYouTubeMusic) YouTubeMusicDesign.playerArtworkCorner else if (DerbisIsAppleMusic) AppleMusicDesign.cornerL else if (DerbisIsSpotify) SpotifyDesign.cornerSmall else 18.dp
+    val tileCorner: Dp get() = if (DerbisIsTidal) 4.dp else if (DerbisIsYouTubeMusic) YouTubeMusicDesign.cardCorner else if (DerbisIsAppleMusic) AppleMusicDesign.cornerL else if (DerbisIsSpotify) SpotifyDesign.cornerSmall else 12.dp
+    val surfaceCorner: Dp get() = if (DerbisIsTidal) 8.dp else if (DerbisIsYouTubeMusic) YouTubeMusicDesign.tileCorner else if (DerbisIsAppleMusic) AppleMusicDesign.cornerXl else if (DerbisIsSpotify) SpotifyDesign.cornerLarge else 20.dp
+    val controlCorner: Dp get() = if (DerbisIsTidal) 8.dp else if (DerbisIsYouTubeMusic) YouTubeMusicDesign.chipCorner else if (DerbisIsAppleMusic) AppleMusicDesign.cornerL else if (DerbisIsSpotify) SpotifyDesign.corner else 14.dp
     val gutter = 24.dp
     val rowHeight = 64.dp
     val iconTile = 44.dp
@@ -43,7 +43,7 @@ internal object PrismDesign {
     val seekbarHeight: Dp get() = if (DerbisIsSpotify || DerbisIsAppleMusic) 4.dp else if (DerbisIsYouTubeMusic) 2.dp else 6.dp
 
     fun cut(corner: Dp): Shape =
-        if (DerbisIsSpotify || DerbisIsAppleMusic || DerbisIsYouTubeMusic) RoundedCornerShape(corner)
+        if (DerbisIsTidal || DerbisIsSpotify || DerbisIsAppleMusic || DerbisIsYouTubeMusic) RoundedCornerShape(corner)
         else RoundedCornerShape(topStart = corner, topEnd = corner, bottomEnd = corner / 3, bottomStart = corner)
 }
 
@@ -56,6 +56,7 @@ internal object PrismAccent {
     private val lightEnd = Color(0xFF5E5CC6)
 
     fun gradient(light: Boolean = DerbisActivePalette.isLight): Brush = when {
+        DerbisIsTidal -> SolidColor(TidalDesign.white)
         DerbisIsSpotify || DerbisIsAppleMusic || DerbisIsYouTubeMusic -> SolidColor(DerbisActivePalette.blue)
 
         light -> Brush.horizontalGradient(listOf(lightStart, lightEnd))
@@ -63,12 +64,13 @@ internal object PrismAccent {
     }
 
     fun wash(light: Boolean): Color = when {
+        DerbisIsTidal -> Color.Transparent
         DerbisIsSpotify || DerbisIsAppleMusic || DerbisIsYouTubeMusic -> Color.Transparent
         light -> lightStart.copy(alpha = 0.07f)
         else -> nightStart.copy(alpha = 0.16f)
     }
 
-    val Tint: Color get() = DerbisCyan.copy(alpha = if (DerbisActivePalette.isLight) 0.10f else 0.16f)
+    val Tint: Color get() = if (DerbisIsTidal) TidalDesign.elevated else DerbisCyan.copy(alpha = if (DerbisActivePalette.isLight) 0.10f else 0.16f)
     val Hairline: Color get() = DerbisText.copy(alpha = if (DerbisActivePalette.isLight) 0.10f else 0.08f)
 }
 
@@ -78,7 +80,7 @@ private val PrismRoundShapes = Shapes(
     extraLarge = RoundedCornerShape(28.dp)
 )
 
-internal val PrismShapes: Shapes get() = if (DerbisIsSpotify) SpotifyShapes else if (DerbisIsAppleMusic) AppleMusicShapes else if (DerbisIsYouTubeMusic) YouTubeMusicShapes else PrismRoundShapes
+internal val PrismShapes: Shapes get() = if (DerbisIsTidal) TidalShapes else if (DerbisIsSpotify) SpotifyShapes else if (DerbisIsAppleMusic) AppleMusicShapes else if (DerbisIsYouTubeMusic) YouTubeMusicShapes else PrismRoundShapes
 
 // The reference skin loads Anton for the two 44px display headers and Inter for everything
 // else, and both ship bundled in res/font, so the skin no longer depends on the downloadable
