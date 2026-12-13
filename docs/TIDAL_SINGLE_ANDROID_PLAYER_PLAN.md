@@ -18,3 +18,20 @@ TIDAL main-player files and the TIDAL call site only. Keep queue, Search, expand
 
 ## Responsive behavior and verification
 Use explicit portrait-fit geometry and bottom anchoring at ordinary font scale. Compact/large-text and landscape remain scrollable; never shrink text to force the screenshot. Add numerical geometry/source contracts. Run the focused production Android player workflow, inspect portrait and large/landscape output, then expose the native captures. Browser-only images must never be represented as Android proof.
+
+## Implemented and verified
+
+- Production change: `d270ad5`; source-contract correction: `82d5171` (same production UI).
+- Android run: https://github.com/jusnie/Derbis/actions/runs/49129166684 — **success** at `82d517176f59441cbb435ca2d445800c35bb0f96`.
+- Production debug APK built. All **63 focused JVM tests** passed, with zero failures/errors/skips. This is a narrower suite than the earlier whole-skin audit; do not represent it as that 120-test suite.
+- Successful native workflow includes eleven scene configurations plus the existing dock motion/callback probe. Exported 123 bounded evidence files, including 32 PNGs. Main player was captured in portrait (1080×2340), landscape (1920×1080), and large type (840×1680, font scale 1.8).
+- Visually reviewed the new portrait, landscape, large-type top and scrolled controls captures. Portrait artwork begins farther down, metadata has the reference's breathing room, and footer reaches the bottom instead of leaving the former empty bottom region. Landscape remains two-column; enlarged text scrolls to reach all controls without reducing its font size.
+- Native XML confirms Queue, Lyrics, Play, Share and More remain accessible in all three player configurations; no fatal exception in their post-capture runtime logs. This is reachability evidence, not end-to-end verification of every live-provider action.
+- SVG/vector generation check passed (including the new original Android share glyph). Kotlin syntax checks and `git diff --check` passed. Shared-file reverse/isolation checks passed for DerbisApp, DerbisNowPlaying, PlayerProgress, AlbumNowPlayingDock and SearchDiscography; other skins' bodies are unchanged. Pre-existing unrelated Home/i18n/ViewModel edits were excluded from these commits.
+- New native-only gallery: `.report/tidal-android-player/index.html`. All four image tabs decode, fit a 390px-wide browser viewport and produce no page errors. The gallery is only a viewer for native screenshots, not an interactive implementation of the Android app.
+
+### Limits
+
+The original audit artwork intentionally stays the same so layout changes can be compared; the fixture has no resolved artist portrait, so its small neutral artist icon exercises the honest fallback. The production path accepts resolved artist artwork instead of fabricating a letter avatar. No authenticated TIDAL session, imported TIDAL code/assets, verified latest-release parity, live-account playback or pixel-exact claim is implied. The reference's codec badge is not fabricated. The centered tabs expose the actual lyrics action; this pass does not claim a TIDAL-equivalent swipe pager.
+
+The previous `aac478b` screenshot remains rejected by the user. This correction is a new result, not a claim of user acceptance.
