@@ -31869,7 +31869,7 @@ private fun QueueEndlessToggle(
                     .background(if (DerbisIsTidal && checked) TidalDesign.black else Color.White)
             )
         }
-        }
+    }
 }
 
 @Composable

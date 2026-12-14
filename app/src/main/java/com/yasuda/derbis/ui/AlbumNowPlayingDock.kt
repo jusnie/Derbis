@@ -49,6 +49,10 @@ internal fun AlbumNowPlayingDock(
     onOpenPlayer: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    if (com.yasuda.derbis.ui.theme.DerbisIsAppleMusic) {
+        AppleMusicDetailDock(track, isPlaying, isResolving, onToggle, onOpenPlayer, modifier)
+        return
+    }
     if (DerbisIsTidal) {
         val strings = LocalDerbisStrings.current
         Column(modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp))

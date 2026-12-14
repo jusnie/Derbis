@@ -92,4 +92,15 @@ class AppleWholeSkinTest {
         assertTrue(source("DerbisApp.kt").contains("if (DerbisIsAppleMusic) CircleShape else MaterialShapes.Cookie9Sided.toShape()"))
     }
 
+    @Test fun `Apple album artist and playlist docks share Apple type and plain transport`() {
+        assertTrue(source("AlbumNowPlayingDock.kt").contains("AppleMusicDetailDock(track, isPlaying, isResolving"))
+        assertTrue(source("library/LibraryActions.kt").contains("com.yasuda.derbis.ui.AppleMusicDetailDock(track, isPlaying, false"))
+        val body = source("AppleMusicDetailDock.kt")
+        assertTrue(body.contains("appleMiniContentHeightDp(LocalDensity.current.fontScale)"))
+        assertTrue(body.contains(".background(AppleMusicDesign.chrome)"))
+        assertTrue(body.contains("enabled = !isResolving"))
+        assertFalse(body.contains("MiniPlayerToggleButton"))
+        assertFalse(body.contains("DerbisDockProgress"))
+    }
+
 }

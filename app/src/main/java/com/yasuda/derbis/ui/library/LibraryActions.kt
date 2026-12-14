@@ -1085,6 +1085,10 @@ internal fun LibraryNowPlayingDock(
     nextLabel: String = ""
 ) {
     val strings = LocalDerbisStrings.current
+    if (com.yasuda.derbis.ui.theme.DerbisIsAppleMusic) {
+        com.yasuda.derbis.ui.AppleMusicDetailDock(track, isPlaying, false, onToggle, onOpen, modifier, onNext, nextEnabled, nextLabel)
+        return
+    }
     if (com.yasuda.derbis.ui.theme.DerbisIsSpotify) {
         com.yasuda.derbis.ui.SpotifyNowPlayingBar(track, isPlaying, false, -1f, onToggle, onOpen, modifier, onNext, nextEnabled, nextLabel)
         return
