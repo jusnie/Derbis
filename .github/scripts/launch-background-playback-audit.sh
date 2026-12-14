@@ -13,7 +13,12 @@ finish() {
   if [[ -n "$emulator_pid" ]]; then
     timeout 10s adb emu kill || true
     kill "$emulator_pid" 2>/dev/null || true
-    wait "$emulator_pid" 2>/dev/null || true
+    # The emulator can acknowledge shutdown but hang in host renderer teardown.
+    # Never let an unbounded wait prevent completed native evidence from exporting.
+    if ! timeout 15s tail --pid="$emulator_pid" -f /dev/null; then
+      echo "::warning::Host emulator shutdown exceeded 15s; terminating the disposable emulator"
+      kill -KILL "$emulator_pid" 2>/dev/null || true
+    fi
   fi
   if [[ "$status" -ne 0 ]]; then
     echo "::error::Native audit bootstrap/runtime failed (exit=$status); inspect emulator-bootstrap.log"
