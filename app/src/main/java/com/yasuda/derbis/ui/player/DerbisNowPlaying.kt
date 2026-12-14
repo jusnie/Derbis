@@ -1201,6 +1201,7 @@ private fun DerbisNowPlayingContent(
         }
         val meltLyricPreview = meltLyricLine?.text?.takeIf { it.isNotBlank() }
 
+        val appleMeltControlsWidth = maxWidth - gutter * 2
         val controlsBlock: @Composable ColumnScope.(Track) -> Unit = { activeTrack ->
             if (immersiveArtworkDeck) {
                 Spacer(modifier = Modifier.height(if (compactPlayer) DerbisPlayerDesign.SpaceXs else DerbisPlayerDesign.SpaceSm))
@@ -1258,7 +1259,7 @@ private fun DerbisNowPlayingContent(
                         onNext = viewModel::next,
                         onRepeat = viewModel::toggleRepeat,
                         animationsEnabled = animated,
-                        compact = DerbisIsAppleMusic && (maxWidth - gutter * 2) < 300.dp,
+                        compact = DerbisIsAppleMusic && appleMeltControlsWidth < 300.dp,
                         appleAccessibility = DerbisIsAppleMusic
                     )
                 }
@@ -1277,7 +1278,7 @@ private fun DerbisNowPlayingContent(
                     onQueue = viewModel::openQueue,
                     accent = heroTone,
                     playing = state.isPlaying,
-                    horizontalInset = if (DerbisIsAppleMusic) appleMusicDockInset((maxWidth - gutter * 2).value).dp else 46.dp,
+                    horizontalInset = if (DerbisIsAppleMusic) appleMusicDockInset(appleMeltControlsWidth.value).dp else 46.dp,
                     touchTarget = if (DerbisIsAppleMusic) 48.dp else 44.dp
                 )
             } else {

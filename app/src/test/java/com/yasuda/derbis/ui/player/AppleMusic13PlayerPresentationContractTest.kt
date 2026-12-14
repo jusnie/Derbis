@@ -107,7 +107,7 @@ class AppleMusic13PlayerPresentationContractTest {
     @Test
     fun `Apple small windows opt into fitting transport and growing header`() {
         assertTrue(nowPlayingSource.contains("adaptiveHeight = DerbisIsAppleMusic"))
-        assertTrue(nowPlayingSource.contains("compact = DerbisIsAppleMusic && (maxWidth - gutter * 2) < 300.dp"))
+        assertTrue(nowPlayingSource.contains("compact = DerbisIsAppleMusic && appleMeltControlsWidth < 300.dp"))
         assertTrue(nowPlayingSource.contains("appleAccessibility = DerbisIsAppleMusic"))
         assertTrue(48 * 4 + 56 <= 288 - 20 * 2)
     }
