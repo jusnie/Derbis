@@ -86,7 +86,7 @@ internal fun AppleWholeSkinAuditContent(root: DerbisViewModel, fixture: DerbisUi
             scene.startsWith("settings") -> SettingsAuditContent(input, scene.removePrefix("settings").removePrefix("-").takeIf { it.isNotEmpty() })
             scene == "lyrics" -> LyricsOverlay(input.copy(showLyrics = true),
                 onTranslation = {}, onLoadVersions = {}, onSelectVersion = {}, onAutomatic = {},
-                onAdjustTrackOffset = { _, _ -> }, onSetTrackOffset = { _, _, _ -> }, onAdjustLatencyOffset = { _, _, _ -> }, onClearLatencyOffset = {},
+                onAdjustTrackOffset = { _, _ -> }, onSetTrackOffset = { _, _ -> }, onAdjustLatencyOffset = { _, _, _ -> }, onClearLatencyOffset = {},
                 onSeekToMs = { event = "LyricSeek" }, onPrevious = { event = "Previous" }, onTogglePlay = { playing = !playing }, onNext = { event = "Next" }, onClose = { scene = "home" })
             else -> AppleDestinationAuditContent(root, input, scene)
         }
