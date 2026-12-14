@@ -103,4 +103,11 @@ class AppleWholeSkinTest {
         assertFalse(body.contains("DerbisDockProgress"))
     }
 
+    @Test fun `large Apple queue moves duration into bounded subtitle instead of wrapping a fixed column`() {
+        val body = source("DerbisApp.kt")
+        assertTrue(body.contains("val largeAppleQueue = DerbisIsAppleMusic && LocalDensity.current.fontScale > 1.3f"))
+        assertTrue(body.contains("""if (largeAppleQueue) "${'$'}{track.artist} · ${'$'}{formatQueueDuration(track.durationMs)}" else track.artist"""))
+        assertTrue(body.contains("if (!largeAppleQueue) {"))
+    }
+
 }

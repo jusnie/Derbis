@@ -7511,6 +7511,7 @@ internal fun QueueOverlay(
     val strings = LocalDerbisStrings.current
     val haptics = LocalDerbisHaptics.current
     val largeTidalQueue = (DerbisIsTidal || DerbisIsAppleMusic) && LocalDensity.current.fontScale > 1.3f
+    val largeAppleQueue = DerbisIsAppleMusic && LocalDensity.current.fontScale > 1.3f
     val queueHeaderMaxHeight = (LocalConfiguration.current.screenHeightDp * 0.25f).dp
     val queueCardShape = RoundedCornerShape(if (DerbisIsTidal) 12.dp else 22.dp)
     val queueAccent = if (DerbisIsTidal) TidalDesign.white else rememberNowPlayingAccent(state.currentTrack, DerbisCyan)
@@ -7794,7 +7795,7 @@ internal fun QueueOverlay(
                             )
                         }
                         Text(
-                            track.artist,
+                            if (largeAppleQueue) "${track.artist} · ${formatQueueDuration(track.durationMs)}" else track.artist,
                             color = Color.White.copy(alpha = if (wasPlayed) 0.40f else 0.72f),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -7819,13 +7820,15 @@ internal fun QueueOverlay(
                         modifier = Modifier.size(25.dp)
                     )
                 } else {
-                    Text(
-                        formatQueueDuration(track.durationMs),
-                        color = Color.White.copy(alpha = 0.55f),
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier.width(34.dp)
-                    )
+                    if (!largeAppleQueue) {
+                        Text(
+                            formatQueueDuration(track.durationMs),
+                            color = Color.White.copy(alpha = 0.55f),
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.width(34.dp)
+                        )
+                    }
                     val reorderModifier = buildReorderModifier(index)
                     // Keep queue actions, including remove, behind the one ⋮ overflow button
                     // (and swipe) so every queue row remains visually focused on the track.
