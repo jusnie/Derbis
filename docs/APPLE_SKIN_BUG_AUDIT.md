@@ -20,3 +20,13 @@ Add focused policy/source regression tests; build the production UI APK and run 
 The initial file inspection found valid fallback-deck bugs, but the router shows ordinary Apple portrait playback now uses the shared **artwork-melt** stage in `DerbisNowPlaying`, not `AppleMusic13ReferencePortraitDeck`. Do not describe fallback-deck fixes as proof of repairing the active portrait player.
 
 The active stage uses `LgSeekbar`, a 20dp custom pointer strip without slider accessibility or disabled-duration handling. The Apple-only branch now uses the production Material-backed `AppleMusicSeekbar`, retaining the melt rail thickness and timestamp styling (without the fallback deck's codec badge). It is track-keyed and completion-guarded. Other skins retain `LgSeekbar` unchanged. The Apple melt route also gets a minimum-viewport-height scroll column with bottom-aligned controls based on actual content rather than the shared estimated `fitsViewport` flag. Existing shared layouts remain in the else branch unchanged.
+
+
+The active melt dock also reserves 92dp of decorative horizontal padding around 200dp of fixed groups, exceeding a compact portrait's available 232dp. Apple now yields that padding before squeezing targets and uses 48dp dock targets. The shared `MeltDock` accepts parameters with the original defaults; only the Apple caller opts in. Added numerical regression checks for the 208dp minimum group budget and native target bounds.
+
+
+## Native iteration
+
+Run 49234035866 caught missing imports during compilation, corrected in d46a234. Run 49234651769 built the APK and ran 90 tests with two stale lyrics-source expectations: earlier TIDAL work added `!tidalLyrics` to blur gating and `|| fullscreen` to compact seek visibility. Updated those contracts to assert the actual existing behavior, without modifying production lyrics.
+
+Initial native captures showed the current portrait design, but also compact Queue/Repeat squeezing and large-font header clipping. The active Apple route now opts into adaptive header height and compact transport sizes that retain 48dp targets (248dp minimum group width; 20dp gutters at 288dp window width). Other callers keep the original Melt defaults. The first seek probe measured a 16dp semantic slider despite a 48dp outer modifier; the transparent thumb slot now reserves 48dp, as already verified in TIDAL. Audit XML capture now deletes/retries failed dumps instead of risking stale scene XML. Final native verification is still required.

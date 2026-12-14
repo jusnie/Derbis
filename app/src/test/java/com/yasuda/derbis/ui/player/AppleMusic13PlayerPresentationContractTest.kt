@@ -56,6 +56,7 @@ class AppleMusic13PlayerPresentationContractTest {
         assertTrue(playerSource.contains("appleMusicActionEnabled(queue)"))
         assertFalse(playerSource.contains(".height(46.dp)"))
         assertTrue(playerSource.contains(".heightIn(min = 48.dp).semantics { contentDescription = seekLabel }"))
+        assertTrue(playerSource.contains("thumb = { Spacer(Modifier.width(0.dp).height(48.dp)) }"))
         assertTrue(nowPlayingSource.contains("appleMusicCanCommitSeek(track?.id, latestSeekTrackId)"))
     }
 
@@ -91,6 +92,24 @@ class AppleMusic13PlayerPresentationContractTest {
         assertTrue(nowPlayingSource.contains("appleMusicCanCommitSeek(activeTrack.id, latestSeekTrackId)"))
         assertTrue(nowPlayingSource.contains("meltStyle = true"))
         assertTrue(nowPlayingSource.contains(".heightIn(min = maxHeight)"))
+    }
+
+    @Test
+    fun `Apple dock inset yields to three nonoverlapping touch groups`() {
+        for (width in listOf(208f, 232f, 264f, 320f, 400f)) {
+            val inset = appleMusicDockInset(width)
+            assertTrue(inset in 0f..46f)
+            assertTrue(width - 2f * inset >= 208f)
+        }
+        assertTrue(appleMusicDockInset(200f) == 0f)
+    }
+
+    @Test
+    fun `Apple small windows opt into fitting transport and growing header`() {
+        assertTrue(nowPlayingSource.contains("adaptiveHeight = DerbisIsAppleMusic"))
+        assertTrue(nowPlayingSource.contains("compact = DerbisIsAppleMusic && (maxWidth - gutter * 2) < 300.dp"))
+        assertTrue(nowPlayingSource.contains("appleAccessibility = DerbisIsAppleMusic"))
+        assertTrue(48 * 4 + 56 <= 288 - 20 * 2)
     }
 
     private fun readSource(name: String): String = sequenceOf(

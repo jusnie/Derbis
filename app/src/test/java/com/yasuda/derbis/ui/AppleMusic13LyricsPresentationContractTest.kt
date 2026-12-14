@@ -22,7 +22,7 @@ class AppleMusic13LyricsPresentationContractTest {
 
     @Test
     fun `only the current synced lyric is sharp and white`() {
-        assertTrue(lyricsScreen.contains("val lyricLineBlur = if (!imageShareSelectionMode && !liveLyricActive) 2.dp else 0.dp"))
+        assertTrue(lyricsScreen.contains("val lyricLineBlur = if (!tidalLyrics && !imageShareSelectionMode && !liveLyricActive) 2.dp else 0.dp"))
         assertTrue(lyricsScreen.contains(".blur(lyricLineBlur)"))
         assertTrue(lyricsScreen.contains("imageSelectionActive -> Color(0xFF102026)"))
         assertTrue(lyricsScreen.contains("liveLyricActive -> Color.White"))
@@ -31,7 +31,7 @@ class AppleMusic13LyricsPresentationContractTest {
 
     @Test
     fun `focus mode retains a compact seek strip and timing action`() {
-        assertTrue(lyricsScreen.contains("visible = !showCluster && !imageShareSelectionMode"))
+        assertTrue(lyricsScreen.contains("visible = (!showCluster || fullscreen) && !imageShareSelectionMode"))
         assertTrue(lyricsScreen.contains("formatSeekbarMillis(state.durationMs)"))
         assertTrue(lyricsScreen.contains("offset(y = (-56).dp)"))
     }

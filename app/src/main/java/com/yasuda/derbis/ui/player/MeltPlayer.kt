@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -397,14 +398,15 @@ internal fun MeltTopBar(
     moreLabel: String,
     onCollapse: () -> Unit,
     onMore: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    adaptiveHeight: Boolean = false
 ) {
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
     val btn = (screenWidthDp * 0.155f).coerceIn(48f, 64f).dp
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(btn + 8.dp),
+            .then(if (adaptiveHeight) Modifier.heightIn(min = btn + 8.dp) else Modifier.height(btn + 8.dp)),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
@@ -746,7 +748,9 @@ internal fun MeltTransportControls(
     onNext: () -> Unit,
     onRepeat: () -> Unit,
     animationsEnabled: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    compact: Boolean = false,
+    appleAccessibility: Boolean = false
 ) {
     var prevPulse by remember { mutableIntStateOf(0) }
     var nextPulse by remember { mutableIntStateOf(0) }
@@ -770,6 +774,7 @@ internal fun MeltTransportControls(
             accent = accent,
             label = labels.shuffle,
             pulse = shufflePulse,
+            touchWidth = if (appleAccessibility) 48.dp else 40.dp,
             onClick = { shufflePulse += 1; onShuffle() }
         ) {
             Canvas(modifier = Modifier.size(26.dp)) {
@@ -785,7 +790,7 @@ internal fun MeltTransportControls(
         }
         Box(
             modifier = Modifier
-                .size(64.dp, 56.dp)
+                .size(if (compact) 48.dp else 64.dp, 56.dp)
                 .clickable(role = Role.Button, onClickLabel = labels.previous) {
                     prevPulse += 1
                     onPrevious()
@@ -793,7 +798,7 @@ internal fun MeltTransportControls(
                 .semantics { contentDescription = labels.previous },
             contentAlignment = Alignment.Center
         ) {
-            Canvas(modifier = Modifier.size(58.dp, 36.dp)) {
+            Canvas(modifier = Modifier.size(if (compact) 44.dp else 58.dp, 36.dp)) {
                 val sx = size.width / 58f
                 val sy = size.height / 36f
                 withTransform({ scale(sx, sy, Offset.Zero) }) {
@@ -804,7 +809,7 @@ internal fun MeltTransportControls(
         }
         Box(
             modifier = Modifier
-                .size(76.dp, 64.dp)
+                .size(if (compact) 56.dp else 76.dp, 64.dp)
                 .clickable(
                     role = Role.Button,
                     onClickLabel = if (isPlaying) labels.pause else labels.play
@@ -824,7 +829,7 @@ internal fun MeltTransportControls(
         }
         Box(
             modifier = Modifier
-                .size(64.dp, 56.dp)
+                .size(if (compact) 48.dp else 64.dp, 56.dp)
                 .clickable(role = Role.Button, onClickLabel = labels.next) {
                     nextPulse += 1
                     onNext()
@@ -832,7 +837,7 @@ internal fun MeltTransportControls(
                 .semantics { contentDescription = labels.next },
             contentAlignment = Alignment.Center
         ) {
-            Canvas(modifier = Modifier.size(58.dp, 36.dp)) {
+            Canvas(modifier = Modifier.size(if (compact) 44.dp else 58.dp, 36.dp)) {
                 val sx = size.width / 58f
                 val sy = size.height / 36f
                 withTransform({ scale(sx, sy, Offset.Zero) }) {
@@ -847,6 +852,7 @@ internal fun MeltTransportControls(
             accent = accent,
             label = labels.repeat,
             pulse = repeatPulse,
+            touchWidth = if (appleAccessibility) 48.dp else 40.dp,
             onClick = { repeatPulse += 1; onRepeat() }
         ) {
             Canvas(modifier = Modifier.size(26.dp)) {
@@ -870,11 +876,12 @@ private fun MeltSmallToggle(
     label: String,
     pulse: Int,
     onClick: () -> Unit,
+    touchWidth: Dp = 40.dp,
     content: @Composable () -> Unit
 ) {
     Column(
         modifier = Modifier
-            .size(40.dp, 52.dp)
+            .size(touchWidth, 52.dp)
             .clickable(role = Role.Button, onClickLabel = label) { onClick() }
             .semantics { contentDescription = label },
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -909,7 +916,9 @@ internal fun MeltDock(
     onQueue: () -> Unit,
     accent: Color,
     playing: Boolean = false,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    horizontalInset: Dp = 46.dp,
+    touchTarget: Dp = 44.dp
 ) {
     val idle = Color.White.copy(alpha = 0.86f)
     val lyricsTint = if (lyricsActive) accent else idle
@@ -924,11 +933,11 @@ internal fun MeltDock(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 46.dp),
+            .padding(horizontal = horizontalInset),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        MeltDockButton(label = lyricsLabel, onClick = onLyrics) {
+        MeltDockButton(label = lyricsLabel, onClick = onLyrics, touchTarget = touchTarget) {
             Canvas(modifier = Modifier.size(26.dp)) {
                 val s = size.minDimension / 24f
                 withTransform({ scale(s, s, Offset.Zero) }) {
@@ -948,7 +957,7 @@ internal fun MeltDock(
             verticalArrangement = Arrangement.Center
         ) {
             Box(
-                modifier = Modifier.size(44.dp),
+                modifier = Modifier.size(touchTarget),
                 contentAlignment = Alignment.Center
             ) {
                 MeltOutputIcon(
@@ -971,7 +980,7 @@ internal fun MeltDock(
                 )
             }
         }
-        MeltDockButton(label = queueLabel, onClick = onQueue) {
+        MeltDockButton(label = queueLabel, onClick = onQueue, touchTarget = touchTarget) {
             Canvas(modifier = Modifier.size(26.dp)) {
                 val s = size.minDimension / 24f
                 withTransform({ scale(s, s, Offset.Zero) }) {
@@ -997,11 +1006,12 @@ internal fun MeltDock(
 private fun MeltDockButton(
     label: String,
     onClick: () -> Unit,
+    touchTarget: Dp = 44.dp,
     content: @Composable () -> Unit
 ) {
     Box(
         modifier = Modifier
-            .size(44.dp)
+            .size(touchTarget)
             .clickable(role = Role.Button, onClickLabel = label) { onClick() }
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center

@@ -812,7 +812,7 @@ internal fun AppleMusicSeekbar(positionMs: Long, bufferedMs: Long, durationMs: L
             state = sliderState, onValueChange = { dragging = it },
             onValueChangeFinished = { dragging?.let(onSeek); dragging = null },
             enabled = durationMs > 0L, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { contentDescription = seekLabel },
-            thumb = { Spacer(Modifier.size(1.dp)) },
+            thumb = { Spacer(Modifier.width(0.dp).height(48.dp)) },
             track = { state ->
                 val shape = RoundedCornerShape(barHeight / 2)
                 val activeFraction = state.value.coerceIn(0f, 1f)

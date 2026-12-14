@@ -575,7 +575,7 @@ private fun DerbisNowPlayingContent(
         val compactPlayer = layoutMode == DerbisLayoutMode.Compact && (maxWidth < 380.dp || maxHeight < 720.dp)
         val fitsViewport = maxHeight >= MinimumFittedPlayerHeight || playerPane == DerbisPlayerPane.SideBySide
         val gutter = if (immersiveArtworkDeck) {
-            28.dp
+            if (DerbisIsAppleMusic && maxWidth < 320.dp) 20.dp else 28.dp
         } else if (state.isVideoMode) {
             DerbisPlayerDesign.SpaceMd
         } else {
@@ -736,7 +736,8 @@ private fun DerbisNowPlayingContent(
                     collapseLabel = strings.collapsePlayer,
                     moreLabel = strings.more,
                     onCollapse = collapseActions.collapse,
-                    onMore = { showActions = true }
+                    onMore = { showActions = true },
+                    adaptiveHeight = DerbisIsAppleMusic
                 )
             } else {
                 headerRow(headerCentered)
@@ -1256,7 +1257,9 @@ private fun DerbisNowPlayingContent(
                         onTogglePlay = viewModel::togglePlay,
                         onNext = viewModel::next,
                         onRepeat = viewModel::toggleRepeat,
-                        animationsEnabled = animated
+                        animationsEnabled = animated,
+                        compact = DerbisIsAppleMusic && (maxWidth - gutter * 2) < 300.dp,
+                        appleAccessibility = DerbisIsAppleMusic
                     )
                 }
                 Spacer(modifier = Modifier.height(38.dp))
@@ -1273,7 +1276,9 @@ private fun DerbisNowPlayingContent(
                     onOutput = { showAudioRouteCenter = true },
                     onQueue = viewModel::openQueue,
                     accent = heroTone,
-                    playing = state.isPlaying
+                    playing = state.isPlaying,
+                    horizontalInset = if (DerbisIsAppleMusic) appleMusicDockInset((maxWidth - gutter * 2).value).dp else 46.dp,
+                    touchTarget = if (DerbisIsAppleMusic) 48.dp else 44.dp
                 )
             } else {
                 metadataBlock(activeTrack)
