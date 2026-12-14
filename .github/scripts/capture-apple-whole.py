@@ -74,6 +74,10 @@ def start(scene, large=False, light=False):
     (base / f'apple-whole-{scene}{suffix}-source.txt').write_bytes(source)
     root = capture(scene + suffix)
     marker(root, scene)
+    if scene == 'home-empty':
+        assert any(n.get('text') == 'Try again' for n in root.iter('node')), 'Empty Home has no reload affordance'
+    if scene == 'home-loading':
+        assert any(n.get('resource-id', '').endswith('apple-home-loading') for n in root.iter('node')), 'Home editorial loading is invisible'
     if scene == 'queue' and large:
         texts = [n.get('text', '') for n in root.iter('node')]
         assert any('Derbis Studio · 3:30' == text for text in texts), 'Large Queue lost its combined artist/duration subtitle'

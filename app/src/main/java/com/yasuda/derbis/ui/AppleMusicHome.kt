@@ -16,6 +16,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import com.yasuda.derbis.ui.components.DerbisLoadingIndicator
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -133,6 +135,19 @@ internal fun AppleMusicHomeBody(
                 AppleMusicHomeTitle(strings.home, copy.more, data.countryLabel, actions)
             }
             appleMusicHomeNotices(editorial, shelves.isEmpty(), copy, reload)
+            if (shelves.isEmpty() && editorial.loading) {
+                item(key = "apple-home-loading", contentType = "apple-notice") {
+                    Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+                        DerbisLoadingIndicator(color = AppleMusicDesign.secondaryLabel,
+                            modifier = Modifier.size(28.dp).testTag("apple-home-loading"))
+                    }
+                }
+            } else if (shelves.isEmpty() && plan.leading.isEmpty() && !editorial.failed &&
+                !(homeRadio.visible && homeRadio.stations.isNotEmpty())) {
+                item(key = "apple-home-empty", contentType = "apple-notice") {
+                    AppleMusicNotice(copy.editorialUnavailable, copy.editorialRetry, reload)
+                }
+            }
             favoriteRadioSection(homeRadio)
             appleMusicHomeSections(plan) { homeShelf ->
                 AppleMusicEditorialShelf(homeShelf, data.currentId, copy.explicit, openItem, actions.onTrackActions) { seeAllShelfId = homeShelf.shelf.id }

@@ -110,4 +110,13 @@ class AppleWholeSkinTest {
         assertTrue(body.contains("if (!largeAppleQueue) {"))
     }
 
+    @Test fun `Apple Home empty and loading states are visible rather than a blank page`() {
+        val body = source("AppleMusicHome.kt")
+        assertTrue(body.contains("shelves.isEmpty() && editorial.loading"))
+        assertTrue(body.contains("shelves.isEmpty() && plan.leading.isEmpty() && !editorial.failed"))
+        assertTrue(body.contains("!(homeRadio.visible && homeRadio.stations.isNotEmpty())"))
+        assertTrue(body.contains("item(key = \"apple-home-empty\""))
+        assertTrue(body.contains(".testTag(\"apple-home-loading\")"))
+    }
+
 }
