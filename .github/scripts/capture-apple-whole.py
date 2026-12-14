@@ -146,9 +146,9 @@ def scrolling():
     assert any(n.get('selected') == 'true' and any(c.get('text') == 'Home' or c.get('content-desc') == 'Home' for c in n.iter('node')) for n in root.iter('node')), 'Selected Home tab missing'
 
 normal = ['home','explore','genre','search','search-results','search-artists','library','library-songs',
-          'playlist','collection','album','artist','queue','lyrics','settings','settings-audio',
+          'playlist','collection','album','queue','lyrics','settings','settings-audio',
           'home-empty','home-loading','home-failure','collection-loading','collection-failure','library-empty']
-large_scenes = ['home','library','collection','search-results','queue','settings','artist','album']
+large_scenes = ['home','library','collection','search-results','queue','settings','album']
 light_scenes = ['home','library','search-results','settings','queue']
 interactions = [('navigation-and-mini', navigation), ('collection-menu', collection),
                 ('search-filters', search), ('queue-toggle', queue), ('large-home-scroll', scrolling)]
@@ -160,6 +160,10 @@ for scene in light_scenes:
     run(scene+'-light', lambda s=scene: start(s, light=True))
 for name, action in interactions:
     run(name, action)
-total = len(normal) + len(large_scenes) + len(light_scenes) + len(interactions)
+# Keep the reproducible artist renderer failure from preventing other destinations' evidence.
+# These remain required checks, not quarantined passes.
+run('artist', lambda: start('artist'))
+run('artist-large', lambda: start('artist', large=True))
+total = 2 + len(normal) + len(large_scenes) + len(light_scenes) + len(interactions)
 (base / 'apple-whole-summary.txt').write_text(f'{total - len(failures)}/{total} scene and interaction checks passed.\n' + '\n'.join(failures) + '\nProduction UI fixtures; not live provider/account/persistence/audio E2E.\n')
 raise SystemExit(1 if failures else 0)

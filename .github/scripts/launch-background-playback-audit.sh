@@ -25,13 +25,22 @@ trap finish EXIT
 free -m
 df -h "$RUNNER_TEMP" "$GITHUB_WORKSPACE"
 timeout 300s sdkmanager "emulator" "system-images;android-35;google_apis;x86_64"
+# Optional pinned renderer is confined to the requesting audit workflow.
+if [[ -n "${DERBIS_AUDIT_EMULATOR_BUILD:-}" ]]; then
+  [[ "$DERBIS_AUDIT_EMULATOR_BUILD" =~ ^[0-9]+$ ]]
+  curl --fail --location --retry 3 "https://dl.google.com/android/repository/emulator-linux_x64-${DERBIS_AUDIT_EMULATOR_BUILD}.zip" -o "$RUNNER_TEMP/derbis-emulator.zip"
+  mkdir -p "$RUNNER_TEMP/derbis-pinned-emulator"
+  unzip -q -o "$RUNNER_TEMP/derbis-emulator.zip" -d "$RUNNER_TEMP/derbis-pinned-emulator"
+  export PATH="$RUNNER_TEMP/derbis-pinned-emulator/emulator:$PATH"
+  emulator -version
+fi
 timeout 60s avdmanager create avd --force --name derbis_audio_audit \
   --package 'system-images;android-35;google_apis;x86_64' --device pixel_2 <<< no
 emulator_features=()
 if [[ "${DERBIS_AUDIT_DISABLE_VULKAN:-false}" == "true" ]]; then
   emulator_features=(-feature -Vulkan)
 fi
-emulator -avd derbis_audio_audit -no-window -gpu swiftshader_indirect "${emulator_features[@]}" \
+emulator -avd derbis_audio_audit -no-window -gpu "${DERBIS_AUDIT_GPU:-swiftshader_indirect}" "${emulator_features[@]}" \
   -no-boot-anim -camera-back none -memory 2048 -cores 2 -no-snapshot \
   > audit-output/emulator-engine.log 2>&1 &
 emulator_pid=$!

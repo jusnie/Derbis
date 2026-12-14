@@ -41,3 +41,9 @@ The follow-up native matrix contains **40 checks** (22 ordinary, eight large-tex
 
 
 The first album/playlist captures also exposed generic destination mini-docks (a progress-ring play button on albums/artists and a different playlist capsule). These Apple-only routes now share `AppleMusicDetailDock`, retaining their existing open/play/optional-next callbacks while using Apple chrome, artwork/type sizes, scalable row height and plain 48dp transport. Non-Apple branches are untouched. This is a scoped consistency repair, not an expanded-player redesign. The captured Genre destination was its real editorial-unavailable/retry state; loaded provider genre shelves are **not verified** by that fixture.
+
+## Renderer diagnosis and retry
+
+`54cffe4` / run `49275708170` passed **104 isolated JVM tests**, including the new Search/destination-dock contracts, but again captured only 11 scenes. Artist startup reproducibly brought down the **host emulator 37.3.10.0** with `Failed to find ColorBuffer`, `Failed to bind to texture: invalid color buffer`, then a host segmentation fault. Disabling guest Vulkan alone did not fix it. No application exception is available from that dead device, so application rendering is not declared verified.
+
+The next audit pins emulator build `16428233` (37.2.12.0) and its lavapipe renderer, without modifying production rendering or excluding artist checks. Artist checks run last so a renderer loss cannot erase coverage of the remaining destinations. An APK artifact plus optional `apk_run_id` dispatch input now permits renderer-only retries against the exact compiled binary; these retries do not count as newly rerun JVM tests. Initial full verification is still pending.

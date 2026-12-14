@@ -16,6 +16,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -50,7 +52,8 @@ internal fun AppleMusicDetailDock(
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Normal),
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        IconButton(onClick = onToggle, enabled = !isResolving, modifier = Modifier.size(48.dp)) {
+        IconButton(onClick = onToggle, enabled = !isResolving, modifier = Modifier.size(48.dp)
+            .semantics { contentDescription = if (isPlaying) strings.pause else strings.play }) {
             if (isResolving) CircularProgressIndicator(Modifier.size(22.dp), color = AppleMusicDesign.label, strokeWidth = 2.dp)
             else Icon(if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                 if (isPlaying) strings.pause else strings.play, tint = AppleMusicDesign.label, modifier = Modifier.size(28.dp))
