@@ -1217,14 +1217,28 @@ private fun DerbisNowPlayingContent(
                 )
                 Spacer(modifier = Modifier.height(22.dp))
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                    LgSeekbar(
-                        positionMs = state.positionMs,
-                        durationMs = state.durationMs,
-                        onSeek = viewModel::seekTo,
-                        trackHeight = 9.dp,
-                        timeLabelSize = 15.sp,
-                        timeLabelTopPadding = 8.dp
-                    )
+                    if (DerbisIsAppleMusic) {
+                        key(activeTrack.id) {
+                            AppleMusicSeekbar(
+                                positionMs = state.positionMs,
+                                bufferedMs = state.bufferedPositionMs,
+                                durationMs = state.durationMs,
+                                onSeek = { fraction ->
+                                    if (appleMusicCanCommitSeek(activeTrack.id, latestSeekTrackId)) viewModel.seekTo(fraction)
+                                },
+                                meltStyle = true
+                            )
+                        }
+                    } else {
+                        LgSeekbar(
+                            positionMs = state.positionMs,
+                            durationMs = state.durationMs,
+                            onSeek = viewModel::seekTo,
+                            trackHeight = 9.dp,
+                            timeLabelSize = 15.sp,
+                            timeLabelTopPadding = 8.dp
+                        )
+                    }
                 }
                 errorContent?.invoke()
                 Spacer(modifier = Modifier.height(30.dp))
@@ -1807,6 +1821,21 @@ private fun DerbisNowPlayingContent(
                         )
                     }
                 }
+                if (DerbisIsAppleMusic && immersiveArtworkDeck && track != null) {
+                    // Measure the actual Apple controls instead of relying on the shared fit estimate.
+                    BoxWithConstraints(Modifier.fillMaxSize().derbisSafeTopPadding().navigationBarsPadding()) {
+                        Column(
+                            Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                                .heightIn(min = maxHeight)
+                                .padding(start = gutter, end = gutter, top = DerbisPlayerDesign.SpaceXs, bottom = 34.dp),
+                            verticalArrangement = Arrangement.SpaceBetween,
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            CompositionLocalProvider(LocalDerbisPlayerBackdrop provides meltBackdrop) { headerBlock() }
+                            Column(Modifier.fillMaxWidth()) { controlsBlock(track) }
+                        }
+                    }
+                } else {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -1863,6 +1892,7 @@ private fun DerbisNowPlayingContent(
                         )
                         controlsBlock(track)
                     }
+                }
                 }
             }
         }

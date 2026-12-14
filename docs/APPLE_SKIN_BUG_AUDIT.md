@@ -13,3 +13,10 @@ User chose to repair the existing Apple-inspired skin, not adopt a new iOS/Andro
 ## Verification plan
 
 Add focused policy/source regression tests; build the production UI APK and run isolated tests. Capture actual Android portrait, compact long-title, large-font, landscape and expanded-lyrics fixtures using generated local artwork (no live-provider dependency). Pointer-test the production Apple seek control for callback count and disabled duration. This is UI fixture execution, not live audio/provider E2E. Review captures before reporting completion. Audit of surrounding screens remains separate from these verified player findings.
+
+
+## Active-route tracing
+
+The initial file inspection found valid fallback-deck bugs, but the router shows ordinary Apple portrait playback now uses the shared **artwork-melt** stage in `DerbisNowPlaying`, not `AppleMusic13ReferencePortraitDeck`. Do not describe fallback-deck fixes as proof of repairing the active portrait player.
+
+The active stage uses `LgSeekbar`, a 20dp custom pointer strip without slider accessibility or disabled-duration handling. The Apple-only branch now uses the production Material-backed `AppleMusicSeekbar`, retaining the melt rail thickness and timestamp styling (without the fallback deck's codec badge). It is track-keyed and completion-guarded. Other skins retain `LgSeekbar` unchanged. The Apple melt route also gets a minimum-viewport-height scroll column with bottom-aligned controls based on actual content rather than the shared estimated `fitsViewport` flag. Existing shared layouts remain in the else branch unchanged.

@@ -772,13 +772,13 @@ private fun AppleMusicModeToggle(icon: ImageVector, label: String, active: Boole
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun AppleMusicSeekbar(positionMs: Long, bufferedMs: Long, durationMs: Long, onSeek: (Float) -> Unit, modifier: Modifier = Modifier) {
+internal fun AppleMusicSeekbar(positionMs: Long, bufferedMs: Long, durationMs: Long, onSeek: (Float) -> Unit, modifier: Modifier = Modifier, meltStyle: Boolean = false) {
     val crossfade by PlaybackService.crossfadeProgressFlow.collectAsStateWithLifecycle()
     var dragging by remember(durationMs) { mutableStateOf<Float?>(null) }
     val fraction = if (durationMs > 0L) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
     val sliderState = rememberSliderState(value = dragging ?: fraction, trackRange = 0f..1f)
     val seekLabel = LocalDerbisStrings.current.gestureActionSeek
-    val barHeight by animateDpAsState(if (dragging != null) 11.dp else 7.dp, label = "apple-seekbar-height")
+    val barHeight by animateDpAsState(if (dragging != null) 11.dp else if (meltStyle) 9.dp else 7.dp, label = "apple-seekbar-height")
     SideEffect { sliderState.value = dragging ?: fraction }
 
     val crossfadeAlpha by animateFloatAsState(
@@ -852,11 +852,11 @@ internal fun AppleMusicSeekbar(positionMs: Long, bufferedMs: Long, durationMs: L
             val clockSlotWidth = (46f * fontScale).dp
             val timeStyle = MaterialTheme.typography.labelMedium.copy(
                 fontWeight = FontWeight.Medium,
-                fontSize = 12.sp,
+                fontSize = if (meltStyle) 15.sp else 12.sp,
                 fontFeatureSettings = "tnum"
             )
             val shown = dragging?.let { (durationMs * it).toLong() } ?: positionMs
-            val timeColor = AppleMusicVibrant.primary
+            val timeColor = if (meltStyle) Color.White.copy(alpha = 0.60f) else AppleMusicVibrant.primary
             Text(
                 text = formatSeekbarMillis(shown),
                 style = timeStyle,
@@ -871,7 +871,7 @@ internal fun AppleMusicSeekbar(positionMs: Long, bufferedMs: Long, durationMs: L
                     .padding(horizontal = 8.dp),
                 contentAlignment = Alignment.Center
             ) {
-                AppleMusicAudioBadge(
+                if (!meltStyle) AppleMusicAudioBadge(
                     isCrossfading = crossfade.active
                 )
             }

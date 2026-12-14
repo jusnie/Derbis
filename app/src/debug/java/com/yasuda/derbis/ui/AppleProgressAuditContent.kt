@@ -24,7 +24,7 @@ internal fun AppleProgressAuditContent(events: File) {
         AppleMusicSeekbar(position, 140_000L, duration, onSeek = { fraction ->
             position = (fraction * duration).toLong()
             events.appendText("$fraction\n")
-        })
+        }, meltStyle = true)
         TextButton(onClick = { duration = 0L; position = 0L }) { Text("Unknown duration", color = Color.White) }
     }
 }

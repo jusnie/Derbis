@@ -84,6 +84,15 @@ class AppleMusic13PlayerPresentationContractTest {
         assertFalse(appleMusicActionEnabled(action.copy(busy = true)))
     }
 
+    @Test
+    fun `active Apple melt route uses accessible track keyed seeking and measured content`() {
+        assertTrue(nowPlayingSource.contains("if (DerbisIsAppleMusic && immersiveArtworkDeck && track != null)"))
+        assertTrue(nowPlayingSource.contains("key(activeTrack.id)"))
+        assertTrue(nowPlayingSource.contains("appleMusicCanCommitSeek(activeTrack.id, latestSeekTrackId)"))
+        assertTrue(nowPlayingSource.contains("meltStyle = true"))
+        assertTrue(nowPlayingSource.contains(".heightIn(min = maxHeight)"))
+    }
+
     private fun readSource(name: String): String = sequenceOf(
         Path.of("app/src/main/java/com/yasuda/derbis/ui/player", name),
         Path.of("src/main/java/com/yasuda/derbis/ui/player", name)

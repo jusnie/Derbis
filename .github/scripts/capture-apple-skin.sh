@@ -26,7 +26,7 @@ capture() {
   timeout 15s adb exec-out screencap -p > "audit-output/player-audit/$name-top.png"
   timeout 10s adb pull "/sdcard/Android/data/$package/files/player-audit-source.txt" "audit-output/player-audit/$name-source.txt"
   # Scroll vertically along the controls gutter, away from artwork and seek gestures.
-  adb shell input swipe "$((width - 60))" "$((height * 85 / 100))" "$((width - 60))" "$((height * 35 / 100))" 700
+  adb shell input swipe "$((width - 90))" "$((height * 85 / 100))" "$((width - 90))" "$((height * 35 / 100))" 700
   sleep 2
   timeout 15s adb exec-out screencap -p > "audit-output/player-audit/$name-bottom.png"
   timeout 20s adb shell uiautomator dump /sdcard/apple-window.xml >/dev/null
