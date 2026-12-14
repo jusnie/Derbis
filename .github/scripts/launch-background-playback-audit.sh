@@ -27,7 +27,11 @@ df -h "$RUNNER_TEMP" "$GITHUB_WORKSPACE"
 timeout 300s sdkmanager "emulator" "system-images;android-35;google_apis;x86_64"
 timeout 60s avdmanager create avd --force --name derbis_audio_audit \
   --package 'system-images;android-35;google_apis;x86_64' --device pixel_2 <<< no
-emulator -avd derbis_audio_audit -no-window -gpu swiftshader_indirect \
+emulator_features=()
+if [[ "${DERBIS_AUDIT_DISABLE_VULKAN:-false}" == "true" ]]; then
+  emulator_features=(-feature -Vulkan)
+fi
+emulator -avd derbis_audio_audit -no-window -gpu swiftshader_indirect "${emulator_features[@]}" \
   -no-boot-anim -camera-back none -memory 2048 -cores 2 -no-snapshot \
   > audit-output/emulator-engine.log 2>&1 &
 emulator_pid=$!

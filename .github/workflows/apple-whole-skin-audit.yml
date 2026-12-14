@@ -20,6 +20,7 @@ jobs:
       cancel-in-progress: true
     env:
       QEMU_AUDIO_DRV: pa
+      DERBIS_AUDIT_DISABLE_VULKAN: 'true'
       DERBIS_AUDIT_SCRIPT: .github/scripts/capture-apple-whole.sh
     steps:
       - uses: actions/checkout@v4

@@ -91,3 +91,7 @@ internal fun AppleMusicBottomTabs(
 /** Two scaled 16sp lines plus vertical breathing room, without shrinking accessible text. */
 internal fun appleMiniContentHeightDp(fontScale: Float): Float =
     (32f * fontScale.coerceAtLeast(1f) + 12f).coerceAtLeast(48f)
+
+/** 28dp glyph, 1dp gap, scaled 13sp label, 12dp vertical padding; outer gap is separate. */
+internal fun appleNavigationContentHeightDp(fontScale: Float): Float =
+    (41f + 13f * fontScale.coerceAtLeast(1f)).coerceAtLeast(62f)

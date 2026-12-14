@@ -61,4 +61,35 @@ class AppleWholeSkinTest {
     @Test fun `large queue header constraint includes Apple but retains Tidal predicate`() {
         assertTrue(source("DerbisApp.kt").contains("(DerbisIsTidal || DerbisIsAppleMusic) && LocalDensity.current.fontScale > 1.3f"))
     }
+
+    @Test fun `artist hero and header controls meet the shared 48dp target floor`() {
+        val body = source("AppleMusicArtist.kt")
+        assertTrue(body.contains("private val AppleMusicArtistPlaySize = 48.dp"))
+        assertTrue(body.contains("private val AppleMusicArtistChromeHeight = 48.dp"))
+    }
+
+    @Test fun `Apple destination inset budgets the measured navigation and outer gap`() {
+        assertEquals(62f, appleNavigationContentHeightDp(1f), 0f)
+        assertEquals(80f, appleNavigationContentHeightDp(3f), 0f)
+        assertTrue(source("DerbisChromeLayout.kt").contains("appleNavigationContentHeightDp(LocalDensity.current.fontScale).dp + 6.dp"))
+    }
+
+    @Test fun `Apple queue radio reports checked state and keeps a 48dp hit area`() {
+        val body = source("DerbisApp.kt").substringAfter("private fun QueueEndlessToggle(").substringBefore("private fun QueueSectionHeader(")
+        assertTrue(body.contains("Modifier.width(52.dp).heightIn(min = 48.dp)"))
+        assertTrue(body.contains(".toggleable(value = checked, role = Role.Switch"))
+        assertTrue(body.contains("contentDescription = radioLabel"))
+    }
+
+    @Test fun `Apple search preserves utilities without crowding input or using expressive cookie shapes`() {
+        val body = source("AppleMusicSearch.kt")
+        assertTrue(body.contains("internal fun AppleMusicSearchHeader("))
+        assertTrue(body.contains("Modifier.weight(1f).heightIn(min = 48.dp)"))
+        assertTrue(body.contains("KeyboardActions(onSearch = { onSearch(query) })"))
+        assertTrue(body.contains(".toggleable(lyricsActive, role = Role.Switch"))
+        assertFalse(body.contains("MaterialShapes"))
+        assertTrue(source("DerbisApp.kt").contains("AppleMusicSearchHeader(query, placeholder"))
+        assertTrue(source("DerbisApp.kt").contains("if (DerbisIsAppleMusic) CircleShape else MaterialShapes.Cookie9Sided.toShape()"))
+    }
+
 }

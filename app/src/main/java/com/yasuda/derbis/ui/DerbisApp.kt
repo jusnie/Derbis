@@ -18402,6 +18402,14 @@ private fun SearchHeader(
             microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
         }
     }
+    if (DerbisIsAppleMusic) {
+        AppleMusicSearchHeader(query, placeholder, isSearching, recognitionAvailable, recognitionBusy,
+            lyricsActive, onToggleLyrics, onQuery,
+            { text -> focusManager.clearFocus(); keyboardController?.hide(); onSearch(text) }, onClear,
+            { if (query.isBlank()) onBack() else onClear(); focusManager.clearFocus(); keyboardController?.hide() },
+            launchVoiceSearch, toggleRecognition)
+        return
+    }
     if (DerbisIsTidal) {
         TidalSearchHeader(query, isSearching, recognitionAvailable, recognitionBusy,
             onQuery, { text -> focusManager.clearFocus(); keyboardController?.hide(); onSearch(text) }, onClear,
@@ -28230,16 +28238,16 @@ private fun TopResultCard(
         }
         return
     }
-    val cardBg = MaterialTheme.colorScheme.surfaceContainer
+    val cardBg = if (DerbisIsAppleMusic) AppleMusicDesign.fill else MaterialTheme.colorScheme.surfaceContainer
     val heroArtwork = hero.largeThumbnailUrl.ifBlank { hero.thumbnailUrl }
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(32.dp))
+            .clip(RoundedCornerShape(if (DerbisIsAppleMusic) 12.dp else 32.dp))
             .background(cardBg)
     ) {
-        if (heroArtwork.isNotBlank()) {
+        if (!DerbisIsAppleMusic && heroArtwork.isNotBlank()) {
             val context = LocalContext.current
             val backdropRequest = remember(heroArtwork) {
                 ImageRequest.Builder(context)
@@ -28350,7 +28358,7 @@ private fun TopResultArtistHeader(
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .size(76.dp)
-                .clip(MaterialShapes.Cookie9Sided.toShape())
+                .clip(if (DerbisIsAppleMusic) CircleShape else MaterialShapes.Cookie9Sided.toShape())
                 .background(DerbisPanelSoft)
         )
 
@@ -28407,7 +28415,7 @@ private fun TopResultActions(
     ) {
         Surface(
             color = MaterialTheme.colorScheme.primary,
-            shape = MaterialShapes.Cookie9Sided.toShape(),
+            shape = if (DerbisIsAppleMusic) CircleShape else MaterialShapes.Cookie9Sided.toShape(),
             modifier = Modifier
                 .size(56.dp)
                 .clickable(enabled = enabled, onClickLabel = strings.play, role = Role.Button, onClick = onPlay)
@@ -28430,7 +28438,7 @@ private fun TopResultActions(
             shape = RoundedCornerShape(99.dp),
             modifier = Modifier
                 .weight(1f)
-                .heightIn(min = 44.dp)
+                .heightIn(min = if (DerbisIsAppleMusic) 48.dp else 44.dp)
                 .clickable(enabled = enabled, onClick = onShuffle)
         ) {
             Row(
@@ -31836,23 +31844,32 @@ private fun QueueEndlessToggle(
         animationSpec = spring(dampingRatio = 0.65f, stiffness = 500f),
         label = "endless-toggle-knob"
     )
+    val appleStyle = DerbisIsAppleMusic
+    val radioLabel = LocalDerbisStrings.current.continuousRadio
     Box(
-        modifier = Modifier
-            .width(52.dp)
-            .height(32.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(if (checked) accent else Color.White.copy(alpha = 0.28f))
-            .clickable(role = Role.Switch) { onToggle() },
-        contentAlignment = Alignment.CenterStart
+        modifier = if (appleStyle) Modifier.width(52.dp).heightIn(min = 48.dp)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = { onToggle() })
+            .semantics { contentDescription = radioLabel } else Modifier,
+        contentAlignment = Alignment.Center
     ) {
         Box(
             modifier = Modifier
-                .offset(x = knob)
-                .size(26.dp)
-                .clip(CircleShape)
-                .background(if (DerbisIsTidal && checked) TidalDesign.black else Color.White)
-        )
-    }
+                .width(52.dp)
+                .height(32.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(if (checked) accent else Color.White.copy(alpha = 0.28f))
+                .then(if (appleStyle) Modifier else Modifier.clickable(role = Role.Switch) { onToggle() }),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            Box(
+                modifier = Modifier
+                    .offset(x = knob)
+                    .size(26.dp)
+                    .clip(CircleShape)
+                    .background(if (DerbisIsTidal && checked) TidalDesign.black else Color.White)
+            )
+        }
+        }
 }
 
 @Composable

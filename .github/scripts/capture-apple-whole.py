@@ -52,11 +52,16 @@ def click(label, scroll=False):
 def events():
     return adb('logcat', '-d', '-s', 'AppleSkinEvent').decode(errors='replace')
 
+configuration = None
 def start(scene, large=False, light=False):
-    adb('shell', 'wm', 'size', '840x1680' if large else '1080x2340')
-    adb('shell', 'wm', 'density', 420)
-    adb('shell', 'settings', 'put', 'system', 'font_scale', '1.8' if large else '1.0')
-    adb('shell', 'cmd', 'uimode', 'night', 'no' if light else 'yes')
+    global configuration
+    requested = (large, light)
+    if configuration != requested:
+        adb('shell', 'wm', 'size', '840x1680' if large else '1080x2340')
+        adb('shell', 'wm', 'density', 420)
+        adb('shell', 'settings', 'put', 'system', 'font_scale', '1.8' if large else '1.0')
+        adb('shell', 'cmd', 'uimode', 'night', 'no' if light else 'yes')
+        configuration = requested
     adb('shell', 'am', 'force-stop', package)
     adb('logcat', '-c')
     adb('shell', 'am', 'start', '-W', '-n', f'{package}/com.yasuda.derbis.ui.PlayerAuditActivity',
@@ -123,23 +128,38 @@ def queue():
     assert switches, 'No accessible queue radio toggle'
     n = switches[0]
     x1,y1,x2,y2=map(int,re.findall(r'\d+',n.get('bounds','')))
+    assert y2-y1 >= 125, 'Queue radio target is shorter than 48dp (1px rounding tolerance)'
     adb('shell','input','tap',(x1+x2)//2,(y1+y2)//2)
     time.sleep(1.5)
     assert 'onToggleRadio=' in events(), 'Queue radio callback absent'
     capture('queue-radio-changed')
 
+def scrolling():
+    start('home', large=True)
+    before = dump()
+    for _ in range(6):
+        adb('shell', 'input', 'swipe', 750, 1100, 750, 360, 500)
+    time.sleep(1)
+    root = capture('home-large-bottom')
+    marker(root, 'home')
+    assert ET.tostring(ET.fromstring(before)) != ET.tostring(root), 'Scrollable Home state did not update'
+    assert any(n.get('selected') == 'true' and any(c.get('text') == 'Home' or c.get('content-desc') == 'Home' for c in n.iter('node')) for n in root.iter('node')), 'Selected Home tab missing'
+
 normal = ['home','explore','genre','search','search-results','search-artists','library','library-songs',
           'playlist','collection','album','artist','queue','lyrics','settings','settings-audio',
           'home-empty','home-loading','home-failure','collection-loading','collection-failure','library-empty']
+large_scenes = ['home','library','collection','search-results','queue','settings','artist','album']
+light_scenes = ['home','library','search-results','settings','queue']
+interactions = [('navigation-and-mini', navigation), ('collection-menu', collection),
+                ('search-filters', search), ('queue-toggle', queue), ('large-home-scroll', scrolling)]
 for scene in normal:
     run(scene, lambda s=scene: start(s))
-for scene in ['home','library','collection','search-results','queue','settings']:
+for scene in large_scenes:
     run(scene+'-large', lambda s=scene: start(s, large=True))
-for scene in ['home','library','search-results','settings']:
+for scene in light_scenes:
     run(scene+'-light', lambda s=scene: start(s, light=True))
-run('navigation-and-mini', navigation)
-run('collection-menu', collection)
-run('search-filters', search)
-run('queue-toggle', queue)
-(base / 'apple-whole-summary.txt').write_text(f'{32 + 4 - len(failures)}/36 scene and interaction checks passed.\n' + '\n'.join(failures) + '\nProduction UI fixtures; not live provider/account/persistence/audio E2E.\n')
+for name, action in interactions:
+    run(name, action)
+total = len(normal) + len(large_scenes) + len(light_scenes) + len(interactions)
+(base / 'apple-whole-summary.txt').write_text(f'{total - len(failures)}/{total} scene and interaction checks passed.\n' + '\n'.join(failures) + '\nProduction UI fixtures; not live provider/account/persistence/audio E2E.\n')
 raise SystemExit(1 if failures else 0)

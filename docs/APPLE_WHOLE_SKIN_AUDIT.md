@@ -18,3 +18,23 @@ The user explicitly corrected player-only scope. This pass covers the existing A
 - The Apple bottom tab bar forces 62dp height around scaled labels. Keep the ordinary minimum but let content grow.
 
 Further findings and native verification will be recorded as the audit proceeds.
+
+## Implementation pass
+
+- Repaired Apple song/album overflow labels and 48dp targets; song rows use measured content height. Collection and media actions use minimum-height pills with bounded labels. Busy media primary actions no longer dispatch duplicate clicks.
+- Apple tabs retain the ordinary 62dp minimum but measure their scaled content. Apple mini-player height now budgets both scaled text lines, with the same rule applied to destination bottom clearance; other mini styles retain their original heights.
+- Apple Queue now opts into a bounded, scrollable header at large font scales so its list/playback rail are not displaced by the continuous-radio description. The previous TIDAL condition remains unchanged for TIDAL.
+- Extracted `AppleMusicHomeBody` as a production content boundary: the live Home wrapper still owns its real editorial view model, loading, retry and collection overlays. The audit supplies deterministic editorial fixtures to that exact same content, not a parallel Home implementation.
+- Added a whole-skin native host and 36 planned scene/interaction checks, including 22 ordinary destinations/states, six large-font scenes, four light-theme scenes, tab/mini navigation, collection overflow, search filters and queue radio. Production controllers and child screens are hosted with original local data; fixture callback probes are not provider/persistence/audio E2E.
+
+Verification is pending; a launched workflow or parser pass is not completion.
+
+## First compiled native iteration
+
+`a10941f` / run `49269149147` compiled and passed **99 isolated JVM tests**. Eleven production destinations captured successfully. The host emulator process then segfaulted while opening the artist scene; the remaining 25 checks failed due to the missing device. This is **not** a completed native pass and not evidence of an Android application exception. Bounded emulator bootstrap/engine logs and the explicit 11/36 summary are retained locally.
+
+Review of the actual Search capture found generic Material expressive cookie shapes and a utility cluster consuming most of the input width. The Apple-only header now separates accessible 48dp utilities from the input, retains real voice/recognition/lyrics callbacks, and uses existing Apple colors/corners. Apple top-result artist/play shapes no longer use expressive cookies. Artist hero/header targets grow from 44dp to 48dp. Apple navigation clearance now budgets its real minimum/scaled height and outer gap rather than the generic 54dp bar.
+
+Source inspection also found that the Apple Queue radio switch used only a click role, without a checked state or accessible label, on a 32dp target. The Apple branch now supplies a labeled toggleable 48dp hit area around the unchanged 32dp visual track; non-Apple interaction and TIDAL's dedicated Queue route remain intact. Queue's artwork backdrop is deliberately dark even with a light system theme, so white text is not automatically a contrast defect; a light-theme Queue capture was added to verify it.
+
+The follow-up native matrix contains **40 checks** (22 ordinary, eight large-text, five light-theme, five interaction/scroll checks). Vulkan is disabled only for this audit workflow and redundant display reconfiguration is avoided to address the emulator renderer crash. Follow-up compilation and native verification remain pending.

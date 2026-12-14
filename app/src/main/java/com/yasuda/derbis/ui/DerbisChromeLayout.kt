@@ -42,6 +42,7 @@ internal fun tabBarBottomContentInset(miniPlayerVisible: Boolean, animationsEnab
         ) + LocalNavDockExtraClearance.current
     }
     val navigationHeight = when {
+        com.yasuda.derbis.ui.theme.DerbisIsAppleMusic -> appleNavigationContentHeightDp(LocalDensity.current.fontScale).dp + 6.dp
         DerbisIsPixel -> (LocalPixelNavigationHeight.current?.value ?: 64.dp) + 1.dp
         DerbisIsPrism -> LocalPixelNavigationHeight.current?.value ?: 80.dp
         else -> DerbisTabBarCompactHeight
