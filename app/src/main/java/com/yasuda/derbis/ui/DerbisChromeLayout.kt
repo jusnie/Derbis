@@ -47,7 +47,9 @@ internal fun tabBarBottomContentInset(miniPlayerVisible: Boolean, animationsEnab
         else -> DerbisTabBarCompactHeight
     }
     val collapsed = navigationHeight + navigationBarInset + DerbisBottomContentGap + LocalNavDockExtraClearance.current
-    val miniPlayerExtra = if (DerbisIsPrism) {
+    val miniPlayerExtra = if (com.yasuda.derbis.ui.theme.DerbisIsAppleMusic) {
+        (appleMiniContentHeightDp(LocalDensity.current.fontScale).dp + 16.dp).coerceAtLeast(84.dp)
+    } else if (DerbisIsPrism) {
         84.dp
     } else if (DerbisIsPixel) {
         98.dp

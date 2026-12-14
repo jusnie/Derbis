@@ -84,20 +84,41 @@ internal fun AppleMusicHomeContent(
     homePullState: PullToRefreshState,
     onPullRefresh: () -> Unit
 ) {
-    val homeRadio = LocalHomeRadio.current
     val strings = LocalDerbisStrings.current
     val editorialViewModel = viewModel<AppleMusicEditorialViewModel>()
     val editorial by editorialViewModel.state.collectAsStateWithLifecycle()
     val storefront = remember(data.selectedChartId) { ChartsCatalog.region(data.selectedChartId).country }
     LaunchedEffect(storefront, strings.code) { editorialViewModel.load(storefront, strings.code) }
+    AppleMusicHomeBody(data, actions, homeListState, homeBottomInset, homeRefreshing, homePullState, onPullRefresh,
+        editorial, editorialViewModel::openCollection,
+        onReload = { editorialViewModel.load(storefront, strings.code, force = true) },
+        collectionOverlay = { collection ->
+            AppleMusicEditorialCollectionOverlay(collection, data.currentId, homeBottomInset, actions, editorialViewModel)
+        })
+}
+
+/** Production content boundary shared by the live route and deterministic native audit host. */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun AppleMusicHomeBody(
+    data: AppleMusicHomeData, actions: AppleMusicHomeActions,
+    homeListState: LazyListState, homeBottomInset: Dp, homeRefreshing: Boolean,
+    homePullState: PullToRefreshState, onPullRefresh: () -> Unit,
+    editorial: com.yasuda.derbis.viewmodel.AppleMusicEditorialUiState,
+    onOpenEditorialCollection: (AppleCatalogItem) -> Unit,
+    onReload: () -> Unit,
+    collectionOverlay: @Composable (com.yasuda.derbis.viewmodel.AppleMusicCollectionUiState) -> Unit
+) {
+    val homeRadio = LocalHomeRadio.current
+    val strings = LocalDerbisStrings.current
     val copy = remember(strings.code) { DerbisAppleMusicStrings.forCode(strings.code) }
     val shelves = remember(editorial.newMusic) { AppleMusicHomeShelves.select(editorial.newMusic) }
     val statusBarTop = derbisSafeTopInset()
-    val openItem = remember(actions, editorialViewModel) { appleMusicItemOpener(actions, editorialViewModel::openCollection) }
+    val openItem = remember(actions, onOpenEditorialCollection) { appleMusicItemOpener(actions, onOpenEditorialCollection) }
     var derbisChartOpen by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     var seeAllShelfId by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
     val plan = AppleMusicHomePlan.of(shelves, appleMusicDerbisBlocks(data, actions, copy, strings) { derbisChartOpen = true })
-    val reload = { editorialViewModel.load(storefront, strings.code, force = true) }
+    val reload = onReload
     Box(Modifier.fillMaxSize().background(AppleMusicDesign.background)) {
         LazyColumn(
             state = homeListState,
@@ -127,9 +148,7 @@ internal fun AppleMusicHomeContent(
         plan.shelf(seeAllShelfId)?.let { homeShelf ->
             AppleMusicShelfScreen(homeShelf, data.currentId, copy.explicit, homeBottomInset, openItem, actions.onTrackActions) { seeAllShelfId = null }
         }
-        editorial.collection?.let { collection ->
-            AppleMusicEditorialCollectionOverlay(collection, data.currentId, homeBottomInset, actions, editorialViewModel)
-        }
+        editorial.collection?.let { collection -> collectionOverlay(collection) }
     }
 }
 

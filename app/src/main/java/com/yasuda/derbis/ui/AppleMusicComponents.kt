@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yasuda.derbis.domain.Track
 import com.yasuda.derbis.ui.components.derbisPressable
+import com.yasuda.derbis.ui.i18n.LocalDerbisStrings
 import com.yasuda.derbis.ui.theme.AppleMusicDesign
 import kotlin.math.absoluteValue
 
@@ -239,9 +240,10 @@ internal fun AppleMusicSongRow(
     onMore: () -> Unit,
     leading: (@Composable () -> Unit)? = null
 ) {
-    Box(Modifier.fillMaxWidth().height(AppleMusicDesign.songRow)) {
+    val moreLabel = LocalDerbisStrings.current.more
+    Box(Modifier.fillMaxWidth().heightIn(min = AppleMusicDesign.songRow)) {
         Row(
-            Modifier.fillMaxSize().clickable(role = Role.Button, onClick = onPlay),
+            Modifier.fillMaxWidth().heightIn(min = AppleMusicDesign.songRow).clickable(role = Role.Button, onClick = onPlay),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (leading != null) {
@@ -254,7 +256,7 @@ internal fun AppleMusicSongRow(
                 ) { CoverImage(track, Modifier.fillMaxSize()) }
             }
             Spacer(Modifier.width(AppleMusicDesign.itemGap))
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         track.title, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, lineHeight = 20.sp),
@@ -268,7 +270,7 @@ internal fun AppleMusicSongRow(
                     maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
             }
-            Box(Modifier.size(width = 38.dp, height = 48.dp).clickable(role = Role.Button, onClick = onMore), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(48.dp).clickable(role = Role.Button, onClickLabel = moreLabel, onClick = onMore).semantics { contentDescription = moreLabel }, contentAlignment = Alignment.Center) {
                 Icon(Icons.Rounded.MoreVert, null, tint = AppleMusicDesign.label, modifier = Modifier.size(20.dp))
             }
         }
@@ -438,13 +440,13 @@ internal fun AppleMusicPillButtons(
 @Composable
 private fun AppleMusicPill(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, enabled: Boolean, onClick: () -> Unit, modifier: Modifier) {
     Row(
-        modifier.height(AppleMusicDesign.pillHeight).clip(AppleMusicDesign.pillShape).background(AppleMusicDesign.fill)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        modifier.heightIn(min = 48.dp).clip(AppleMusicDesign.pillShape).background(AppleMusicDesign.fill)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(horizontal = 8.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(icon, null, tint = AppleMusicDesign.accent, modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(5.dp))
-        Text(label, style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, fontWeight = FontWeight.Medium), color = AppleMusicDesign.accent, maxLines = 1)
+        Text(label, style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, fontWeight = FontWeight.Medium), color = if (enabled) AppleMusicDesign.accent else AppleMusicDesign.tertiaryLabel, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
     }
 }
 
@@ -461,6 +463,7 @@ internal fun AppleMusicAlbumTrackRow(
     onMore: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val moreLabel = LocalDerbisStrings.current.more
     Box(
         modifier.fillMaxWidth().heightIn(min = AppleMusicDesign.listRow)
             .background(if (selected) AppleMusicDesign.fill else Color.Transparent)
@@ -483,7 +486,7 @@ internal fun AppleMusicAlbumTrackRow(
                     Text(subtitle, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Normal), color = AppleMusicDesign.secondaryLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            Box(Modifier.size(width = 44.dp, height = AppleMusicDesign.listRow).clickable(role = Role.Button, onClick = onMore), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(48.dp).clickable(role = Role.Button, onClickLabel = moreLabel, onClick = onMore).semantics { contentDescription = moreLabel }, contentAlignment = Alignment.Center) {
                 Icon(Icons.Rounded.MoreVert, null, tint = AppleMusicDesign.label, modifier = Modifier.size(20.dp))
             }
             Spacer(Modifier.width(6.dp))

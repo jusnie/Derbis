@@ -57,7 +57,7 @@ internal fun AppleMusicBottomTabs(
         contentAlignment = Alignment.BottomCenter
     ) {
         Row(
-            Modifier.widthIn(max = 630.dp).fillMaxWidth().height(AppleMusicDesign.navHeight)
+            Modifier.widthIn(max = 630.dp).fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = AppleMusicDesign.navHeight)
                 .shadow(18.dp, pill, ambientColor = Color.Black.copy(alpha = 0.10f), spotColor = Color.Black.copy(alpha = 0.14f))
                 .clip(pill)
                 .background(AppleMusicDesign.chrome)
@@ -71,7 +71,7 @@ internal fun AppleMusicBottomTabs(
                 val tint = if (active) AppleMusicDesign.accent else AppleMusicDesign.label
                 Column(
                     Modifier.weight(1f).fillMaxHeight().clip(pill)
-                        .selectable(active, role = Role.Tab, onClick = { onSelect(entry, active) }),
+                        .selectable(active, role = Role.Tab, onClick = { onSelect(entry, active) }).padding(vertical = 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
                 ) {
                     Icon(appleMusicTabIcon(entry.tab, entry.selectedIcon), null, tint = tint, modifier = Modifier.size(AppleMusicDesign.navIcon - 2.dp))
@@ -87,3 +87,7 @@ internal fun AppleMusicBottomTabs(
         }
     }
 }
+
+/** Two scaled 16sp lines plus vertical breathing room, without shrinking accessible text. */
+internal fun appleMiniContentHeightDp(fontScale: Float): Float =
+    (32f * fontScale.coerceAtLeast(1f) + 12f).coerceAtLeast(48f)

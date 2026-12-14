@@ -7510,7 +7510,7 @@ internal fun QueueOverlay(
 ) {
     val strings = LocalDerbisStrings.current
     val haptics = LocalDerbisHaptics.current
-    val largeTidalQueue = DerbisIsTidal && LocalDensity.current.fontScale > 1.3f
+    val largeTidalQueue = (DerbisIsTidal || DerbisIsAppleMusic) && LocalDensity.current.fontScale > 1.3f
     val queueHeaderMaxHeight = (LocalConfiguration.current.screenHeightDp * 0.25f).dp
     val queueCardShape = RoundedCornerShape(if (DerbisIsTidal) 12.dp else 22.dp)
     val queueAccent = if (DerbisIsTidal) TidalDesign.white else rememberNowPlayingAccent(state.currentTrack, DerbisCyan)

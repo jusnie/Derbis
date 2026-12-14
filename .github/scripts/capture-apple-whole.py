@@ -1,0 +1,145 @@
+"""Whole Apple skin: actual production destinations with original local state, not audio/provider E2E."""
+from pathlib import Path
+import re
+import subprocess
+import time
+import xml.etree.ElementTree as ET
+
+base = Path('audit-output/player-audit')
+base.mkdir(parents=True, exist_ok=True)
+package = 'com.derbis.app.debug'
+
+def adb(*args):
+    return subprocess.check_output(['adb', *map(str, args)], timeout=40)
+
+def dump():
+    for attempt in range(5):
+        try:
+            adb('shell', 'rm', '-f', '/sdcard/apple-whole.xml')
+            adb('shell', 'uiautomator', 'dump', '/sdcard/apple-whole.xml')
+            raw = adb('exec-out', 'cat', '/sdcard/apple-whole.xml')
+            root = ET.fromstring(raw)
+            assert any(n.get('package') == package for n in root.iter('node')), 'Production app is covered or absent'
+            return raw
+        except (AssertionError, ET.ParseError, subprocess.SubprocessError):
+            if attempt == 4:
+                raise
+            time.sleep(2)
+
+def capture(name):
+    raw = dump()
+    (base / f'apple-whole-{name}.txt').write_bytes(raw)
+    (base / f'apple-whole-{name}.png').write_bytes(adb('exec-out', 'screencap', '-p'))
+    return ET.fromstring(raw)
+
+def marker(root, scene):
+    assert any(n.get('resource-id', '').endswith('apple-whole-' + scene) for n in root.iter('node')), f'Wrong production destination: {scene}'
+
+def click(label, scroll=False):
+    for attempt in range(14 if scroll else 1):
+        root = ET.fromstring(dump())
+        nodes = [n for n in root.iter('node') if label in (n.get('text', ''), n.get('content-desc', '')) and n.get('enabled') == 'true']
+        for n in nodes:
+            x1,y1,x2,y2 = map(int, re.findall(r'\d+', n.get('bounds', '')))
+            if x2 > x1 and y2 > y1:
+                adb('shell', 'input', 'tap', (x1+x2)//2, (y1+y2)//2)
+                time.sleep(1.5)
+                return
+        if scroll:
+            adb('shell', 'input', 'swipe', 980, 1740, 980, 620, 500)
+    raise AssertionError('Missing enabled control: ' + label)
+
+def events():
+    return adb('logcat', '-d', '-s', 'AppleSkinEvent').decode(errors='replace')
+
+def start(scene, large=False, light=False):
+    adb('shell', 'wm', 'size', '840x1680' if large else '1080x2340')
+    adb('shell', 'wm', 'density', 420)
+    adb('shell', 'settings', 'put', 'system', 'font_scale', '1.8' if large else '1.0')
+    adb('shell', 'cmd', 'uimode', 'night', 'no' if light else 'yes')
+    adb('shell', 'am', 'force-stop', package)
+    adb('logcat', '-c')
+    adb('shell', 'am', 'start', '-W', '-n', f'{package}/com.yasuda.derbis.ui.PlayerAuditActivity',
+        '--ez', 'visualAudit', 'true', '--ez', 'localFixture', 'true', '--ez', 'lightTheme', str(light).lower(),
+        '--es', 'skin', 'apple', '--es', 'fixture', 'apple-' + scene)
+    time.sleep(6)
+    source = adb('exec-out', 'cat', f'/sdcard/Android/data/{package}/files/player-audit-source.txt')
+    assert b'Apple whole-skin production destinations' in source and f'State=apple-{scene}.'.encode() in source
+    suffix = '-large' if large else '-light' if light else ''
+    (base / f'apple-whole-{scene}{suffix}-source.txt').write_bytes(source)
+    root = capture(scene + suffix)
+    marker(root, scene)
+    return root
+
+failures = []
+def run(name, action):
+    try:
+        action()
+        (base / f'apple-whole-{name}-events.txt').write_text(events())
+        logs = adb('logcat', '-d', '-s', 'AndroidRuntime').decode(errors='replace')
+        (base / f'apple-whole-{name}-runtime.txt').write_text(logs)
+        assert 'FATAL EXCEPTION' not in logs and 'VerifyError' not in logs, logs
+        print('::notice::APPLE_WHOLE_PASS ' + name, flush=True)
+    except Exception as e:
+        failures.append(f'{name}: {e}')
+        print('::error::APPLE_WHOLE_FAIL ' + failures[-1], flush=True)
+        try:
+            capture(name + '-failure')
+        except Exception:
+            pass
+
+def navigation():
+    start('home')
+    for label, scene in [('Search','search'), ('Explore','explore'), ('Library','library'), ('Home','home')]:
+        click(label)
+        marker(capture('navigation-' + scene), scene)
+    click('Next')
+    assert 'MiniNext' in events(), 'Mini next callback absent'
+    click('Play')
+    assert 'MiniToggle:true' in events(), 'Mini playback callback absent'
+    capture('mini-playing')
+    click('More')
+    marker(capture('home-to-settings'), 'settings')
+
+def collection():
+    start('collection')
+    click('More', scroll=True)
+    assert 'TrackActions:' in events(), 'Overflow routed to play rather than independent menu callback'
+    capture('collection-menu-callback')
+
+def search():
+    start('search-results')
+    click('Artists')
+    assert 'Filter:Artists' in events(), 'Search artist filter not dispatched'
+    capture('search-filter-artists')
+    click('Songs')
+    assert 'Filter:Songs' in events(), 'Search songs filter not dispatched'
+    capture('search-filter-songs')
+
+def queue():
+    start('queue')
+    root = ET.fromstring(dump())
+    switches = [n for n in root.iter('node') if n.get('checkable') == 'true' and n.get('enabled') == 'true']
+    assert switches, 'No accessible queue radio toggle'
+    n = switches[0]
+    x1,y1,x2,y2=map(int,re.findall(r'\d+',n.get('bounds','')))
+    adb('shell','input','tap',(x1+x2)//2,(y1+y2)//2)
+    time.sleep(1.5)
+    assert 'onToggleRadio=' in events(), 'Queue radio callback absent'
+    capture('queue-radio-changed')
+
+normal = ['home','explore','genre','search','search-results','search-artists','library','library-songs',
+          'playlist','collection','album','artist','queue','lyrics','settings','settings-audio',
+          'home-empty','home-loading','home-failure','collection-loading','collection-failure','library-empty']
+for scene in normal:
+    run(scene, lambda s=scene: start(s))
+for scene in ['home','library','collection','search-results','queue','settings']:
+    run(scene+'-large', lambda s=scene: start(s, large=True))
+for scene in ['home','library','search-results','settings']:
+    run(scene+'-light', lambda s=scene: start(s, light=True))
+run('navigation-and-mini', navigation)
+run('collection-menu', collection)
+run('search-filters', search)
+run('queue-toggle', queue)
+(base / 'apple-whole-summary.txt').write_text(f'{32 + 4 - len(failures)}/36 scene and interaction checks passed.\n' + '\n'.join(failures) + '\nProduction UI fixtures; not live provider/account/persistence/audio E2E.\n')
+raise SystemExit(1 if failures else 0)

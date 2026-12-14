@@ -428,8 +428,9 @@ internal fun StyledMiniPlayer(
     val connectedOuter = minOf(link?.outerCorner ?: ConnectedMiniDefaultCorner, layout.height / 2)
     val pixelCharm = if (DerbisIsPixel) resolvePixelCharm(tuning.pixelCharm, track.id) else null
     val charmExtra = if (pixelCharm != null) 24.dp else 0.dp
-    val effectiveHeight = layout.height + charmExtra
-    val effectiveCompactHeight = layout.compactHeight + charmExtra
+    val appleTextHeight = if (DerbisIsAppleMusic) appleMiniContentHeightDp(LocalDensity.current.fontScale).dp else 0.dp
+    val effectiveHeight = (layout.height + charmExtra).coerceAtLeast(appleTextHeight)
+    val effectiveCompactHeight = (layout.compactHeight + charmExtra).coerceAtLeast(appleTextHeight)
 
     Box(
         modifier = Modifier

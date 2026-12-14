@@ -46,7 +46,7 @@ internal fun AppleMusicMediaHero(
     artwork: @Composable BoxScope.() -> Unit, modifier: Modifier
 ) {
     Column(modifier.fillMaxWidth().background(colors.base).padding(top = topBarHeight), horizontalAlignment = Alignment.CenterHorizontally) {
-        val art = min(viewportWidth - AppleMusicDesign.collectionArtworkInset * 2, 420.dp)
+        val art = min((viewportWidth - AppleMusicDesign.collectionArtworkInset * 2).coerceAtLeast(0.dp), 420.dp)
         Box(
             Modifier.padding(top = 10.dp).size(art)
                 .shadow(18.dp, AppleMusicDesign.artworkShape, clip = false, ambientColor = Color.Black.copy(alpha = 0.18f), spotColor = Color.Black.copy(alpha = 0.26f))
@@ -93,7 +93,7 @@ internal fun AppleMusicMediaActionRow(
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
             secondary()
             Box(
-                Modifier.size(44.dp).clip(AppleMusicDesign.pillShape)
+                Modifier.size(48.dp).clip(AppleMusicDesign.pillShape)
                     .clickable(enabled = downloadEnabled, role = Role.Button, onClick = onDownload)
                     .semantics { contentDescription = downloadLabel },
                 contentAlignment = Alignment.Center
@@ -109,9 +109,9 @@ private fun AppleMediaPill(
     label: String, icon: ImageVector, enabled: Boolean, loading: Boolean, description: String, onClick: () -> Unit, modifier: Modifier
 ) {
     Row(
-        modifier.height(AppleMusicDesign.pillHeight).clip(AppleMusicDesign.pillShape).background(AppleMusicDesign.fill)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = description },
+        modifier.heightIn(min = 48.dp).clip(AppleMusicDesign.pillShape).background(AppleMusicDesign.fill)
+            .clickable(enabled = enabled && !loading, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = description }.padding(horizontal = 8.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
     ) {
         if (loading) DerbisLoadingIndicator(color = AppleMusicDesign.accent, modifier = Modifier.size(20.dp))
@@ -119,7 +119,7 @@ private fun AppleMediaPill(
         Spacer(Modifier.width(5.dp))
         Text(
             label, color = if (enabled) AppleMusicDesign.accent else AppleMusicDesign.tertiaryLabel,
-            fontSize = 18.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis
+            fontSize = 18.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false)
         )
     }
 }
