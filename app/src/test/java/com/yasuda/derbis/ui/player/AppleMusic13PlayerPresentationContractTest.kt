@@ -1,5 +1,6 @@
 package com.yasuda.derbis.ui.player
 
+import androidx.compose.material.icons.rounded.PlayArrow
 import java.nio.file.Files
 import java.nio.file.Path
 import org.junit.Assert.assertFalse
@@ -36,8 +37,51 @@ class AppleMusic13PlayerPresentationContractTest {
 
     @Test
     fun `deck receives Apple Music seek and transport controls`() {
-        assertTrue(nowPlayingSource.contains("} else if (appleMusicPlayer) {\n                AppleMusicSeekbar("))
+        assertTrue(nowPlayingSource.contains("} else if (appleMusicPlayer) {\n                key(track?.id) {\n                    AppleMusicSeekbar("))
         assertTrue(nowPlayingSource.contains("} else if (appleMusicPlayer) {\n                AppleMusicTransport("))
+    }
+
+    @Test
+    fun `portrait controls have a bounded scroll viewport and header clearance`() {
+        val deck = playerSource.substringAfter("private fun AppleMusic13ReferencePortraitDeck(")
+            .substringBefore("private val AppleMusic13InlineLyricSize")
+        assertTrue(deck.contains(".heightIn(max = maxHeight)"))
+        assertTrue(deck.contains(".verticalScroll(rememberScrollState())"))
+        assertTrue(deck.contains(".padding(top = 64.dp)"))
+    }
+
+    @Test
+    fun `dock honors action state and seek has a full accessible target`() {
+        assertTrue(playerSource.contains("appleMusicActionEnabled(lyrics)"))
+        assertTrue(playerSource.contains("appleMusicActionEnabled(queue)"))
+        assertFalse(playerSource.contains(".height(46.dp)"))
+        assertTrue(playerSource.contains(".heightIn(min = 48.dp).semantics { contentDescription = seekLabel }"))
+        assertTrue(nowPlayingSource.contains("appleMusicCanCommitSeek(track?.id, latestSeekTrackId)"))
+    }
+
+    @Test
+    fun `inline lyrics respect reduced motion`() {
+        assertTrue(playerSource.contains("val animateLyrics = LocalAnimationsEnabled.current"))
+        assertTrue(playerSource.contains("if (!animateLyrics)"))
+        assertTrue(playerSource.contains("EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None"))
+    }
+
+    @Test
+    fun `seek identity rejects stale missing and blank tracks`() {
+        assertTrue(appleMusicCanCommitSeek("a", "a"))
+        assertFalse(appleMusicCanCommitSeek("a", "b"))
+        assertFalse(appleMusicCanCommitSeek(null, null))
+        assertFalse(appleMusicCanCommitSeek("", ""))
+        assertFalse(appleMusicCanCommitSeek(" ", " "))
+    }
+
+    @Test
+    fun `busy disabled and missing dock actions cannot dispatch`() {
+        assertFalse(appleMusicActionEnabled(null))
+        val action = PlayerDockAction("queue", androidx.compose.material.icons.Icons.Rounded.PlayArrow, "Queue", {})
+        assertTrue(appleMusicActionEnabled(action))
+        assertFalse(appleMusicActionEnabled(action.copy(enabled = false)))
+        assertFalse(appleMusicActionEnabled(action.copy(busy = true)))
     }
 
     private fun readSource(name: String): String = sequenceOf(

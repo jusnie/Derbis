@@ -63,6 +63,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -190,7 +191,7 @@ internal fun AppleMusicPlayerScene(
             AppleMusicLandscapeDeck(
                 track = track,
                 slots = slots,
-                artworkSize = minOf(maxHeight - 34.dp, artworkCap),
+                artworkSize = minOf((maxHeight - 34.dp).coerceAtLeast(0.dp), artworkCap),
                 artwork = artwork,
                 metadata = metadata,
                 transport = transport,
@@ -368,7 +369,12 @@ private fun AppleMusic13ReferencePortraitDeck(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
+                .heightIn(max = maxHeight)
+                .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
+                // Reserve the fixed header when content needs the whole viewport.
+                .derbisSafeTopPadding()
+                .padding(top = 64.dp)
                 .padding(horizontal = inset)
         ) {
             Box(Modifier.fillMaxWidth().clipToBounds()) { metadata() }
@@ -469,15 +475,19 @@ private fun AppleMusic13ReferenceDock(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(46.dp)
+            .heightIn(min = 48.dp)
             .padding(horizontal = 8.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             Modifier.size(48.dp).clip(CircleShape)
-                .clickable(role = Role.Button, enabled = lyrics != null) { lyrics?.onClick?.invoke() }
-                .semantics { contentDescription = strings.lyrics },
+                .clickable(role = Role.Button, enabled = appleMusicActionEnabled(lyrics)) { lyrics?.onClick?.invoke() }
+                .semantics {
+                    contentDescription = strings.lyrics
+                    if (lyrics?.toggle == true) this.selected = lyrics.active
+                    lyrics?.stateDescription?.let { stateDescription = it }
+                },
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -498,8 +508,12 @@ private fun AppleMusic13ReferenceDock(
 
         Box(
             Modifier.size(48.dp).clip(CircleShape)
-                .clickable(role = Role.Button, enabled = queue != null) { queue?.onClick?.invoke() }
-                .semantics { contentDescription = strings.queue },
+                .clickable(role = Role.Button, enabled = appleMusicActionEnabled(queue)) { queue?.onClick?.invoke() }
+                .semantics {
+                    contentDescription = strings.queue
+                    if (queue?.toggle == true) this.selected = queue.active
+                    queue?.stateDescription?.let { stateDescription = it }
+                },
             contentAlignment = Alignment.Center
         ) {
             Icon(Icons.AutoMirrored.Rounded.Subject, null, tint = glyphColor, modifier = Modifier.size(23.dp))
@@ -564,25 +578,30 @@ private fun AppleMusic13InlineLyrics(
     // Reading the clock through a lambda keeps the per-frame update inside the word row: the
     // deck composable above it only recomposes when the line itself changes.
     val readPosition: () -> Long = positionProvider ?: { positionMs }
+    val animateLyrics = LocalAnimationsEnabled.current
     AnimatedContent(
         targetState = activeLine,
         transitionSpec = {
-            // Swiping up transition between lines:
-            // Outgoing line slides up and fades out
-            // Incoming line slides up from below and fades in
-            (slideInVertically(
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioLowBouncy,
-                    stiffness = Spring.StiffnessMediumLow
-                ),
-                initialOffsetY = { fullHeight -> (fullHeight * 0.85f).toInt() }
-            ) + fadeIn(animationSpec = tween(320)))
-            .togetherWith(
-                slideOutVertically(
-                    animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing),
-                    targetOffsetY = { fullHeight -> -(fullHeight * 0.85f).toInt() }
-                ) + fadeOut(animationSpec = tween(240))
-            )
+            if (!animateLyrics) {
+                androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
+            } else {
+                // Swiping up transition between lines:
+                // Outgoing line slides up and fades out
+                // Incoming line slides up from below and fades in
+                (slideInVertically(
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioLowBouncy,
+                        stiffness = Spring.StiffnessMediumLow
+                    ),
+                    initialOffsetY = { fullHeight -> (fullHeight * 0.85f).toInt() }
+                ) + fadeIn(animationSpec = tween(320)))
+                .togetherWith(
+                    slideOutVertically(
+                        animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing),
+                        targetOffsetY = { fullHeight -> -(fullHeight * 0.85f).toInt() }
+                    ) + fadeOut(animationSpec = tween(240))
+                )
+            }
         },
         // One fixed height, clipped: the incoming line rises inside this box and cannot paint
         // over the seek bar beneath it, and a wrapped long line cannot push the bar down.
@@ -792,7 +811,7 @@ internal fun AppleMusicSeekbar(positionMs: Long, bufferedMs: Long, durationMs: L
         Slider(
             state = sliderState, onValueChange = { dragging = it },
             onValueChangeFinished = { dragging?.let(onSeek); dragging = null },
-            enabled = durationMs > 0L, modifier = Modifier.fillMaxWidth().heightIn(min = 36.dp).semantics { contentDescription = seekLabel },
+            enabled = durationMs > 0L, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { contentDescription = seekLabel },
             thumb = { Spacer(Modifier.size(1.dp)) },
             track = { state ->
                 val shape = RoundedCornerShape(barHeight / 2)

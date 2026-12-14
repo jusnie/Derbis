@@ -1045,12 +1045,16 @@ private fun DerbisNowPlayingContent(
                         )
                 )
             } else if (appleMusicPlayer) {
-                AppleMusicSeekbar(
-                    positionMs = state.positionMs,
-                    bufferedMs = state.bufferedPositionMs,
-                    durationMs = state.durationMs,
-                    onSeek = viewModel::seekTo
-                )
+                key(track?.id) {
+                    AppleMusicSeekbar(
+                        positionMs = state.positionMs,
+                        bufferedMs = state.bufferedPositionMs,
+                        durationMs = state.durationMs,
+                        onSeek = { fraction ->
+                            if (appleMusicCanCommitSeek(track?.id, latestSeekTrackId)) viewModel.seekTo(fraction)
+                        }
+                    )
+                }
                 errorContent?.invoke()
             } else {
                 PlayerProgress(
