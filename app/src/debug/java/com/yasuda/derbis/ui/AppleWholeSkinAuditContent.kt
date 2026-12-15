@@ -91,7 +91,8 @@ internal fun AppleWholeSkinAuditContent(root: DerbisViewModel, fixture: DerbisUi
                 com.yasuda.derbis.feature.radio.LiveRadioUiState(stations = stations, canLoadMore = false),
                 com.yasuda.derbis.ui.i18n.DerbisLiveRadioCatalog.forCode("en"),
                 onPlay = { event = "RadioPlay:${it.uuid}" }, onFavorite = { event = "RadioFavorite:${it.uuid}" },
-                onDirectory = { event = "RadioDirectory" }, onRetry = {}, onMore = {})
+                onDirectory = { event = "RadioDirectory" }, onRetry = {}, onMore = {},
+                artworkModel = { tracks.first().thumbnailUrl })
             scene == "explore" -> ExploreScreen(remember(root) { ExploreViewModel(root) }, input, radioOpen, true, { radioOpen = it }, { event = "Jam" })
             scene == "playlist" -> DerbisPlaylistDetailScreen(root, input.copy(openPlaylist = playlists.first()))
             scene.startsWith("collection") -> AppleMusicCollectionScreen("Original collection", "Derbis Studio", "Original fixture", "Local collection fixture", tracks.first().thumbnailUrl,

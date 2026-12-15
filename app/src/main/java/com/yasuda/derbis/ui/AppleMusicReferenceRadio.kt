@@ -34,7 +34,8 @@ import com.yasuda.derbis.ui.theme.AppleMusicDesign
 internal fun AppleMusicReferenceRadio(
     state: LiveRadioUiState, copy: DerbisLiveRadioStrings,
     onPlay: (RadioStation) -> Unit, onFavorite: (RadioStation) -> Unit,
-    onDirectory: () -> Unit, onRetry: () -> Unit, onMore: () -> Unit
+    onDirectory: () -> Unit, onRetry: () -> Unit, onMore: () -> Unit,
+    artworkModel: (RadioStation) -> Any? = { it.safeFaviconUrl }
 ) {
     val strings = LocalDerbisStrings.current
     val account = LocalAppleSkinAccount.current
@@ -69,7 +70,7 @@ internal fun AppleMusicReferenceRadio(
                 }
                 Column(Modifier.padding(10.dp).fillMaxWidth().clip(RoundedCornerShape(15.dp))) {
                     Box(Modifier.fillMaxWidth().aspectRatio(380f / 280f).background(AppleMusicDesign.placeholder)) {
-                        AsyncImage(station.safeFaviconUrl, null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                        AsyncImage(artworkModel(station), null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                     }
                     Row(Modifier.fillMaxWidth().heightIn(min = 100.dp).background(Brush.linearGradient(
                         listOf(Color(0xFF535353), Color(0xFF414141)))).padding(horizontal = 20.dp, vertical = 12.dp),
