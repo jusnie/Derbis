@@ -755,7 +755,7 @@ internal fun DerbisLibraryScreen(
     BackHandler(enabled = !selectionActive && openSmartCollectionName != null) { openSmartCollectionName = null }
     BackHandler(enabled = selectionActive) { selectedKeys = emptySet() }
 
-    Box(modifier = Modifier.fillMaxSize().background(if (com.yasuda.derbis.ui.theme.DerbisIsYouTubeMusic) com.yasuda.derbis.ui.theme.YouTubeMusicDesign.background else if (com.yasuda.derbis.ui.theme.DerbisIsTidal) com.yasuda.derbis.ui.theme.TidalDesign.black else DerbisInk)) {
+    Box(modifier = Modifier.fillMaxSize().background(if (com.yasuda.derbis.ui.theme.DerbisIsYouTubeMusic) com.yasuda.derbis.ui.theme.YouTubeMusicDesign.background else if (com.yasuda.derbis.ui.theme.DerbisIsTidal) com.yasuda.derbis.ui.theme.TidalDesign.black else if (com.yasuda.derbis.ui.theme.DerbisIsAppleMusic) com.yasuda.derbis.ui.theme.AppleMusicDesign.background else DerbisInk)) {
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize().derbisSafeTopPadding(),

@@ -32,4 +32,9 @@ Apple Music 13 player, Queue, lyrics, playback/selection/gestures, shared theme 
 
 Local Kotlin tree-sitter parsing: all changed/new Kotlin files passed. `git diff --check` passed. Protected player/, theme/, DerbisApp.kt, MiniPlayerStyles.kt and AppleMusicDetailDock.kt compare unchanged to the starting baseline. This is not a Kotlin compiler or native visual pass.
 
-Production build, 110-test isolated regression suite (expected), and 40-check native capture matrix: pending CI. No final visual-match claim until those results and screenshots are inspected.
+Production build, 111-test isolated regression suite (expected), and 40-check native capture matrix: pending CI. No final visual-match claim until those results and screenshots are inspected.
+
+
+## First native review and bounded follow-up
+
+Application `929ad88d`, [run 49542356148](https://github.com/jusnie/Derbis/actions/runs/49542356148): **110 JVM tests**, **40/40 native checks**, **46 PNG/XML capture pairs**, all passing. Reviewed the rendered Home, Explore, Library, Search, album and collection scenes. Found Library still falling back to global gray `DerbisInk` and the separate collection header retaining the earlier smaller title/artwork. The follow-up changes only the Apple Library background branch and Apple collection header sizing. The global ink/theme and other Library branches remain identical. Final build/native recheck pending.

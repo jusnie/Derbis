@@ -159,4 +159,12 @@ class AppleWholeSkinTest {
         }
     }
 
+    @Test fun `native review collection and Library follow page styling without changing global ink`() {
+        val collection = source("AppleMusicCollectionScreen.kt")
+        assertTrue(collection.contains("fontSize = 30.sp, lineHeight = 36.sp"))
+        assertTrue(collection.contains("Modifier.padding(horizontal = 48.dp)"))
+        assertTrue(source("library/DerbisLibraryScreen.kt").contains(
+            "else if (com.yasuda.derbis.ui.theme.DerbisIsAppleMusic) com.yasuda.derbis.ui.theme.AppleMusicDesign.background else DerbisInk"))
+    }
+
 }

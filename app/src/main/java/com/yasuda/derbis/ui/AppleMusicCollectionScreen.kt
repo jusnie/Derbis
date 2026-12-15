@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.yasuda.derbis.domain.Track
 import com.yasuda.derbis.ui.components.DerbisLoadingIndicator
 import com.yasuda.derbis.ui.i18n.DerbisAppleMusicStrings
@@ -167,11 +168,11 @@ private fun AppleMusicCollectionHeader(
     Column(Modifier.fillMaxWidth().derbisSafeTopPadding().padding(top = 52.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         AppleMusicCollectionArtwork(title, artworkUrl, artworkTrack)
         Text(
-            title, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Medium), color = AppleMusicDesign.label,
+            title, style = MaterialTheme.typography.titleLarge.copy(fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold), color = AppleMusicDesign.label,
             textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 15.dp).semantics { heading() }
         )
-        AppleMusicHeaderLine(curator, MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal), AppleMusicDesign.accent, Modifier.padding(horizontal = 16.dp))
+        AppleMusicHeaderLine(curator, MaterialTheme.typography.titleLarge.copy(fontSize = 23.sp, lineHeight = 29.sp, fontWeight = FontWeight.Normal), AppleMusicSkinDesign.accent, Modifier.padding(horizontal = 16.dp))
         AppleMusicHeaderLine(caption.uppercase(), MaterialTheme.typography.labelSmall, AppleMusicDesign.secondaryLabel, Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp))
         if (description.isNotBlank()) {
             Text(
@@ -188,7 +189,7 @@ private fun AppleMusicCollectionHeader(
 @Composable
 private fun AppleMusicCollectionArtwork(title: String, artworkUrl: String, artworkTrack: Track?) {
     Box(
-        Modifier.padding(horizontal = AppleMusicDesign.collectionArtworkInset).padding(top = 10.dp).fillMaxWidth().aspectRatio(1f)
+        Modifier.padding(horizontal = 48.dp).padding(top = 10.dp).fillMaxWidth().aspectRatio(1f)
             .shadow(18.dp, AppleMusicDesign.artworkShape, ambientColor = Color.Black.copy(alpha = 0.18f), spotColor = Color.Black.copy(alpha = 0.26f))
             .clip(AppleMusicDesign.artworkShape).background(AppleMusicDesign.placeholder)
             .border(0.5.dp, AppleMusicDesign.artworkStroke, AppleMusicDesign.artworkShape)
