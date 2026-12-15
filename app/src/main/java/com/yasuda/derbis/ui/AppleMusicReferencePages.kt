@@ -55,8 +55,9 @@ internal fun AppleMusicReferenceCategories(onSearch: (String) -> Unit) {
     val strings = LocalDerbisStrings.current
     val zones = remember(strings) { ExploreCatalog.getZones(strings) }
     val copy = AppleMusicReferenceCopy(strings)
-    val categories = if (copy.categoryNames.isNotEmpty()) copy.categoryNames.map { name ->
-        Triple(name, "$name music", zones.firstOrNull { it.label.contains(name, true) }?.id ?: name.lowercase())
+    val categoryArt = listOf("pop-global", "rock-alt", "rnb-soul", "rap-drill", "local-wave", "lofi-chill", "elettronica", "nuove-uscite", "afrobeats", "latino")
+    val categories = if (copy.categoryNames.isNotEmpty()) copy.categoryNames.mapIndexed { index, name ->
+        Triple(name, "$name music", categoryArt[index])
     } else zones.map { Triple(it.label, it.query, it.id) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         AppleMusicSectionHeader(AppleMusicReferenceCopy(strings).categories)

@@ -122,6 +122,10 @@ def navigation():
     assert 'Radio:true' in events(), 'Apple Radio tab did not dispatch existing radio route'
     root = capture('navigation-radio')
     marker(root, 'explore')
+    assert any(n.get('text') == 'Derbis Radio 1' for n in root.iter('node')), 'Radio page reference station card absent'
+    click('Play')
+    assert 'RadioPlay:original-radio-0' in events(), 'Radio card did not dispatch playback'
+    capture('radio-play-callback')
     click('Browse')
     assert 'Radio:false' in events(), 'Browse did not leave the Radio subroute'
     click('Home')

@@ -102,7 +102,7 @@ internal fun AppleMusicSectionHeader(title: String, onSeeAll: (() -> Unit)? = nu
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            title, style = MaterialTheme.typography.headlineSmall.copy(fontFamily = AppleMusicSkinDesign.font, fontSize = 20.sp, lineHeight = 25.sp), color = AppleMusicDesign.label,
+            title, style = MaterialTheme.typography.headlineSmall.copy(fontFamily = AppleMusicSkinDesign.font, fontSize = 20.sp, lineHeight = 25.sp, fontWeight = FontWeight.Bold), color = AppleMusicDesign.label,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).semantics { heading() }
         )
         if (onSeeAll != null) {

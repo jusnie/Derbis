@@ -912,7 +912,7 @@ internal fun DerbisLibraryScreen(
                         com.yasuda.derbis.ui.AppleMusicSectionHeader(com.yasuda.derbis.ui.i18n.AppleMusicReferenceCopy(strings).recentlyAdded)
                     }
                     item(key = "apple-library-recent-shelf") {
-                        com.yasuda.derbis.ui.AppleMusicCardCarousel(catalog.albums.map { album ->
+                        com.yasuda.derbis.ui.AppleMusicCardCarousel(catalog.albums.sortedByDescending { album -> album.tracks.maxOfOrNull(catalog::recencyOf) ?: 0L }.map { album ->
                             com.yasuda.derbis.ui.AppleMusicCardModel(album.key, album.title, album.artist, album.artworkUrl, album.explicit) {
                                 viewModel.openAlbum(album.toAlbumHit())
                             }

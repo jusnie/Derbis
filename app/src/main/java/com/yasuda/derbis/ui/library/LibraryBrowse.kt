@@ -34,6 +34,8 @@ import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.CollectionsBookmark
 import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.MicExternalOn
+import androidx.compose.material.icons.rounded.Subscriptions
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.PhoneAndroid
@@ -117,9 +119,9 @@ internal fun LibrarySectionGrid(
                 } else entry.category.libraryLabel(strings)
                 Box(Modifier.fillMaxWidth().heightIn(min = 52.dp).then(Modifier.derbisPressable(onClick = { onOpen(entry.category) }, onClickLabel = label, role = Role.Button, pressedScale = DerbisPressScale.Control))) {
                     Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(entry.category.sectionIcon(), null, tint = com.yasuda.derbis.ui.AppleMusicSkinDesign.actionAccent, modifier = Modifier.size(40.dp))
+                        Icon(when (entry.category) { LibraryCategory.Artists -> Icons.Rounded.MicExternalOn; LibraryCategory.Albums -> Icons.Rounded.Subscriptions; else -> entry.category.sectionIcon() }, null, tint = com.yasuda.derbis.ui.AppleMusicSkinDesign.actionAccent, modifier = Modifier.size(40.dp))
                         Text(
-                            label, color = com.yasuda.derbis.ui.theme.AppleMusicDesign.label, style = MaterialTheme.typography.titleLarge.copy(fontFamily = com.yasuda.derbis.ui.AppleMusicSkinDesign.font, fontWeight = androidx.compose.ui.text.font.FontWeight.Normal),
+                            label, color = com.yasuda.derbis.ui.theme.AppleMusicDesign.label, style = MaterialTheme.typography.titleLarge.copy(fontFamily = com.yasuda.derbis.ui.AppleMusicSkinDesign.font, fontSize = 20.sp, lineHeight = 24.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Normal),
                             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 10.dp)
                         )
                         Icon(

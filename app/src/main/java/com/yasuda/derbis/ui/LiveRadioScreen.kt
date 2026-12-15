@@ -137,6 +137,7 @@ internal fun LiveRadioScreen(
     val favoriteIds = remember(state.favorites) {
         state.favorites.mapTo(hashSetOf()) { it.uuid.lowercase(Locale.ROOT) }
     }
+    var appleDirectoryOpen by rememberSaveable { mutableStateOf(false) }
     var countryPickerOpen by remember { mutableStateOf(false) }
     var languagePickerOpen by remember { mutableStateOf(false) }
     var editorOpen by rememberSaveable { mutableStateOf(false) }
@@ -145,7 +146,11 @@ internal fun LiveRadioScreen(
 
     LaunchedEffect(languageCode) { viewModel.activate(languageCode) }
 
-    Box(modifier = Modifier.fillMaxSize().background(DerbisBlack)) {
+    BackHandler(enabled = com.yasuda.derbis.ui.theme.DerbisIsAppleMusic && appleDirectoryOpen) { appleDirectoryOpen = false }
+    if (com.yasuda.derbis.ui.theme.DerbisIsAppleMusic && !appleDirectoryOpen) {
+        AppleMusicReferenceRadio(state, radioStrings, onPlay, viewModel::toggleFavorite,
+            onDirectory = { appleDirectoryOpen = true }, onRetry = viewModel::retry, onMore = viewModel::loadMore)
+    } else Box(modifier = Modifier.fillMaxSize().background(DerbisBlack)) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
@@ -367,7 +372,7 @@ internal fun LiveRadioScreen(
             title = radioStrings.title,
             live = radioStrings.live,
             backLabel = strings.back,
-            onBack = onBack,
+            onBack = { if (com.yasuda.derbis.ui.theme.DerbisIsAppleMusic && appleDirectoryOpen) appleDirectoryOpen = false else onBack() },
             modifier = Modifier.align(Alignment.TopCenter)
         )
     }

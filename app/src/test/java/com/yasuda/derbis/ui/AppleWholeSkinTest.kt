@@ -215,4 +215,17 @@ class AppleWholeSkinTest {
         assertTrue(source("library/DerbisLibraryScreen.kt").contains("apple-library-recent-shelf"))
     }
 
+    @Test fun `Radio reference uses real stations and retains the full directory behind an Apple-only guard`() {
+        val host = source("LiveRadioScreen.kt")
+        assertTrue(host.contains("if (com.yasuda.derbis.ui.theme.DerbisIsAppleMusic && !appleDirectoryOpen)"))
+        assertTrue(host.contains("onDirectory = { appleDirectoryOpen = true }"))
+        val radio = source("AppleMusicReferenceRadio.kt")
+        assertTrue(radio.contains("state.favorites + state.stations"))
+        assertTrue(radio.contains("aspectRatio(380f / 280f)"))
+        assertTrue(radio.contains("heightIn(min = 100.dp)"))
+        assertTrue(radio.contains("onPlay(station)"))
+        assertTrue(radio.contains("onFavorite(station)"))
+        assertFalse(radio.contains("9:30"))
+    }
+
 }

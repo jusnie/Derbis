@@ -31,6 +31,13 @@ internal fun AppleWholeSkinAuditContent(root: DerbisViewModel, fixture: DerbisUi
     var current by remember { mutableIntStateOf(0) }
     var radioOpen by remember { mutableStateOf(false) }
     val tracks = remember { (1..8).map { fixture.currentTrack!!.copy(id = "apple-whole-$it", title = "Original track $it — Midnight Windows") } }
+    val stations = remember {
+        tracks.take(3).mapIndexed { index, track ->
+            com.yasuda.derbis.feature.radio.RadioStation("original-radio-$index", "Derbis Radio ${index + 1}",
+                "https://example.org/original-stream", "", track.thumbnailUrl, "", "Original station", "US", "English",
+                listOf("Original music"), "AAC", 128, 0, 0, true)
+        }
+    }
     val empty = scene.endsWith("-empty")
     val playlists = remember { (1..4).map { Playlist("apple-list-$it", "Original collection $it", tracks.first().thumbnailUrl, tracks, 1L, 1L) } }
     val album = remember { AlbumHit("Midnight Windows", "Derbis Studio", "2026", tracks.first().thumbnailUrl, "Original album", "apple-whole-album") }
@@ -80,6 +87,11 @@ internal fun AppleWholeSkinAuditContent(root: DerbisViewModel, fixture: DerbisUi
                 librarySectionRequest = if (scene == "library-songs") "favorites" to 1L else null)
             scene == "genre" -> AppleMusicGenreScreen("Original category", "us", tracks[current].id, 24.dp,
                 remember(root) { ExploreViewModel(root) }, { event = "GenreTrackActions" }, true, { scene = "explore" })
+            scene == "explore" && radioOpen -> AppleMusicReferenceRadio(
+                com.yasuda.derbis.feature.radio.LiveRadioUiState(stations = stations, canLoadMore = false),
+                com.yasuda.derbis.ui.i18n.DerbisLiveRadioCatalog.forCode("en"),
+                onPlay = { event = "RadioPlay:${it.uuid}" }, onFavorite = { event = "RadioFavorite:${it.uuid}" },
+                onDirectory = { event = "RadioDirectory" }, onRetry = {}, onMore = {})
             scene == "explore" -> ExploreScreen(remember(root) { ExploreViewModel(root) }, input, radioOpen, true, { radioOpen = it }, { event = "Jam" })
             scene == "playlist" -> DerbisPlaylistDetailScreen(root, input.copy(openPlaylist = playlists.first()))
             scene.startsWith("collection") -> AppleMusicCollectionScreen("Original collection", "Derbis Studio", "Original fixture", "Local collection fixture", tracks.first().thumbnailUrl,
