@@ -5721,6 +5721,7 @@ internal fun ArtistOverlay(
     val selection = rememberTrackSelectionState()
     var batchAddTargets by remember { mutableStateOf<List<Track>>(emptyList()) }
     val artistSelectionScopeKey = profile?.browseId?.ifBlank { profile.name }.orEmpty()
+    var appleFavoritesVisible by rememberSaveable(artistSelectionScopeKey, "apple-favorites") { mutableStateOf(false) }
     var favoritesExpanded by rememberSaveable(artistSelectionScopeKey, "favorites", likedTracks.size) {
         mutableStateOf(false)
     }
@@ -5964,7 +5965,7 @@ internal fun ArtistOverlay(
                             }
                         }
                     }
-                    if (likedTracks.isNotEmpty()) {
+                    if (likedTracks.isNotEmpty() && (!DerbisIsAppleMusic || appleFavoritesVisible)) {
                         item(
                             key = "artist-liked-tracks",
                             contentType = "artist-liked-tracks"
@@ -6135,7 +6136,8 @@ internal fun ArtistOverlay(
                             isPinnedToHome = pinnedToHome,
                             homePinsFull = homePinsFull,
                             onTogglePinToHome = { onTogglePinToHome(profile) },
-                            onShuffle = profile.topSongs.takeIf { it.size > 1 }?.let { songs -> { onPlayAll(songs.shuffled()) } }
+                            onShuffle = profile.topSongs.takeIf { it.size > 1 }?.let { songs -> { onPlayAll(songs.shuffled()) } },
+                            onToggleFavorites = { appleFavoritesVisible = !appleFavoritesVisible }
                         )
                     }
                 }
@@ -6284,14 +6286,11 @@ private fun ArtistPopularTracksShelf(
     val visibleTracks = remember(rankedTracks, shownCount) { rankedTracks.take(shownCount) }
     val animationsEnabled = LocalAnimationsEnabled.current
     if (DerbisIsAppleMusic) {
-        Column(Modifier.fillMaxWidth()) {
-            AppleMusicSectionHeader(strings.popularTracks, onSeeAll = { onPlayAll(distinctTracks) })
-            AppleMusicSongColumns(
-                rankedTracks, 4, currentId, com.yasuda.derbis.ui.i18n.DerbisAppleMusicStrings.forCode(strings.code).explicit,
-                { track -> if (selection.isActive) selection.toggle(trackSelectionKey(track)) else onPlay(track) },
-                { track -> selection.start(trackSelectionKey(track)) }
-            )
-        }
+        val appleCount = if (shownCount == ARTIST_POPULAR_COLLAPSED_COUNT) 4 else shownCount
+        AppleReferenceArtistSongs(rankedTracks, appleCount, currentId,
+            onExpand = { onVisibleCountChange(if (shownCount < rankedTracks.size) rankedTracks.size else ARTIST_POPULAR_COLLAPSED_COUNT) },
+            onPlay = { track -> if (selection.isActive) selection.toggle(trackSelectionKey(track)) else onPlay(track) },
+            onMore = { track -> selection.start(trackSelectionKey(track)) })
         return
     }
 

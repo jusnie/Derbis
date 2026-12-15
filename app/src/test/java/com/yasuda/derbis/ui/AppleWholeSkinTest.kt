@@ -237,4 +237,20 @@ class AppleWholeSkinTest {
         assertTrue(source("AppleMusicSearch.kt").contains("Artists, Songs, Lyrics and More"))
     }
 
+    @Test fun `reference artist starts with Top Songs rather than the generic Favorites dashboard`() {
+        val root = source("DerbisApp.kt")
+        assertTrue(root.contains("likedTracks.isNotEmpty() && (!DerbisIsAppleMusic || appleFavoritesVisible)"))
+        assertTrue(root.contains("onToggleFavorites = { appleFavoritesVisible = !appleFavoritesVisible }"))
+        assertTrue(root.contains("AppleReferenceArtistSongs(rankedTracks"))
+    }
+
+    @Test fun `reference artist song list uses full width 50dp sleeves and real album metadata`() {
+        val artist = source("AppleReferenceArtistSongs.kt")
+        assertTrue(artist.contains("Modifier.size(50.dp)"))
+        assertTrue(artist.contains("fontSize = 20.sp"))
+        assertTrue(artist.contains("listOf(track.album, track.year)"))
+        assertFalse(artist.contains("LazyRow"))
+        assertFalse(artist.contains("2022"))
+    }
+
 }

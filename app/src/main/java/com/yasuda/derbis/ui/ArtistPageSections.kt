@@ -144,7 +144,8 @@ internal fun ArtistOptionsMenu(
     isPinnedToHome: Boolean,
     homePinsFull: Boolean,
     onTogglePinToHome: () -> Unit,
-    onShuffle: (() -> Unit)? = null
+    onShuffle: (() -> Unit)? = null,
+    onToggleFavorites: (() -> Unit)? = null
 ) {
     val strings = LocalDerbisStrings.current
     val speedDialCopy = remember(strings) { strings.speedDialCopy() }
@@ -154,6 +155,8 @@ internal fun ArtistOptionsMenu(
         shape = RoundedCornerShape(20.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
     ) {
+        if (onToggleFavorites != null) DropdownMenuItem(text = { Text(strings.favorites) },
+            onClick = { onDismiss(); onToggleFavorites() })
         if (onShuffle != null) {
             DropdownMenuItem(
                 text = { Text(strings.shuffle) },
