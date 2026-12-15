@@ -25,6 +25,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -500,8 +503,10 @@ internal fun AppleMusicCategoryTile(
     longClickLabel: String,
     onPortraitError: () -> Unit,
     modifier: Modifier = Modifier,
-    tint: Color? = null
+    tint: Color? = null,
+    fallbackPortrait: String = ""
 ) {
+    var artwork by remember(portrait, fallbackPortrait) { mutableStateOf(portrait) }
     val seed = remember(label) { label.hashCode().absoluteValue }
     val fill = tint ?: remember(seed) { Color.hsv((seed % 360).toFloat(), 0.62f, 0.86f) }
     Box(
@@ -509,14 +514,18 @@ internal fun AppleMusicCategoryTile(
             .then(if (active) Modifier.border(2.dp, AppleMusicSkinDesign.accent, AppleMusicDesign.artworkShape) else Modifier)
             .derbisPressable(onClick = onClick, onClickLabel = label, role = Role.Button, onLongClick = onLongClick, onLongClickLabel = longClickLabel.takeIf { onLongClick != null })
     ) {
-        if (portrait.isNotBlank()) {
-            coil3.compose.AsyncImage(portrait, null, contentScale = ContentScale.Crop,
-                onError = { onPortraitError() }, modifier = Modifier.fillMaxSize())
+        if (artwork.isNotBlank()) {
+            coil3.compose.AsyncImage(artwork, null, contentScale = ContentScale.Crop,
+                onError = {
+                    if (artwork.contains("/maxresdefault.jpg")) artwork = artwork.replace("/maxresdefault.jpg", "/hqdefault.jpg")
+                    else if (fallbackPortrait.isNotBlank() && artwork != fallbackPortrait) artwork = fallbackPortrait
+                    onPortraitError()
+                }, modifier = Modifier.fillMaxSize())
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.45f)))))
         }
 
         Text(
-            label, color = Color.White, style = MaterialTheme.typography.titleLarge.copy(fontFamily = AppleMusicSkinDesign.font, fontWeight = FontWeight.SemiBold),
+            label, color = Color.White, style = MaterialTheme.typography.titleLarge.copy(fontFamily = AppleMusicSkinDesign.font, fontWeight = FontWeight.Bold, fontSize = 18.sp, lineHeight = 23.sp),
             maxLines = 2, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.align(Alignment.BottomStart).padding(10.dp)
         )

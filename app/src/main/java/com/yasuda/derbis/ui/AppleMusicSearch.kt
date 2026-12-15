@@ -32,7 +32,7 @@ import com.yasuda.derbis.R
 import com.yasuda.derbis.ui.i18n.LocalDerbisStrings
 import com.yasuda.derbis.ui.theme.AppleMusicDesign
 
-/** Same search/voice/recognition callbacks; separate utility row leaves room for accessible input. */
+/** Reference header/input; lyric search and recognition remain accessible through the account menu. */
 @Composable
 internal fun AppleMusicSearchHeader(
     query: String, placeholder: String, isSearching: Boolean, recognitionAvailable: Boolean,
@@ -63,7 +63,7 @@ internal fun AppleMusicSearchHeader(
                     .background(AppleMusicSkinDesign.searchFill).padding(start = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Rounded.Search, null, tint = AppleMusicDesign.secondaryLabel, modifier = Modifier.size(22.dp))
+                Icon(Icons.Rounded.Search, null, tint = AppleMusicDesign.secondaryLabel, modifier = Modifier.size(30.dp))
                 BasicTextField(
                     value = query, onValueChange = onQuery, singleLine = true,
                     textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = AppleMusicSkinDesign.font, color = AppleMusicDesign.label, fontSize = 20.sp, lineHeight = 25.sp),
@@ -73,8 +73,10 @@ internal fun AppleMusicSearchHeader(
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { onSearch(query) }),
                     decorationBox = { field ->
-                        if (query.isEmpty()) Text(placeholder, color = AppleMusicDesign.secondaryLabel,
-                            style = MaterialTheme.typography.bodyLarge.copy(fontFamily = AppleMusicSkinDesign.font), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (query.isEmpty()) Text(
+                            if (!lyricsActive && strings.code.substringBefore('-') == "en") "Artists, Songs, Lyrics and More" else placeholder,
+                            color = AppleMusicDesign.secondaryLabel,
+                            style = MaterialTheme.typography.bodyLarge.copy(fontFamily = AppleMusicSkinDesign.font, fontSize = 20.sp, lineHeight = 25.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         field()
                     }
                 )

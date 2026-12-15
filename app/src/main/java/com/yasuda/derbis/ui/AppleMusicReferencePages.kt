@@ -55,7 +55,7 @@ internal fun AppleMusicReferenceCategories(onSearch: (String) -> Unit) {
     val strings = LocalDerbisStrings.current
     val zones = remember(strings) { ExploreCatalog.getZones(strings) }
     val copy = AppleMusicReferenceCopy(strings)
-    val categoryArt = listOf("pop-global", "rock-alt", "rnb-soul", "rap-drill", "local-wave", "lofi-chill", "elettronica", "nuove-uscite", "afrobeats", "latino")
+    val categoryArt = listOf("pop-global", "rock-alt", "rnb-soul", "rnb-soul", "local-wave", "lofi-chill", "elettronica", "nuove-uscite", "afrobeats", "latino")
     val categories = if (copy.categoryNames.isNotEmpty()) copy.categoryNames.mapIndexed { index, name ->
         Triple(name, "$name music", categoryArt[index])
     } else zones.map { Triple(it.label, it.query, it.id) }
@@ -65,7 +65,8 @@ internal fun AppleMusicReferenceCategories(onSearch: (String) -> Unit) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 pair.forEach { category ->
                     AppleMusicCategoryTile(category.first, exploreMoodHardFallbackPortraitUrl(category.third), false,
-                        { onSearch(category.second) }, null, "", {}, Modifier.weight(1f))
+                        { onSearch(category.second) }, null, "", {}, Modifier.weight(1f),
+                        fallbackPortrait = exploreMoodHardFallbackPortraitUrl("lofi-chill"))
                 }
                 if (pair.size == 1) Spacer(Modifier.weight(1f))
             }

@@ -228,4 +228,12 @@ class AppleWholeSkinTest {
         assertFalse(radio.contains("9:30"))
     }
 
+    @Test fun `Search category artwork retries unavailable full size images instead of immediately leaving flat tiles`() {
+        val cards = source("AppleMusicComponents.kt").substringAfter("internal fun AppleMusicCategoryTile(")
+        assertTrue(cards.contains("remember(portrait, fallbackPortrait)"))
+        assertTrue(cards.contains("/hqdefault.jpg"))
+        assertTrue(cards.contains("artwork = fallbackPortrait"))
+        assertTrue(source("AppleMusicSearch.kt").contains("Artists, Songs, Lyrics and More"))
+    }
+
 }
