@@ -232,6 +232,7 @@ class AppleWholeSkinTest {
         val cards = source("AppleMusicComponents.kt").substringAfter("internal fun AppleMusicCategoryTile(")
         assertTrue(cards.contains("remember(portrait, fallbackPortrait)"))
         assertTrue(cards.contains("/hqdefault.jpg"))
+        assertTrue(cards.contains("!fallbackAttempted"))
         assertTrue(cards.contains("artwork = fallbackPortrait"))
         assertTrue(source("AppleMusicSearch.kt").contains("Artists, Songs, Lyrics and More"))
     }

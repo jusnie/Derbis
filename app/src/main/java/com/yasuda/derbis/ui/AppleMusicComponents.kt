@@ -507,6 +507,7 @@ internal fun AppleMusicCategoryTile(
     fallbackPortrait: String = ""
 ) {
     var artwork by remember(portrait, fallbackPortrait) { mutableStateOf(portrait) }
+    var fallbackAttempted by remember(portrait, fallbackPortrait) { mutableStateOf(false) }
     val seed = remember(label) { label.hashCode().absoluteValue }
     val fill = tint ?: remember(seed) { Color.hsv((seed % 360).toFloat(), 0.62f, 0.86f) }
     Box(
@@ -518,7 +519,10 @@ internal fun AppleMusicCategoryTile(
             coil3.compose.AsyncImage(artwork, null, contentScale = ContentScale.Crop,
                 onError = {
                     if (artwork.contains("/maxresdefault.jpg")) artwork = artwork.replace("/maxresdefault.jpg", "/hqdefault.jpg")
-                    else if (fallbackPortrait.isNotBlank() && artwork != fallbackPortrait) artwork = fallbackPortrait
+                    else if (!fallbackAttempted && fallbackPortrait.isNotBlank() && artwork != fallbackPortrait) {
+                        fallbackAttempted = true
+                        artwork = fallbackPortrait
+                    }
                     onPortraitError()
                 }, modifier = Modifier.fillMaxSize())
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.45f)))))
