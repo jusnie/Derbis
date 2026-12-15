@@ -186,7 +186,7 @@ private class AppleMusicHomePlan(
     fun trailing(): List<AppleHomeBlock> = leading.drop(SLOTS.size)
 
     companion object {
-        private val SLOTS = listOf(1, 3, 5, 7, 8, 9, 10)
+        private val SLOTS = listOf(0, 3, 5, 7, 8, 9, 10)
 
         fun of(shelves: List<AppleHomeShelf>, blocks: List<AppleHomeBlock>): AppleMusicHomePlan {
             val chartIndex = shelves.indexOfFirst { it.role == AppleHomeShelfRole.Charts }
@@ -447,14 +447,15 @@ internal fun AppleMusicEditorialShelf(
     onSeeAll: () -> Unit
 ) {
     val shelf = homeShelf.shelf
+    val referenceHeading = LocalDerbisStrings.current.selectedForYou
     when (homeShelf.role) {
         AppleHomeShelfRole.Hero -> Column {
             if (featured) AppleMusicSectionHeader(com.yasuda.derbis.ui.i18n.AppleMusicReferenceCopy(LocalDerbisStrings.current).topPicks)
             AppleMusicHeroCarousel(
-            remember(shelf) {
+            remember(shelf, featured, referenceHeading) {
                 shelf.items.map { item ->
                     AppleMusicHeroModel(
-                        key = item.id, heading = item.heading, title = item.title, subtitle = item.subtitle,
+                        key = item.id, heading = item.heading.ifBlank { if (featured) referenceHeading else "" }, title = item.title, subtitle = item.subtitle,
                         description = item.description, imageUrl = item.heroUrl(1200),
                         coverUrl = if (item.coverArtworkTemplate.isNotBlank()) item.coverUrl(if (featured) 600 else 200) else "",
                         backgroundColor = item.backgroundColor?.let(::Color), onClick = { openItem(item, emptyList()) }

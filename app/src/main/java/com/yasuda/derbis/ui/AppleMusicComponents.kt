@@ -138,9 +138,9 @@ internal fun AppleMusicFeaturedCard(hero: AppleMusicHeroModel, modifier: Modifie
     Column(modifier.clickable(role = Role.Button, onClick = hero.onClick)) {
         if (hero.heading.isNotBlank()) {
             Text(hero.heading, color = AppleMusicDesign.secondaryLabel,
-                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = AppleMusicSkinDesign.font),
+                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = AppleMusicSkinDesign.font, fontSize = 15.sp),
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(bottom = 8.dp))
+                modifier = Modifier.padding(bottom = 7.dp))
         }
         Column(Modifier.clip(AppleMusicSkinDesign.featureShape)) {
             Box(Modifier.fillMaxWidth().aspectRatio(1f).background(AppleMusicDesign.placeholder)) {
@@ -149,7 +149,7 @@ internal fun AppleMusicFeaturedCard(hero: AppleMusicHeroModel, modifier: Modifie
                     Modifier.fillMaxSize(), ContentScale.Crop, highRes = true)
             }
             Column(Modifier.fillMaxWidth().heightIn(min = 70.dp)
-                .background(Brush.linearGradient(listOf(Color(0xFF242424), Color(0xFF535353))))
+                .background(Brush.linearGradient(listOf(Color(0xFF535353), Color(0xFF242424)), start = Offset(Float.POSITIVE_INFINITY, 0f), end = Offset(0f, Float.POSITIVE_INFINITY)))
                 .padding(horizontal = 10.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center) {
                 Text(hero.title, color = Color.White,
@@ -168,7 +168,7 @@ internal fun AppleMusicHeroCard(hero: AppleMusicHeroModel, modifier: Modifier = 
     Column(modifier.clip(RoundedCornerShape(AppleMusicDesign.cornerL)).clickable(role = Role.Button, onClick = hero.onClick)) {
         if (hero.heading.isNotBlank()) {
             Text(
-                hero.heading, style = MaterialTheme.typography.labelSmall.copy(fontFamily = AppleMusicSkinDesign.font, lineHeight = 16.sp, letterSpacing = 0.2.sp), color = AppleMusicDesign.secondaryLabel,
+                hero.heading, style = MaterialTheme.typography.labelSmall.copy(fontFamily = AppleMusicSkinDesign.font, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.sp), color = AppleMusicDesign.secondaryLabel,
                 maxLines = 1, overflow = TextOverflow.Ellipsis
             )
         }
@@ -177,7 +177,7 @@ internal fun AppleMusicHeroCard(hero: AppleMusicHeroModel, modifier: Modifier = 
             color = AppleMusicDesign.label, maxLines = 1, overflow = TextOverflow.Ellipsis
         )
         Text(
-            hero.subtitle, style = MaterialTheme.typography.titleLarge.copy(fontFamily = AppleMusicSkinDesign.font, fontWeight = FontWeight.Normal),
+            hero.subtitle, style = MaterialTheme.typography.titleLarge.copy(fontFamily = AppleMusicSkinDesign.font, fontSize = 19.sp, lineHeight = 24.sp, fontWeight = FontWeight.Normal),
             color = AppleMusicDesign.secondaryLabel, maxLines = 1, overflow = TextOverflow.Ellipsis
         )
         Spacer(Modifier.height(12.dp))
@@ -319,7 +319,7 @@ internal fun AppleMusicSquareCard(card: AppleMusicCardModel, explicitLabel: Stri
                 StableRemoteArtwork(card.artworkUrl, card.title, Modifier.fillMaxSize(), ContentScale.Crop, highRes = true)
             }
         }
-        Spacer(Modifier.height(7.dp))
+        Spacer(Modifier.height(2.5.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 card.title, style = MaterialTheme.typography.bodySmall.copy(fontFamily = AppleMusicSkinDesign.font, fontSize = 15.sp, lineHeight = 20.sp),
@@ -330,7 +330,7 @@ internal fun AppleMusicSquareCard(card: AppleMusicCardModel, explicitLabel: Stri
         }
         if (card.subtitle.isNotBlank()) {
             Text(
-                card.subtitle, style = MaterialTheme.typography.bodySmall.copy(fontFamily = AppleMusicSkinDesign.font, fontSize = 13.sp, lineHeight = 16.sp),
+                card.subtitle, style = MaterialTheme.typography.bodySmall.copy(fontFamily = AppleMusicSkinDesign.font, fontSize = 12.sp, lineHeight = 16.sp),
                 color = AppleMusicDesign.secondaryLabel, maxLines = 1, overflow = TextOverflow.Ellipsis
             )
         }
