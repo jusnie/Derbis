@@ -211,7 +211,14 @@ def skin_player_menu():
 
 def album_actions():
     start('album')
-    click('More')
+    # The list also has per-song More buttons; explicitly choose the top-bar action.
+    root = ET.fromstring(dump())
+    candidates = [n for n in root.iter('node') if n.get('content-desc') == 'More']
+    target = min(candidates, key=lambda n: int(re.findall(r'\d+', n.get('bounds', ''))[1]))
+    x1,y1,x2,y2 = map(int, re.findall(r'\d+', target.get('bounds', '')))
+    assert y1 < 400, 'Album top-bar More missing'
+    adb('shell', 'input', 'tap', (x1+x2)//2, (y1+y2)//2)
+    time.sleep(1.5)
     capture('album-more')
     click('Download')
     time.sleep(1)
