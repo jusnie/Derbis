@@ -68,6 +68,8 @@ import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.Fullscreen
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Image
@@ -473,6 +475,7 @@ private fun DerbisNowPlayingContent(
         val appleMusicCanvas = AppleMusicCanvas(state.motionArtwork, motionEnabled && !lyricsFlip.lyricsSettled, state.interfaceSettings.canvasQuality, livingArtwork)
         val appleMusicImmersive = appleMusicPlayer && appleMusicCanvasImmersive(appleMusicCanvas, maxWidth, maxHeight, state.isVideoMode)
         val showTopArtistCluster = playerArtistHits.size > 1 &&
+            !DerbisIsAppleMusic &&
             !appleMusicImmersive &&
             !liveRadio &&
             !state.isVideoMode &&
@@ -1400,7 +1403,22 @@ private fun DerbisNowPlayingContent(
         // LiquidGlassPlayerScene portrait. The Liquid Glass skin already did not arm.
         val sceneArmWanted = DerbisIsYouTubeMusic ||
             (DerbisIsPrism && !DerbisIsTidal && !DerbisIsLiquidGlass && !appleMusicPlayer)
-        if (DerbisIsSpotify && track != null && !state.isVideoMode && !liveRadio) {
+        // The Apple app skin now owns its reference player. The selectable Apple Music 13
+        // deck and Liquid Glass scene below remain separate and unchanged.
+        if (DerbisIsAppleMusic && track != null) {
+            AppleSkinReferencePlayer(
+                track = track, playing = state.isPlaying, resolving = state.isResolving,
+                favorite = track.id in state.favoriteIds,
+                playback = if (liveRadio) PlayerDeckPlayback(0L, 0L, 0L, null, strings.lyrics, {}, viewModel::openLyrics) else deckPlayback,
+                onCollapse = collapseActions.collapse, onFavorite = { viewModel.toggleFavorite(track) },
+                onMore = { showActions = true }, onArtist = { viewModel.openArtist(track) },
+                onPrevious = viewModel::previous, onTogglePlay = viewModel::togglePlay, onNext = viewModel::next,
+                modifier = deckModifier,
+                artworkModifier = Modifier.playerMorphAnchor(morphAnchors, PlayerMorphSlot.Full),
+                notice = { errorContent?.invoke() },
+                video = if (state.isVideoMode) ({ videoModifier -> stageBlock(track, videoModifier, 10.dp) }) else null
+            )
+        } else if (DerbisIsSpotify && track != null && !state.isVideoMode && !liveRadio) {
             SpotifyClassicPlayerScene(
                 track = track, state = state, viewModel = viewModel, slots = deckSlots,
                 positionProvider = { appleMusicLyricsClock.positionMs },
@@ -2090,7 +2108,22 @@ private fun DerbisNowPlayingContent(
                         viewModel.openArtist(track)
                     }
                 }
-            ) + if (DerbisIsSpotify || DerbisIsTidal) {
+            ) + if (DerbisIsAppleMusic) {
+                // Reference chrome has only favorite/More; retain the missing dock controls here.
+                dockActionsFor(track).map { action ->
+                    PlayerSheetAction("apple-skin-${action.key}", action.icon, action.label,
+                        onClick = { showActions = false; action.onClick() },
+                        value = action.stateDescription, active = action.active,
+                        busy = action.busy, enabled = action.enabled && !action.busy)
+                } + listOf(
+                    PlayerSheetAction("apple-skin-shuffle", Icons.Rounded.Shuffle, strings.shuffle,
+                        onClick = viewModel::toggleShuffle, active = state.shuffleEnabled),
+                    PlayerSheetAction("apple-skin-repeat", Icons.Rounded.Repeat, strings.repeat,
+                        onClick = viewModel::toggleRepeat, value = state.repeatMode.name,
+                        active = state.repeatMode != com.yasuda.derbis.domain.RepeatMode.Off)
+                ) + PlayerSheetAction("apple-skin-output", Icons.AutoMirrored.Rounded.VolumeUp, strings.systemPlayerCopy().outputTitle,
+                    onClick = { showActions = false; showAudioRouteCenter = true })
+            } else if (DerbisIsSpotify || DerbisIsTidal) {
                 // TIDAL's compact footer and Classic's below-lyrics space belongs to the artist card. Preserve the
                 // removed dock's unique actions in More; lyrics/queue already have controls.
                 dockActionsFor(track).filter { it.key == "visual-mode" || it.key == "download" }.map { action ->

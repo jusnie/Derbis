@@ -17,7 +17,7 @@ import com.yasuda.derbis.data.apple.*
 import com.yasuda.derbis.domain.*
 import com.yasuda.derbis.ui.library.DerbisLibraryScreen
 import com.yasuda.derbis.ui.library.DerbisPlaylistDetailScreen
-import com.yasuda.derbis.ui.player.PlayerMorphAnchors
+import com.yasuda.derbis.ui.player.*
 import com.yasuda.derbis.ui.theme.*
 import com.yasuda.derbis.viewmodel.*
 
@@ -82,6 +82,23 @@ internal fun AppleWholeSkinAuditContent(root: DerbisViewModel, fixture: DerbisUi
                 AppleMusicHomeBody(data, actions, rememberLazyListState(), tabBarBottomContentInset(true, false), false,
                     rememberPullToRefreshState(), { event = "Refresh" }, editorial,
                     { scene = "playlist" }, { event = "Retry" }, {})
+            }
+            scene == "player" || scene == "player-13" -> DerbisNowPlaying(
+                remember(root) { PlayerViewModel(root) }, input.copy(positionMs = 22_000L, durationMs = 210_000L,
+                    interfaceSettings = input.interfaceSettings.copy(playerVisualMode = PlayerVisualMode.AppleMusic13)),
+                remember { PlayerMorphAnchors() }, { false }, PlayerCollapseActions({ scene = "home" }, {}, {}, {}))
+            scene == "player-controls" -> {
+                var position by remember { mutableLongStateOf(22_000L) }
+                var favorite by remember { mutableStateOf(false) }
+                AppleSkinReferencePlayer(tracks[current], playing, false, favorite,
+                    PlayerDeckPlayback(position, 90_000L, 210_000L, null, "Lyrics", {
+                        position = (210_000L * it).toLong(); event = "SkinSeek:$it"
+                    }, {}),
+                    onCollapse = { event = "SkinCollapse" }, onFavorite = { favorite = !favorite; event = "SkinFavorite:$favorite" },
+                    onMore = { event = "SkinMore" }, onArtist = { event = "SkinArtist" },
+                    onPrevious = { current = (current + tracks.size - 1) % tracks.size; event = "SkinPrevious" },
+                    onTogglePlay = { playing = !playing; event = "SkinPlaying:$playing" },
+                    onNext = { current = (current + 1) % tracks.size; event = "SkinNext" })
             }
             scene.startsWith("library") -> DerbisLibraryScreen(remember(root) { LibraryViewModel(root) }, input, { event = "Downloads" },
                 librarySectionRequest = if (scene == "library-songs") "favorites" to 1L else null)

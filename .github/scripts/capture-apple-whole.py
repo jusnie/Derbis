@@ -53,11 +53,11 @@ def events():
     return adb('logcat', '-d', '-s', 'AppleSkinEvent').decode(errors='replace')
 
 configuration = None
-def start(scene, large=False, light=False):
+def start(scene, large=False, light=False, landscape=False):
     global configuration
-    requested = (large, light)
+    requested = (large, light, landscape)
     if configuration != requested:
-        adb('shell', 'wm', 'size', '840x1680' if large else '1080x2340')
+        adb('shell', 'wm', 'size', '1680x840' if landscape else '840x1680' if large else '1080x2340')
         adb('shell', 'wm', 'density', 420)
         adb('shell', 'settings', 'put', 'system', 'font_scale', '1.8' if large else '1.0')
         adb('shell', 'cmd', 'uimode', 'night', 'no' if light else 'yes')
@@ -70,7 +70,7 @@ def start(scene, large=False, light=False):
     time.sleep(6)
     source = adb('exec-out', 'cat', f'/sdcard/Android/data/{package}/files/player-audit-source.txt')
     assert b'Apple whole-skin production destinations' in source and f'State=apple-{scene}.'.encode() in source
-    suffix = '-large' if large else '-light' if light else ''
+    suffix = '-landscape' if landscape else '-large' if large else '-light' if light else ''
     (base / f'apple-whole-{scene}{suffix}-source.txt').write_bytes(source)
     root = capture(scene + suffix)
     marker(root, scene)
@@ -86,6 +86,10 @@ def start(scene, large=False, light=False):
             assert 'Fresh currents' not in texts, 'Browse still uses the generic Explore feed'
         if scene == 'home':
             assert 'Top Picks For You' in texts and 'United States' not in texts, 'Home reference title/cards not applied'
+    if scene == 'player':
+        assert any(n.get('resource-id', '').endswith('apple-skin-reference-player') for n in root.iter('node')), 'Apple skin still opens Apple Music 13 instead of its own player'
+    if scene == 'player-13':
+        assert not any(n.get('resource-id', '').endswith('apple-skin-reference-player') for n in root.iter('node')), 'New Apple skin player leaked into the protected 13 deck'
     if scene == 'home-empty':
         assert any(n.get('text') == 'Try again' for n in root.iter('node')), 'Empty Home has no reload affordance'
     if scene == 'home-loading':
@@ -176,13 +180,42 @@ def scrolling():
     assert ET.tostring(ET.fromstring(before)) != ET.tostring(root), 'Scrollable Home state did not update'
     assert any(n.get('selected') == 'true' and any(c.get('text') == 'Home' or c.get('content-desc') == 'Home' for c in n.iter('node')) for n in root.iter('node')), 'Selected Home tab missing'
 
-normal = ['home','explore','genre','search','search-results','search-artists','library','library-songs',
+def skin_player():
+    start('player-controls')
+    click('Play')
+    assert 'SkinPlaying:true' in events(), 'Reference transport did not dispatch play'
+    click('Next')
+    assert 'SkinNext' in events(), 'Reference next callback absent'
+    click('Previous')
+    assert 'SkinPrevious' in events(), 'Reference previous callback absent'
+    click('Favorites')
+    assert 'SkinFavorite:true' in events(), 'Reference favorite did not toggle'
+    root = ET.fromstring(dump())
+    seek = next(n for n in root.iter('node') if n.get('resource-id', '').endswith('apple-skin-seek'))
+    x1,y1,x2,y2=map(int,re.findall(r'\d+', seek.get('bounds','')))
+    adb('shell','input','tap',int(x1+(x2-x1)*0.7),(y1+y2)//2)
+    time.sleep(1)
+    assert 'SkinSeek:' in events(), 'Reference seek did not dispatch'
+    capture('player-controls-callbacks')
+    click('More')
+    assert 'SkinMore' in events(), 'Reference More callback absent'
+    click('Close')
+    assert 'SkinCollapse' in events(), 'Reference dismiss handle absent'
+
+def skin_player_menu():
+    start('player')
+    click('More')
+    capture('player-more')
+    click('Queue', scroll=True)
+    capture('player-menu-queue')
+
+normal = ['player','player-13','home','explore','genre','search','search-results','search-artists','library','library-songs',
           'playlist','collection','album','queue','lyrics','settings','settings-audio',
           'home-empty','home-loading','home-failure','collection-loading','collection-failure','library-empty']
-large_scenes = ['home','library','collection','search-results','queue','settings','album']
+large_scenes = ['player','home','library','collection','search-results','queue','settings','album']
 light_scenes = ['home','library','search-results','settings','queue']
 interactions = [('navigation-and-mini', navigation), ('collection-menu', collection),
-                ('search-filters', search), ('queue-toggle', queue), ('large-home-scroll', scrolling)]
+                ('search-filters', search), ('queue-toggle', queue), ('large-home-scroll', scrolling), ('skin-player-controls', skin_player), ('skin-player-menu', skin_player_menu), ('skin-player-landscape', lambda: start('player', landscape=True))]
 for scene in normal:
     run(scene, lambda s=scene: start(s))
 for scene in large_scenes:
