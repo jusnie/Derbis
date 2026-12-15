@@ -1396,11 +1396,8 @@ private fun DerbisNowPlayingContent(
             onOpenLyrics = viewModel::openLyrics
         )
 
-        // Scene arms are reserved for decks that own their own chrome: the YouTube Music skin,
-        // and Prism on a layout-agnostic skin. The Apple Music 13 deck (and the Apple Music
-        // style skin) deliberately falls through now — by owner request it renders the
-        // artwork-melt immersive stage like the Liquid Glass skin does, not the reference
-        // LiquidGlassPlayerScene portrait. The Liquid Glass skin already did not arm.
+        // YouTube Music and Prism own scene arms. Apple app skin has a separate reference
+        // arm below; the Apple Music 13 deck / Liquid Glass routing remains as before.
         val sceneArmWanted = DerbisIsYouTubeMusic ||
             (DerbisIsPrism && !DerbisIsTidal && !DerbisIsLiquidGlass && !appleMusicPlayer)
         // The Apple app skin now owns its reference player. The selectable Apple Music 13

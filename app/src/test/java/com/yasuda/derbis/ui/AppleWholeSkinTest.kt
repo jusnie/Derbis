@@ -253,4 +253,17 @@ class AppleWholeSkinTest {
         assertFalse(artist.contains("2022"))
     }
 
+    @Test fun `reference media moves auxiliary controls above the artwork instead of an extra hero row`() {
+        val media = source("media/AppleMusicMediaHero.kt")
+        val actions = media.substringAfter("internal fun AppleMusicMediaActionRow(").substringBefore("private fun AppleMediaPill(")
+        assertFalse(actions.contains("secondary()"))
+        assertFalse(actions.contains("onDownload"))
+        assertTrue(media.contains("internal fun AppleReferenceMediaTopBar("))
+        assertTrue(media.contains("Modifier.size(30.dp)"))
+        val album = source("DerbisApp.kt")
+        assertTrue(album.contains("description.isNotBlank() && !DerbisIsAppleMusic"))
+        assertTrue(album.contains("if (albumSaved) Icons.Rounded.Check else Icons.Rounded.Add"))
+        assertTrue(source("PlaylistHitOverlay.kt").contains("enabled = preview.tracks.isNotEmpty(), onClick = onDownload"))
+    }
+
 }

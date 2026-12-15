@@ -5016,7 +5016,7 @@ internal fun AlbumOverlay(
                             }
                         )
                     }
-                    if (description.isNotBlank()) {
+                    if (description.isNotBlank() && !DerbisIsAppleMusic) {
                         item(key = "album-description", contentType = "album-description") {
                             val canToggleDescription = albumDescriptionExpanded || albumDescriptionOverflows
                             Column(
@@ -5069,8 +5069,14 @@ internal fun AlbumOverlay(
             onBack = onClose,
             actions = {
                 if (album != null) {
+                    if (DerbisIsAppleMusic) com.yasuda.derbis.ui.media.AppleReferenceMediaIcon(
+                        if (albumSaved) Icons.Rounded.Check else Icons.Rounded.Add,
+                        if (albumSaved) strings.removeFromFavorites else strings.addToFavorites,
+                        enabled = tracks.isNotEmpty(), onClick = onToggleAlbumFavorite)
                     Box {
-                        PlayerGlassIconButton(
+                        if (DerbisIsAppleMusic) com.yasuda.derbis.ui.media.AppleReferenceMediaIcon(
+                            Icons.Rounded.MoreHoriz, strings.more, onClick = { albumMenuExpanded = true })
+                        else PlayerGlassIconButton(
                             icon = Icons.Rounded.MoreVert,
                             contentDescription = strings.more,
                             onClick = { albumMenuExpanded = true },
@@ -5085,6 +5091,11 @@ internal fun AlbumOverlay(
                             onDismissRequest = { albumMenuExpanded = false },
                             modifier = Modifier.background(stage.fieldTop)
                         ) {
+                            if (DerbisIsAppleMusic) {
+                                DropdownMenuItem(text = { Text(strings.download) }, enabled = tracks.isNotEmpty(),
+                                    onClick = { albumMenuExpanded = false; onDownloadAlbum() })
+                                if (description.isNotBlank()) Text(description, modifier = Modifier.padding(16.dp), color = stage.contentMuted)
+                            }
                             DropdownMenuItem(
                                 text = { Text(strings.search) },
                                 leadingIcon = { Icon(Icons.Rounded.Search, null) },

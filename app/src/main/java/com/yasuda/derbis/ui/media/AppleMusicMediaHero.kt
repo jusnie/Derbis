@@ -5,10 +5,11 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import com.yasuda.derbis.ui.derbisSafeTopPadding
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -82,26 +84,15 @@ internal fun AppleMusicMediaHero(
 
 @Composable
 internal fun AppleMusicMediaActionRow(
-    primary: ImmersiveMediaPrimaryAction, shuffleLabel: String, downloadLabel: String,
-    shuffleEnabled: Boolean, downloadEnabled: Boolean, onShuffle: () -> Unit, onDownload: () -> Unit,
-    modifier: Modifier, secondary: @Composable RowScope.() -> Unit
+    primary: ImmersiveMediaPrimaryAction, shuffleLabel: String,
+    shuffleEnabled: Boolean, onShuffle: () -> Unit, modifier: Modifier
 ) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             AppleMediaPill(primary.label, primary.icon, primary.enabled, primary.loading, primary.contentDescription, primary.onClick, Modifier.weight(1f))
             AppleMediaPill(shuffleLabel, Icons.Rounded.Shuffle, shuffleEnabled, false, shuffleLabel, onShuffle, Modifier.weight(1f))
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-            secondary()
-            Box(
-                Modifier.size(48.dp).clip(AppleMusicDesign.pillShape)
-                    .clickable(enabled = downloadEnabled, role = Role.Button, onClick = onDownload)
-                    .semantics { contentDescription = downloadLabel },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Rounded.Download, null, tint = if (downloadEnabled) AppleMusicSkinDesign.actionAccent else AppleMusicDesign.tertiaryLabel, modifier = Modifier.size(22.dp))
-            }
-        }
+
     }
 }
 
@@ -122,5 +113,28 @@ private fun AppleMediaPill(
             label, color = if (enabled) AppleMusicSkinDesign.actionAccent else AppleMusicDesign.tertiaryLabel,
             fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false)
         )
+    }
+}
+
+/** Reference-only chrome: 30dp circular drawing within a 48dp accessible target. */
+@Composable
+internal fun AppleReferenceMediaIcon(icon: ImageVector, label: String, enabled: Boolean = true, onClick: () -> Unit) {
+    IconButton(onClick, enabled = enabled, modifier = Modifier.size(48.dp)) {
+        Box(Modifier.size(30.dp).clip(androidx.compose.foundation.shape.CircleShape).background(AppleMusicDesign.fill), contentAlignment = Alignment.Center) {
+            Icon(icon, label, tint = if (enabled) AppleMusicSkinDesign.actionAccent else AppleMusicDesign.tertiaryLabel, modifier = Modifier.size(20.dp))
+        }
+    }
+}
+
+@Composable
+internal fun AppleReferenceMediaTopBar(title: String, collapsed: Boolean, height: Dp, backLabel: String, onBack: () -> Unit,
+    actions: @Composable RowScope.() -> Unit, modifier: Modifier) {
+    Row(modifier.fillMaxWidth().height(height).background(if (collapsed) AppleMusicDesign.background else Color.Transparent)
+        .derbisSafeTopPadding().padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, backLabel, tint = AppleMusicSkinDesign.actionAccent, modifier = Modifier.size(28.dp))
+        }
+        Text(if (collapsed) title else "", color = AppleMusicDesign.label, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Row(verticalAlignment = Alignment.CenterVertically, content = actions)
     }
 }

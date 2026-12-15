@@ -209,13 +209,29 @@ def skin_player_menu():
     click('Queue', scroll=True)
     capture('player-menu-queue')
 
+def album_actions():
+    start('album')
+    click('More')
+    capture('album-more')
+    click('Download')
+    time.sleep(1)
+    assert 'onDownloadAlbum' in events(), 'Album overflow lost download'
+    capture('album-download-callback')
+
+def large_player_scroll():
+    start('player-controls', large=True)
+    adb('shell', 'input', 'swipe', 750, 1400, 750, 400, 600)
+    click('Next', scroll=True)
+    assert 'SkinNext' in events(), 'Large player transport not reachable'
+    capture('player-large-bottom')
+
 normal = ['player','player-13','home','explore','genre','search','search-results','search-artists','library','library-songs',
           'playlist','collection','album','queue','lyrics','settings','settings-audio',
           'home-empty','home-loading','home-failure','collection-loading','collection-failure','library-empty']
 large_scenes = ['player','home','library','collection','search-results','queue','settings','album']
 light_scenes = ['home','library','search-results','settings','queue']
 interactions = [('navigation-and-mini', navigation), ('collection-menu', collection),
-                ('search-filters', search), ('queue-toggle', queue), ('large-home-scroll', scrolling), ('skin-player-controls', skin_player), ('skin-player-menu', skin_player_menu), ('skin-player-landscape', lambda: start('player', landscape=True))]
+                ('search-filters', search), ('queue-toggle', queue), ('large-home-scroll', scrolling), ('reference-album-actions', album_actions), ('large-player-controls', large_player_scroll), ('skin-player-controls', skin_player), ('skin-player-menu', skin_player_menu), ('skin-player-landscape', lambda: start('player', landscape=True))]
 for scene in normal:
     run(scene, lambda s=scene: start(s))
 for scene in large_scenes:

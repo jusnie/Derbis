@@ -52,6 +52,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.MusicNote
@@ -1962,6 +1963,9 @@ internal fun DerbisPlaylistDetailScreen(
             backLabel = strings.back,
             onBack = closeOrExitMode,
             actions = {
+                if (com.yasuda.derbis.ui.theme.DerbisIsAppleMusic) com.yasuda.derbis.ui.media.AppleReferenceMediaIcon(
+                    Icons.Rounded.Add, strings.downloadPlaylist, enabled = orderedTracks.isNotEmpty(),
+                    onClick = { viewModel.exportTracks(orderedTracks, strings.offline) })
                 PlaylistDetailTopActions(
                     playlist = playlist,
                     reorderMode = reorderMode,

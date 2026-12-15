@@ -439,7 +439,7 @@ internal fun ImmersiveMediaActionRow(
         return
     }
     if (com.yasuda.derbis.ui.theme.DerbisIsAppleMusic) {
-        AppleMusicMediaActionRow(primary, shuffleLabel, downloadLabel, shuffleEnabled, downloadEnabled, onShuffle, onDownload, modifier, secondary)
+        AppleMusicMediaActionRow(primary, shuffleLabel, shuffleEnabled, onShuffle, modifier)
         return
     }
     if (DerbisIsSpotify) {
@@ -642,6 +642,10 @@ internal fun ImmersiveMediaTopBar(
     modifier: Modifier = Modifier
 ) {
     val collapsed by collapsedState
+    if (com.yasuda.derbis.ui.theme.DerbisIsAppleMusic) {
+        AppleReferenceMediaTopBar(title, collapsed, height, backLabel, onBack, actions, modifier)
+        return
+    }
     val collapse by animateFloatAsState(
         targetValue = if (collapsed) 1f else 0f,
         animationSpec = if (animated) tween(220) else snap(),

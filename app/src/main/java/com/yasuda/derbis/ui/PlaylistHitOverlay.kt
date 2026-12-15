@@ -26,6 +26,8 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Share
@@ -185,7 +187,7 @@ internal fun PlaylistHitOverlay(
             onDownloadTrack = onDownloadTrack,
             onQueueTrack = onQueueTrack
         )
-        PlaylistHitTopBar(preview, colors, collapsedState, topBarHeight, animationsEnabled, onClose)
+        PlaylistHitTopBar(preview, colors, collapsedState, topBarHeight, animationsEnabled, onClose, onDownload)
         currentTrack?.let { track ->
             PlaylistHitNowPlayingDock(
                 preview = preview,
@@ -335,7 +337,8 @@ private fun PlaylistHitTopBar(
     collapsedState: State<Boolean>,
     height: Dp,
     animationsEnabled: Boolean,
-    onClose: () -> Unit
+    onClose: () -> Unit,
+    onDownload: () -> Unit
 ) {
     val strings = LocalDerbisStrings.current
     val context = LocalContext.current
@@ -349,8 +352,12 @@ private fun PlaylistHitTopBar(
         backLabel = strings.back,
         onBack = onClose,
         actions = {
+            if (com.yasuda.derbis.ui.theme.DerbisIsAppleMusic) com.yasuda.derbis.ui.media.AppleReferenceMediaIcon(
+                Icons.Rounded.Add, strings.downloadPlaylist, enabled = preview.tracks.isNotEmpty(), onClick = onDownload)
             Box {
-                PlayerGlassIconButton(
+                if (com.yasuda.derbis.ui.theme.DerbisIsAppleMusic) com.yasuda.derbis.ui.media.AppleReferenceMediaIcon(
+                    Icons.Rounded.MoreHoriz, strings.more, onClick = { menuExpanded = true })
+                else PlayerGlassIconButton(
                     icon = Icons.Rounded.MoreVert,
                     contentDescription = strings.more,
                     onClick = { menuExpanded = true },
