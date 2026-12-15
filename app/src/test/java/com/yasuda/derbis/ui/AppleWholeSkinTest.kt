@@ -70,7 +70,7 @@ class AppleWholeSkinTest {
 
     @Test fun `Apple destination inset budgets the measured navigation and outer gap`() {
         assertEquals(62f, appleNavigationContentHeightDp(1f), 0f)
-        assertEquals(80f, appleNavigationContentHeightDp(3f), 0f)
+        assertEquals(94f, appleNavigationContentHeightDp(3f), 0f)
         assertTrue(source("DerbisChromeLayout.kt").contains("appleNavigationContentHeightDp(LocalDensity.current.fontScale).dp + 6.dp"))
     }
 
@@ -117,6 +117,44 @@ class AppleWholeSkinTest {
         assertTrue(body.contains("!(homeRadio.visible && homeRadio.stations.isNotEmpty())"))
         assertTrue(body.contains("item(key = \"apple-home-empty\""))
         assertTrue(body.contains(".testTag(\"apple-home-loading\")"))
+    }
+
+    @Test fun `reference skin uses flat tabs with muted inactive labels and no floating capsule`() {
+        val body = source("AppleMusicChrome.kt")
+        assertFalse(body.contains(".shadow("))
+        assertFalse(body.contains(".border("))
+        assertTrue(body.contains("AppleMusicSkinDesign.inactiveTab"))
+        assertTrue(body.contains("fontSize = 13.sp, lineHeight = 16.sp"))
+        for (scale in listOf(1f, 1.8f, 3f)) {
+            assertTrue(appleNavigationContentHeightDp(scale) >= 45f + 16f * scale)
+        }
+    }
+
+    @Test fun `Home recommendations and Browse banners have independent reference layouts`() {
+        val body = source("AppleMusicComponents.kt")
+        assertTrue(body.contains("if (featured) AppleMusicFeaturedCard"))
+        assertTrue(body.contains("else AppleMusicHeroCard"))
+        assertTrue(body.contains("aspectRatio(1f).background(AppleMusicDesign.placeholder)"))
+        assertTrue(source("AppleMusicHome.kt").contains("featured = true"))
+        assertFalse(source("AppleMusicGenre.kt").contains("featured = true"))
+    }
+
+    @Test fun `reference page actions and search use rectangular rounded shapes`() {
+        assertTrue(source("media/AppleMusicMediaHero.kt").contains(".clip(AppleMusicSkinDesign.actionShape)"))
+        assertTrue(source("AppleMusicSearch.kt").contains(".clip(AppleMusicSkinDesign.searchShape)"))
+        assertTrue(source("AppleMusicComponents.kt").contains("modifier = Modifier.align(Alignment.TopStart).padding(12.dp)"))
+    }
+
+    @Test fun `page reference tokens cannot leak into the player or shared theme`() {
+        val root = sequenceOf(Path.of("app/src/main/java/com/yasuda/derbis/ui"),
+            Path.of("src/main/java/com/yasuda/derbis/ui")).first(Files::exists)
+        for (folder in listOf("player", "theme")) {
+            Files.walk(root.resolve(folder)).use { paths ->
+                paths.filter { Files.isRegularFile(it) && it.toString().endsWith(".kt") }.forEach {
+                    assertFalse("Page-only styling leaked into $it", Files.readString(it).contains("AppleMusicSkinDesign"))
+                }
+            }
+        }
     }
 
 }

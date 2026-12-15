@@ -43,18 +43,18 @@ internal fun AppleMusicSearchHeader(
     Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, strings.back, tint = AppleMusicDesign.accent)
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, strings.back, tint = AppleMusicSkinDesign.accent)
             }
             Row(
-                Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp))
-                    .background(AppleMusicDesign.fill).padding(start = 12.dp),
+                Modifier.weight(1f).heightIn(min = 48.dp).clip(AppleMusicSkinDesign.searchShape)
+                    .background(AppleMusicSkinDesign.searchFill).padding(start = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(Icons.Rounded.Search, null, tint = AppleMusicDesign.secondaryLabel, modifier = Modifier.size(22.dp))
                 BasicTextField(
                     value = query, onValueChange = onQuery, singleLine = true,
                     textStyle = MaterialTheme.typography.bodyLarge.copy(color = AppleMusicDesign.label),
-                    cursorBrush = SolidColor(AppleMusicDesign.accent),
+                    cursorBrush = SolidColor(AppleMusicSkinDesign.accent),
                     modifier = Modifier.weight(1f).padding(horizontal = 8.dp, vertical = 12.dp)
                         .semantics { contentDescription = strings.search },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -66,7 +66,7 @@ internal fun AppleMusicSearchHeader(
                     }
                 )
                 if (isSearching) {
-                    CircularProgressIndicator(Modifier.padding(12.dp).size(24.dp), color = AppleMusicDesign.accent, strokeWidth = 2.dp)
+                    CircularProgressIndicator(Modifier.padding(12.dp).size(24.dp), color = AppleMusicSkinDesign.accent, strokeWidth = 2.dp)
                 } else if (query.isNotEmpty()) {
                     IconButton(onClick = onClear, modifier = Modifier.size(48.dp)) {
                         Icon(Icons.Rounded.Close, strings.clear, tint = AppleMusicDesign.secondaryLabel, modifier = Modifier.size(20.dp))
@@ -82,14 +82,14 @@ internal fun AppleMusicSearchHeader(
                     .semantics { contentDescription = strings.lyrics }, contentAlignment = Alignment.Center
             ) {
                 Icon(painterResource(R.drawable.ic_studio_lyrics), null,
-                    tint = if (lyricsActive) AppleMusicDesign.accent else AppleMusicDesign.secondaryLabel, modifier = Modifier.size(22.dp))
+                    tint = if (lyricsActive) AppleMusicSkinDesign.accent else AppleMusicDesign.secondaryLabel, modifier = Modifier.size(22.dp))
             }
             IconButton(onClick = onVoice, modifier = Modifier.size(48.dp)) {
                 Icon(Icons.Rounded.Mic, strings.voice, tint = AppleMusicDesign.secondaryLabel)
             }
             if (recognitionAvailable) IconButton(onClick = onRecognize, modifier = Modifier.size(48.dp)) {
                 Icon(Icons.Rounded.GraphicEq, if (recognitionBusy) strings.listeningPrompt else strings.recognizeMusic,
-                    tint = if (recognitionBusy) AppleMusicDesign.accent else AppleMusicDesign.secondaryLabel)
+                    tint = if (recognitionBusy) AppleMusicSkinDesign.accent else AppleMusicDesign.secondaryLabel)
             }
         }
     }

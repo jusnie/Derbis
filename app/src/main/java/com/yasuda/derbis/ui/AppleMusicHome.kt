@@ -129,7 +129,7 @@ internal fun AppleMusicHomeBody(
                 reload()
             }),
             contentPadding = PaddingValues(top = statusBarTop + 8.dp, bottom = homeBottomInset),
-            verticalArrangement = Arrangement.spacedBy(AppleMusicDesign.sectionGap)
+            verticalArrangement = Arrangement.spacedBy(AppleMusicSkinDesign.sectionGap)
         ) {
             item(key = "apple-home-title", contentType = "apple-home-title") {
                 AppleMusicHomeTitle(strings.home, copy.more, data.countryLabel, actions)
@@ -150,7 +150,7 @@ internal fun AppleMusicHomeBody(
             }
             favoriteRadioSection(homeRadio)
             appleMusicHomeSections(plan) { homeShelf ->
-                AppleMusicEditorialShelf(homeShelf, data.currentId, copy.explicit, openItem, actions.onTrackActions) { seeAllShelfId = homeShelf.shelf.id }
+                AppleMusicEditorialShelf(homeShelf, data.currentId, copy.explicit, openItem, actions.onTrackActions, featured = true) { seeAllShelfId = homeShelf.shelf.id }
             }
         }
         AppleMusicHomeTopChrome(statusBarTop, homeRefreshing, homePullState)
@@ -436,6 +436,7 @@ internal fun AppleMusicEditorialShelf(
     explicitLabel: String,
     openItem: (AppleCatalogItem, List<Track>) -> Unit,
     onTrackActions: (Track) -> Unit,
+    featured: Boolean = false,
     onSeeAll: () -> Unit
 ) {
     val shelf = homeShelf.shelf
@@ -446,11 +447,11 @@ internal fun AppleMusicEditorialShelf(
                     AppleMusicHeroModel(
                         key = item.id, heading = item.heading, title = item.title, subtitle = item.subtitle,
                         description = item.description, imageUrl = item.heroUrl(1200),
-                        coverUrl = if (item.coverArtworkTemplate.isNotBlank()) item.coverUrl(200) else "",
+                        coverUrl = if (item.coverArtworkTemplate.isNotBlank()) item.coverUrl(if (featured) 600 else 200) else "",
                         backgroundColor = item.backgroundColor?.let(::Color), onClick = { openItem(item, emptyList()) }
                     )
                 }
-            }
+            }, featured = featured
         )
         AppleHomeShelfRole.Songs -> {
             val pairs = remember(shelf) { shelf.items.mapNotNull { item -> AppleCatalogTracks.fromItem(item)?.let { item to it } } }

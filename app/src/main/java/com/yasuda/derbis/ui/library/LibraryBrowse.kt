@@ -111,9 +111,9 @@ internal fun LibrarySectionGrid(
                 val label = entry.category.libraryLabel(strings)
                 Box(Modifier.fillMaxWidth().heightIn(min = 52.dp).then(Modifier.derbisPressable(onClick = { onOpen(entry.category) }, onClickLabel = label, role = Role.Button, pressedScale = DerbisPressScale.Control))) {
                     Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(entry.category.sectionIcon(), null, tint = com.yasuda.derbis.ui.theme.AppleMusicDesign.accent, modifier = Modifier.size(26.dp))
+                        Icon(entry.category.sectionIcon(), null, tint = com.yasuda.derbis.ui.AppleMusicSkinDesign.accent, modifier = Modifier.size(26.dp))
                         Text(
-                            label, color = com.yasuda.derbis.ui.theme.AppleMusicDesign.accent, style = MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Normal),
+                            label, color = com.yasuda.derbis.ui.theme.AppleMusicDesign.label, style = MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Normal),
                             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 14.dp)
                         )
                         if (entry.summary.isNotBlank()) {
