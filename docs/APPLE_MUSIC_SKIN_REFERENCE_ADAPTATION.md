@@ -50,3 +50,22 @@ Application **`189bdab0`**, [successful run 49550644378](https://github.com/jusn
 - Gallery: `.report/apple-reference-skin/index.html`, live preview **4217**, **35 selected fresh native captures**. Deliberately excludes unchanged player/Queue/lyrics/Settings regression scenes, while the complete 46-pair audit remains available in evidence. Browser smoke checked all 35 image URLs, destination selection, latest-run link, and 390px page overflow.
 
 Limits: production UI fixtures with original local data, not live-provider/account/persistence/audio E2E. Large-text tab labels and narrow metadata use ellipsis; Library counts can crowd labels at extreme text scaling. Existing mini-player and player interactions are preserved. The selected reference's five-tab routing, hardcoded content and fixed screen dimensions are not imported. Existing artist hero structure is retained; category content availability still depends on real provider data. This is an independent Compose visual adaptation, not identical Flutter code or a universal visual/accessibility certification.
+
+## Reference-fidelity continuation (owner correction)
+
+The owner rejected an approximate adaptation and requested continuing toward the selected reference. This pass uses its pinned Dart layouts as a dimensional checklist, not a generic Apple-inspired interpretation:
+
+| Reference structure | Implementation target |
+| --- | --- |
+| Home/Browse/Library/Search toolbar | 100dp minimum toolbar, 35sp default sans title, 40dp account glyph / 48dp action |
+| Navigation | Home, Browse, Radio, Library, Search; 35dp icons, 13sp labels, 80dp baseline height; Radio delegates to existing Explore radio route |
+| Home | Top Picks For You heading; 250dp square covers, contextual label, centered 70dp gradient captions; 170dp artwork shelves; real recent-listening shelf |
+| Browse | Separate Apple-only composition: editorial title/subtitle above 370dp-wide 3:2 banners, recommendations and release shelves; extra actions remain in account menu |
+| Search | Header, 50dp search field with inline microphone, two-column 1.6-aspect photographic categories with bottom-left labels; lyric-search/recognition retained in account menu |
+| Library | Playlist / Artist / Album / Songs rows with 40dp accent icons and no crowded count columns; Recently Added artwork shelf; search, Offline, Device, favorites/history/insights remain in account menu |
+| Album/collection | 300dp bounded covers, 30sp title / 23sp artist, rectangular 50dp Play/Shuffle targets |
+| Artist | Reference 390:500 hero proportion, 30sp name, separate circular account actions, 120dp release sleeve / 25sp release title |
+
+Apple Music 13 player, Queue, expanded lyrics, mini-player implementation, shared theme, Settings, and non-Apple skin branches remain protected. The monolithic app file now has scoped Apple-only page/radio wiring, not player/Settings edits. No Flutter source or reference media was copied into production.
+
+**Explicit remaining constraints:** real content/artwork, working Derbis actions, large-text accessibility and light theme remain in place rather than copying hard-coded sample tracks, inactive reference buttons or clipped fixed-height containers. The protected mini-player remains visible and therefore is an intentional visual difference from reference pages that do not include one. Do not describe those constraints as pixel-identical reproduction. New compile/native checks and screen review are pending for this continuation; the 111/40 results above apply only to the previous application commit.

@@ -90,39 +90,19 @@ internal fun appleMusicViewportWidth(): Dp = LocalConfiguration.current.screenWi
 
 @Composable
 internal fun AppleMusicLargeTitle(title: String, moreLabel: String, onMore: () -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth().padding(horizontal = AppleMusicSkinDesign.gutter)) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                title, style = MaterialTheme.typography.headlineLarge.copy(fontSize = 35.sp, lineHeight = 42.sp), color = AppleMusicDesign.label,
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).semantics { heading() }
-            )
-            Box(
-                Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = moreLabel, onClick = onMore),
-                contentAlignment = Alignment.Center
-            ) {
-                Box(
-                    Modifier.size(34.dp).clip(CircleShape).background(AppleMusicDesign.raised)
-                        .border(0.5.dp, AppleMusicDesign.chromeStroke, CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Rounded.MoreVert, moreLabel, tint = AppleMusicDesign.label, modifier = Modifier.size(20.dp))
-                }
-            }
-        }
-        HorizontalDivider(Modifier.padding(top = 8.dp), thickness = 0.5.dp, color = AppleMusicDesign.opaqueSeparator)
-    }
+    AppleMusicReferenceHeader(title, modifier, moreLabel, onMore)
+
 }
 
 @Composable
 internal fun AppleMusicSectionHeader(title: String, onSeeAll: (() -> Unit)? = null, modifier: Modifier = Modifier) {
     Row(
-        modifier.padding(horizontal = AppleMusicSkinDesign.gutter).heightIn(min = AppleMusicDesign.headerHeight)
+        modifier.padding(horizontal = AppleMusicSkinDesign.gutter).heightIn(min = 30.dp)
             .then(if (onSeeAll != null) Modifier.clip(RoundedCornerShape(AppleMusicDesign.cornerS)).clickable(role = Role.Button, onClick = onSeeAll) else Modifier),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            title, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 20.sp, lineHeight = 25.sp), color = AppleMusicDesign.label,
+            title, style = MaterialTheme.typography.headlineSmall.copy(fontFamily = AppleMusicSkinDesign.font, fontSize = 20.sp, lineHeight = 25.sp), color = AppleMusicDesign.label,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).semantics { heading() }
         )
         if (onSeeAll != null) {
@@ -137,13 +117,13 @@ internal fun AppleMusicSectionHeader(title: String, onSeeAll: (() -> Unit)? = nu
 @Composable
 internal fun AppleMusicHeroCarousel(items: List<AppleMusicHeroModel>, featured: Boolean = false) {
     if (items.isEmpty()) return
-    val width = if (featured) AppleMusicSkinDesign.featureWidth(appleMusicViewportWidth()) else AppleMusicDesign.heroWidth(appleMusicViewportWidth())
+    val width = if (featured) AppleMusicSkinDesign.featureWidth(appleMusicViewportWidth()) else 370.dp.coerceAtMost(appleMusicViewportWidth() - 12.dp)
     val listState = rememberLazyListState()
     LazyRow(
         state = listState,
         flingBehavior = rememberSnapFlingBehavior(listState, SnapPosition.Start),
-        contentPadding = PaddingValues(horizontal = AppleMusicSkinDesign.gutter),
-        horizontalArrangement = Arrangement.spacedBy(AppleMusicDesign.itemGap)
+        contentPadding = PaddingValues(horizontal = if (featured) 16.dp else 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (featured) 16.dp else 12.dp)
     ) {
         items(items, key = { it.key }) { hero ->
             if (featured) AppleMusicFeaturedCard(hero, Modifier.width(width))
@@ -158,22 +138,25 @@ internal fun AppleMusicFeaturedCard(hero: AppleMusicHeroModel, modifier: Modifie
     Column(modifier.clickable(role = Role.Button, onClick = hero.onClick)) {
         if (hero.heading.isNotBlank()) {
             Text(hero.heading, color = AppleMusicDesign.secondaryLabel,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = AppleMusicSkinDesign.font),
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(bottom = 8.dp))
         }
-        Column(Modifier.clip(AppleMusicSkinDesign.featureShape).background(AppleMusicDesign.groupedBackground)) {
+        Column(Modifier.clip(AppleMusicSkinDesign.featureShape)) {
             Box(Modifier.fillMaxWidth().aspectRatio(1f).background(AppleMusicDesign.placeholder)) {
                 val artwork = hero.coverUrl.ifBlank { hero.imageUrl }
                 if (artwork.isNotBlank()) StableRemoteArtwork(artwork, null,
                     Modifier.fillMaxSize(), ContentScale.Crop, highRes = true)
             }
-            Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                Text(hero.title, color = AppleMusicDesign.label,
-                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, lineHeight = 23.sp, fontWeight = FontWeight.Bold),
+            Column(Modifier.fillMaxWidth().heightIn(min = 70.dp)
+                .background(Brush.linearGradient(listOf(Color(0xFF242424), Color(0xFF535353))))
+                .padding(horizontal = 10.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center) {
+                Text(hero.title, color = Color.White,
+                    style = MaterialTheme.typography.titleMedium.copy(fontFamily = AppleMusicSkinDesign.font, fontSize = 18.sp, lineHeight = 23.sp, fontWeight = FontWeight.Bold),
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(hero.subtitle, color = AppleMusicDesign.secondaryLabel,
-                    style = MaterialTheme.typography.bodyMedium,
+                Text(hero.subtitle, color = Color.White,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = AppleMusicSkinDesign.font),
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
@@ -185,49 +168,28 @@ internal fun AppleMusicHeroCard(hero: AppleMusicHeroModel, modifier: Modifier = 
     Column(modifier.clip(RoundedCornerShape(AppleMusicDesign.cornerL)).clickable(role = Role.Button, onClick = hero.onClick)) {
         if (hero.heading.isNotBlank()) {
             Text(
-                hero.heading.uppercase(), style = MaterialTheme.typography.labelSmall.copy(lineHeight = 16.sp, letterSpacing = 0.2.sp), color = AppleMusicDesign.secondaryLabel,
+                hero.heading, style = MaterialTheme.typography.labelSmall.copy(fontFamily = AppleMusicSkinDesign.font, lineHeight = 16.sp, letterSpacing = 0.2.sp), color = AppleMusicDesign.secondaryLabel,
                 maxLines = 1, overflow = TextOverflow.Ellipsis
             )
         }
         Text(
-            hero.title, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal),
+            hero.title, style = MaterialTheme.typography.titleLarge.copy(fontFamily = AppleMusicSkinDesign.font, fontSize = 22.sp, lineHeight = 27.sp, fontWeight = FontWeight.Normal),
             color = AppleMusicDesign.label, maxLines = 1, overflow = TextOverflow.Ellipsis
         )
         Text(
-            hero.subtitle, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal),
+            hero.subtitle, style = MaterialTheme.typography.titleLarge.copy(fontFamily = AppleMusicSkinDesign.font, fontWeight = FontWeight.Normal),
             color = AppleMusicDesign.secondaryLabel, maxLines = 1, overflow = TextOverflow.Ellipsis
         )
         Spacer(Modifier.height(12.dp))
         Box(
-            Modifier.fillMaxWidth().aspectRatio(AppleMusicDesign.heroAspect)
+            Modifier.fillMaxWidth().aspectRatio(1.5f)
                 .clip(AppleMusicDesign.artworkShape)
                 .background(hero.backgroundColor ?: AppleMusicDesign.placeholder)
         ) {
             if (hero.imageUrl.isNotBlank()) {
                 StableRemoteArtwork(hero.imageUrl, hero.title, Modifier.fillMaxSize(), ContentScale.Crop, highRes = true)
             }
-            Box(
-                Modifier.fillMaxSize().background(
-                    Brush.verticalGradient(0f to Color.Transparent, 0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.55f))
-                )
-            )
-            Row(
-                Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(12.dp),
-                verticalAlignment = Alignment.Bottom
-            ) {
-                Text(
-                    hero.description, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 17.sp),
-                    color = Color.White, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
-                )
-                if (hero.coverUrl.isNotBlank()) {
-                    Spacer(Modifier.width(12.dp))
-                    StableRemoteArtwork(
-                        hero.coverUrl, null,
-                        Modifier.size(58.dp).clip(RoundedCornerShape(AppleMusicDesign.cornerS)),
-                        ContentScale.Crop
-                    )
-                }
-            }
+
         }
     }
 }
@@ -290,14 +252,14 @@ internal fun AppleMusicSongRow(
             Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        track.title, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, lineHeight = 20.sp),
+                        track.title, style = MaterialTheme.typography.bodyLarge.copy(fontFamily = AppleMusicSkinDesign.font, fontSize = 16.sp, lineHeight = 20.sp),
                         color = if (current) AppleMusicSkinDesign.accent else AppleMusicDesign.label,
                         maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false)
                     )
                     if (track.explicit) AppleMusicExplicitBadge(explicitLabel, Modifier.padding(start = 6.dp))
                 }
                 Text(
-                    track.artist, style = MaterialTheme.typography.bodySmall, color = AppleMusicDesign.secondaryLabel,
+                    track.artist, style = MaterialTheme.typography.bodySmall.copy(fontFamily = AppleMusicSkinDesign.font), color = AppleMusicDesign.secondaryLabel,
                     maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
             }
@@ -334,11 +296,11 @@ internal fun AppleMusicCardCarousel(cards: List<AppleMusicCardModel>, rows: Int 
     LazyRow(
         state = listState,
         flingBehavior = rememberSnapFlingBehavior(listState, SnapPosition.Start),
-        contentPadding = PaddingValues(horizontal = AppleMusicSkinDesign.gutter),
-        horizontalArrangement = Arrangement.spacedBy(AppleMusicDesign.itemGap)
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         items(columns, key = { column -> column.first().key }) { column ->
-            Column(Modifier.width(width), verticalArrangement = Arrangement.spacedBy(AppleMusicDesign.itemGap)) {
+            Column(Modifier.width(width), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 column.forEach { card -> AppleMusicSquareCard(card, explicitLabel) }
             }
         }
@@ -360,7 +322,7 @@ internal fun AppleMusicSquareCard(card: AppleMusicCardModel, explicitLabel: Stri
         Spacer(Modifier.height(7.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                card.title, style = MaterialTheme.typography.bodySmall.copy(fontSize = 15.sp, lineHeight = 20.sp),
+                card.title, style = MaterialTheme.typography.bodySmall.copy(fontFamily = AppleMusicSkinDesign.font, fontSize = 15.sp, lineHeight = 20.sp),
                 color = AppleMusicDesign.label, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false)
             )
@@ -368,7 +330,7 @@ internal fun AppleMusicSquareCard(card: AppleMusicCardModel, explicitLabel: Stri
         }
         if (card.subtitle.isNotBlank()) {
             Text(
-                card.subtitle, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 16.sp),
+                card.subtitle, style = MaterialTheme.typography.bodySmall.copy(fontFamily = AppleMusicSkinDesign.font, fontSize = 13.sp, lineHeight = 16.sp),
                 color = AppleMusicDesign.secondaryLabel, maxLines = 1, overflow = TextOverflow.Ellipsis
             )
         }
@@ -400,9 +362,9 @@ internal fun AppleMusicChartCard(card: AppleMusicChartCardModel, modifier: Modif
                 .border(0.5.dp, AppleMusicDesign.artworkStroke, AppleMusicDesign.artworkShape)
                 .padding(start = 9.dp, end = 9.dp, top = 6.dp, bottom = 9.dp)
         ) {
-            Text(card.badge, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = AppleMusicDesign.label, maxLines = 1)
+            Text(card.badge, style = MaterialTheme.typography.titleMedium.copy(fontFamily = AppleMusicSkinDesign.font, fontWeight = FontWeight.Bold), color = AppleMusicDesign.label, maxLines = 1)
             Text(
-                card.name, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, fontSize = 19.sp),
+                card.name, style = MaterialTheme.typography.titleLarge.copy(fontFamily = AppleMusicSkinDesign.font, fontWeight = FontWeight.Bold, fontSize = 19.sp),
                 color = AppleMusicDesign.label, maxLines = 1, overflow = TextOverflow.Ellipsis
             )
             Spacer(Modifier.height(6.dp))
@@ -426,11 +388,11 @@ internal fun AppleMusicChartCard(card: AppleMusicChartCardModel, modifier: Modif
         }
         Spacer(Modifier.height(5.dp))
         Text(
-            card.title, style = MaterialTheme.typography.bodySmall.copy(fontSize = 15.sp, lineHeight = 20.sp),
+            card.title, style = MaterialTheme.typography.bodySmall.copy(fontFamily = AppleMusicSkinDesign.font, fontSize = 15.sp, lineHeight = 20.sp),
             color = AppleMusicDesign.label, maxLines = 1, overflow = TextOverflow.Ellipsis
         )
         Text(
-            card.subtitle, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 16.sp),
+            card.subtitle, style = MaterialTheme.typography.bodySmall.copy(fontFamily = AppleMusicSkinDesign.font, fontSize = 13.sp, lineHeight = 16.sp),
             color = AppleMusicDesign.secondaryLabel, maxLines = 1, overflow = TextOverflow.Ellipsis
         )
     }
@@ -443,10 +405,10 @@ internal fun AppleMusicNotice(message: String, action: String?, onAction: (() ->
             .background(AppleMusicDesign.groupedBackground).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text(message, style = MaterialTheme.typography.bodyMedium, color = AppleMusicDesign.secondaryLabel)
+        Text(message, style = MaterialTheme.typography.bodyMedium.copy(fontFamily = AppleMusicSkinDesign.font), color = AppleMusicDesign.secondaryLabel)
         if (action != null && onAction != null) {
             Text(
-                action, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = AppleMusicSkinDesign.accent,
+                action, style = MaterialTheme.typography.bodyLarge.copy(fontFamily = AppleMusicSkinDesign.font, fontWeight = FontWeight.SemiBold), color = AppleMusicSkinDesign.accent,
                 modifier = Modifier.clip(RoundedCornerShape(AppleMusicDesign.cornerS)).clickable(role = Role.Button, onClick = onAction).padding(vertical = 4.dp)
             )
         }
@@ -471,13 +433,13 @@ internal fun AppleMusicPillButtons(
 @Composable
 private fun AppleMusicPill(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, enabled: Boolean, onClick: () -> Unit, modifier: Modifier) {
     Row(
-        modifier.heightIn(min = 48.dp).clip(AppleMusicSkinDesign.actionShape).background(AppleMusicDesign.fill)
+        modifier.heightIn(min = 50.dp).clip(AppleMusicSkinDesign.actionShape).background(AppleMusicDesign.fill)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(horizontal = 8.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(icon, null, tint = AppleMusicSkinDesign.accent, modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(5.dp))
-        Text(label, style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, fontWeight = FontWeight.Medium), color = if (enabled) AppleMusicSkinDesign.accent else AppleMusicDesign.tertiaryLabel, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+        Text(label, style = MaterialTheme.typography.titleMedium.copy(fontFamily = AppleMusicSkinDesign.font, fontSize = 20.sp, fontWeight = FontWeight.Bold), color = if (enabled) AppleMusicSkinDesign.accent else AppleMusicDesign.tertiaryLabel, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
     }
 }
 
@@ -502,19 +464,19 @@ internal fun AppleMusicAlbumTrackRow(
     ) {
         Row(Modifier.fillMaxWidth().heightIn(min = AppleMusicDesign.listRow).padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "${index + 1}", style = MaterialTheme.typography.bodyLarge, color = if (current) AppleMusicSkinDesign.accent else AppleMusicDesign.secondaryLabel,
+                "${index + 1}", style = MaterialTheme.typography.bodyLarge.copy(fontFamily = AppleMusicSkinDesign.font), color = if (current) AppleMusicSkinDesign.accent else AppleMusicDesign.secondaryLabel,
                 maxLines = 1, modifier = Modifier.width(28.dp)
             )
             Column(Modifier.weight(1f).padding(start = 8.dp, top = 6.dp, bottom = 6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        title, style = MaterialTheme.typography.bodyLarge, color = if (current) AppleMusicSkinDesign.accent else AppleMusicDesign.label,
+                        title, style = MaterialTheme.typography.bodyLarge.copy(fontFamily = AppleMusicSkinDesign.font), color = if (current) AppleMusicSkinDesign.accent else AppleMusicDesign.label,
                         maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false)
                     )
                     if (explicit) AppleMusicExplicitBadge(com.yasuda.derbis.ui.i18n.DerbisAppleMusicStrings.forCode(com.yasuda.derbis.ui.i18n.LocalDerbisStrings.current.code).explicit, Modifier.padding(start = 6.dp))
                 }
                 if (subtitle.isNotBlank()) {
-                    Text(subtitle, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Normal), color = AppleMusicDesign.secondaryLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(subtitle, style = MaterialTheme.typography.labelMedium.copy(fontFamily = AppleMusicSkinDesign.font, fontWeight = FontWeight.Normal), color = AppleMusicDesign.secondaryLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             Box(Modifier.size(48.dp).clickable(role = Role.Button, onClickLabel = moreLabel, onClick = onMore).semantics { contentDescription = moreLabel }, contentAlignment = Alignment.Center) {
@@ -542,31 +504,21 @@ internal fun AppleMusicCategoryTile(
 ) {
     val seed = remember(label) { label.hashCode().absoluteValue }
     val fill = tint ?: remember(seed) { Color.hsv((seed % 360).toFloat(), 0.62f, 0.86f) }
-    val grayscale = remember { androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(0f) }) }
     Box(
         modifier.aspectRatio(1.6f).clip(AppleMusicSkinDesign.artworkShape).background(fill)
             .then(if (active) Modifier.border(2.dp, AppleMusicSkinDesign.accent, AppleMusicDesign.artworkShape) else Modifier)
             .derbisPressable(onClick = onClick, onClickLabel = label, role = Role.Button, onLongClick = onLongClick, onLongClickLabel = longClickLabel.takeIf { onLongClick != null })
     ) {
         if (portrait.isNotBlank()) {
-            Box(
-                Modifier.fillMaxSize()
-                    .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
-                    .drawWithContent {
-                        drawContent()
-                        drawRect(fill, blendMode = androidx.compose.ui.graphics.BlendMode.Multiply)
-                    }
-            ) {
-                coil3.compose.AsyncImage(
-                    portrait, null, contentScale = ContentScale.Crop, colorFilter = grayscale,
-                    onError = { onPortraitError() }, modifier = Modifier.fillMaxSize()
-                )
-            }
+            coil3.compose.AsyncImage(portrait, null, contentScale = ContentScale.Crop,
+                onError = { onPortraitError() }, modifier = Modifier.fillMaxSize())
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.45f)))))
         }
+
         Text(
-            label, color = Color.White, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+            label, color = Color.White, style = MaterialTheme.typography.titleLarge.copy(fontFamily = AppleMusicSkinDesign.font, fontWeight = FontWeight.SemiBold),
             maxLines = 2, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.align(Alignment.TopStart).padding(12.dp)
+            modifier = Modifier.align(Alignment.BottomStart).padding(10.dp)
         )
     }
 }
@@ -577,7 +529,7 @@ internal fun AppleMusicLinkRow(label: String, icon: androidx.compose.ui.graphics
         Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, null, tint = AppleMusicSkinDesign.accent, modifier = Modifier.size(26.dp))
             Text(
-                label, color = AppleMusicSkinDesign.accent, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal),
+                label, color = AppleMusicSkinDesign.accent, style = MaterialTheme.typography.titleLarge.copy(fontFamily = AppleMusicSkinDesign.font, fontWeight = FontWeight.Normal),
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 14.dp)
             )
             Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = AppleMusicDesign.tertiaryLabel, modifier = Modifier.size(24.dp))
@@ -594,7 +546,7 @@ internal fun AppleMusicCountryChip(label: String, onClick: () -> Unit) {
             .heightIn(min = 32.dp).padding(start = 12.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, style = MaterialTheme.typography.labelLarge, color = AppleMusicDesign.label, maxLines = 1)
+        Text(label, style = MaterialTheme.typography.labelLarge.copy(fontFamily = AppleMusicSkinDesign.font), color = AppleMusicDesign.label, maxLines = 1)
         Icon(androidx.compose.material.icons.Icons.Rounded.KeyboardArrowDown, null, tint = AppleMusicDesign.secondaryLabel, modifier = Modifier.size(20.dp))
     }
 }

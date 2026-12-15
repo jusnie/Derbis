@@ -63,7 +63,7 @@ internal fun artistHeroAudienceColor(): Color = (if (DerbisIsAppleMusic || Derbi
 
 @Composable
 internal fun artistHeroNameStyle(nameSize: androidx.compose.ui.unit.TextUnit): androidx.compose.ui.text.TextStyle =
-    if (DerbisIsAppleMusic) androidx.compose.material3.MaterialTheme.typography.headlineLarge
+    if (DerbisIsAppleMusic) androidx.compose.material3.MaterialTheme.typography.headlineLarge.copy(fontFamily = AppleMusicSkinDesign.font, fontSize = 30.sp, lineHeight = 36.sp)
     else if (DerbisIsYouTubeMusic) androidx.compose.material3.MaterialTheme.typography.displayLarge
     else DerbisType.heroTitle.copy(
         fontSize = nameSize,

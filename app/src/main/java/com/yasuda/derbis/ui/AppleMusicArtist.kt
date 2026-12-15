@@ -1,6 +1,8 @@
 package com.yasuda.derbis.ui
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -64,6 +66,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.SingletonImageLoader
@@ -107,7 +110,7 @@ internal fun AppleMusicArtistHeroPlay(onPlay: () -> Unit, modifier: Modifier = M
             .size(AppleMusicArtistPlaySize)
             .clip(CircleShape)
             .background(AppleMusicDesign.accent)
-            .derbisPressable(onClick = onPlay, pressedScale = DerbisPressScale.Control, role = Role.Button)
+            .clickable(role = Role.Button, onClick = onPlay)
             .semantics { contentDescription = strings.play },
         contentAlignment = Alignment.Center
     ) {
@@ -126,15 +129,14 @@ internal fun AppleMusicArtistTopActions(
     Box {
         Row(
             modifier = Modifier
-                .height(AppleMusicArtistChromeHeight)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.secondaryContainer),
-            verticalAlignment = Alignment.CenterVertically
+                .height(AppleMusicArtistChromeHeight),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .size(AppleMusicArtistChromeHeight)
-                    .derbisPressable(onClick = onToggleFollow, pressedScale = DerbisPressScale.Control, role = Role.Switch)
+                    .size(AppleMusicArtistChromeHeight).clip(CircleShape).background(Color(0x555E5E5E))
+                    .toggleable(isFollowed, role = Role.Switch, onValueChange = { onToggleFollow() })
                     .semantics {
                         contentDescription = strings.followArtist
                         stateDescription = if (isFollowed) strings.followingArtist else strings.followArtist
@@ -151,8 +153,8 @@ internal fun AppleMusicArtistTopActions(
             }
             Box(
                 modifier = Modifier
-                    .size(AppleMusicArtistChromeHeight)
-                    .derbisPressable(onClick = onMore, pressedScale = DerbisPressScale.Control, role = Role.Button)
+                    .size(AppleMusicArtistChromeHeight).clip(CircleShape).background(Color(0x555E5E5E))
+                    .clickable(role = Role.Button, onClick = onMore)
                     .semantics { contentDescription = strings.options },
                 contentAlignment = Alignment.Center
             ) {
@@ -186,7 +188,7 @@ internal fun AppleMusicArtistLatestRelease(
             if (caption.isNotBlank()) {
                 Text(caption.uppercase(), color = AppleMusicDesign.secondaryLabel, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            AppleMusicTitle(title, explicit, MaterialTheme.typography.bodyLarge, maxLines = 2)
+            AppleMusicTitle(title, explicit, MaterialTheme.typography.titleLarge.copy(fontFamily = AppleMusicSkinDesign.font, fontSize = 25.sp, lineHeight = 30.sp), maxLines = 2)
             if (detail.isNotBlank()) {
                 Text(detail, color = AppleMusicDesign.secondaryLabel, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
@@ -508,5 +510,5 @@ private val AppleMusicArtistBubbleSize = 112.dp
 private const val AppleMusicVideoAspect = 16f / 9f
 private val AppleMusicArtistPlaySize = 48.dp
 private val AppleMusicArtistChromeHeight = 48.dp
-private val AppleMusicArtistReleaseArtwork = 104.dp
+private val AppleMusicArtistReleaseArtwork = 120.dp
 private const val AppleMusicArtistAboutLines = 6

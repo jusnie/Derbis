@@ -70,7 +70,8 @@ internal class AppleMusicHomeData(
     val countryLabel: String = "",
     val charts: List<Track> = emptyList(),
     val chartsTitle: String = "",
-    val listener: HomeListener = HomeListener("", "", 0L, "")
+    val listener: HomeListener = HomeListener("", "", 0L, ""),
+    val recentTracks: List<Track> = emptyList()
 )
 
 internal class HomeListener(val name: String, val photoPath: String, val photoVersion: Long, val avatarUrl: String)
@@ -261,8 +262,8 @@ private fun AppleMusicHomeActions.playShuffled(tracks: List<Track>) {
 @Composable
 private fun AppleMusicHomeTitle(title: String, moreLabel: String, countryLabel: String, actions: AppleMusicHomeActions) {
     Column {
-        AppleMusicLargeTitle(title, moreLabel, actions.openSettings)
-        if (countryLabel.isNotBlank()) AppleMusicCountryChip(countryLabel, actions.pickCountry)
+        AppleMusicReferenceHeader(title, accountLabel = moreLabel, onAccount = actions.openSettings,
+            titleActionLabel = countryLabel, onTitleAction = actions.pickCountry.takeIf { countryLabel.isNotBlank() })
     }
 }
 
@@ -341,9 +342,15 @@ private fun appleMusicDerbisBlocks(
     strings: com.yasuda.derbis.ui.i18n.DerbisStrings,
     openCharts: () -> Unit
 ): List<AppleHomeBlock> = listOfNotNull(
+    cardsBlock("apple-recently-played", com.yasuda.derbis.ui.i18n.AppleMusicReferenceCopy(strings).recentlyPlayed,
+        data.recentTracks.take(20).map { track ->
+            AppleMusicCardModel(track.id, track.title, track.artist, track.thumbnailUrl, track.explicit) { actions.playFrom(data.recentTracks, track) }
+        }, copy.explicit),
     songsBlock(TOP50_KEY, data.chartsTitle, data.charts, data, actions, copy.explicit, openCharts, limit = 20),
     soundtrackBlock(data.soundtrack),
-    songsBlock("derbis-orbit", strings.personalOrbitTitle, data.personalTracks.takeIf { data.showPersonal }.orEmpty(), data, actions, copy.explicit),
+    cardsBlock("derbis-orbit", strings.personalOrbitTitle, data.personalTracks.takeIf { data.showPersonal }.orEmpty().map { track ->
+        AppleMusicCardModel(track.id, track.title, track.artist, track.thumbnailUrl, track.explicit) { actions.playFrom(data.personalTracks, track) }
+    }, copy.explicit),
     data.quickPicks?.let { section ->
         songsBlock(
             "derbis-quick-picks",
@@ -441,7 +448,9 @@ internal fun AppleMusicEditorialShelf(
 ) {
     val shelf = homeShelf.shelf
     when (homeShelf.role) {
-        AppleHomeShelfRole.Hero -> AppleMusicHeroCarousel(
+        AppleHomeShelfRole.Hero -> Column {
+            if (featured) AppleMusicSectionHeader(com.yasuda.derbis.ui.i18n.AppleMusicReferenceCopy(LocalDerbisStrings.current).topPicks)
+            AppleMusicHeroCarousel(
             remember(shelf) {
                 shelf.items.map { item ->
                     AppleMusicHeroModel(
@@ -452,7 +461,8 @@ internal fun AppleMusicEditorialShelf(
                     )
                 }
             }, featured = featured
-        )
+            )
+        }
         AppleHomeShelfRole.Songs -> {
             val pairs = remember(shelf) { shelf.items.mapNotNull { item -> AppleCatalogTracks.fromItem(item)?.let { item to it } } }
             val tracks = remember(pairs) { pairs.map { it.second } }

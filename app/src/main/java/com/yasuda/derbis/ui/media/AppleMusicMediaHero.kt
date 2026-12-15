@@ -35,8 +35,8 @@ import com.yasuda.derbis.ui.theme.AppleMusicDesign
 
 internal fun appleMusicMediaColors(): ImmersiveMediaColors = ImmersiveMediaColors(
     fieldTop = AppleMusicDesign.background, fieldMid = AppleMusicDesign.background, base = AppleMusicDesign.background,
-    content = AppleMusicDesign.label, contentMuted = AppleMusicDesign.secondaryLabel, accent = AppleMusicSkinDesign.accent,
-    actionStart = AppleMusicDesign.fill, actionEnd = AppleMusicDesign.fill, actionContent = AppleMusicSkinDesign.accent,
+    content = AppleMusicDesign.label, contentMuted = AppleMusicDesign.secondaryLabel, accent = AppleMusicSkinDesign.actionAccent,
+    actionStart = AppleMusicDesign.fill, actionEnd = AppleMusicDesign.fill, actionContent = AppleMusicSkinDesign.actionAccent,
     secondaryFill = AppleMusicDesign.fill, hairline = AppleMusicDesign.separator
 )
 
@@ -47,7 +47,7 @@ internal fun AppleMusicMediaHero(
     artwork: @Composable BoxScope.() -> Unit, modifier: Modifier
 ) {
     Column(modifier.fillMaxWidth().background(colors.base).padding(top = topBarHeight), horizontalAlignment = Alignment.CenterHorizontally) {
-        val art = min((viewportWidth - 48.dp * 2).coerceAtLeast(0.dp), 420.dp)
+        val art = min((viewportWidth - 32.dp).coerceAtLeast(0.dp), 300.dp)
         Box(
             Modifier.padding(top = 10.dp).size(art)
                 .shadow(18.dp, AppleMusicDesign.artworkShape, clip = false, ambientColor = Color.Black.copy(alpha = 0.18f), spotColor = Color.Black.copy(alpha = 0.26f))
@@ -55,13 +55,13 @@ internal fun AppleMusicMediaHero(
                 .border(0.5.dp, AppleMusicDesign.artworkStroke, AppleMusicDesign.artworkShape)
         ) { artwork() }
         Text(
-            title, color = colors.content, style = MaterialTheme.typography.titleLarge.copy(fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold),
+            title, color = colors.content, style = MaterialTheme.typography.titleLarge.copy(fontFamily = AppleMusicSkinDesign.font, fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold),
             textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 15.dp).semantics { heading() }
         )
         if (subtitle.isNotBlank()) {
             Text(
-                subtitle, color = colors.accent, style = MaterialTheme.typography.titleLarge.copy(fontSize = 23.sp, lineHeight = 29.sp, fontWeight = FontWeight.Normal),
+                subtitle, color = colors.accent, style = MaterialTheme.typography.titleLarge.copy(fontFamily = AppleMusicSkinDesign.font, fontSize = 23.sp, lineHeight = 29.sp, fontWeight = FontWeight.Normal),
                 textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(horizontal = 16.dp)
                     .then(if (onSubtitleClick != null) Modifier.clickable(role = Role.Button, onClick = onSubtitleClick) else Modifier)
@@ -70,7 +70,7 @@ internal fun AppleMusicMediaHero(
         val caption = listOf(overline, metadata).filter(String::isNotBlank).joinToString(" · ")
         if (caption.isNotBlank()) {
             Text(
-                caption.uppercase(), color = colors.contentMuted, style = MaterialTheme.typography.labelSmall,
+                caption.uppercase(), color = colors.contentMuted, style = MaterialTheme.typography.labelSmall.copy(fontFamily = AppleMusicSkinDesign.font),
                 textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp)
             )
@@ -99,7 +99,7 @@ internal fun AppleMusicMediaActionRow(
                     .semantics { contentDescription = downloadLabel },
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Rounded.Download, null, tint = if (downloadEnabled) AppleMusicSkinDesign.accent else AppleMusicDesign.tertiaryLabel, modifier = Modifier.size(22.dp))
+                Icon(Icons.Rounded.Download, null, tint = if (downloadEnabled) AppleMusicSkinDesign.actionAccent else AppleMusicDesign.tertiaryLabel, modifier = Modifier.size(22.dp))
             }
         }
     }
@@ -110,17 +110,17 @@ private fun AppleMediaPill(
     label: String, icon: ImageVector, enabled: Boolean, loading: Boolean, description: String, onClick: () -> Unit, modifier: Modifier
 ) {
     Row(
-        modifier.heightIn(min = 48.dp).clip(AppleMusicSkinDesign.actionShape).background(AppleMusicDesign.fill)
+        modifier.heightIn(min = 50.dp).clip(AppleMusicSkinDesign.actionShape).background(AppleMusicDesign.fill)
             .clickable(enabled = enabled && !loading, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description }.padding(horizontal = 8.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
     ) {
-        if (loading) DerbisLoadingIndicator(color = AppleMusicSkinDesign.accent, modifier = Modifier.size(20.dp))
-        else Icon(icon, null, tint = if (enabled) AppleMusicSkinDesign.accent else AppleMusicDesign.tertiaryLabel, modifier = Modifier.size(22.dp))
+        if (loading) DerbisLoadingIndicator(color = AppleMusicSkinDesign.actionAccent, modifier = Modifier.size(20.dp))
+        else Icon(icon, null, tint = if (enabled) AppleMusicSkinDesign.actionAccent else AppleMusicDesign.tertiaryLabel, modifier = Modifier.size(30.dp))
         Spacer(Modifier.width(5.dp))
         Text(
-            label, color = if (enabled) AppleMusicSkinDesign.accent else AppleMusicDesign.tertiaryLabel,
-            fontSize = 18.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false)
+            label, color = if (enabled) AppleMusicSkinDesign.actionAccent else AppleMusicDesign.tertiaryLabel,
+            fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false)
         )
     }
 }

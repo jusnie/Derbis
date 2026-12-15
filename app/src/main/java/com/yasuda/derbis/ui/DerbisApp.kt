@@ -2329,6 +2329,13 @@ fun DerbisApp(
         LocalDerbisVisualCapabilities provides visualCapabilities,
         com.yasuda.derbis.ui.LocalDerbisGlassTier provides glassLensTier,
         LocalDerbisStrings provides currentStrings,
+        LocalAppleSkinAccount provides { viewModel.openSettings() },
+        LocalAppleSkinRadio provides AppleSkinRadioNavigation(liveRadioOpen) { radioVisible ->
+            if (DerbisIsAppleMusic) {
+                if (radioVisible) viewModel.selectTab(DerbisTab.Explore)
+                liveRadioOpen = radioVisible
+            }
+        },
         LocalDerbisHaptics provides rememberDerbisHaptics(state.interfaceSettings.hapticFeedback),
         LocalLayoutDirection provides layoutDirection,
         LocalPixelNavigationHeight provides remember { mutableStateOf(64.dp) },
@@ -5817,7 +5824,7 @@ internal fun ArtistOverlay(
     ) {
         val density = LocalDensity.current
         val heroCap = minOf(ArtistHeroMaxHeight, maxHeight * ArtistHeroViewportShare)
-        val heroHeight = if (DerbisIsAppleMusic) (maxWidth / AppleMusicDesign.artistHeroAspect).coerceAtMost(heroCap) else (maxWidth * ArtistHeroAspect).coerceAtMost(heroCap).coerceAtLeast(minOf(ArtistHeroMinHeight, heroCap))
+        val heroHeight = if (DerbisIsAppleMusic) (maxWidth * 0.78f).coerceAtMost(heroCap) else (maxWidth * ArtistHeroAspect).coerceAtMost(heroCap).coerceAtLeast(minOf(ArtistHeroMinHeight, heroCap))
         val heroHeightPx = with(density) { heroHeight.toPx() }
         val heroWidthPx = with(density) { maxWidth.roundToPx() }
         var appleHeroTimedOut by remember(state.artistListStateKey) { mutableStateOf(false) }
@@ -12453,7 +12460,8 @@ private fun StudioHomeScreen(
                         ?.let { region -> "${region.emoji} ${ChartMarketDirectory.displayName(region, state.languageCode)}" }.orEmpty(),
                     charts = if (state.interfaceSettings.showCharts) state.charts else emptyList(),
                     chartsTitle = strings.chartMarketTitle(state.charts.size.coerceAtMost(50), state.chartRegions.firstOrNull { it.id == state.selectedChartId }?.let { ChartMarketDirectory.displayName(it, state.languageCode) }.orEmpty()),
-                    listener = HomeListener(state.userName, state.profilePhotoPath, state.profilePhotoVersion, accountAvatarUrl)
+                    listener = HomeListener(state.userName, state.profilePhotoPath, state.profilePhotoVersion, accountAvatarUrl),
+                    recentTracks = state.recentListens
                 )
             }
         val skinHomeActions = AppleMusicHomeActions(
@@ -17624,7 +17632,7 @@ internal fun SearchScreen(viewModel: SearchViewModel, state: DerbisUiState, onTr
         modifier = Modifier
             .fillMaxSize()
             .derbisSafeTopPadding()
-            .padding(horizontal = 18.dp),
+            .padding(horizontal = if (DerbisIsAppleMusic) 0.dp else 18.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         // Liquid Glass (.vt): Anton 44/1 display title above the field.
@@ -17748,7 +17756,15 @@ internal fun SearchScreen(viewModel: SearchViewModel, state: DerbisUiState, onTr
             verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             if (queryClean.isEmpty()) {
-                if (!DerbisIsTidal) item(key = "search-taste-hints", contentType = "search-taste-hints") {
+                if (DerbisIsAppleMusic) item(key = "apple-search-categories") {
+                    AppleMusicReferenceCategories { query ->
+                        focusManager.clearFocus()
+                        keyboardController?.hide()
+                        viewModel.setQuery(query)
+                        viewModel.searchNow(query)
+                    }
+                }
+                if (!DerbisIsTidal && !DerbisIsAppleMusic) item(key = "search-taste-hints", contentType = "search-taste-hints") {
                     SearchTasteHints(
                         suggestions = tasteHintQueries,
                         onClick = { suggestion ->
@@ -17785,7 +17801,7 @@ internal fun SearchScreen(viewModel: SearchViewModel, state: DerbisUiState, onTr
                     }
                 }
 
-                if (!DerbisIsTidal) item(key = "search-artist-suggestions", contentType = "search-artist-suggestions") {
+                if (!DerbisIsTidal && !DerbisIsAppleMusic) item(key = "search-artist-suggestions", contentType = "search-artist-suggestions") {
                     SearchSectionGap()
                     val fallbackSuggestions = DerbisContentLocales.artistSuggestions(state.languageCode)
                     SearchArtistSuggestions(
@@ -30219,6 +30235,12 @@ internal fun ExploreScreen(
                 },
                 onPlay = onPlayFreshTrack, trackActions = freshTrackActions
             )
+        } else if (DerbisIsAppleMusic) {
+            AppleMusicReferenceBrowse(listState, state, exploreBottomInset, viewModel::openAlbum, onPlayFreshTrack,
+                onNewReleases = { exploreDestination = ExploreNewReleasesDestination },
+                onMoods = { exploreMoodReturn = null; exploreDestination = ExploreMoodsDestination },
+                onCategory = { query -> exploreDestination = exploreCategoryDestination(ExploreCategory(query.removeSuffix(" music"), "")) },
+                onRadio = { onLiveRadioOpenChange(true) }, onJam = onOpenJam, onSettings = viewModel::openSettings)
         } else LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize().derbisSafeTopPadding(),

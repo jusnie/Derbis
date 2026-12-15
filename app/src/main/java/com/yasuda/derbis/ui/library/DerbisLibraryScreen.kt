@@ -321,6 +321,7 @@ internal fun DerbisLibraryScreen(
     val sort = state.interfaceSettings.librarySort
     val direction = state.interfaceSettings.librarySortDirection
     var query by rememberSaveable { mutableStateOf("") }
+    var appleSearchOpen by rememberSaveable { mutableStateOf(false) }
     var selectedKeys by remember { mutableStateOf(emptySet<String>()) }
     var sortExpanded by remember { mutableStateOf(false) }
     var addToPlaylistTracks by remember { mutableStateOf<List<Track>>(emptyList()) }
@@ -760,15 +761,21 @@ internal fun DerbisLibraryScreen(
             state = listState,
             modifier = Modifier.fillMaxSize().derbisSafeTopPadding(),
             contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = 12.dp,
+                start = if (com.yasuda.derbis.ui.theme.DerbisIsAppleMusic && category == LibraryCategory.Overview) 0.dp else 16.dp,
+                end = if (com.yasuda.derbis.ui.theme.DerbisIsAppleMusic && category == LibraryCategory.Overview) 0.dp else 16.dp,
+                top = if (com.yasuda.derbis.ui.theme.DerbisIsAppleMusic && category == LibraryCategory.Overview) 0.dp else 12.dp,
                 bottom = if (selectionActive) 230.dp else derbisTabContentBottomPadding(state.currentTrack != null)
             ),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item(key = "library-title") {
-                LibraryHero(
+                if (com.yasuda.derbis.ui.theme.DerbisIsAppleMusic && category == LibraryCategory.Overview) {
+                    AppleMusicLibraryHeader(strings.libraryTitle, librarySections, { switchCategory(it) },
+                        onSearch = { appleSearchOpen = !appleSearchOpen },
+                        onFavorites = { openSmartCollectionName = SMART_COLLECTION_FAVORITES },
+                        onRecent = { openSmartCollectionName = SMART_COLLECTION_RECENT },
+                        onInsights = viewModel::openListeningInsights)
+                } else LibraryHero(
                     title = if (category == LibraryCategory.Overview) strings.libraryTitle else category.libraryLabel(strings),
                     subtitle = when (category) {
                         LibraryCategory.Overview -> ""
@@ -785,7 +792,7 @@ internal fun DerbisLibraryScreen(
                 }
             }
 
-            item(key = "library-search") {
+            if (!com.yasuda.derbis.ui.theme.DerbisIsAppleMusic || category != LibraryCategory.Overview || appleSearchOpen) item(key = "library-search") {
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
@@ -897,6 +904,26 @@ internal fun DerbisLibraryScreen(
                         strings = strings,
                         actions = overviewSearchActions
                     )
+                } else if (com.yasuda.derbis.ui.theme.DerbisIsAppleMusic) {
+                    item(key = "apple-library-categories") {
+                        LibrarySectionGrid(librarySections, { switchCategory(it) }, Modifier.padding(horizontal = 10.dp))
+                    }
+                    item(key = "apple-library-recent-title") {
+                        com.yasuda.derbis.ui.AppleMusicSectionHeader(com.yasuda.derbis.ui.i18n.AppleMusicReferenceCopy(strings).recentlyAdded)
+                    }
+                    item(key = "apple-library-recent-shelf") {
+                        com.yasuda.derbis.ui.AppleMusicCardCarousel(catalog.albums.map { album ->
+                            com.yasuda.derbis.ui.AppleMusicCardModel(album.key, album.title, album.artist, album.artworkUrl, album.explicit) {
+                                viewModel.openAlbum(album.toAlbumHit())
+                            }
+                        }.ifEmpty {
+                            catalog.tracks.sortedByDescending { catalog.recencyOf(it) }.take(20).map { track ->
+                                com.yasuda.derbis.ui.AppleMusicCardModel(track.id, track.title, track.artist, track.thumbnailUrl, track.explicit) {
+                                    viewModel.playFrom(catalog.tracks, track)
+                                }
+                            }
+                        })
+                    }
                 } else if (com.yasuda.derbis.ui.theme.DerbisIsTidal) {
                     item(key = "tidal-collection") {
                         TidalCollectionOverview(

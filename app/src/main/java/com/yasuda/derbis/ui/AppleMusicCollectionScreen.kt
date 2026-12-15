@@ -94,7 +94,7 @@ internal fun AppleMusicCollectionScreen(
                                                     .border(0.5.dp, AppleMusicDesign.artworkStroke, AppleMusicDesign.thumbShape)
                                             ) { CoverImage(track, Modifier.fillMaxSize()) }
                                             Text(
-                                                "${index + 1}", style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                                                "${index + 1}", style = MaterialTheme.typography.bodyLarge.copy(fontFamily = AppleMusicSkinDesign.font, fontWeight = FontWeight.Bold),
                                                 color = AppleMusicDesign.label, textAlign = TextAlign.Center, modifier = Modifier.width(34.dp)
                                             )
                                         }
@@ -105,7 +105,7 @@ internal fun AppleMusicCollectionScreen(
                     }
                     item(key = "apple-collection-footer", contentType = "apple-collection-footer") {
                         Text(
-                            copy.songs(tracks.size), style = MaterialTheme.typography.bodyMedium, color = AppleMusicDesign.secondaryLabel,
+                            copy.songs(tracks.size), style = MaterialTheme.typography.bodyMedium.copy(fontFamily = AppleMusicSkinDesign.font), color = AppleMusicDesign.secondaryLabel,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp)
                         )
                     }
@@ -143,7 +143,7 @@ internal fun AppleMusicNavigationBar(title: String, collapsed: Boolean, onBack: 
                 }
             }
             Text(
-                if (collapsed) title else "", style = MaterialTheme.typography.titleMedium, color = AppleMusicDesign.label,
+                if (collapsed) title else "", style = MaterialTheme.typography.titleMedium.copy(fontFamily = AppleMusicSkinDesign.font), color = AppleMusicDesign.label,
                 textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
             )
             Spacer(Modifier.size(48.dp))
@@ -168,15 +168,15 @@ private fun AppleMusicCollectionHeader(
     Column(Modifier.fillMaxWidth().derbisSafeTopPadding().padding(top = 52.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         AppleMusicCollectionArtwork(title, artworkUrl, artworkTrack)
         Text(
-            title, style = MaterialTheme.typography.titleLarge.copy(fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold), color = AppleMusicDesign.label,
+            title, style = MaterialTheme.typography.titleLarge.copy(fontFamily = AppleMusicSkinDesign.font, fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold), color = AppleMusicDesign.label,
             textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 15.dp).semantics { heading() }
         )
-        AppleMusicHeaderLine(curator, MaterialTheme.typography.titleLarge.copy(fontSize = 23.sp, lineHeight = 29.sp, fontWeight = FontWeight.Normal), AppleMusicSkinDesign.accent, Modifier.padding(horizontal = 16.dp))
+        AppleMusicHeaderLine(curator, MaterialTheme.typography.titleLarge.copy(fontFamily = AppleMusicSkinDesign.font, fontSize = 23.sp, lineHeight = 29.sp, fontWeight = FontWeight.Normal), AppleMusicSkinDesign.actionAccent, Modifier.padding(horizontal = 16.dp))
         AppleMusicHeaderLine(caption.uppercase(), MaterialTheme.typography.labelSmall, AppleMusicDesign.secondaryLabel, Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp))
         if (description.isNotBlank()) {
             Text(
-                description, style = MaterialTheme.typography.bodyMedium, color = AppleMusicDesign.secondaryLabel,
+                description, style = MaterialTheme.typography.bodyMedium.copy(fontFamily = AppleMusicSkinDesign.font), color = AppleMusicDesign.secondaryLabel,
                 maxLines = 2, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp)
             )
@@ -189,7 +189,7 @@ private fun AppleMusicCollectionHeader(
 @Composable
 private fun AppleMusicCollectionArtwork(title: String, artworkUrl: String, artworkTrack: Track?) {
     Box(
-        Modifier.padding(horizontal = 48.dp).padding(top = 10.dp).fillMaxWidth().aspectRatio(1f)
+        Modifier.padding(horizontal = 16.dp).widthIn(max = 300.dp).padding(top = 10.dp).fillMaxWidth().aspectRatio(1f)
             .shadow(18.dp, AppleMusicDesign.artworkShape, ambientColor = Color.Black.copy(alpha = 0.18f), spotColor = Color.Black.copy(alpha = 0.26f))
             .clip(AppleMusicDesign.artworkShape).background(AppleMusicDesign.placeholder)
             .border(0.5.dp, AppleMusicDesign.artworkStroke, AppleMusicDesign.artworkShape)

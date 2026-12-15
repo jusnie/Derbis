@@ -74,6 +74,18 @@ def start(scene, large=False, light=False):
     (base / f'apple-whole-{scene}{suffix}-source.txt').write_bytes(source)
     root = capture(scene + suffix)
     marker(root, scene)
+    if scene in ('home', 'library', 'search', 'explore') and not large:
+        texts = [n.get('text', '') for n in root.iter('node')]
+        assert all(label in texts for label in ('Home', 'Browse', 'Radio', 'Library', 'Search')), 'Reference five-tab navigation absent'
+        if scene == 'search':
+            assert 'Browse Categories' in texts and 'Pop' in texts and 'Rock' in texts, 'Search is not the reference category landing page'
+        if scene == 'library':
+            assert all(label in texts for label in ('Playlist', 'Artist', 'Album', 'Songs', 'Recently Added')), 'Library reference rows/shelf absent'
+            assert 'Quick Picks' not in texts and 'Offline' not in texts, 'Old generic Library overview still visible'
+        if scene == 'explore':
+            assert 'Fresh currents' not in texts, 'Browse still uses the generic Explore feed'
+        if scene == 'home':
+            assert 'Top Picks For You' in texts and 'United States' not in texts, 'Home reference title/cards not applied'
     if scene == 'home-empty':
         assert any(n.get('text') == 'Try again' for n in root.iter('node')), 'Empty Home has no reload affordance'
     if scene == 'home-loading':
@@ -103,9 +115,16 @@ def run(name, action):
 
 def navigation():
     start('home')
-    for label, scene in [('Search','search'), ('Explore','explore'), ('Library','library'), ('Home','home')]:
+    for label, scene in [('Search','search'), ('Browse','explore'), ('Library','library'), ('Home','home')]:
         click(label)
         marker(capture('navigation-' + scene), scene)
+    click('Radio')
+    assert 'Radio:true' in events(), 'Apple Radio tab did not dispatch existing radio route'
+    root = capture('navigation-radio')
+    marker(root, 'explore')
+    click('Browse')
+    assert 'Radio:false' in events(), 'Browse did not leave the Radio subroute'
+    click('Home')
     click('Next')
     assert 'MiniNext' in events(), 'Mini next callback absent'
     click('Play')

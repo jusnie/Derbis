@@ -29,7 +29,7 @@ class AppleWholeSkinTest {
     @Test fun `media action does not dispatch while busy and its label is bounded`() {
         val body = source("media/AppleMusicMediaHero.kt")
         assertTrue(body.contains("enabled = enabled && !loading"))
-        assertTrue(body.contains("modifier.heightIn(min = 48.dp)"))
+        assertTrue(body.contains("modifier.heightIn(min = 50.dp)"))
         assertTrue(body.contains("modifier = Modifier.weight(1f, fill = false)"))
         assertTrue(body.contains(".coerceAtLeast(0.dp)"))
     }
@@ -46,7 +46,7 @@ class AppleWholeSkinTest {
 
     @Test fun `tabs measure scaled content and preserve selected semantics`() {
         val body = source("AppleMusicChrome.kt")
-        assertTrue(body.contains(".height(IntrinsicSize.Min).heightIn(min = AppleMusicDesign.navHeight)"))
+        assertTrue(body.contains(".height(IntrinsicSize.Min).heightIn(min = 80.dp)"))
         assertTrue(body.contains(".selectable(active, role = Role.Tab"))
     }
 
@@ -69,8 +69,8 @@ class AppleWholeSkinTest {
     }
 
     @Test fun `Apple destination inset budgets the measured navigation and outer gap`() {
-        assertEquals(62f, appleNavigationContentHeightDp(1f), 0f)
-        assertEquals(94f, appleNavigationContentHeightDp(3f), 0f)
+        assertEquals(80f, appleNavigationContentHeightDp(1f), 0f)
+        assertEquals(97f, appleNavigationContentHeightDp(3f), 0f)
         assertTrue(source("DerbisChromeLayout.kt").contains("appleNavigationContentHeightDp(LocalDensity.current.fontScale).dp + 6.dp"))
     }
 
@@ -84,9 +84,9 @@ class AppleWholeSkinTest {
     @Test fun `Apple search preserves utilities without crowding input or using expressive cookie shapes`() {
         val body = source("AppleMusicSearch.kt")
         assertTrue(body.contains("internal fun AppleMusicSearchHeader("))
-        assertTrue(body.contains("Modifier.weight(1f).heightIn(min = 48.dp)"))
+        assertTrue(body.contains("Modifier.weight(1f).heightIn(min = 50.dp)"))
         assertTrue(body.contains("KeyboardActions(onSearch = { onSearch(query) })"))
-        assertTrue(body.contains(".toggleable(lyricsActive, role = Role.Switch"))
+        assertTrue(body.contains("Checkbox(lyricsActive, null)"))
         assertFalse(body.contains("MaterialShapes"))
         assertTrue(source("DerbisApp.kt").contains("AppleMusicSearchHeader(query, placeholder"))
         assertTrue(source("DerbisApp.kt").contains("if (DerbisIsAppleMusic) CircleShape else MaterialShapes.Cookie9Sided.toShape()"))
@@ -141,10 +141,10 @@ class AppleWholeSkinTest {
 
     @Test fun `reference page actions and search use rectangular rounded shapes`() {
         assertTrue(source("media/AppleMusicMediaHero.kt").contains(".clip(AppleMusicSkinDesign.actionShape)"))
-        assertTrue(source("AppleMusicComponents.kt").contains("modifier.heightIn(min = 48.dp).clip(AppleMusicSkinDesign.actionShape)"))
+        assertTrue(source("AppleMusicComponents.kt").contains("modifier.heightIn(min = 50.dp).clip(AppleMusicSkinDesign.actionShape)"))
         assertTrue(source("AppleMusicComponents.kt").contains("modifier.aspectRatio(1.6f)"))
         assertTrue(source("AppleMusicSearch.kt").contains(".clip(AppleMusicSkinDesign.searchShape)"))
-        assertTrue(source("AppleMusicComponents.kt").contains("modifier = Modifier.align(Alignment.TopStart).padding(12.dp)"))
+        assertTrue(source("AppleMusicComponents.kt").contains("modifier = Modifier.align(Alignment.BottomStart).padding(10.dp)"))
     }
 
     @Test fun `page reference tokens cannot leak into the player or shared theme`() {
@@ -162,9 +162,57 @@ class AppleWholeSkinTest {
     @Test fun `native review collection and Library follow page styling without changing global ink`() {
         val collection = source("AppleMusicCollectionScreen.kt")
         assertTrue(collection.contains("fontSize = 30.sp, lineHeight = 36.sp"))
-        assertTrue(collection.contains("Modifier.padding(horizontal = 48.dp)"))
+        assertTrue(collection.contains("widthIn(max = 300.dp)"))
         assertTrue(source("library/DerbisLibraryScreen.kt").contains(
             "else if (com.yasuda.derbis.ui.theme.DerbisIsAppleMusic) com.yasuda.derbis.ui.theme.AppleMusicDesign.background else DerbisInk"))
+    }
+
+    @Test fun `reference geometry is fixed by source dimensions rather than approximate viewport fractions`() {
+        val design = source("AppleMusicSkinDesign.kt")
+        assertTrue(design.contains("250.dp.coerceAtMost"))
+        assertTrue(design.contains("170.dp.coerceAtMost"))
+        val pages = source("AppleMusicReferencePages.kt")
+        assertTrue(pages.contains("heightIn(min = 100.dp)"))
+        assertTrue(pages.contains("Modifier.size(40.dp)"))
+        assertTrue(pages.contains("fontSize = 35.sp, lineHeight = 42.sp"))
+        val cards = source("AppleMusicComponents.kt")
+        assertTrue(cards.contains("heightIn(min = 70.dp)"))
+        assertTrue(cards.contains("horizontalAlignment = Alignment.CenterHorizontally"))
+        assertFalse(cards.contains("setToSaturation(0f)"))
+    }
+
+    @Test fun `Apple reference has a fifth Radio slot backed by the existing Explore radio route`() {
+        val chrome = source("AppleMusicChrome.kt")
+        assertTrue(chrome.contains("listOf(it to false, it to true)"))
+        assertTrue(chrome.contains("if (radioSlot) radio.change(true)"))
+        assertTrue(chrome.contains("radio.open == radioSlot"))
+        val root = source("DerbisApp.kt")
+        assertTrue(root.contains("LocalAppleSkinRadio provides AppleSkinRadioNavigation(liveRadioOpen)"))
+        assertTrue(root.contains("if (radioVisible) viewModel.selectTab(DerbisTab.Explore)"))
+        assertTrue(root.contains("if (liveRadioOpen) {"))
+    }
+
+    @Test fun `Apple Browse is its own page and Search begins with the reference category grid`() {
+        val root = source("DerbisApp.kt")
+        assertTrue(root.contains("AppleMusicReferenceBrowse(listState, state"))
+        assertTrue(root.contains("item(key = \"apple-search-categories\")"))
+        val pages = source("AppleMusicReferencePages.kt")
+        assertTrue(pages.contains("categories.chunked(2)"))
+        assertTrue(pages.contains("AppleMusicHeroCarousel(heroes)"))
+        val search = source("AppleMusicSearch.kt")
+        assertTrue(search.contains("AppleMusicReferenceHeader(strings.search"))
+        assertTrue(search.contains("onVoice"))
+        assertTrue(search.contains("onToggleLyrics()"))
+        assertTrue(search.contains("onRecognize()"))
+    }
+
+    @Test fun `Library reference shows four category rows and keeps extra functions in its account menu`() {
+        val rows = source("library/LibraryBrowse.kt").substringAfter("if (com.yasuda.derbis.ui.theme.DerbisIsAppleMusic)").substringBefore("if (DerbisIsPrism)")
+        assertTrue(rows.contains("listOf(LibraryCategory.Playlists, LibraryCategory.Artists, LibraryCategory.Albums, LibraryCategory.Songs)"))
+        assertFalse(rows.contains("Text(entry.summary"))
+        val menu = source("library/AppleMusicReferenceLibrary.kt")
+        for (action in listOf("onCategory(entry.category)", "onFavorites()", "onRecent()", "onInsights()", "onSearch()")) assertTrue(menu.contains(action))
+        assertTrue(source("library/DerbisLibraryScreen.kt").contains("apple-library-recent-shelf"))
     }
 
 }

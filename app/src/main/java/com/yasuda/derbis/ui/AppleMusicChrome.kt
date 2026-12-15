@@ -9,6 +9,10 @@ import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Sensors
+import androidx.compose.material.icons.rounded.Subscriptions
+import com.yasuda.derbis.ui.i18n.AppleMusicReferenceCopy
+import com.yasuda.derbis.ui.i18n.LocalDerbisStrings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -32,7 +36,7 @@ private val AppleMusicTabOrder = listOf(DerbisTab.Home, DerbisTab.Explore, Derbi
 private fun appleMusicTabIcon(tab: DerbisTab, fallback: ImageVector): ImageVector = when (tab) {
     DerbisTab.Home -> Icons.Rounded.Home
     DerbisTab.Explore -> Icons.Rounded.GridView
-    DerbisTab.Library -> Icons.Rounded.LibraryMusic
+    DerbisTab.Library -> Icons.Rounded.Subscriptions
     DerbisTab.Search -> Icons.Rounded.Search
     else -> fallback
 }
@@ -45,6 +49,9 @@ internal fun AppleMusicBottomTabs(
     val ordered = remember(entries) {
         AppleMusicTabOrder.mapNotNull { tab -> entries.firstOrNull { it.tab == tab } } + entries.filter { it.tab !in AppleMusicTabOrder }
     }
+    val copy = AppleMusicReferenceCopy(LocalDerbisStrings.current)
+    val radio = LocalAppleSkinRadio.current
+    val slots = ordered.flatMap { if (it.tab == DerbisTab.Explore) listOf(it to false, it to true) else listOf(it to false) }
     val tabShape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
     Box(
         modifier.fillMaxWidth().background(AppleMusicDesign.background)
@@ -53,26 +60,30 @@ internal fun AppleMusicBottomTabs(
         contentAlignment = Alignment.BottomCenter
     ) {
         Row(
-            Modifier.fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = AppleMusicDesign.navHeight)
+            Modifier.fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = 80.dp)
                 .background(AppleMusicDesign.background)
                 .selectableGroup()
                 .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            ordered.forEach { entry ->
-                val active = entry.tab == selected
-                val tint = if (active) AppleMusicSkinDesign.accent else AppleMusicSkinDesign.inactiveTab
+            slots.forEach { (entry, radioSlot) ->
+                val active = entry.tab == selected && if (entry.tab == DerbisTab.Explore) radio.open == radioSlot else true
+                val tint = if (active) AppleMusicSkinDesign.navigationAccent else AppleMusicSkinDesign.inactiveTab
                 Column(
                     Modifier.weight(1f).fillMaxHeight().clip(tabShape)
-                        .selectable(active, role = Role.Tab, onClick = { onSelect(entry, active) }).padding(vertical = 6.dp),
+                        .selectable(active, role = Role.Tab, onClick = {
+                            radio.change(false)
+                            onSelect(entry, active)
+                            if (radioSlot) radio.change(true)
+                        }).padding(vertical = 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
                 ) {
-                    Icon(appleMusicTabIcon(entry.tab, entry.selectedIcon), null, tint = tint, modifier = Modifier.size(32.dp))
+                    Icon(if (radioSlot) Icons.Rounded.Sensors else appleMusicTabIcon(entry.tab, entry.selectedIcon), null, tint = tint, modifier = Modifier.size(35.dp))
                     Spacer(Modifier.height(1.dp))
                     Text(
-                        entry.label, color = tint, fontSize = 13.sp, lineHeight = 16.sp,
+                        (if (radioSlot) copy.radio else if (entry.tab == DerbisTab.Explore) copy.browse else entry.label), color = tint, fontSize = 13.sp, lineHeight = 16.sp,
                         fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelSmall, fontFamily = AppleMusicSkinDesign.font,
                         textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis
                     )
                 }
@@ -87,4 +98,4 @@ internal fun appleMiniContentHeightDp(fontScale: Float): Float =
 
 /** 32dp glyph, gap, scaled 16sp line and vertical padding; outer gap is separate. */
 internal fun appleNavigationContentHeightDp(fontScale: Float): Float =
-    (46f + 16f * fontScale.coerceAtLeast(1f)).coerceAtLeast(62f)
+    (49f + 16f * fontScale.coerceAtLeast(1f)).coerceAtLeast(80f)

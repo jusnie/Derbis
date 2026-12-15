@@ -107,25 +107,28 @@ internal fun LibrarySectionGrid(
     if (com.yasuda.derbis.ui.theme.DerbisIsAppleMusic) {
         val strings = LocalDerbisStrings.current
         Column(modifier) {
-            entries.forEach { entry ->
-                val label = entry.category.libraryLabel(strings)
+            val order = listOf(LibraryCategory.Playlists, LibraryCategory.Artists, LibraryCategory.Albums, LibraryCategory.Songs)
+            order.mapNotNull { category -> entries.firstOrNull { it.category == category } }.forEach { entry ->
+                val label = if (strings.code.substringBefore('-') == "en") when (entry.category) {
+                    LibraryCategory.Playlists -> "Playlist"
+                    LibraryCategory.Artists -> "Artist"
+                    LibraryCategory.Albums -> "Album"
+                    else -> entry.category.libraryLabel(strings)
+                } else entry.category.libraryLabel(strings)
                 Box(Modifier.fillMaxWidth().heightIn(min = 52.dp).then(Modifier.derbisPressable(onClick = { onOpen(entry.category) }, onClickLabel = label, role = Role.Button, pressedScale = DerbisPressScale.Control))) {
                     Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(entry.category.sectionIcon(), null, tint = com.yasuda.derbis.ui.AppleMusicSkinDesign.accent, modifier = Modifier.size(26.dp))
+                        Icon(entry.category.sectionIcon(), null, tint = com.yasuda.derbis.ui.AppleMusicSkinDesign.actionAccent, modifier = Modifier.size(40.dp))
                         Text(
-                            label, color = com.yasuda.derbis.ui.theme.AppleMusicDesign.label, style = MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Normal),
-                            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 14.dp)
+                            label, color = com.yasuda.derbis.ui.theme.AppleMusicDesign.label, style = MaterialTheme.typography.titleLarge.copy(fontFamily = com.yasuda.derbis.ui.AppleMusicSkinDesign.font, fontWeight = androidx.compose.ui.text.font.FontWeight.Normal),
+                            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 10.dp)
                         )
-                        if (entry.summary.isNotBlank()) {
-                            Text(entry.summary, color = com.yasuda.derbis.ui.theme.AppleMusicDesign.secondaryLabel, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
-                        }
                         Icon(
                             androidx.compose.material.icons.Icons.AutoMirrored.Rounded.ArrowForwardIos, null,
                             tint = com.yasuda.derbis.ui.theme.AppleMusicDesign.tertiaryLabel, modifier = Modifier.padding(start = 4.dp).size(22.dp)
                         )
                     }
                     HorizontalDivider(
-                        Modifier.align(Alignment.BottomEnd).padding(start = 40.dp),
+                        Modifier.align(Alignment.BottomEnd).padding(start = 50.dp),
                         thickness = 0.5.dp, color = com.yasuda.derbis.ui.theme.AppleMusicDesign.separator
                     )
                 }

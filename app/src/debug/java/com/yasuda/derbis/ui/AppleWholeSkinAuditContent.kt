@@ -43,6 +43,10 @@ internal fun AppleWholeSkinAuditContent(root: DerbisViewModel, fixture: DerbisUi
     LaunchedEffect(event, scene) { android.util.Log.i("AppleSkinEvent", "$scene:$event") }
     val onEvent: (String) -> Unit = { event = it }
     val chrome = scene in listOf("home", "home-empty", "home-failure", "home-loading", "explore", "library", "library-empty", "library-songs", "search", "search-results", "search-artists")
+    CompositionLocalProvider(
+        LocalAppleSkinAccount provides { scene = "settings" },
+        LocalAppleSkinRadio provides AppleSkinRadioNavigation(radioOpen) { radioOpen = it; event = "Radio:$it" }
+    ) {
     Box(Modifier.fillMaxSize().background(AppleMusicDesign.background).testTag("apple-whole-$scene")
         .semantics { testTagsAsResourceId = true }) {
         when {
@@ -60,7 +64,8 @@ internal fun AppleWholeSkinAuditContent(root: DerbisViewModel, fixture: DerbisUi
                     if (empty) emptyList() else listOf(album), !empty,
                     if (empty) emptyList() else listOf(AppleMusicHomeCollection("original", "Original collection", tracks)),
                     input.homeArtists, !empty, emptyList(), countryLabel = "United States",
-                    charts = if (empty) emptyList() else tracks, chartsTitle = "Original chart")
+                    charts = if (empty) emptyList() else tracks, chartsTitle = "Original chart",
+                    recentTracks = if (empty) emptyList() else tracks)
                 val item = AppleCatalogItem("original-album", AppleCatalogItemKind.Album, "Midnight Windows", "Derbis Studio", artworkTemplate = tracks.first().thumbnailUrl)
                 val page = AppleCatalogPage("us", listOf(
                     AppleCatalogShelf("hero", "Original spotlight", AppleCatalogShelfKind.Hero, listOf(item)),
@@ -105,4 +110,5 @@ internal fun AppleWholeSkinAuditContent(root: DerbisViewModel, fixture: DerbisUi
             }
         }
     }
+}
 }
