@@ -32,9 +32,21 @@ Apple Music 13 player, Queue, lyrics, playback/selection/gestures, shared theme 
 
 Local Kotlin tree-sitter parsing: all changed/new Kotlin files passed. `git diff --check` passed. Protected player/, theme/, DerbisApp.kt, MiniPlayerStyles.kt and AppleMusicDetailDock.kt compare unchanged to the starting baseline. This is not a Kotlin compiler or native visual pass.
 
-Production build, 111-test isolated regression suite (expected), and 40-check native capture matrix: pending CI. No final visual-match claim until those results and screenshots are inspected.
+Final production build and isolated regression suite: **111 tests passed**, zero failures/errors/skips. Native capture matrix: **40/40 checks passed**, **46 actual PNG/XML pairs**. See final verification below. These results verify the adaptation, not a pixel-perfect clone or live-provider E2E.
 
 
 ## First native review and bounded follow-up
 
-Application `929ad88d`, [run 49542356148](https://github.com/jusnie/Derbis/actions/runs/49542356148): **110 JVM tests**, **40/40 native checks**, **46 PNG/XML capture pairs**, all passing. Reviewed the rendered Home, Explore, Library, Search, album and collection scenes. Found Library still falling back to global gray `DerbisInk` and the separate collection header retaining the earlier smaller title/artwork. The follow-up changes only the Apple Library background branch and Apple collection header sizing. The global ink/theme and other Library branches remain identical. Final build/native recheck pending.
+Application `929ad88d`, [run 49542356148](https://github.com/jusnie/Derbis/actions/runs/49542356148): **110 JVM tests**, **40/40 native checks**, **46 PNG/XML capture pairs**, all passing. Reviewed the rendered Home, Explore, Library, Search, album and collection scenes. Found Library still falling back to global gray `DerbisInk` and the separate collection header retaining the earlier smaller title/artwork. The follow-up changes only the Apple Library background branch and Apple collection header sizing. The global ink/theme and other Library branches remain identical. The final build/native recheck passed; see below.
+
+
+## Final verification and delivery
+
+Application **`189bdab0`**, [successful run 49550644378](https://github.com/jusnie/Derbis/actions/runs/49550644378): production build, **111 isolated JVM tests**, **40/40 native scene and callback checks**, **46 PNG/XML pairs**, and local capture/provenance/callback verifier all passed.
+
+- Evidence: `.report/apple-whole-skin/native-189bdab0/verification.json`.
+- Reviewed normal Home/Explore/Library/Search/album/collection renders, then final Library/collection and large-text/light-screen renders. The Apple Library field is now black in dark mode and theme-aware in light mode; standalone collection artwork/title/actions align with the album treatment.
+- Scope check: **92 protected production files byte-identical** to `8831a62b`; non-Apple Library branches unchanged. No player/theme/Queue/lyrics/mini-player implementation, Settings, data or playback changes. Unrelated dirty Home/i18n/ViewModel work remains unstaged and untouched.
+- Gallery: `.report/apple-reference-skin/index.html`, live preview **4217**, **35 selected fresh native captures**. Deliberately excludes unchanged player/Queue/lyrics/Settings regression scenes, while the complete 46-pair audit remains available in evidence. Browser smoke checked all 35 image URLs, destination selection, latest-run link, and 390px page overflow.
+
+Limits: production UI fixtures with original local data, not live-provider/account/persistence/audio E2E. Large-text tab labels and narrow metadata use ellipsis; Library counts can crowd labels at extreme text scaling. Existing mini-player and player interactions are preserved. The selected reference's five-tab routing, hardcoded content and fixed screen dimensions are not imported. Existing artist hero structure is retained; category content availability still depends on real provider data. This is an independent Compose visual adaptation, not identical Flutter code or a universal visual/accessibility certification.
