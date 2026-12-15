@@ -141,6 +141,8 @@ class AppleWholeSkinTest {
 
     @Test fun `reference page actions and search use rectangular rounded shapes`() {
         assertTrue(source("media/AppleMusicMediaHero.kt").contains(".clip(AppleMusicSkinDesign.actionShape)"))
+        assertTrue(source("AppleMusicComponents.kt").contains("modifier.heightIn(min = 48.dp).clip(AppleMusicSkinDesign.actionShape)"))
+        assertTrue(source("AppleMusicComponents.kt").contains("modifier.aspectRatio(1.6f)"))
         assertTrue(source("AppleMusicSearch.kt").contains(".clip(AppleMusicSkinDesign.searchShape)"))
         assertTrue(source("AppleMusicComponents.kt").contains("modifier = Modifier.align(Alignment.TopStart).padding(12.dp)"))
     }

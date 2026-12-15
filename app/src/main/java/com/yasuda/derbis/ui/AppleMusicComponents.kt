@@ -471,7 +471,7 @@ internal fun AppleMusicPillButtons(
 @Composable
 private fun AppleMusicPill(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, enabled: Boolean, onClick: () -> Unit, modifier: Modifier) {
     Row(
-        modifier.heightIn(min = 48.dp).clip(AppleMusicDesign.pillShape).background(AppleMusicDesign.fill)
+        modifier.heightIn(min = 48.dp).clip(AppleMusicSkinDesign.actionShape).background(AppleMusicDesign.fill)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(horizontal = 8.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
     ) {
@@ -544,7 +544,7 @@ internal fun AppleMusicCategoryTile(
     val fill = tint ?: remember(seed) { Color.hsv((seed % 360).toFloat(), 0.62f, 0.86f) }
     val grayscale = remember { androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(0f) }) }
     Box(
-        modifier.aspectRatio(1.55f).clip(AppleMusicSkinDesign.artworkShape).background(fill)
+        modifier.aspectRatio(1.6f).clip(AppleMusicSkinDesign.artworkShape).background(fill)
             .then(if (active) Modifier.border(2.dp, AppleMusicSkinDesign.accent, AppleMusicDesign.artworkShape) else Modifier)
             .derbisPressable(onClick = onClick, onClickLabel = label, role = Role.Button, onLongClick = onLongClick, onLongClickLabel = longClickLabel.takeIf { onLongClick != null })
     ) {
