@@ -1,5 +1,6 @@
 package com.yasuda.derbis.ui.player
 
+import com.yasuda.derbis.data.ArtworkPalette
 import java.nio.file.Files
 import java.nio.file.Path
 import org.junit.Assert.*
@@ -77,4 +78,33 @@ class AppleSkinReferencePlayerTest {
         assertTrue(player.contains("if (video != null) video("))
         assertFalse(player.contains("animate"))
     }
+    @Test fun `skin field uses dominant and muted without normalizing another skin palette`() {
+        val previous = ArtworkPalette(0xFF112233.toInt(), 0xFF445566.toInt())
+        assertEquals(ArtworkPalette(0xFF102030.toInt(), 0xFF607080.toInt()),
+            appleSkinPaletteColors(0xFF102030.toInt(), 0xFF607080.toInt(), previous))
+        assertEquals(previous, appleSkinPaletteColors(null, null, previous))
+        assertEquals(ArtworkPalette(previous.start, 7), appleSkinPaletteColors(null, 7, previous))
+        val palette = source("AppleSkinArtworkPalette.kt")
+        assertTrue(palette.contains("swatches.dominantSwatch?.rgb, swatches.mutedSwatch?.rgb"))
+        assertTrue(palette.contains("size(200, 200)"))
+        assertFalse(palette.contains("ArtworkPaletteCache"))
+        assertFalse(palette.contains("normalize("))
+    }
+
+    @Test fun `reference geometry is centered and uses compact visual action group`() {
+        val player = source("AppleSkinReferencePlayer.kt")
+        assertTrue(player.contains("heightIn(min = viewportHeight)"))
+        assertTrue(player.contains("verticalArrangement = Arrangement.Center"))
+        assertTrue(player.contains("padding(start = 25.dp, end = 22.dp)"))
+        assertTrue(player.contains("Spacer(Modifier.width(5.dp))"))
+        assertTrue(player.contains("val metadataLines = if (LocalDensity.current.fontScale > 1.3f) 2 else 1"))
+        val metadata = player.substringAfter("private fun ReferencePlayerControls(").substringBefore("CompositionLocalProvider(")
+        assertFalse(metadata.contains("IconButton("))
+        assertTrue(metadata.contains("Spacer(Modifier.height(20.dp))"))
+        assertTrue(player.contains("Spacer(Modifier.height(10.dp))"))
+        assertTrue(player.contains("val touchHeight = 48.dp.roundToPx()"))
+        assertTrue(player.contains("constraints.constrainHeight(20.dp.roundToPx())"))
+        assertTrue(player.contains("padding(horizontal = 24.dp)"))
+    }
+
 }

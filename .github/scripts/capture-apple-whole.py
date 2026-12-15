@@ -53,11 +53,11 @@ def events():
     return adb('logcat', '-d', '-s', 'AppleSkinEvent').decode(errors='replace')
 
 configuration = None
-def start(scene, large=False, light=False, landscape=False):
+def start(scene, large=False, light=False, landscape=False, reference=False):
     global configuration
-    requested = (large, light, landscape)
+    requested = (large, light, landscape, reference)
     if configuration != requested:
-        adb('shell', 'wm', 'size', '1680x840' if landscape else '840x1680' if large else '1080x2340')
+        adb('shell', 'wm', 'size', '1008x2016' if reference else '1680x840' if landscape else '840x1680' if large else '1080x2340')
         adb('shell', 'wm', 'density', 420)
         adb('shell', 'settings', 'put', 'system', 'font_scale', '1.8' if large else '1.0')
         adb('shell', 'cmd', 'uimode', 'night', 'no' if light else 'yes')
@@ -70,7 +70,7 @@ def start(scene, large=False, light=False, landscape=False):
     time.sleep(6)
     source = adb('exec-out', 'cat', f'/sdcard/Android/data/{package}/files/player-audit-source.txt')
     assert b'Apple whole-skin production destinations' in source and f'State=apple-{scene}.'.encode() in source
-    suffix = '-landscape' if landscape else '-large' if large else '-light' if light else ''
+    suffix = '-reference' if reference else '-landscape' if landscape else '-large' if large else '-light' if light else ''
     (base / f'apple-whole-{scene}{suffix}-source.txt').write_bytes(source)
     root = capture(scene + suffix)
     marker(root, scene)
@@ -88,6 +88,15 @@ def start(scene, large=False, light=False, landscape=False):
             assert 'Top Picks For You' in texts and 'United States' not in texts, 'Home reference title/cards not applied'
     if scene == 'player':
         assert any(n.get('resource-id', '').endswith('apple-skin-reference-player') for n in root.iter('node')), 'Apple skin still opens Apple Music 13 instead of its own player'
+        if not large and not landscape:
+            def center(label):
+                n = next(n for n in root.iter('node') if n.get('content-desc') == label)
+                x1,y1,x2,y2 = map(int,re.findall(r'\d+',n.get('bounds','')))
+                return ((x1+x2)/2, (y1+y2)/2)
+            star, more = center('Favorites'), center('More')
+            # 33dp star + 5dp gap + 29dp More => 36dp between visual centers.
+            assert abs((more[0]-star[0])-36*420/160) <= 3, f'Reference action group still spread apart: {star}, {more}'
+            assert not any(n.get('content-desc') in ('Queue','Lyrics') for n in root.iter('node')), 'Non-reference bottom-right dock leaked into Apple skin player'
     if scene == 'player-13':
         assert not any(n.get('resource-id', '').endswith('apple-skin-reference-player') for n in root.iter('node')), 'New Apple skin player leaked into the protected 13 deck'
     if scene == 'home-empty':
@@ -238,7 +247,7 @@ normal = ['player','player-13','home','explore','genre','search','search-results
 large_scenes = ['player','home','library','collection','search-results','queue','settings','album']
 light_scenes = ['home','library','search-results','settings','queue']
 interactions = [('navigation-and-mini', navigation), ('collection-menu', collection),
-                ('search-filters', search), ('queue-toggle', queue), ('large-home-scroll', scrolling), ('reference-album-actions', album_actions), ('large-player-controls', large_player_scroll), ('skin-player-controls', skin_player), ('skin-player-menu', skin_player_menu), ('skin-player-landscape', lambda: start('player', landscape=True))]
+                ('search-filters', search), ('queue-toggle', queue), ('large-home-scroll', scrolling), ('reference-album-actions', album_actions), ('large-player-controls', large_player_scroll), ('skin-player-controls', skin_player), ('skin-player-menu', skin_player_menu), ('skin-player-landscape', lambda: start('player', landscape=True)), ('skin-player-reference-viewport', lambda: start('player', reference=True))]
 for scene in normal:
     run(scene, lambda s=scene: start(s))
 for scene in large_scenes:

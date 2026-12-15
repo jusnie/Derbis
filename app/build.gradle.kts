@@ -463,6 +463,7 @@ dependencies {
     implementation(libs.androidx.media3.database)
     implementation(libs.androidx.media3.transformer)
     implementation(libs.kotlinx.coroutines.android)
+    implementation("androidx.palette:palette:1.0.0") // Apple skin dominant/muted artwork field only
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
     implementation(libs.okhttp)

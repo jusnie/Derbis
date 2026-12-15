@@ -18,7 +18,7 @@ import androidx.compose.material.icons.rounded.FastRewind
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Stars
+import androidx.compose.material.icons.filled.Stars
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -36,6 +36,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
@@ -45,11 +47,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.yasuda.derbis.data.ArtworkPalette
-import com.yasuda.derbis.data.ArtworkPaletteCache
 import com.yasuda.derbis.domain.Track
 import com.yasuda.derbis.ui.CoverImage
-import com.yasuda.derbis.ui.artwork.rememberArtworkPalette
 import com.yasuda.derbis.ui.i18n.LocalDerbisStrings
 import com.yasuda.derbis.ui.preferredPlayerArtworkUrl
 
@@ -68,15 +67,12 @@ internal fun AppleSkinReferencePlayer(
 ) {
     val strings = LocalDerbisStrings.current
     val url = remember(track.id, track.thumbnailUrl, track.largeThumbnailUrl) { preferredPlayerArtworkUrl(track) }
-    val key = remember(track.id, track.thumbnailUrl, track.largeThumbnailUrl) {
-        ArtworkPaletteCache.key(track.id, track.thumbnailUrl, track.largeThumbnailUrl)
-    }
-    val palette by rememberArtworkPalette(key, url, ArtworkPalette(track.accentStart, track.accentEnd))
+    val palette by rememberAppleSkinArtworkPalette(track.id, url)
     val field = remember(palette) { Brush.linearGradient(listOf(Color(palette.start), Color(palette.end)),
         start = Offset(0f, Float.POSITIVE_INFINITY), end = Offset(Float.POSITIVE_INFINITY, 0f)) }
     BoxWithConstraints(modifier.fillMaxSize().background(field).testTag("apple-skin-reference-player")) {
         val landscape = maxWidth > maxHeight
-        val cover = 350.dp.coerceAtMost(if (landscape) maxHeight - 80.dp else maxWidth - 50.dp).coerceAtLeast(0.dp)
+        val cover = 350.dp.coerceAtMost(if (landscape) maxHeight - 80.dp else maxWidth - 32.dp).coerceAtLeast(0.dp)
         // At reference size this is 60 + 350 + 60 + metadata + seek + transport.
         // Short displays scroll instead of clipping or shrinking accessible text.
         if (landscape) {
@@ -89,16 +85,19 @@ internal fun AppleSkinReferencePlayer(
                 }
             }
         } else {
-            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState()),
-                horizontalAlignment = Alignment.CenterHorizontally) {
-                Spacer(Modifier.height(60.dp))
-                ReferencePlayerArtwork(track, cover, video, artworkModifier)
-                Spacer(Modifier.height(60.dp))
-                ReferencePlayerControls(track, playing, resolving, favorite, playback, onFavorite, onMore, onArtist, onPrevious, onTogglePlay, onNext)
+            BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+                val viewportHeight = maxHeight
+                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = viewportHeight),
+                    verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                    Spacer(Modifier.height(60.dp))
+                    ReferencePlayerArtwork(track, cover, video, artworkModifier)
+                    Spacer(Modifier.height(60.dp))
+                    ReferencePlayerControls(track, playing, resolving, favorite, playback, onFavorite, onMore, onArtist, onPrevious, onTogglePlay, onNext)
                     notice()
-                Spacer(Modifier.height(30.dp))
+                }
             }
         }
+
         Box(Modifier.align(Alignment.TopCenter).statusBarsPadding().size(width = 100.dp, height = 48.dp)
             .pointerInput(onCollapse) {
                 var distance = 0f
@@ -129,30 +128,35 @@ private fun ReferencePlayerControls(
     onPrevious: () -> Unit, onTogglePlay: () -> Unit, onNext: () -> Unit
 ) {
     val strings = LocalDerbisStrings.current
+    val metadataLines = if (LocalDensity.current.fontScale > 1.3f) 2 else 1
     Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(start = 25.dp, end = 15.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(start = 25.dp, end = 22.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(track.title, color = Color.White, fontFamily = FontFamily.Default, fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp, lineHeight = 23.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    fontSize = 18.sp, lineHeight = 21.sp, maxLines = metadataLines, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(3.dp))
-                Text(track.artist, color = Color.White, fontFamily = FontFamily.Default, fontSize = 14.sp, lineHeight = 19.sp,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis,
+                Text(track.artist, color = Color.White, fontFamily = FontFamily.Default, fontSize = 14.sp, lineHeight = 16.sp,
+                    maxLines = metadataLines, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.clickable(role = Role.Button, onClickLabel = strings.openArtist, onClick = onArtist))
             }
-            IconButton(onClick = onFavorite, modifier = Modifier.size(48.dp).semantics {
-                stateDescription = if (favorite) strings.favorites else strings.addToFavorites
-            }) {
-                Icon(Icons.Rounded.Stars, strings.favorites, tint = if (favorite) Color.White else Color(0xDFE4E4E4), modifier = Modifier.size(33.dp))
-            }
-            IconButton(onClick = onMore, modifier = Modifier.size(48.dp)) {
-                Box(Modifier.size(29.dp).clip(CircleShape).background(Color(0x9E888888)), contentAlignment = Alignment.Center) {
+            // Keep the reference's 33 + 5 + 29 visual group. Compose expands the
+            // clickable hit regions without inserting two 48dp layout boxes.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.Stars, strings.favorites, tint = if (favorite) Color.White else Color(0xDFE4E4E4),
+                    modifier = Modifier.size(33.dp).clickable(role = Role.Button, onClick = onFavorite).semantics {
+                        stateDescription = if (favorite) strings.favorites else strings.addToFavorites
+                    })
+                Spacer(Modifier.width(5.dp))
+                Box(Modifier.size(29.dp).clip(CircleShape).background(Color(0x9E888888))
+                    .clickable(role = Role.Button, onClick = onMore), contentAlignment = Alignment.Center) {
                     Icon(Icons.Rounded.MoreHoriz, strings.more, tint = Color.White, modifier = Modifier.size(29.dp))
                 }
             }
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(20.dp))
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             AppleSkinReferenceSeekbar(track.id, playback.positionMs, playback.durationMs, playback.onSeek, Modifier.fillMaxWidth())
+            Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                 ReferencePlayerTime(appleSkinPlayerTime(playback.positionMs))
                 ReferencePlayerTime(appleSkinPlayerTime((playback.durationMs - playback.positionMs).coerceAtLeast(0L)))
@@ -160,7 +164,7 @@ private fun ReferencePlayerControls(
             Spacer(Modifier.height(30.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                 ReferenceTransportButton(Icons.Rounded.FastRewind, strings.previous, onPrevious)
-                Box(Modifier.size(80.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(86.dp), contentAlignment = Alignment.Center) {
                     if (resolving) CircularProgressIndicator(Modifier.size(38.dp), color = Color.White)
                     else ReferenceTransportButton(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                         if (playing) strings.pause else strings.play, onTogglePlay)
@@ -173,14 +177,14 @@ private fun ReferencePlayerControls(
 
 @Composable
 private fun ReferenceTransportButton(icon: ImageVector, label: String, action: () -> Unit) {
-    IconButton(onClick = action, modifier = Modifier.size(80.dp)) {
+    IconButton(onClick = action, modifier = Modifier.size(86.dp)) {
         Icon(icon, label, tint = Color.White, modifier = Modifier.size(70.dp))
     }
 }
 
 @Composable
 private fun ReferencePlayerTime(value: String) {
-    Text(value, color = Color.White, fontFamily = FontFamily.Default, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold)
+    Text(value, color = Color.White, fontFamily = FontFamily.Default, fontSize = 15.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold)
 }
 
 internal fun appleSkinPlayerTime(milliseconds: Long): String {
@@ -202,7 +206,13 @@ internal fun AppleSkinReferenceSeekbar(
     val callback by rememberUpdatedState(onSeek)
     val current by rememberUpdatedState(drag ?: reported)
     val enabled = durationMs > 0L
-    Canvas(modifier.height(48.dp).padding(horizontal = 22.dp).testTag("apple-skin-seek")
+    Canvas(modifier.height(20.dp).layout { measurable, constraints ->
+        // Match the 20dp visual slider slot while keeping a 48dp gesture/semantics region.
+        val touchHeight = 48.dp.roundToPx()
+        val child = measurable.measure(constraints.copy(minHeight = touchHeight, maxHeight = touchHeight))
+        val visualHeight = constraints.constrainHeight(20.dp.roundToPx())
+        layout(child.width, visualHeight) { child.place(0, (visualHeight - touchHeight) / 2) }
+    }.padding(horizontal = 24.dp).testTag("apple-skin-seek")
         .semantics {
             contentDescription = seekLabel
             progressBarRangeInfo = ProgressBarRangeInfo(drag ?: reported, 0f..1f)
