@@ -80,6 +80,13 @@ class YouTubeWholeSkinTest {
         assertFalse(rows.contains("Icon(Icons.Rounded.CheckCircle, strings.selectTrack"))
         assertTrue(rows.contains("Icons.Rounded.DragHandle"))
     }
+    @Test fun `player header uses plain Derbis branding instead of the Song pill`() {
+        val header = source("player/YouTubeMusicPlayerIdentity.kt")
+            .substringBefore("internal fun YouTubeMusicPlayerMetadata")
+        assertTrue(header.contains("Text(\"Derbis\", color = Color.White"))
+        assertFalse(header.contains("Text(s.song"))
+        assertFalse(header.contains(".background("))
+    }
     @Test fun `reference player removes extra footer and centres its header independently of side controls`() {
         val s = source("player/YouTubeMusicPlayerIdentity.kt")
         assertTrue(s.contains("Modifier.align(Alignment.Center).width(YouTubeMusicDesign.segmentWidth)"))

@@ -33,7 +33,7 @@ import com.yasuda.derbis.ui.i18n.DerbisYouTubeMusicSkinStrings
 import com.yasuda.derbis.ui.i18n.LocalDerbisStrings
 import com.yasuda.derbis.ui.theme.YouTubeMusicDesign
 
-/** Audio-only identity: do not introduce a decorative/nonfunctional Video switch. */
+/** Derbis wordmark replaces the Song pill; this header remains audio-only. */
 @Composable
 internal fun YouTubeMusicPlayerHeader(onCollapse: () -> Unit, onMore: () -> Unit,
     onQueue: () -> Unit, onLyrics: () -> Unit, output: @Composable () -> Unit) {
@@ -49,10 +49,9 @@ internal fun YouTubeMusicPlayerHeader(onCollapse: () -> Unit, onMore: () -> Unit
             YouTubeMusicIconAction(Icons.Rounded.KeyboardArrowDown, s.collapsePlayer, onCollapse)
         }
         Box(Modifier.align(Alignment.Center).width(YouTubeMusicDesign.segmentWidth)
-            .heightIn(min = YouTubeMusicDesign.segmentHeight).clip(CircleShape)
-            .background(Color.White.copy(alpha = 0.12f)).padding(3.dp).testTag("youtube-song-pill"), contentAlignment = Alignment.Center) {
-            Text(s.song, color = Color.Black, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.fillMaxWidth().clip(CircleShape).background(Color.White).padding(horizontal = 12.dp, vertical = 3.dp),
+            .heightIn(min = YouTubeMusicDesign.segmentHeight)
+            .padding(3.dp).testTag("youtube-song-pill"), contentAlignment = Alignment.Center) {
+            Text("Derbis", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
         Box(Modifier.align(Alignment.CenterEnd)) {

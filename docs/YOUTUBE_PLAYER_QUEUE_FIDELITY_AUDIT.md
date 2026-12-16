@@ -105,3 +105,7 @@ python3 .github/scripts/verify-youtube-fidelity.py \
 - No source assets/fonts/Dart were imported into the application. Generated native screenshots and reference inspection files remain ignored local audit evidence, not repository/application payloads.
 
 **Scope limit:** these are production-component fixture, geometry and selected callback checks. They are not live-provider/account/persistence/download-success/audio-playback E2E, a full gesture-cancellation/accessibility interaction suite, or full-image pixel identity. The selected source still has no queue screen. An exact queue-reference claim would require an actual queue reference, not more superficial green tests.
+
+## Owner-requested branding follow-up
+
+After the verified revision above, the owner requested replacing the top Song label and white pill with Derbis. The header now displays a plain, centered white `Derbis` wordmark with no pill background; collapse and overflow remain unchanged. The historical native evidence above depicts the prior Song pill, not this subsequent branding-only change. A source contract guards the new wordmark and absence of a header background; the Android suite has not been rerun for this label/style-only follow-up.
