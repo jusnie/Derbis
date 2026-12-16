@@ -94,8 +94,12 @@ def start(scene, large=False, light=False, landscape=False, reference=False):
                 x1,y1,x2,y2 = map(int,re.findall(r'\d+',n.get('bounds','')))
                 return ((x1+x2)/2, (y1+y2)/2)
             star, more = center('Favorites'), center('More')
-            # 33dp star + 5dp gap + 29dp More => 36dp between visual centers.
-            assert abs((more[0]-star[0])-36*420/160) <= 3, f'Reference action group still spread apart: {star}, {more}'
+            # Accessibility expands/clips adjacent hit regions, so their centers are not
+            # the drawn icon centers (the 36dp visual geometry is checked from raster evidence).
+            # Still reject the old two-48dp-layout-box arrangement without treating expanded
+            # touch bounds as exact drawing bounds.
+            hit_center_gap_dp = (more[0]-star[0]) / (420/160)
+            assert 33 <= hit_center_gap_dp <= 43, f'Compact action hitboxes regressed: {star}, {more}'
             assert not any(n.get('content-desc') in ('Queue','Lyrics') for n in root.iter('node')), 'Non-reference bottom-right dock leaked into Apple skin player'
     if scene == 'player-13':
         assert not any(n.get('resource-id', '').endswith('apple-skin-reference-player') for n in root.iter('node')), 'New Apple skin player leaked into the protected 13 deck'
