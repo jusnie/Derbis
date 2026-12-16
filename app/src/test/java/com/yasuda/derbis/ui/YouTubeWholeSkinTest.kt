@@ -36,7 +36,7 @@ class YouTubeWholeSkinTest {
         val identity = source("player/YouTubeMusicPlayerIdentity.kt")
         assertFalse(identity.contains("toggleVideoMode"))
         assertFalse(identity.contains("countText ="))
-        assertTrue(identity.contains("heightIn(min = 48.dp)"))
+        assertTrue(identity.contains("maxOf(48.dp.roundToPx(), visual.roundToPx())"))
     }
     @Test fun `queue passes original row keys selection reorder undo and output`() {
         val queue = source("YouTubeMusicQueue.kt")
@@ -56,8 +56,35 @@ class YouTubeWholeSkinTest {
     }
     @Test fun `player small screen can scroll without shrinking art into controls`() {
         val s = source("player/YouTubeMusicPlayer.kt")
-        assertTrue(s.contains("maxHeight * 0.41f"))
-        assertTrue(s.contains("Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()))"))
+        assertTrue(s.contains("viewportHeight * 0.41f"))
+        assertTrue(s.contains("verticalScroll(rememberScrollState()).heightIn(min = availableHeight)"))
         assertTrue(s.contains("YouTubeMusicLandscapeDeck"))
+    }
+    @Test fun `reference seek is not a Material slider with independent thumb and fill geometry`() {
+        val s = source("player/YouTubeMusicPlayer.kt")
+        assertFalse(s.contains("rememberSliderState"))
+        assertTrue(s.contains("youTubeSeekThumbX(current, size.width, edge)"))
+        assertTrue(s.contains("strokeWidth = 1.dp.toPx()"))
+        assertTrue(s.contains("radius = 6.dp.toPx()"))
+        assertTrue(s.contains("onDragCancel = { dragging = null }"))
+        assertTrue(s.contains("setProgress { value ->"))
+        assertTrue(s.contains("Key.DirectionRight"))
+    }
+    @Test fun `queue has no false selection checks or permanently visible output sliders`() {
+        val s = source("YouTubeMusicQueue.kt")
+        assertTrue(s.contains("if (showOutput) ModalBottomSheet"))
+        assertTrue(s.indexOf("YouTubeMusicSeekbar(") < s.indexOf("transport()"))
+        assertTrue(s.indexOf("transport()") < s.indexOf("LazyColumn(Modifier.weight(1f)"))
+        val rows = source("DerbisApp.kt").substringAfter("if (DerbisIsYouTubeMusic) {\n                YouTubeMusicSongRow")
+            .substringBefore("} else if (DerbisIsTidal)")
+        assertFalse(rows.contains("Icon(Icons.Rounded.CheckCircle, strings.selectTrack"))
+        assertTrue(rows.contains("Icons.Rounded.DragHandle"))
+    }
+    @Test fun `reference player removes extra footer and centres its header independently of side controls`() {
+        val s = source("player/YouTubeMusicPlayerIdentity.kt")
+        assertTrue(s.contains("Modifier.align(Alignment.Center).width(YouTubeMusicDesign.segmentWidth)"))
+        assertTrue(s.contains("Text(s.queue)"))
+        assertTrue(s.contains("Text(s.lyrics)"))
+        assertFalse(source("player/YouTubeMusicPlayer.kt").contains("YouTubeMusicPlayerTabs"))
     }
 }

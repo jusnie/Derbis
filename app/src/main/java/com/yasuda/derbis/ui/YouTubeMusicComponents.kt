@@ -288,7 +288,7 @@ internal fun YouTubeMusicSongRow(
         if (trailing != null) {
             trailing()
         } else {
-            YouTubeMusicIconAction(Icons.Rounded.MoreVert, explicitLabel, onMore, iconSize = 24.dp)
+            YouTubeMusicIconAction(Icons.Rounded.MoreVert, com.yasuda.derbis.ui.i18n.LocalDerbisStrings.current.more, onMore, iconSize = 24.dp)
         }
     }
 }

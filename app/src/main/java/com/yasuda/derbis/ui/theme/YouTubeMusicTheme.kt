@@ -74,7 +74,7 @@ internal object YouTubeMusicDesign {
     val collectionAction = 48.dp
     val playerInset = 30.dp
     val playerArtworkCorner = 10.dp
-    val playerPlay = 64.dp
+    val playerPlay = 56.dp
     val playerSkip = 38.dp
     val playerSide = 24.dp
     val playerPillHeight = 36.dp

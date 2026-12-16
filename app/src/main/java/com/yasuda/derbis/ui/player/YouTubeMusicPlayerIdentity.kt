@@ -8,7 +8,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,34 +35,45 @@ import com.yasuda.derbis.ui.theme.YouTubeMusicDesign
 
 /** Audio-only identity: do not introduce a decorative/nonfunctional Video switch. */
 @Composable
-internal fun YouTubeMusicPlayerHeader(onCollapse: () -> Unit, onMore: () -> Unit, output: @Composable () -> Unit) {
+internal fun YouTubeMusicPlayerHeader(onCollapse: () -> Unit, onMore: () -> Unit,
+    onQueue: () -> Unit, onLyrics: () -> Unit, output: @Composable () -> Unit) {
     val s = LocalDerbisStrings.current
-    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-        YouTubeMusicIconAction(Icons.Rounded.KeyboardArrowDown, s.collapsePlayer, onCollapse)
-        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            Box(Modifier.width(YouTubeMusicDesign.segmentWidth).heightIn(min = YouTubeMusicDesign.segmentHeight)
-                .clip(CircleShape).background(Color.White.copy(alpha = 0.12f)).padding(3.dp), contentAlignment = Alignment.Center) {
-                Text(s.song, color = Color.Black, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.fillMaxWidth().clip(CircleShape).background(Color.White).padding(horizontal = 12.dp, vertical = 3.dp),
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    var menu by remember { mutableStateOf(false) }
+    Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("youtube-player-header")) {
+        Box(Modifier.align(Alignment.CenterStart)) {
+            YouTubeMusicIconAction(Icons.Rounded.KeyboardArrowDown, s.collapsePlayer, onCollapse)
+        }
+        Box(Modifier.align(Alignment.Center).width(YouTubeMusicDesign.segmentWidth)
+            .heightIn(min = YouTubeMusicDesign.segmentHeight).clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.12f)).padding(3.dp).testTag("youtube-song-pill"), contentAlignment = Alignment.Center) {
+            Text(s.song, color = Color.Black, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.fillMaxWidth().clip(CircleShape).background(Color.White).padding(horizontal = 12.dp, vertical = 3.dp),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        }
+        Box(Modifier.align(Alignment.CenterEnd)) {
+            YouTubeMusicIconAction(Icons.Rounded.MoreVert, s.more, { menu = true })
+            DropdownMenu(menu, { menu = false }) {
+                DropdownMenuItem(text = { Text(s.queue) }, onClick = { menu = false; onQueue() })
+                DropdownMenuItem(text = { Text(s.lyrics) }, onClick = { menu = false; onLyrics() })
+                DropdownMenuItem(text = { Text(s.options) }, onClick = { menu = false; onMore() })
+                output()
             }
         }
-        output()
-        YouTubeMusicIconAction(Icons.Rounded.MoreVert, s.more, onMore)
     }
 }
 
 @Composable
 internal fun YouTubeMusicPlayerMetadata(track: Track, onArtist: () -> Unit) {
     val s = LocalDerbisStrings.current
-    Column(Modifier.fillMaxWidth()) {
-        Text(track.title, color = Color.White, fontSize = 26.sp, lineHeight = 31.sp,
+    Column(Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("youtube-player-metadata")
+        .derbisPressable(onClick = onArtist, role = Role.Button)
+        .semantics { contentDescription = "${s.openArtist}: ${track.artist}" }) {
+        Text(track.title, color = Color.White, fontSize = 22.sp, lineHeight = 26.sp,
             fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.semantics { heading() })
-        Text(track.artist, color = Color.White.copy(alpha = 0.72f), fontSize = 16.sp, lineHeight = 22.sp,
+        Text(track.artist, color = Color.White.copy(alpha = 0.72f), fontSize = 14.sp, lineHeight = 20.sp,
             maxLines = 2, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.heightIn(min = 48.dp).derbisPressable(onClick = onArtist, role = Role.Button)
-                .semantics { contentDescription = "${s.openArtist}: ${track.artist}" }.padding(vertical = 10.dp))
+            modifier = Modifier)
     }
 }
 
@@ -68,9 +83,10 @@ internal fun YouTubeMusicPlayerActions(favorite: Boolean, onFavorite: () -> Unit
     onSave: () -> Unit, onShare: () -> Unit, onDownload: () -> Unit, onRadio: () -> Unit) {
     val s = LocalDerbisStrings.current
     val copy = DerbisYouTubeMusicSkinStrings.forCode(s.code)
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        YouTubeMusicActionPill(Icons.Rounded.ThumbUp, if (favorite) s.removeFromFavorites else s.addToFavorites, onFavorite, favorite)
-        YouTubeMusicActionPill(Icons.Rounded.ChatBubbleOutline, s.totalComments, onComments)
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 15.dp).testTag("youtube-player-actions"), horizontalArrangement = Arrangement.spacedBy(15.dp)) {
+        YouTubeMusicActionPill(Icons.Rounded.Favorite, s.favorite, onFavorite, favorite,
+            actionLabel = if (favorite) s.removeFromFavorites else s.addToFavorites)
+        YouTubeMusicActionPill(Icons.Rounded.ChatBubbleOutline, s.commentsLabel, onComments)
         YouTubeMusicActionPill(Icons.Rounded.PlaylistAdd, copy.save, onSave)
         YouTubeMusicActionPill(Icons.Rounded.Share, copy.share, onShare)
         YouTubeMusicActionPill(Icons.Rounded.Download, copy.download, onDownload)
@@ -79,16 +95,22 @@ internal fun YouTubeMusicPlayerActions(favorite: Boolean, onFavorite: () -> Unit
 }
 
 @Composable
-private fun YouTubeMusicActionPill(icon: ImageVector, label: String, onClick: () -> Unit, active: Boolean = false) {
-    // 36dp visual capsule inside a 48dp touch target.
-    Box(Modifier.heightIn(min = 48.dp).derbisPressable(onClick = onClick, role = Role.Button)
-        .semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
-        Row(Modifier.clip(CircleShape).background(if (active) Color.White else YouTubeMusicDesign.surfaceRaised)
-            .padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
+private fun YouTubeMusicActionPill(icon: ImageVector, label: String, onClick: () -> Unit, active: Boolean = false, actionLabel: String = label) {
+    // Reference 32dp visual shelf with a 48dp target extending into the free space.
+    val visual = 32.dp * maxOf(1f, LocalDensity.current.fontScale)
+    Box(Modifier.height(visual).layout { measurable, constraints ->
+        val touchHeight = maxOf(48.dp.roundToPx(), visual.roundToPx())
+        val child = measurable.measure(constraints.copy(minHeight = touchHeight, maxHeight = touchHeight))
+        val visualHeight = constraints.constrainHeight(visual.roundToPx())
+        layout(child.width, visualHeight) { child.place(0, (visualHeight - touchHeight) / 2) }
+    }.derbisPressable(onClick = onClick, role = Role.Button)
+        .semantics { contentDescription = actionLabel }, contentAlignment = Alignment.Center) {
+        Row(Modifier.clip(CircleShape).background(if (active) Color.White else Color.White.copy(alpha = 0.12f))
+            .heightIn(min = 32.dp).padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val color = if (active) Color.Black else Color.White
             Icon(icon, null, tint = color, modifier = Modifier.size(20.dp))
-            Text(label, color = color, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            Text(label, color = color, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium)
         }
     }
 }

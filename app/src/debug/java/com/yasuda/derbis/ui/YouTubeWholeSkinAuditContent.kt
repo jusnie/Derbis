@@ -75,8 +75,9 @@ internal fun YouTubeWholeSkinAuditContent(root: DerbisViewModel, fixture: Derbis
                         selectedChip = selected, shelves = shelves, loading = scene == "home-loading", failed = scene == "home-failure"),
                     emptyMap(), { selected = it; event = "Chip:$it" }, {}, { event = "Retry" }, {})
             }
-            scene == "player" -> DerbisNowPlaying(
-                remember(root) { PlayerViewModel(root) }, input,
+            scene == "seek" -> YouTubeSeekAuditContent()
+            scene == "player" || scene == "player-reference" -> DerbisNowPlaying(
+                remember(root) { PlayerViewModel(root) }, if (scene == "player-reference") input.copy(currentTrack = input.currentTrack?.copy(title = "After the Rain")) else input,
                 remember { PlayerMorphAnchors() }, { false }, PlayerCollapseActions({ scene = "home" }, {}, {}, {}))
             scene.startsWith("library") -> DerbisLibraryScreen(remember(root) { LibraryViewModel(root) }, input, { event = "Downloads" },
                 librarySectionRequest = if (scene == "library-songs") "favorites" to 1L else null)

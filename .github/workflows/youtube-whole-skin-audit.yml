@@ -70,6 +70,7 @@ jobs:
           cp app/src/test/java/com/yasuda/derbis/ui/TidalLiquidMotionTest.kt app/build/artist-audit-tests/
           cp app/src/test/java/com/yasuda/derbis/ui/AppleWholeSkinTest.kt app/build/artist-audit-tests/
           cp app/src/test/java/com/yasuda/derbis/ui/YouTubeWholeSkinTest.kt app/build/artist-audit-tests/
+          cp app/src/test/java/com/yasuda/derbis/ui/player/YouTubeMusicSeekGeometryTest.kt app/build/artist-audit-tests/
           chmod +x gradlew
           set +e
           # AGP lint crashes analyzing the protected DerbisNowPlaying source on this debug audit.

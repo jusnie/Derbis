@@ -107,7 +107,7 @@ internal fun PlayerArtworkHero(
             modifier = Modifier
                 .fillMaxSize()
                 .shadow(
-                    elevation = landedShadow,
+                    elevation = if (com.yasuda.derbis.ui.theme.DerbisIsYouTubeMusic) 0.dp else landedShadow,
                     shape = artworkShape,
                     clip = false,
                     ambientColor = Color.Black.copy(alpha = 0.46f),
@@ -140,7 +140,7 @@ internal fun PlayerArtworkHero(
                     .fillMaxSize()
                     .border(
                         width = DerbisPlayerDesign.Hairline,
-                        color = Color.White.copy(alpha = 0.10f),
+                        color = if (com.yasuda.derbis.ui.theme.DerbisIsYouTubeMusic) Color.Transparent else Color.White.copy(alpha = 0.10f),
                         shape = artworkShape
                     )
             )

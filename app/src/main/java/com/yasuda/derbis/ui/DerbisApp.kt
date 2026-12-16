@@ -7649,16 +7649,13 @@ internal fun QueueOverlay(
                                 selectedQueueKeys = if (rowSelected) selectedQueueKeys - entry.key else selectedQueueKeys + entry.key
                             }) { Icon(if (rowSelected) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked, strings.selectTrack, tint = Color.White) }
                         } else {
-                            IconButton(onClick = { selectedQueueKeys = selectedQueueKeys + entry.key }) {
-                                Icon(Icons.Rounded.CheckCircle, strings.selectTrack, tint = YouTubeMusicDesign.textSecondary)
-                            }
                             IconButton(onClick = { onTrackActions(QueueRemovalTarget(track, state.activeQueueSpaceId, !isCurrent)) },
                                 modifier = buildReorderModifier(index).semantics {
                                     contentDescription = strings.dragToReorder
                                     customActions = listOf(
                                         CustomAccessibilityAction(strings.previous) { if (index > 0) onMoveEntry(index, index - 1); true },
                                         CustomAccessibilityAction(strings.next) { if (index < upcomingEntries.lastIndex) onMoveEntry(index, index + 1); true })
-                                }) { Icon(Icons.Rounded.MoreVert, null, tint = YouTubeMusicDesign.textSecondary) }
+                                }) { Icon(Icons.Rounded.DragHandle, null, tint = YouTubeMusicDesign.textSecondary) }
                         }
                     })
             } else if (DerbisIsTidal) {
@@ -7935,7 +7932,7 @@ internal fun QueueOverlay(
                 YouTubeMusicTransport(state.isPlaying, state.isResolving, state.shuffleEnabled, state.repeatMode,
                     PlayerControlLabels(strings.shuffle, strings.previous, strings.play, strings.pause, strings.next, strings.repeat),
                     onToggleShuffle, onPrevious, onTogglePlay, onNext, onToggleRepeat,
-                    Modifier.padding(horizontal = 20.dp))
+                    Modifier.padding(horizontal = 8.dp), compact = true)
             })
     } else if (DerbisIsTidal) {
         TidalQueueContent(state, currentTrack, upcomingEntries, queueListState, queueTrackRow,

@@ -49,6 +49,10 @@ class PlayerAuditActivity : ComponentActivity() {
             "youtube" -> DerbisSkin.YouTubeMusicStyle
             else -> DerbisSkin.LiquidGlass
         }
+        if (intent.getStringExtra("fixture") == "youtube-player-reference") {
+            androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+                .hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+        }
         val root = ViewModelProvider(this)[DerbisViewModel::class.java]
         val player = PlayerViewModel(root)
         var state by mutableStateOf<DerbisUiState?>(null)

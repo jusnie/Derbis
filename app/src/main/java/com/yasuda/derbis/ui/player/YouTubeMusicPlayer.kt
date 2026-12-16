@@ -1,5 +1,19 @@
 package com.yasuda.derbis.ui.player
 import com.yasuda.derbis.ui.derbisSafeTopPadding
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.key.*
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.layout.layout
 
 
 import androidx.compose.animation.core.animateFloatAsState
@@ -66,53 +80,52 @@ internal fun YouTubeMusicPlayerScene(
                 AppleMusicCanvasBackdrop(track, canvas, playing)
             }
         }
-        val artwork: @Composable (Dp) -> Unit = { size ->
-            Box(Modifier.size(size).graphicsLayer { alpha = 1f - canvasAlpha }) {
+        val artwork: @Composable (Dp, Dp) -> Unit = { width, height ->
+            Box(Modifier.size(width, height).testTag("youtube-player-artwork").graphicsLayer { alpha = 1f - canvasAlpha }) {
                 if (!immersive) slots.stage(track, Modifier.fillMaxSize(), YouTubeMusicDesign.playerArtworkCorner)
             }
         }
         if (landscape) {
             YouTubeMusicLandscapeDeck(track, slots, minOf(maxHeight - 32.dp, artworkCap), artwork, metadata, transport)
         } else {
-            YouTubeMusicPortraitDeck(track, slots, artworkCap, artwork, metadata, transport)
+            YouTubeMusicPortraitDeck(track, slots, maxHeight, artworkCap, artwork, metadata, transport)
         }
     }
 }
 
 @Composable
 private fun YouTubeMusicPortraitDeck(
-    track: Track, slots: PlayerDeckSlots, artworkCap: Dp, artwork: @Composable (Dp) -> Unit,
+    track: Track, slots: PlayerDeckSlots, viewportHeight: Dp, artworkCap: Dp, artwork: @Composable (Dp, Dp) -> Unit,
     metadata: @Composable () -> Unit, transport: @Composable () -> Unit
 ) {
     BoxWithConstraints(Modifier.fillMaxSize().derbisSafeTopPadding().navigationBarsPadding()) {
-    val preferredArt = minOf(maxWidth - YouTubeMusicDesign.playerInset * 2, maxHeight * 0.41f, artworkCap)
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Box(Modifier.padding(horizontal = 4.dp)) { slots.header() }
-        BoxWithConstraints(
-            Modifier.fillMaxWidth().height(preferredArt + 40.dp).padding(horizontal = YouTubeMusicDesign.playerInset, vertical = 20.dp),
-            contentAlignment = Alignment.Center
-        ) { artwork(minOf(maxWidth, maxHeight, artworkCap)) }
-        Box(Modifier.padding(horizontal = YouTubeMusicDesign.playerInset)) { metadata() }
-        Spacer(Modifier.height(8.dp))
-        Box(Modifier.padding(start = YouTubeMusicDesign.playerInset)) { slots.engagement(track) }
-        Box(Modifier.padding(horizontal = YouTubeMusicDesign.playerInset)) { slots.progress(PlayerProgressStyle.Classic) }
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            Box(Modifier.padding(horizontal = YouTubeMusicDesign.playerInset - 8.dp)) { transport() }
+        val availableHeight = maxHeight
+        val artWidth = (maxWidth - 60.dp).coerceAtLeast(1.dp)
+        val artHeight = minOf(viewportHeight * 0.41f, artworkCap).coerceAtLeast(1.dp)
+        // Match the source's SpaceBetween column. Overflow at large text scrolls instead of
+        // squeezing the artwork or hiding seek/transport. Insets belong to each reference slot.
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = availableHeight),
+            verticalArrangement = Arrangement.SpaceBetween) {
+            slots.header()
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { artwork(artWidth, artHeight) }
+            Box(Modifier.padding(horizontal = 30.dp)) { metadata() }
+            slots.engagement(track)
+            slots.progress(PlayerProgressStyle.Classic)
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { transport() }
+            Spacer(Modifier.height(viewportHeight * 0.08f))
         }
-        YouTubeMusicPlayerTabs(slots.dockActions(track), Modifier.padding(top = 8.dp, bottom = 12.dp))
-    }
     }
 }
 
 @Composable
 private fun YouTubeMusicLandscapeDeck(
-    track: Track, slots: PlayerDeckSlots, artworkSize: Dp, artwork: @Composable (Dp) -> Unit,
+    track: Track, slots: PlayerDeckSlots, artworkSize: Dp, artwork: @Composable (Dp, Dp) -> Unit,
     metadata: @Composable () -> Unit, transport: @Composable () -> Unit
 ) {
     Box(Modifier.fillMaxSize().derbisSafeTopPadding().navigationBarsPadding().displayCutoutPadding()) {
         Row(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.fillMaxHeight().aspectRatio(1f, matchHeightConstraintsFirst = true), contentAlignment = Alignment.Center) {
-                artwork(artworkSize)
+                artwork(artworkSize, artworkSize)
             }
             Spacer(Modifier.width(24.dp))
             Column(
@@ -124,48 +137,6 @@ private fun YouTubeMusicLandscapeDeck(
                 slots.engagement(track)
                 slots.progress(PlayerProgressStyle.Classic)
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { transport() }
-                YouTubeMusicPlayerTabs(slots.dockActions(track))
-            }
-        }
-    }
-}
-
-private val YouTubeMusicTabOrder = listOf("queue", "lyrics", "download")
-
-@Composable
-private fun YouTubeMusicPlayerTabs(dockActions: List<PlayerDockAction>, modifier: Modifier = Modifier) {
-    val actions = remember(dockActions) {
-        dockActions.filter { it.key == "queue" || it.key == "lyrics" }.sortedBy { action -> YouTubeMusicTabOrder.indexOf(action.key).let { if (it < 0) YouTubeMusicTabOrder.size else it } }
-    }
-    if (actions.isEmpty()) return
-    val copy = DerbisYouTubeMusicSkinStrings.forCode(LocalDerbisStrings.current.code)
-    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
-    Row(modifier.fillMaxWidth().height(56.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        actions.forEach { action ->
-            val label = when (action.key) {
-                "queue" -> copy.upNext
-                "lyrics" -> copy.lyrics
-                else -> action.label
-            }
-            Box(
-                Modifier.weight(1f).fillMaxHeight().clip(CircleShape)
-                    .derbisPressable(onClick = action.onClick, enabled = action.enabled, role = Role.Tab, pressedScale = DerbisPressScale.Control)
-                    .semantics {
-                        contentDescription = action.label
-                        action.stateDescription?.let { stateDescription = it }
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                if (action.busy) {
-                    DerbisLoadingIndicator(color = YouTubeMusicDesign.textSecondary, modifier = Modifier.size(18.dp))
-                } else {
-                    Text(
-                        label.uppercase(locale), style = MaterialTheme.typography.labelMedium,
-                        color = if (action.active) Color.White else Color.White.copy(alpha = 0.78f),
-                        fontWeight = if (action.active) FontWeight.Bold else FontWeight.Medium,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center
-                    )
-                }
             }
         }
     }
@@ -175,23 +146,24 @@ private fun YouTubeMusicPlayerTabs(dockActions: List<PlayerDockAction>, modifier
 internal fun YouTubeMusicTransport(
     playing: Boolean, resolving: Boolean, shuffle: Boolean, repeat: RepeatMode,
     labels: PlayerControlLabels, onShuffle: () -> Unit, onPrevious: () -> Unit,
-    onToggle: () -> Unit, onNext: () -> Unit, onRepeat: () -> Unit, modifier: Modifier = Modifier
+    onToggle: () -> Unit, onNext: () -> Unit, onRepeat: () -> Unit, modifier: Modifier = Modifier, compact: Boolean = false
 ) {
     Row(
-        modifier.fillMaxWidth().height(88.dp),
+        modifier.fillMaxWidth().heightIn(min = if (compact) 48.dp else 56.dp)
+            .testTag(if (compact) "youtube-compact-transport" else "youtube-player-transport"),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+        horizontalArrangement = Arrangement.SpaceEvenly
     ) {
         YouTubeMusicModeToggle(Icons.Rounded.Shuffle, labels.shuffle, shuffle, onShuffle)
         YouTubeMusicSkipButton(Icons.Rounded.SkipPrevious, labels.previous, onPrevious)
         Box(
-            Modifier.size(YouTubeMusicDesign.playerPlay).clip(CircleShape).background(Color.White)
+            Modifier.size(if (compact) 40.dp else YouTubeMusicDesign.playerPlay).clip(CircleShape).background(Color.White)
                 .derbisPressable(onClick = onToggle, role = Role.Button, pressedScale = DerbisPressScale.Control)
                 .semantics { contentDescription = if (playing) labels.pause else labels.play },
             contentAlignment = Alignment.Center
         ) {
             if (resolving) DerbisLoadingIndicator(color = Color.Black, modifier = Modifier.size(32.dp))
-            else Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, tint = Color.Black, modifier = Modifier.size(40.dp))
+            else Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, tint = Color.Black, modifier = Modifier.size(if (compact) 28.dp else 40.dp))
         }
         YouTubeMusicSkipButton(Icons.Rounded.SkipNext, labels.next, onNext)
         YouTubeMusicModeToggle(if (repeat == RepeatMode.One) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, labels.repeat, repeat != RepeatMode.Off, onRepeat)
@@ -201,11 +173,11 @@ internal fun YouTubeMusicTransport(
 @Composable
 private fun YouTubeMusicSkipButton(icon: ImageVector, label: String, onClick: () -> Unit) {
     Box(
-        Modifier.size(56.dp).clip(CircleShape).derbisPressable(onClick = onClick, role = Role.Button, pressedScale = DerbisPressScale.Control)
+        Modifier.size(48.dp).clip(CircleShape).derbisPressable(onClick = onClick, role = Role.Button, pressedScale = DerbisPressScale.Control)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, null, tint = Color.White, modifier = Modifier.size(YouTubeMusicDesign.playerSkip))
+        Icon(icon, null, tint = Color.White.copy(alpha = 0.7f), modifier = Modifier.size(YouTubeMusicDesign.playerSkip))
     }
 }
 
@@ -217,38 +189,73 @@ private fun YouTubeMusicModeToggle(icon: ImageVector, label: String, active: Boo
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, null, tint = if (active) Color.White else Color.White.copy(alpha = 0.62f), modifier = Modifier.size(YouTubeMusicDesign.playerSide))
+        Icon(icon, null, tint = if (active) Color.White else Color.White.copy(alpha = 0.7f), modifier = Modifier.size(YouTubeMusicDesign.playerSide))
         if (active) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp).size(4.dp).clip(CircleShape).background(Color.White))
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** Reference: 1dp track, 6dp thumb radius, 24dp track and 25dp timestamp insets.
+ * No Material Slider defaults: its thumb gaps/padding did not share our custom track geometry.
+ * bufferedMs remains API-compatible; the chosen reference has no separate buffer stripe.
+ */
 @Composable
-internal fun YouTubeMusicSeekbar(positionMs: Long, bufferedMs: Long, durationMs: Long, onSeek: (Float) -> Unit, modifier: Modifier = Modifier) {
-    var dragging by remember(durationMs) { mutableStateOf<Float?>(null) }
-    val fraction = if (durationMs > 0L) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
-    val sliderState = rememberSliderState(value = dragging ?: fraction, trackRange = 0f..1f)
-    val seekLabel = LocalDerbisStrings.current.gestureActionSeek
-    SideEffect { sliderState.value = dragging ?: fraction }
-    Column(modifier.fillMaxWidth()) {
-        Slider(
-            state = sliderState, onValueChange = { dragging = it },
-            onValueChangeFinished = { dragging?.let(onSeek); dragging = null },
-            enabled = durationMs > 0L, modifier = Modifier.fillMaxWidth().heightIn(min = 32.dp).semantics { contentDescription = seekLabel },
-            thumb = { Box(Modifier.size(if (dragging != null) 16.dp else 12.dp).clip(CircleShape).background(Color.White)) },
-            track = { state ->
-                Box(Modifier.fillMaxWidth().height(2.dp).background(YouTubeMusicDesign.seekTrack)) {
-                    val buffered = if (durationMs > 0L) (bufferedMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
-                    Box(Modifier.fillMaxWidth(buffered).fillMaxHeight().background(Color.White.copy(alpha = 0.12f)))
-                    Box(Modifier.fillMaxWidth(state.value.coerceIn(0f, 1f)).fillMaxHeight().background(Color.White))
+internal fun YouTubeMusicSeekbar(positionMs: Long, bufferedMs: Long, durationMs: Long, onSeek: (Float) -> Unit,
+    modifier: Modifier = Modifier, trackId: String = "", showTimes: Boolean = true) {
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        var dragging by remember(trackId, durationMs) { mutableStateOf<Float?>(null) }
+        val reported = youTubeSeekProgress(positionMs, durationMs)
+        val callback by rememberUpdatedState(onSeek)
+        val enabled = durationMs > 0L
+        val current by rememberUpdatedState(dragging ?: reported)
+        val seekLabel = LocalDerbisStrings.current.gestureActionSeek
+        Column(modifier.fillMaxWidth()) {
+            Canvas(Modifier.fillMaxWidth().height(32.dp).layout { measurable, constraints ->
+                val touchHeight = 48.dp.roundToPx()
+                val child = measurable.measure(constraints.copy(minHeight = touchHeight, maxHeight = touchHeight))
+                val visualHeight = constraints.constrainHeight(32.dp.roundToPx())
+                layout(child.width, visualHeight) { child.place(0, (visualHeight - touchHeight) / 2) }
+            }.testTag("youtube-seek")
+                .semantics {
+                    contentDescription = seekLabel
+                    progressBarRangeInfo = ProgressBarRangeInfo(current, 0f..1f)
+                    if (!enabled) disabled()
+                    setProgress { value ->
+                        if (enabled && value.isFinite()) { callback(value.coerceIn(0f, 1f)); true } else false
+                    }
                 }
+                .onKeyEvent { event ->
+                    if (!enabled || event.type != KeyEventType.KeyDown) false
+                    else when (event.key) {
+                        Key.DirectionLeft -> { callback((current - 0.05f).coerceAtLeast(0f)); true }
+                        Key.DirectionRight -> { callback((current + 0.05f).coerceAtMost(1f)); true }
+                        else -> false
+                    }
+                }.focusable(enabled)
+                .pointerInput(trackId, durationMs, enabled) {
+                    detectTapGestures { offset ->
+                        if (enabled) callback(youTubeSeekFraction(offset.x, size.width.toFloat(), 24.dp.toPx()))
+                    }
+                }
+                .pointerInput(trackId, durationMs, enabled) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { if (enabled) dragging = youTubeSeekFraction(it.x, size.width.toFloat(), 24.dp.toPx()) },
+                        onHorizontalDrag = { change, _ ->
+                            if (enabled) { change.consume(); dragging = youTubeSeekFraction(change.position.x, size.width.toFloat(), 24.dp.toPx()) }
+                        }, onDragEnd = { dragging?.let(callback); dragging = null }, onDragCancel = { dragging = null })
+                }) {
+                val edge = 24.dp.toPx().coerceAtMost(size.width / 2)
+                val end = size.width - edge
+                val x = youTubeSeekThumbX(current, size.width, edge)
+                val y = size.height / 2f
+                drawLine(Color(0xFF9E9E9E), Offset(edge, y), Offset(end, y), strokeWidth = 1.dp.toPx())
+                drawLine(Color.White, Offset(edge, y), Offset(x, y), strokeWidth = 1.dp.toPx())
+                drawCircle(Color.White, radius = 6.dp.toPx(), center = Offset(x, y))
             }
-        )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            val timeStyle = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp)
-            val shown = dragging?.let { (durationMs * it).toLong() } ?: positionMs
-            Text(formatSeekbarMillis(shown), style = timeStyle, color = YouTubeMusicDesign.textSecondary)
-            Text(formatSeekbarMillis(durationMs.coerceAtLeast(0L)), style = timeStyle, color = YouTubeMusicDesign.textSecondary)
+            if (showTimes) Row(Modifier.fillMaxWidth().padding(horizontal = 25.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                val shown = dragging?.let { (durationMs * it).toLong() } ?: positionMs.coerceIn(0L, durationMs.coerceAtLeast(0L))
+                Text(formatSeekbarMillis(shown), fontSize = 12.sp, color = Color.White)
+                Text(formatSeekbarMillis(durationMs.coerceAtLeast(0L)), fontSize = 12.sp, color = Color.White)
+            }
         }
     }
 }

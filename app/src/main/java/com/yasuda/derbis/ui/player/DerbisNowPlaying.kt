@@ -732,7 +732,8 @@ private fun DerbisNowPlayingContent(
         }
         val headerBlock: @Composable () -> Unit = {
             if (DerbisIsYouTubeMusic) {
-                YouTubeMusicPlayerHeader(collapseActions.collapse, { showActions = true }) {
+                YouTubeMusicPlayerHeader(collapseActions.collapse, { showActions = true },
+                    onQueue = viewModel::openQueue, onLyrics = viewModel::openLyrics) {
                     CastRouteButton(modifier = Modifier.size(48.dp))
                 }
             } else if (immersiveArtworkDeck && track != null) {
@@ -821,7 +822,9 @@ private fun DerbisNowPlayingContent(
         val mediaHeroBlock: @Composable (Track, Dp, Dp?) -> Unit = { activeTrack, heroSize, cornerOverride ->
             val artworkCorner = cornerOverride ?: DerbisPlayerShapes.artworkCorner(heroSize)
             Box(
-                modifier = if (state.isVideoMode) {
+                modifier = if (DerbisIsYouTubeMusic && !state.isVideoMode) {
+                    Modifier.fillMaxSize()
+                } else if (state.isVideoMode) {
                     Modifier.aspectRatio(16f / 9f)
                 } else {
                     Modifier.size(heroSize)
@@ -1059,7 +1062,7 @@ private fun DerbisNowPlayingContent(
             } else if (DerbisIsYouTubeMusic) {
                 key(track?.id) {
                     YouTubeMusicSeekbar(state.positionMs, state.bufferedPositionMs, state.durationMs,
-                        onSeek = { fraction -> if (track?.id == latestSeekTrackId) viewModel.seekTo(fraction) })
+                        onSeek = { fraction -> if (track?.id == latestSeekTrackId) viewModel.seekTo(fraction) }, trackId = track?.id.orEmpty())
                 }
             } else if (appleMusicPlayer) {
                 key(track?.id) {
