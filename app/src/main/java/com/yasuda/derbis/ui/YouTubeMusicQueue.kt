@@ -76,7 +76,7 @@ internal fun YouTubeMusicQueueContent(state: DerbisUiState, current: Track?, ent
                 Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(s.continuousRadio, color = Color.White, fontSize = 14.sp, modifier = Modifier.weight(1f))
                     Switch(checked = state.radioEnabled, onCheckedChange = { onRadio() },
-                        modifier = Modifier.semantics { contentDescription = s.continuousRadio })
+                        modifier = Modifier.testTag("youtube-queue-radio").semantics { contentDescription = s.continuousRadio })
                 }
             }
             item("selection") { selection() }

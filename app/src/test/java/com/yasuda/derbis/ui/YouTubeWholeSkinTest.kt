@@ -66,7 +66,7 @@ class YouTubeWholeSkinTest {
         assertTrue(s.contains("youTubeSeekThumbX(current, size.width, edge)"))
         assertTrue(s.contains("strokeWidth = 1.dp.toPx()"))
         assertTrue(s.contains("radius = 6.dp.toPx()"))
-        assertTrue(s.contains("onDragCancel = { dragging = null }"))
+        assertTrue(s.contains("finally { dragging = null }"))
         assertTrue(s.contains("setProgress { value ->"))
         assertTrue(s.contains("Key.DirectionRight"))
     }

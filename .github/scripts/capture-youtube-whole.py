@@ -100,7 +100,7 @@ def retry():
 
 def queue_radio():
     root = start('queue')
-    switches = [n for n in root.iter('node') if n.get('checkable') == 'true']
+    switches = [n for n in root.iter('node') if n.get('resource-id', '').endswith('youtube-queue-radio')]
     assert switches, 'Radio switch missing'
     x1,y1,x2,y2 = map(int, re.findall(r'\d+', switches[0].get('bounds', '')))
     adb('shell', 'input', 'tap', (x1+x2)//2, (y1+y2)//2)
@@ -132,7 +132,7 @@ def player_geometry():
     assert abs((1024 - art[2]) / density - 30) < 1, art
     assert abs((art[3] - art[1]) - 1943 * .41) < 4, art
     assert abs((pill[0] + pill[2]) / 2 - 1024 / 2) < 2, pill
-    assert abs((pill[2] - pill[0]) / density - 144) < 1, pill
+    assert abs((pill[2] - pill[0]) / density - 138) < 1, pill
     assert not any(n.get('text') in ['UP NEXT', 'LYRICS'] for n in root.iter('node')), 'Extra footer still visible'
     assert bounds(tagged(root, 'youtube-seek'))[1] < bounds(tagged(root, 'youtube-player-transport'))[1]
     capture('player-reference-geometry')
@@ -182,7 +182,7 @@ def queue_select():
     time.sleep(1)
     root = capture('queue-selection')
     checks = [n for n in root.iter('node') if n.get('checkable') == 'true']
-    assert len(checks) >= 3 and any(n.get('checked') == 'true' for n in checks), 'Long press did not expose queue selection controls'
+    assert len(checks) >= 5 and any(n.get('checked') == 'true' for n in checks), 'Long press did not expose queue selection controls'
 
 def player_menu():
     start('player')

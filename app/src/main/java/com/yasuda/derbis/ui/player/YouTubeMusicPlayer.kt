@@ -2,8 +2,9 @@ package com.yasuda.derbis.ui.player
 import com.yasuda.derbis.ui.derbisSafeTopPadding
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import kotlin.math.abs
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.key.*
@@ -228,16 +229,32 @@ internal fun YouTubeMusicSeekbar(positionMs: Long, bufferedMs: Long, durationMs:
                     }
                 }.focusable(enabled)
                 .pointerInput(trackId, durationMs, enabled) {
-                    detectTapGestures { offset ->
-                        if (enabled) callback(youTubeSeekFraction(offset.x, size.width.toFloat(), 24.dp.toPx()))
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        if (!enabled) return@awaitEachGesture
+                        var seeking = false
+                        try {
+                            while (true) {
+                                val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
+                                    ?: break
+                                if (change.isConsumed) break
+                                val delta = change.position - down.position
+                                if (!seeking && change.pressed) {
+                                    // Let the portrait page own vertical scrolling. Once horizontal
+                                    // seeking starts, consume through UP and commit that final X.
+                                    if (abs(delta.y) > viewConfiguration.touchSlop && abs(delta.y) > abs(delta.x)) break
+                                    if (abs(delta.x) > viewConfiguration.touchSlop) seeking = true
+                                }
+                                val value = youTubeSeekFraction(change.position.x, size.width.toFloat(), 24.dp.toPx())
+                                if (seeking) { change.consume(); dragging = value }
+                                if (!change.pressed) {
+                                    change.consume()
+                                    callback(value)
+                                    break
+                                }
+                            }
+                        } finally { dragging = null }
                     }
-                }
-                .pointerInput(trackId, durationMs, enabled) {
-                    detectHorizontalDragGestures(
-                        onDragStart = { if (enabled) dragging = youTubeSeekFraction(it.x, size.width.toFloat(), 24.dp.toPx()) },
-                        onHorizontalDrag = { change, _ ->
-                            if (enabled) { change.consume(); dragging = youTubeSeekFraction(change.position.x, size.width.toFloat(), 24.dp.toPx()) }
-                        }, onDragEnd = { dragging?.let(callback); dragging = null }, onDragCancel = { dragging = null })
                 }) {
                 val edge = 24.dp.toPx().coerceAtMost(size.width / 2)
                 val end = size.width - edge
