@@ -76,7 +76,8 @@ internal fun YouTubeMusicPlayerMetadata(track: Track, onArtist: () -> Unit) {
         Text(track.title, color = Color.White, fontSize = 22.sp, lineHeight = 26.sp,
             fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.semantics { heading() })
-        Text(track.artist, color = Color.White.copy(alpha = 0.72f), fontSize = 14.sp, lineHeight = 17.sp,
+        Text(track.artist, color = Color.White.copy(alpha = 0.54f), fontSize = 14.sp, lineHeight = 17.sp,
+            fontWeight = FontWeight.Light,
             maxLines = 2, overflow = TextOverflow.Ellipsis,
             modifier = Modifier)
     }
