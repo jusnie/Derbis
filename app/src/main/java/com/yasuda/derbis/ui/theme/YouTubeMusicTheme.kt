@@ -72,14 +72,20 @@ internal object YouTubeMusicDesign {
     val collectionArtwork = 220.dp
     val collectionPlay = 64.dp
     val collectionAction = 48.dp
-    val playerInset = 32.dp
-    val playerArtworkCorner = 8.dp
-    val playerPlay = 72.dp
-    val playerSkip = 40.dp
+    val playerInset = 30.dp
+    val playerArtworkCorner = 10.dp
+    val playerPlay = 64.dp
+    val playerSkip = 38.dp
     val playerSide = 24.dp
     val playerPillHeight = 36.dp
     val segmentWidth = 144.dp
     val segmentHeight = 32.dp
+
+    // Independently recreated reference field; never changes another skin's palette.
+    val playerGradient = listOf(
+        0f to Color(0xFF052A46), 0.2f to Color(0xFF052A46),
+        0.35f to Color(0xFF052A41), 0.5f to Color(0xFF071A3A), 1f to Color.Black
+    )
 
     val fadeInMillis = 200
     val fadeOutMillis = 100

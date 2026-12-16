@@ -6,11 +6,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.LibraryMusic
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Search
@@ -35,12 +35,12 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import com.yasuda.derbis.ui.theme.YouTubeMusicDesign
 
-private val YouTubeMusicTabOrder = listOf(DerbisTab.Home, DerbisTab.Explore, DerbisTab.Library, DerbisTab.Search)
+private val YouTubeMusicTabOrder = listOf(DerbisTab.Home, DerbisTab.Explore, DerbisTab.Library)
 
 private fun youTubeMusicTabIcon(tab: DerbisTab, active: Boolean, entry: DerbisTabEntry): ImageVector = when (tab) {
     DerbisTab.Home -> if (active) Icons.Filled.Home else Icons.Outlined.Home
     DerbisTab.Explore -> if (active) Icons.Filled.Explore else Icons.Outlined.Explore
-    DerbisTab.Library -> if (active) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder
+    DerbisTab.Library -> if (active) Icons.Filled.LibraryMusic else Icons.Outlined.LibraryMusic
     DerbisTab.Search -> if (active) Icons.Filled.Search else Icons.Outlined.Search
     else -> if (active) entry.selectedIcon else entry.unselectedIcon
 }
@@ -51,11 +51,11 @@ internal fun YouTubeMusicBottomTabs(
     onSelect: (DerbisTabEntry, Boolean) -> Unit
 ) {
     val ordered = remember(entries) {
-        YouTubeMusicTabOrder.mapNotNull { tab -> entries.firstOrNull { it.tab == tab } } + entries.filter { it.tab !in YouTubeMusicTabOrder }
+        YouTubeMusicTabOrder.mapNotNull { tab -> entries.firstOrNull { it.tab == tab } }
     }
     Column(modifier.fillMaxWidth().background(YouTubeMusicDesign.navBar)) {
         Row(
-            Modifier.fillMaxWidth().height(YouTubeMusicDesign.navHeight).selectableGroup(),
+            Modifier.fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = YouTubeMusicDesign.navHeight).selectableGroup(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             ordered.forEach { entry ->

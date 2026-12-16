@@ -211,8 +211,8 @@ internal fun YouTubeMusicDiscoveryCarousel(cards: List<YouTubeMusicDiscoveryCard
 }
 
 private const val SpeedGridColumns = 3
-private const val SpeedGridRows = 3
-private val SpeedGridGap = 5.dp
+private const val SpeedGridRows = 2
+private val SpeedGridGap = 12.dp
 private val SpeedGridCorner = 4.dp
 private val SpeedGridShape = RoundedCornerShape(SpeedGridCorner)
 private val SpeedGridEndInset = 22.dp
@@ -288,31 +288,15 @@ internal fun YouTubeMusicSpeedGrid(
 
 @Composable
 private fun YouTubeMusicSpeedTile(track: Track, current: Boolean, onClick: () -> Unit, onLongClick: () -> Unit, modifier: Modifier) {
-    Box(
-        modifier.aspectRatio(1f)
-            .then(if (current) Modifier.drawBehind {
-                val inset = 4.dp.toPx()
-                val stroke = 3.dp.toPx()
-                val corner = SpeedGridCorner.toPx() + inset
-                drawRoundRect(
-                    Color.White, topLeft = Offset(-inset, -inset), size = Size(size.width + inset * 2, size.height + inset * 2),
-                    cornerRadius = CornerRadius(corner, corner), style = Stroke(stroke)
-                )
-            } else Modifier)
-            .clip(SpeedGridShape).background(YouTubeMusicDesign.placeholder)
-            .derbisPressable(onClick = onClick, onLongClick = onLongClick, role = Role.Button, pressedScale = 1f)
-    ) {
-        CoverImage(track, Modifier.fillMaxSize(), highRes = true)
-        Box(
-            Modifier.fillMaxSize().background(
-                Brush.verticalGradient(0.62f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.72f))
-            )
-        )
-        if (current) YouTubeMusicNowPlayingBars(Modifier.align(Alignment.Center))
-        Text(
-            track.title, color = Color.White, fontSize = 17.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium,
-            maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.align(Alignment.BottomStart).padding(start = 12.dp, end = 10.dp, bottom = 8.dp)
-        )
+    Column(modifier.derbisPressable(onClick = onClick, onLongClick = onLongClick, role = Role.Button, pressedScale = 1f)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(SpeedGridShape).background(YouTubeMusicDesign.placeholder)) {
+            CoverImage(track, Modifier.fillMaxSize(), highRes = true)
+            if (current) YouTubeMusicNowPlayingBars(Modifier.align(Alignment.Center))
+        }
+        Text(track.title, color = Color.White, fontSize = 14.sp, lineHeight = 18.sp,
+            fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 6.dp))
+        Text(track.artist, color = YouTubeMusicDesign.textSecondary, fontSize = 12.sp, lineHeight = 16.sp,
+            maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

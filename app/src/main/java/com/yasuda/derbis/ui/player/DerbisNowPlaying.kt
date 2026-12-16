@@ -731,7 +731,11 @@ private fun DerbisNowPlayingContent(
             }
         }
         val headerBlock: @Composable () -> Unit = {
-            if (immersiveArtworkDeck && track != null) {
+            if (DerbisIsYouTubeMusic) {
+                YouTubeMusicPlayerHeader(collapseActions.collapse, { showActions = true }) {
+                    CastRouteButton(modifier = Modifier.size(48.dp))
+                }
+            } else if (immersiveArtworkDeck && track != null) {
                 MeltTopBar(
                     // Mock eyebrow: always "PLAYING FROM ALBUM" (already localized).
                     eyebrow = if (track.album.isBlank()) strings.playingFrom else strings.glassPlayingFromAlbum,
@@ -1004,6 +1008,8 @@ private fun DerbisNowPlayingContent(
                     surfaces = surfaces,
                     compact = compactPlayer
                 )
+            } else if (DerbisIsYouTubeMusic) {
+                YouTubeMusicPlayerMetadata(activeTrack) { viewModel.openArtist(activeTrack) }
             } else {
                 PlayerTrackMetadata(
                     track = activeTrack,
@@ -1321,7 +1327,14 @@ private fun DerbisNowPlayingContent(
             controls = controlsBlock,
             controlsWithoutMetadata = controlsTailBlock,
             engagement = { activeTrack ->
-                if (!activeTrack.isLiveRadio() && engagementContent != null) {
+                if (DerbisIsYouTubeMusic && !activeTrack.isLiveRadio()) {
+                    YouTubeMusicPlayerActions(activeTrack.id in state.favoriteIds,
+                        onFavorite = { viewModel.toggleFavorite(activeTrack) },
+                        onComments = viewModel::openYoutubeComments,
+                        onSave = { onOpenPlaylistDialog?.invoke(activeTrack) ?: run { showActions = true } },
+                        onShare = { showTrackStoryShare = true },
+                        onDownload = viewModel::exportCurrentTrack, onRadio = viewModel::startSongRadio)
+                } else if (!activeTrack.isLiveRadio() && engagementContent != null) {
                     engagementContent(activeTrack)
                     Spacer(modifier = Modifier.height(if (compactPlayer) DerbisPlayerDesign.SpaceXs else DerbisPlayerDesign.SpaceSm))
                 }

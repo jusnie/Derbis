@@ -57,9 +57,7 @@ internal fun YouTubeMusicPlayerScene(
     metadata: @Composable () -> Unit, transport: @Composable () -> Unit, modifier: Modifier = Modifier,
     canvas: AppleMusicCanvas? = null
 ) {
-    val field by rememberSpotifyCoverTone(track, YouTubeMusicDesign::playerField)
-    val deep by rememberSpotifyCoverTone(track, YouTubeMusicDesign::playerFieldDeep)
-    BoxWithConstraints(modifier.fillMaxSize().background(Brush.verticalGradient(0f to field, 0.6f to field, 1f to deep))) {
+    BoxWithConstraints(modifier.fillMaxSize().background(Brush.verticalGradient(*YouTubeMusicDesign.playerGradient.toTypedArray()))) {
         val landscape = maxWidth > maxHeight
         val immersive = !landscape && canvas?.immersive == true
         val canvasAlpha by animateFloatAsState(if (immersive) 1f else 0f, label = "ytm-player-canvas-alpha")
@@ -86,20 +84,23 @@ private fun YouTubeMusicPortraitDeck(
     track: Track, slots: PlayerDeckSlots, artworkCap: Dp, artwork: @Composable (Dp) -> Unit,
     metadata: @Composable () -> Unit, transport: @Composable () -> Unit
 ) {
-    Column(Modifier.fillMaxSize().derbisSafeTopPadding().navigationBarsPadding()) {
+    BoxWithConstraints(Modifier.fillMaxSize().derbisSafeTopPadding().navigationBarsPadding()) {
+    val preferredArt = minOf(maxWidth - YouTubeMusicDesign.playerInset * 2, maxHeight * 0.41f, artworkCap)
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Box(Modifier.padding(horizontal = 4.dp)) { slots.header() }
         BoxWithConstraints(
-            Modifier.fillMaxWidth().weight(1f).padding(horizontal = YouTubeMusicDesign.playerInset, vertical = 12.dp),
+            Modifier.fillMaxWidth().height(preferredArt + 40.dp).padding(horizontal = YouTubeMusicDesign.playerInset, vertical = 20.dp),
             contentAlignment = Alignment.Center
         ) { artwork(minOf(maxWidth, maxHeight, artworkCap)) }
-        Box(Modifier.padding(horizontal = YouTubeMusicDesign.playerInset - 16.dp).clipToBounds()) { metadata() }
+        Box(Modifier.padding(horizontal = YouTubeMusicDesign.playerInset)) { metadata() }
         Spacer(Modifier.height(8.dp))
-        Box(Modifier.padding(start = 4.dp)) { slots.engagement(track) }
+        Box(Modifier.padding(start = YouTubeMusicDesign.playerInset)) { slots.engagement(track) }
         Box(Modifier.padding(horizontal = YouTubeMusicDesign.playerInset)) { slots.progress(PlayerProgressStyle.Classic) }
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            Box(Modifier.padding(horizontal = YouTubeMusicDesign.playerInset - 12.dp)) { transport() }
+            Box(Modifier.padding(horizontal = YouTubeMusicDesign.playerInset - 8.dp)) { transport() }
         }
         YouTubeMusicPlayerTabs(slots.dockActions(track), Modifier.padding(top = 8.dp, bottom = 12.dp))
+    }
     }
 }
 
@@ -177,7 +178,7 @@ internal fun YouTubeMusicTransport(
     onToggle: () -> Unit, onNext: () -> Unit, onRepeat: () -> Unit, modifier: Modifier = Modifier
 ) {
     Row(
-        modifier.fillMaxWidth().height(96.dp),
+        modifier.fillMaxWidth().height(88.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {

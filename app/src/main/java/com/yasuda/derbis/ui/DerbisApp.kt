@@ -162,6 +162,7 @@ import com.yasuda.derbis.ui.lyrics.LyricsSyncQuickBar
 import com.yasuda.derbis.ui.lyrics.LyricsSyncSheet
 import com.yasuda.derbis.ui.lyrics.calibratedLyricsTrackOffset
 import com.yasuda.derbis.ui.lyrics.lyricsOffsetIsolated
+import com.yasuda.derbis.ui.i18n.DerbisYouTubeMusicSkinStrings
 import com.yasuda.derbis.ui.i18n.lyricsSyncCopy
 import com.yasuda.derbis.ui.lyrics.adaptiveLyricFontSizeSp
 import com.yasuda.derbis.ui.i18n.homeVideoShelfTitle
@@ -7633,7 +7634,33 @@ internal fun QueueOverlay(
             backgroundContent = { Box(Modifier.fillMaxSize()) },
             modifier = rowModifier.fillMaxWidth()
         ) {
-            if (DerbisIsTidal) {
+            if (DerbisIsYouTubeMusic) {
+                YouTubeMusicSongRow(track, track.artist, isCurrent, DerbisYouTubeMusicSkinStrings.forCode(strings.code).explicit,
+                    onClick = {
+                        if (selectionActive) selectedQueueKeys = if (rowSelected) selectedQueueKeys - entry.key else selectedQueueKeys + entry.key
+                        else onPlay(track)
+                    }, onMore = { onTrackActions(QueueRemovalTarget(track, state.activeQueueSpaceId, !isCurrent)) },
+                    onLongClick = { selectedQueueKeys = selectedQueueKeys + entry.key },
+                    compact = true, background = if (rowSelected || isCurrent) YouTubeMusicDesign.surface else Color.Transparent,
+                    trailing = {
+                        if (selectionActive) {
+                            IconToggleButton(checked = rowSelected, onCheckedChange = {
+                                selectedQueueKeys = if (rowSelected) selectedQueueKeys - entry.key else selectedQueueKeys + entry.key
+                            }) { Icon(if (rowSelected) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked, strings.selectTrack, tint = Color.White) }
+                        } else {
+                            IconButton(onClick = { selectedQueueKeys = selectedQueueKeys + entry.key }) {
+                                Icon(Icons.Rounded.CheckCircle, strings.selectTrack, tint = YouTubeMusicDesign.textSecondary)
+                            }
+                            IconButton(onClick = { onTrackActions(QueueRemovalTarget(track, state.activeQueueSpaceId, !isCurrent)) },
+                                modifier = buildReorderModifier(index).semantics {
+                                    contentDescription = strings.dragToReorder
+                                    customActions = listOf(
+                                        CustomAccessibilityAction(strings.previous) { if (index > 0) onMoveEntry(index, index - 1); true },
+                                        CustomAccessibilityAction(strings.next) { if (index < upcomingEntries.lastIndex) onMoveEntry(index, index + 1); true })
+                                }) { Icon(Icons.Rounded.MoreVert, null, tint = YouTubeMusicDesign.textSecondary) }
+                        }
+                    })
+            } else if (DerbisIsTidal) {
                 TidalFlatTrackRow(track, selected = rowSelected,
                     onClick = {
                         if (selectionActive) selectedQueueKeys = if (rowSelected) selectedQueueKeys - entry.key else selectedQueueKeys + entry.key
@@ -7888,7 +7915,26 @@ internal fun QueueOverlay(
 
     val currentTrack = state.currentTrack ?: currentQueueEntry?.track
     val queueFocusTrack = upcomingEntries.firstOrNull()?.track ?: currentTrack
-    if (DerbisIsTidal) {
+    if (DerbisIsYouTubeMusic) {
+        YouTubeMusicQueueContent(state, currentTrack, upcomingEntries, queueListState, queueTrackRow,
+            selection = {
+                if (selectionActive) QueueSelectionBar(count = selectedTracks.size, allSelected = allSelected,
+                    canRemove = removableIndices.isNotEmpty(),
+                    onSelectAll = { selectedQueueKeys = upcomingEntries.map { it.key }.toSet() },
+                    onClear = { selectedQueueKeys = emptySet() }, onAddToPlaylist = { addToPlaylistTracks = selectedTracks },
+                    onDownload = { onDownloadSelected(selectedTracks); selectedQueueKeys = emptySet() },
+                    onRemove = { onRemoveSelected(removableIndices); selectedQueueKeys = emptySet() })
+            }, output = { Column { CastRouteButton(); PlayerOutputVolume(condensed = true) } },
+            onClose = onClose, onSeek = onSeek, onSave = { onPrepareQueuePlaylist(state.activeQueueSpaceId) },
+            onClear = { onRemoveSelected(upcomingEntries.map { it.queueIndex }) }, onRadio = onToggleRadio,
+            onJam = onOpenJam, onUndo = if (state.queueUndoAvailable) onUndo else null,
+            transport = {
+                YouTubeMusicTransport(state.isPlaying, state.isResolving, state.shuffleEnabled, state.repeatMode,
+                    PlayerControlLabels(strings.shuffle, strings.previous, strings.play, strings.pause, strings.next, strings.repeat),
+                    onToggleShuffle, onPrevious, onTogglePlay, onNext, onToggleRepeat,
+                    Modifier.padding(horizontal = 20.dp))
+            })
+    } else if (DerbisIsTidal) {
         TidalQueueContent(state, currentTrack, upcomingEntries, queueListState, queueTrackRow,
             selection = {
                 if (selectionActive) QueueSelectionBar(count = selectedTracks.size, allSelected = allSelected,
@@ -9602,6 +9648,17 @@ internal fun LyricsOverlay(
             onOpenTiming = { showSyncSheet = true },
             onOpenInfo = { onClose(); onOpenInfo() }, onClose = onClose
         )
+    } else if (DerbisIsYouTubeMusic && !isSpicyLyrics) {
+        YouTubeMusicExpandedLyrics(state.copy(lyrics = visibleLyrics), lyricsOffsetMs, showTranslation,
+            showRomanization, showFurigana, calibrateMode,
+            onCalibrateLine = { lineStartMs ->
+                track?.id?.let { onSetTrackOffset(it, calibratedLyricsTrackOffset(state.positionMs, lineStartMs, latencyOffsetMs)) }
+                calibrateMode = false
+            }, onSeekToMs = onSeekToMs, onPrevious = onPrevious, onTogglePlay = onTogglePlay, onNext = onNext,
+            onShuffle = onToggleShuffle, onRepeat = onToggleRepeat,
+            onOpenQueue = { onClose(); onOpenQueue() }, onOpenOptions = { showLyricsOptions = true }, onClose = onClose,
+            onFavorite = { track?.let(onToggleFavorite) },
+            onShare = { shareSnapshot = lyricsShareSnapshot(track, it) })
     } else if (DerbisIsTidal && !isSpicyLyrics) {
         TidalExpandedLyrics(state.copy(lyrics = visibleLyrics), lyricsOffsetMs, showTranslation,
             showRomanization, showFurigana, calibrateMode,

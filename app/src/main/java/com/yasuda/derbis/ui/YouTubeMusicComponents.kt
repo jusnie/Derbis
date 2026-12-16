@@ -76,10 +76,7 @@ internal fun YouTubeMusicBrandMark(title: String, modifier: Modifier = Modifier)
         androidx.compose.foundation.Image(
             painter = androidx.compose.ui.res.painterResource(com.yasuda.derbis.R.drawable.derbis_logo),
             contentDescription = null,
-            modifier = Modifier.size(34.dp).graphicsLayer {
-                scaleX = 1.9f
-                scaleY = 1.9f
-            }
+            modifier = Modifier.size(34.dp)
         )
         Spacer(Modifier.width(8.dp))
         Text(
@@ -100,7 +97,7 @@ internal fun YouTubeMusicTopBar(
     trailing: (@Composable RowScope.() -> Unit)? = null
 ) {
     Row(
-        modifier.fillMaxWidth().height(YouTubeMusicDesign.topBarHeight).padding(start = YouTubeMusicDesign.gutter, end = 4.dp),
+        modifier.fillMaxWidth().heightIn(min = YouTubeMusicDesign.topBarHeight).padding(start = YouTubeMusicDesign.gutter, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         YouTubeMusicBrandMark(title, Modifier.weight(1f))
@@ -255,13 +252,14 @@ internal fun YouTubeMusicSongRow(
     compact: Boolean = false,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
-    background: Color = Color.Transparent
+    background: Color = Color.Transparent,
+    onLongClick: (() -> Unit)? = null
 ) {
     val artwork = if (compact) YouTubeMusicDesign.compactArtwork else YouTubeMusicDesign.listArtwork
     Row(
-        modifier.fillMaxWidth().height(if (compact) YouTubeMusicDesign.compactRow else YouTubeMusicDesign.listRow)
+        modifier.fillMaxWidth().heightIn(min = if (compact) YouTubeMusicDesign.compactRow else YouTubeMusicDesign.listRow)
             .background(background)
-            .derbisPressable(onClick = onClick, onLongClick = onMore, role = Role.Button, pressedScale = DerbisPressScale.Row)
+            .derbisPressable(onClick = onClick, onLongClick = onLongClick ?: onMore, role = Role.Button, pressedScale = DerbisPressScale.Row)
             .padding(start = YouTubeMusicDesign.gutter),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -274,7 +272,7 @@ internal fun YouTubeMusicSongRow(
             }
         }
         Spacer(Modifier.width(YouTubeMusicDesign.gutter))
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
             Text(
                 track.title, color = YouTubeMusicDesign.text, style = MaterialTheme.typography.titleMedium,
                 maxLines = 1, overflow = TextOverflow.Ellipsis
@@ -376,7 +374,7 @@ internal fun YouTubeMusicCard(card: YouTubeMusicCardModel, modifier: Modifier = 
 
 @Composable
 internal fun YouTubeMusicHomeBackdrop(seed: Color?, modifier: Modifier = Modifier, height: Dp = 420.dp) {
-    val top = remember(seed) { seed?.let { YouTubeMusicDesign.sheetField(it) } ?: YouTubeMusicDesign.surface }
+    val top = Color(0xFF18272F)
     Box(
         modifier.fillMaxWidth().height(height).background(
             Brush.verticalGradient(listOf(top.copy(alpha = 0.92f), top.copy(alpha = 0.45f), YouTubeMusicDesign.background))

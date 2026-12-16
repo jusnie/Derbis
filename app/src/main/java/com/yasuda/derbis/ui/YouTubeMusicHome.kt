@@ -55,14 +55,30 @@ internal fun YouTubeMusicHomeContent(
     homePullState: PullToRefreshState,
     onPullRefresh: () -> Unit
 ) {
-    val homeRadio = LocalHomeRadio.current
-    val strings = LocalDerbisStrings.current
-    val copy = remember(strings.code) { DerbisYouTubeMusicSkinStrings.forCode(strings.code) }
     val homeViewModel = viewModel<YouTubeMusicHomeViewModel>()
     val feed by homeViewModel.state.collectAsStateWithLifecycle()
     val previews by homeViewModel.previews.collectAsStateWithLifecycle()
+    val language = LocalDerbisStrings.current.code
+    LaunchedEffect(language) { homeViewModel.load(language) }
+    YouTubeMusicHomeBody(data, actions, homeListState, homeBottomInset, homeRefreshing, homePullState,
+        onPullRefresh, feed, previews, homeViewModel::selectChip, homeViewModel::requestPreview,
+        { homeViewModel.load(language, force = true) }, homeViewModel::loadMore)
+}
+
+/** Shared by the live controller and native audit: no second mock Home implementation. */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+internal fun YouTubeMusicHomeBody(
+    data: AppleMusicHomeData, actions: YouTubeMusicHomeActions, homeListState: LazyListState,
+    homeBottomInset: Dp, homeRefreshing: Boolean, homePullState: PullToRefreshState,
+    onPullRefresh: () -> Unit, feed: com.yasuda.derbis.viewmodel.YouTubeMusicHomeUiState,
+    previews: Map<String, List<Track>>, onSelectChip: (String) -> Unit,
+    onRequestPreview: (String) -> Unit, onReload: () -> Unit, onLoadMore: () -> Unit
+) {
+    val homeRadio = LocalHomeRadio.current
+    val strings = LocalDerbisStrings.current
+    val copy = remember(strings.code) { DerbisYouTubeMusicSkinStrings.forCode(strings.code) }
     val allShelves = remember(feed.shelves, feed.discovery) { feed.allShelves }
-    LaunchedEffect(strings.code) { homeViewModel.load(strings.code) }
     val statusBarTop = derbisSafeTopInset()
     val derbisBlocks = youTubeMusicDerbisBlocks(data, actions.home, copy, strings)
     val seed = remember(feed.shelves) {
@@ -75,7 +91,7 @@ internal fun YouTubeMusicHomeContent(
             info.totalItemsCount > 0 && last >= info.totalItemsCount - 3
         }
     }
-    LaunchedEffect(nearEnd, feed.canLoadMore) { if (nearEnd && feed.canLoadMore) homeViewModel.loadMore() }
+    LaunchedEffect(nearEnd, feed.canLoadMore) { if (nearEnd && feed.canLoadMore) onLoadMore() }
     Box(Modifier.fillMaxSize().background(YouTubeMusicDesign.background)) {
         YouTubeMusicHomeBackdrop(
             seed, height = statusBarTop + 420.dp,
@@ -88,19 +104,19 @@ internal fun YouTubeMusicHomeContent(
             state = homeListState,
             modifier = Modifier.fillMaxSize().pullToRefresh(isRefreshing = homeRefreshing, state = homePullState, onRefresh = {
                 onPullRefresh()
-                homeViewModel.load(strings.code, force = true)
+                onReload()
             }),
             contentPadding = PaddingValues(top = statusBarTop, bottom = homeBottomInset + 16.dp),
             verticalArrangement = Arrangement.spacedBy(YouTubeMusicDesign.sectionGap)
         ) {
             youTubeMusicHomeHeaders(
                 copy, actions, feed.chips, feed.selectedChip, homeListState, statusBarTop,
-                homeViewModel::selectChip
+                onSelectChip
             )
             youTubeMusicHomeContentItems(
-                data, actions, copy, strings.personalOrbitTitle, feed.failed, feed.shelves.isNotEmpty(),
-                allShelves, derbisBlocks, previews, homeViewModel::requestPreview, homeRadio
-            ) { homeViewModel.load(strings.code, force = true) }
+                data, actions, copy, strings.continueListening, feed.failed, feed.shelves.isNotEmpty(),
+                allShelves, derbisBlocks, previews, onRequestPreview, homeRadio
+            ) { onReload() }
         }
         YouTubeMusicStatusBarScrim(homeListState, statusBarTop, feed.chips.isNotEmpty())
         PullToRefreshDefaults.LoadingIndicator(
@@ -174,6 +190,10 @@ private fun LazyListScope.youTubeMusicHomeContentItems(
             YouTubeMusicNotice(copy.homeUnavailable, copy.retry, onRetry)
         }
     }
+    val quickPicks = allShelves.firstOrNull { it.style == YoutubeMusicHomeShelfStyle.ListColumns }
+    if (quickPicks != null) item(key = "ytm-${quickPicks.key}", contentType = "ytm-quick-picks") {
+        YouTubeMusicFeedShelf(quickPicks, data.currentId, copy, actions, previews, onRequestPreview)
+    }
     val orbit = data.personalTracks.takeIf { data.showPersonal }.orEmpty()
     if (orbit.isNotEmpty()) {
         item(key = "derbis-orbit", contentType = "ytm-speed-grid") {
@@ -185,7 +205,7 @@ private fun LazyListScope.youTubeMusicHomeContentItems(
         }
     }
     favoriteRadioSection(homeRadio)
-    youTubeMusicHomeSections(allShelves, derbisBlocks) { shelf ->
+    youTubeMusicHomeSections(allShelves.filter { it !== quickPicks }, derbisBlocks) { shelf ->
         YouTubeMusicFeedShelf(shelf, data.currentId, copy, actions, previews, onRequestPreview)
     }
 }
@@ -257,21 +277,6 @@ internal fun YouTubeMusicFeedShelf(
                     }
                 },
                 currentId, copy.explicit
-            )
-            kinds == setOf(YoutubeMusicHomeItemKind.Playlist) && !artistShelf -> YouTubeMusicCommunityCarousel(
-                shelf.items, previews, copy.explicit, Triple(copy.playAll, copy.radio, copy.save),
-                YouTubeMusicCommunityActions(
-                    requestPreview = requestPreview,
-                    play = { list, from -> (from ?: list.firstOrNull())?.let { actions.home.playFrom(list, it) } },
-                    radio = { list -> list.shuffled().let { shuffled -> shuffled.firstOrNull()?.let { actions.home.playFrom(shuffled, it) } } },
-                    open = { item -> item.playlist?.let(actions.openPlaylist) },
-                    trackActions = actions.home.onTrackActions
-                )
-            )
-            kinds == setOf(YoutubeMusicHomeItemKind.Song) -> YouTubeMusicDiscoveryCarousel(
-                remember(shelf) { shelf.items.map { it.toDiscoveryCard() } },
-                onOpen = { track -> actions.home.playFrom(tracks, track) },
-                onLongClick = actions.home.onTrackActions
             )
             else -> {
                 val cardWidth = if (artistShelf) 200.dp else YouTubeMusicDesign.cardArtwork
