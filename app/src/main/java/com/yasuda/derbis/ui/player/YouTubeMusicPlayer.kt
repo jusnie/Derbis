@@ -209,12 +209,7 @@ internal fun YouTubeMusicSeekbar(positionMs: Long, bufferedMs: Long, durationMs:
         val current by rememberUpdatedState(dragging ?: reported)
         val seekLabel = LocalDerbisStrings.current.gestureActionSeek
         Column(modifier.fillMaxWidth()) {
-            Canvas(Modifier.fillMaxWidth().height(32.dp).layout { measurable, constraints ->
-                val touchHeight = 48.dp.roundToPx()
-                val child = measurable.measure(constraints.copy(minHeight = touchHeight, maxHeight = touchHeight))
-                val visualHeight = constraints.constrainHeight(32.dp.roundToPx())
-                layout(child.width, visualHeight) { child.place(0, (visualHeight - touchHeight) / 2) }
-            }.testTag("youtube-seek")
+            Canvas(Modifier.fillMaxWidth().height(48.dp).testTag("youtube-seek")
                 .semantics {
                     contentDescription = seekLabel
                     progressBarRangeInfo = ProgressBarRangeInfo(current, 0f..1f)
@@ -253,8 +248,8 @@ internal fun YouTubeMusicSeekbar(positionMs: Long, bufferedMs: Long, durationMs:
             }
             if (showTimes) Row(Modifier.fillMaxWidth().padding(horizontal = 25.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                 val shown = dragging?.let { (durationMs * it).toLong() } ?: positionMs.coerceIn(0L, durationMs.coerceAtLeast(0L))
-                Text(formatSeekbarMillis(shown), fontSize = 12.sp, color = Color.White)
-                Text(formatSeekbarMillis(durationMs.coerceAtLeast(0L)), fontSize = 12.sp, color = Color.White)
+                Text(formatSeekbarMillis(shown), fontSize = 12.sp, lineHeight = 14.sp, color = Color.White)
+                Text(formatSeekbarMillis(durationMs.coerceAtLeast(0L)), fontSize = 12.sp, lineHeight = 14.sp, color = Color.White)
             }
         }
     }

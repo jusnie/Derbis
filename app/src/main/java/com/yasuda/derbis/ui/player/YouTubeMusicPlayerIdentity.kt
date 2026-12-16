@@ -39,7 +39,12 @@ internal fun YouTubeMusicPlayerHeader(onCollapse: () -> Unit, onMore: () -> Unit
     onQueue: () -> Unit, onLyrics: () -> Unit, output: @Composable () -> Unit) {
     val s = LocalDerbisStrings.current
     var menu by remember { mutableStateOf(false) }
-    Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("youtube-player-header")) {
+    Box(Modifier.fillMaxWidth().height(40.dp).layout { measurable, constraints ->
+        val touch = 48.dp.roundToPx()
+        val child = measurable.measure(constraints.copy(minHeight = touch, maxHeight = touch))
+        val visual = constraints.constrainHeight(40.dp.roundToPx())
+        layout(child.width, visual) { child.place(0, (visual - touch) / 2) }
+    }.testTag("youtube-player-header")) {
         Box(Modifier.align(Alignment.CenterStart)) {
             YouTubeMusicIconAction(Icons.Rounded.KeyboardArrowDown, s.collapsePlayer, onCollapse)
         }
@@ -65,13 +70,13 @@ internal fun YouTubeMusicPlayerHeader(onCollapse: () -> Unit, onMore: () -> Unit
 @Composable
 internal fun YouTubeMusicPlayerMetadata(track: Track, onArtist: () -> Unit) {
     val s = LocalDerbisStrings.current
-    Column(Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("youtube-player-metadata")
+    Column(Modifier.fillMaxWidth().heightIn(min = 43.dp).testTag("youtube-player-metadata")
         .derbisPressable(onClick = onArtist, role = Role.Button)
         .semantics { contentDescription = "${s.openArtist}: ${track.artist}" }) {
         Text(track.title, color = Color.White, fontSize = 22.sp, lineHeight = 26.sp,
             fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.semantics { heading() })
-        Text(track.artist, color = Color.White.copy(alpha = 0.72f), fontSize = 14.sp, lineHeight = 20.sp,
+        Text(track.artist, color = Color.White.copy(alpha = 0.72f), fontSize = 14.sp, lineHeight = 17.sp,
             maxLines = 2, overflow = TextOverflow.Ellipsis,
             modifier = Modifier)
     }
