@@ -26,7 +26,7 @@ def dump():
 
 def capture(name):
     raw = dump()
-    (base / f'youtube-{name}.xml').write_bytes(raw)
+    (base / f'youtube-{name}.txt').write_bytes(raw)
     (base / f'youtube-{name}.png').write_bytes(adb('exec-out', 'screencap', '-p'))
     return ET.fromstring(raw)
 
