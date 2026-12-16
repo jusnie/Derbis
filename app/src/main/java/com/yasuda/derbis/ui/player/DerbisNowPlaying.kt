@@ -1056,6 +1056,11 @@ private fun DerbisNowPlayingContent(
                             CircleShape
                         )
                 )
+            } else if (DerbisIsYouTubeMusic) {
+                key(track?.id) {
+                    YouTubeMusicSeekbar(state.positionMs, state.bufferedPositionMs, state.durationMs,
+                        onSeek = { fraction -> if (track?.id == latestSeekTrackId) viewModel.seekTo(fraction) })
+                }
             } else if (appleMusicPlayer) {
                 key(track?.id) {
                     AppleMusicSeekbar(
@@ -1104,6 +1109,10 @@ private fun DerbisNowPlayingContent(
                     onStop = viewModel::closePlayer,
                     onToggle = viewModel::togglePlay
                 )
+            } else if (DerbisIsYouTubeMusic) {
+                YouTubeMusicTransport(state.isPlaying, state.isResolving, state.shuffleEnabled, state.repeatMode,
+                    playerControlLabels, viewModel::toggleShuffle, viewModel::previous, viewModel::togglePlay,
+                    viewModel::next, viewModel::toggleRepeat)
             } else if (appleMusicPlayer) {
                 AppleMusicTransport(
                     playing = state.isPlaying,

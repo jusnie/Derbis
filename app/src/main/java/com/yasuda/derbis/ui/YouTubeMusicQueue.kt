@@ -14,6 +14,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -31,7 +33,7 @@ internal fun YouTubeMusicQueueContent(state: DerbisUiState, current: Track?, ent
     list: LazyListState, row: @Composable (Int, QueueEntry, Modifier) -> Unit,
     selection: @Composable () -> Unit, output: @Composable () -> Unit,
     onClose: () -> Unit, onSeek: (Float) -> Unit, onSave: () -> Unit, onClear: () -> Unit,
-    onRadio: () -> Unit, onJam: () -> Unit, onUndo: (() -> Unit)?, transport: @Composable () -> Unit) {
+    onRadio: () -> Unit, onJam: () -> Unit, onCurrentMore: () -> Unit, onUndo: (() -> Unit)?, transport: @Composable () -> Unit) {
     val s = LocalDerbisStrings.current
     val copy = DerbisYouTubeMusicSkinStrings.forCode(s.code)
     Column(Modifier.fillMaxSize().background(YouTubeMusicDesign.background).derbisSafeTopPadding().navigationBarsPadding()) {
@@ -44,6 +46,11 @@ internal fun YouTubeMusicQueueContent(state: DerbisUiState, current: Track?, ent
             YouTubeMusicIconAction(Icons.Rounded.Close, s.close, onClose)
         }
         LazyColumn(Modifier.weight(1f), state = list, contentPadding = PaddingValues(bottom = 24.dp)) {
+            if (current != null) item("current-track") {
+                YouTubeMusicSongRow(current, current.artist, true, copy.explicit,
+                    onClick = onClose, onMore = onCurrentMore, compact = true,
+                    background = YouTubeMusicDesign.surface)
+            }
             item("queue-actions") {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically) {
@@ -59,7 +66,8 @@ internal fun YouTubeMusicQueueContent(state: DerbisUiState, current: Track?, ent
                         Text(s.continuousRadio, color = Color.White, fontSize = 16.sp)
                         Text(s.continuousRadioSubtitle, color = YouTubeMusicDesign.textSecondary, fontSize = 12.sp)
                     }
-                    Switch(checked = state.radioEnabled, onCheckedChange = { onRadio() })
+                    Switch(checked = state.radioEnabled, onCheckedChange = { onRadio() },
+                        modifier = Modifier.semantics { contentDescription = s.continuousRadio })
                 }
             }
             item("selection") { selection() }

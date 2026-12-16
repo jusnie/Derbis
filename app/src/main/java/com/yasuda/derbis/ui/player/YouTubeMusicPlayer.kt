@@ -135,7 +135,7 @@ private val YouTubeMusicTabOrder = listOf("queue", "lyrics", "download")
 @Composable
 private fun YouTubeMusicPlayerTabs(dockActions: List<PlayerDockAction>, modifier: Modifier = Modifier) {
     val actions = remember(dockActions) {
-        dockActions.filter { it.key != "visual-mode" }.sortedBy { action -> YouTubeMusicTabOrder.indexOf(action.key).let { if (it < 0) YouTubeMusicTabOrder.size else it } }
+        dockActions.filter { it.key == "queue" || it.key == "lyrics" }.sortedBy { action -> YouTubeMusicTabOrder.indexOf(action.key).let { if (it < 0) YouTubeMusicTabOrder.size else it } }
     }
     if (actions.isEmpty()) return
     val copy = DerbisYouTubeMusicSkinStrings.forCode(LocalDerbisStrings.current.code)

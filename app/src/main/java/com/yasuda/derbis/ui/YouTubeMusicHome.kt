@@ -113,6 +113,11 @@ internal fun YouTubeMusicHomeBody(
                 copy, actions, feed.chips, feed.selectedChip, homeListState, statusBarTop,
                 onSelectChip
             )
+            if (feed.loading && !feed.failed && feed.shelves.isEmpty()) item(key = "ytm-loading") {
+                Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+                    com.yasuda.derbis.ui.components.DerbisLoadingIndicator(color = Color.White, modifier = Modifier.size(28.dp))
+                }
+            }
             youTubeMusicHomeContentItems(
                 data, actions, copy, strings.continueListening, feed.failed, feed.shelves.isNotEmpty(),
                 allShelves, derbisBlocks, previews, onRequestPreview, homeRadio

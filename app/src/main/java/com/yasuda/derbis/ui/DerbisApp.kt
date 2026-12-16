@@ -7927,7 +7927,9 @@ internal fun QueueOverlay(
             }, output = { Column { CastRouteButton(); PlayerOutputVolume(condensed = true) } },
             onClose = onClose, onSeek = onSeek, onSave = { onPrepareQueuePlaylist(state.activeQueueSpaceId) },
             onClear = { onRemoveSelected(upcomingEntries.map { it.queueIndex }) }, onRadio = onToggleRadio,
-            onJam = onOpenJam, onUndo = if (state.queueUndoAvailable) onUndo else null,
+            onJam = onOpenJam,
+            onCurrentMore = { currentTrack?.let { onTrackActions(QueueRemovalTarget(it, state.activeQueueSpaceId, false)) } },
+            onUndo = if (state.queueUndoAvailable) onUndo else null,
             transport = {
                 YouTubeMusicTransport(state.isPlaying, state.isResolving, state.shuffleEnabled, state.repeatMode,
                     PlayerControlLabels(strings.shuffle, strings.previous, strings.play, strings.pause, strings.next, strings.repeat),
