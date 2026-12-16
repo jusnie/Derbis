@@ -25,12 +25,12 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.SkipPrevious
-import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.sharp.SkipPrevious
+import androidx.compose.material.icons.sharp.SkipNext
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.RepeatOne
-import androidx.compose.material.icons.rounded.Repeat
-import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.outlined.Repeat
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -157,7 +157,7 @@ internal fun YouTubeMusicTransport(
         horizontalArrangement = Arrangement.SpaceEvenly
     ) {
         YouTubeMusicModeToggle(Icons.Rounded.Shuffle, labels.shuffle, shuffle, onShuffle)
-        YouTubeMusicSkipButton(Icons.Rounded.SkipPrevious, labels.previous, onPrevious)
+        YouTubeMusicSkipButton(Icons.Sharp.SkipPrevious, labels.previous, onPrevious)
         Box(
             Modifier.size(if (compact) 40.dp else YouTubeMusicDesign.playerPlay).clip(CircleShape).background(Color.White)
                 .derbisPressable(onClick = onToggle, role = Role.Button, pressedScale = DerbisPressScale.Control)
@@ -165,10 +165,10 @@ internal fun YouTubeMusicTransport(
             contentAlignment = Alignment.Center
         ) {
             if (resolving) DerbisLoadingIndicator(color = Color.Black, modifier = Modifier.size(32.dp))
-            else Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, tint = Color.Black, modifier = Modifier.size(if (compact) 28.dp else 40.dp))
+            else Icon(if (playing) Icons.Rounded.Pause else Icons.Filled.PlayArrow, null, tint = Color.Black, modifier = Modifier.size(if (compact) 28.dp else 40.dp))
         }
-        YouTubeMusicSkipButton(Icons.Rounded.SkipNext, labels.next, onNext)
-        YouTubeMusicModeToggle(if (repeat == RepeatMode.One) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, labels.repeat, repeat != RepeatMode.Off, onRepeat)
+        YouTubeMusicSkipButton(Icons.Sharp.SkipNext, labels.next, onNext)
+        YouTubeMusicModeToggle(if (repeat == RepeatMode.One) Icons.Rounded.RepeatOne else Icons.Outlined.Repeat, labels.repeat, repeat != RepeatMode.Off, onRepeat)
     }
 }
 
