@@ -98,7 +98,8 @@ private fun YouTubeMusicPortraitDeck(
     track: Track, slots: PlayerDeckSlots, viewportHeight: Dp, artworkCap: Dp, artwork: @Composable (Dp, Dp) -> Unit,
     metadata: @Composable () -> Unit, transport: @Composable () -> Unit
 ) {
-    BoxWithConstraints(Modifier.fillMaxSize().derbisSafeTopPadding().navigationBarsPadding()) {
+    BoxWithConstraints(Modifier.fillMaxSize()
+        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).navigationBarsPadding()) {
         val availableHeight = maxHeight
         val artWidth = (maxWidth - 60.dp).coerceAtLeast(1.dp)
         val artHeight = minOf(viewportHeight * 0.41f, artworkCap).coerceAtLeast(1.dp)
