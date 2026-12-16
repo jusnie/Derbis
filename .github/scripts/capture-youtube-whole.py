@@ -95,7 +95,7 @@ def chip():
 
 def retry():
     start('home-failure')
-    click('Retry')
+    click('Try again')
     assert 'Retry' in events()
 
 def queue_radio():
