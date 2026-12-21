@@ -214,7 +214,7 @@ struct SettingsView: View {
             .buttonStyle(.plain)
 
             Menu {
-                ForEach(DerbisPlayerDeck.allCases) { deck in
+                ForEach(DerbisPlayerDeck.selectableCases) { deck in
                     Button {
                         theme.playerDeck = deck
                     } label: {
@@ -591,7 +591,7 @@ struct SettingsView: View {
             sectionTitle("Now Playing decks")
 
             VStack(spacing: 10) {
-                ForEach(DerbisPlayerDeck.allCases) { deck in
+                ForEach(DerbisPlayerDeck.selectableCases) { deck in
                     let selected = theme.playerDeck == deck
                     Button {
                         haptics.playSelectionTick()
@@ -1695,6 +1695,7 @@ struct SettingsView: View {
                     case .fonts:
                         typographySection
                     case .audio:
+                        streamingQualityAndAddonsSection
                         audioStudioAndHapticsSection
                         autoMixSection
                         playbackSection
@@ -1726,6 +1727,116 @@ struct SettingsView: View {
         .toolbar(.visible, for: .navigationBar)
     }
 
+    private var streamingQualityAndAddonsSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            sectionTitle("Streaming Quality")
+            VStack(spacing: 0) {
+                HStack(spacing: 12) {
+                    Image(systemName: "wifi")
+                        .foregroundColor(theme.accent)
+                        .frame(width: 22)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("On Wi-Fi")
+                            .font(theme.font(size: 14.5, weight: .semibold))
+                            .foregroundColor(theme.primaryText)
+                        Text("\(theme.wifiQuality.detail) · \(theme.wifiQuality.hourlyUsage)")
+                            .font(theme.font(size: 11.5))
+                            .foregroundColor(theme.secondaryText)
+                            .lineLimit(2)
+                    }
+                    Spacer()
+                    Picker("", selection: $theme.wifiQuality) {
+                        ForEach(DerbisStreamingQuality.allCases) { q in
+                            Text(q.label).tag(q)
+                        }
+                    }
+                    .labelsHidden()
+                    .tint(theme.accent)
+                }
+                .padding(14)
+
+                Divider().opacity(0.25)
+
+                HStack(spacing: 12) {
+                    Image(systemName: "antenna.radiowaves.left.and.right")
+                        .foregroundColor(theme.accent)
+                        .frame(width: 22)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("On mobile data")
+                            .font(theme.font(size: 14.5, weight: .semibold))
+                            .foregroundColor(theme.primaryText)
+                        Text("\(theme.cellularQuality.detail) · \(theme.cellularQuality.hourlyUsage)")
+                            .font(theme.font(size: 11.5))
+                            .foregroundColor(theme.secondaryText)
+                            .lineLimit(2)
+                    }
+                    Spacer()
+                    Picker("", selection: $theme.cellularQuality) {
+                        ForEach(DerbisStreamingQuality.allCases) { q in
+                            Text(q.label).tag(q)
+                        }
+                    }
+                    .labelsHidden()
+                    .tint(theme.accent)
+                }
+                .padding(14)
+
+                Divider().opacity(0.25)
+
+                HStack(spacing: 12) {
+                    Image(systemName: "hifispeaker.2.fill")
+                        .foregroundColor(theme.accent)
+                        .frame(width: 22)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Dolby Atmos")
+                            .font(theme.font(size: 14.5, weight: .semibold))
+                            .foregroundColor(theme.primaryText)
+                        Text("Unlocked · requests Dolby Atmos (E-AC-3 JOC) with stereo fallback if unsupported.")
+                            .font(theme.font(size: 11.5))
+                            .foregroundColor(theme.secondaryText)
+                    }
+                    Spacer()
+                    Toggle("", isOn: $theme.dolbyAtmosEnabled)
+                        .labelsHidden()
+                        .tint(theme.accent)
+                }
+                .padding(14)
+            }
+            .derbisSurfaceCard()
+
+            sectionTitle("Hi-Res & Atmos Addons")
+            VStack(spacing: 8) {
+                ForEach(DerbisHiResAddon.verifiedBuiltIns) { addon in
+                    HStack(spacing: 10) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            HStack(spacing: 6) {
+                                Text(addon.name)
+                                    .font(theme.font(size: 13.5, weight: .semibold))
+                                    .foregroundColor(theme.primaryText)
+                                Text(addon.badge)
+                                    .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                                    .foregroundColor(theme.accent)
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(theme.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 4))
+                            }
+                            Text(addon.subtitle)
+                                .font(theme.font(size: 11))
+                                .foregroundColor(theme.secondaryText)
+                                .lineLimit(1)
+                        }
+                        Spacer()
+                        Image(systemName: addon.enabledByDefault ? "checkmark.circle.fill" : "circle")
+                            .foregroundColor(addon.enabledByDefault ? theme.accent : theme.secondaryText)
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 9)
+                    .derbisSurfaceCard()
+                }
+            }
+        }
+    }
+
     private func sectionTitle(_ text: String) -> some View {
         Text(text)
             .font(theme.font(size: 16, weight: .bold))
@@ -1734,8 +1845,11 @@ struct SettingsView: View {
 
     private func swatchColor(for skin: DerbisSkin) -> Color {
         switch skin {
-        case .derbisDefault: return Color(hex: 0x2997FF)
+        case .derbisDefault: return Color(hex: 0xA8CAFF)
         case .pixelUI: return Color(hex: 0x9E1B44)
+        case .spotify: return Color(hex: 0x1DB954)
+        case .youtubeMusic: return Color(hex: 0xFF0033)
+        case .tidal: return Color(hex: 0x00FFFF)
         case .lateNight: return Color(hex: 0xF59E0B)
         case .liquidGlass: return Color(hex: 0x38BDF8)
         case .appleMusic13: return Color(hex: 0xFC3C44)

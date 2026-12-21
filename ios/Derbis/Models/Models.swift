@@ -331,7 +331,9 @@ enum SleepTimerOption: Int, CaseIterable, Identifiable, Sendable {
 enum DerbisSkin: String, Codable, CaseIterable, Identifiable, Sendable {
     case derbisDefault = "derbis_default"
     case pixelUI = "pixel_ui"
-
+    case spotify = "spotify"
+    case youtubeMusic = "youtube_music"
+    case tidal = "tidal"
     case lateNight = "late_night"
     case liquidGlass = "liquid_glass"
     case appleMusic13 = "apple_music_13"
@@ -348,6 +350,9 @@ enum DerbisSkin: String, Codable, CaseIterable, Identifiable, Sendable {
         switch self {
         case .derbisDefault: return "Derbis Default"
         case .pixelUI: return "Pixel"
+        case .spotify: return "Spotify"
+        case .youtubeMusic: return "YouTube Music"
+        case .tidal: return "TIDAL"
         case .lateNight: return "Late Night"
         case .liquidGlass: return "Liquid Glass"
         case .appleMusic13: return "Apple Music 13"
@@ -356,8 +361,11 @@ enum DerbisSkin: String, Codable, CaseIterable, Identifiable, Sendable {
 
     var caption: String {
         switch self {
-        case .derbisDefault: return "Linear Glass obsidian, electric cyan, violet & pink studio glow"
+        case .derbisDefault: return "Tidal Buzz obsidian black, soft-blue accents & crisp editorial cards"
         case .pixelUI: return "Blush graph paper, plum ink, 0pt corners & hard pixel shadows"
+        case .spotify: return "Charcoal dark cards, vibrant Spotify green & classic deck"
+        case .youtubeMusic: return "Pure black stage, crisp white pill controls & YTM cards"
+        case .tidal: return "Editorial matte black, electric cyan Hi-Res badges & studio typography"
         case .lateNight: return "Pure OLED black with warm low-glare amber"
         case .liquidGlass: return "Optical glass lenses, floating dock & cover-sampled aura"
         case .appleMusic13: return "Optional crimson accent, inline lyrics & classic dark cards"
@@ -371,28 +379,38 @@ enum DerbisSkin: String, Codable, CaseIterable, Identifiable, Sendable {
 
 enum DerbisPlayerDeck: String, Codable, CaseIterable, Identifiable, Sendable {
     case flow = "flow"
+    case poster = "poster"
     case vinyl = "vinyl"
     case sleeve = "sleeve"
     case frost = "frost"
     case pixel = "pixel"
     case appleMusic13 = "apple_music_13"
 
+    static let selectableCases: [DerbisPlayerDeck] = [
+        .flow,
+        .poster,
+        .appleMusic13,
+        .vinyl
+    ]
+
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .flow: return "Flow"
+        case .flow: return "Derbis"
+        case .poster: return "Poster"
         case .vinyl: return "Vinyl"
         case .sleeve: return "Sleeve"
         case .frost: return "Frost"
         case .pixel: return "Pixel"
-        case .appleMusic13: return "Classic 13"
+        case .appleMusic13: return "Apple Music 13"
         }
     }
 
     var icon: String {
         switch self {
-        case .flow: return "leaf.fill"
+        case .flow: return "waveform"
+        case .poster: return "rectangle.portrait.topthird.inset.filled"
         case .vinyl: return "opticaldisc.fill"
         case .sleeve: return "rectangle.portrait.on.rectangle.portrait.angled.fill"
         case .frost: return "sparkles.rectangle.stack.fill"
@@ -403,14 +421,103 @@ enum DerbisPlayerDeck: String, Codable, CaseIterable, Identifiable, Sendable {
 
     var subtitle: String {
         switch self {
-        case .flow: return "Derbis signature asymmetric leaf art, squircle morph play & 4-chip studio bar"
+        case .flow: return "Tidal Buzz crisp cover, live quality badge & 4-chip studio bar"
+        case .poster: return "ReChord curved-arc cover, expressive live lyrics & floating right rail"
         case .vinyl: return "Spinning LP platter with concentric grooves, tonearm & center label"
-        case .sleeve: return "Editorial studio sleeve framing cover art, codec & waveform together"
-        case .frost: return "Floating frosted glass console over full-bleed cover wash"
+        case .sleeve: return "Retired legacy deck (falls back to Derbis)"
+        case .frost: return "Retired legacy deck (falls back to Derbis)"
         case .pixel: return "Hard-bordered 8-bit console with segmented progress & pixel buttons"
-        case .appleMusic13: return "Optional classic centered artwork & minimal transport"
+        case .appleMusic13: return "Full-bleed artwork, colour field, active lyric & stream details"
         }
     }
+}
+
+enum DerbisStreamingQuality: String, Codable, CaseIterable, Identifiable, Sendable {
+    case lossless = "lossless"
+    case high = "high"
+    case medium = "medium"
+    case low = "low"
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .lossless: return "Lossless"
+        case .high: return "High"
+        case .medium: return "Medium"
+        case .low: return "Low"
+        }
+    }
+
+    var detail: String {
+        switch self {
+        case .lossless: return "Uncapped 16/44.1 CD to 24/192 Hi-Res FLAC/PCM"
+        case .high: return "Up to 320 kbps where available, YouTube fallback"
+        case .medium: return "Balanced Opus · ~128–171 kbps"
+        case .low: return "Data saver · ~48–64 kbps"
+        }
+    }
+
+    var hourlyUsage: String {
+        switch self {
+        case .lossless: return "~300–1,000+ MB/hr"
+        case .high: return "~144 MB/hr"
+        case .medium: return "~77 MB/hr"
+        case .low: return "~29 MB/hr"
+        }
+    }
+}
+
+struct DerbisHiResAddon: Identifiable, Hashable, Sendable {
+    let id: String
+    let name: String
+    let subtitle: String
+    let baseURL: String
+    let badge: String
+    let enabledByDefault: Bool
+
+    static let verifiedBuiltIns: [DerbisHiResAddon] = [
+        DerbisHiResAddon(
+            id: "builtin_derbis_hires",
+            name: "Derbis Hi-Res FLAC",
+            subtitle: "24-bit/192 kHz Hi-Res FLAC, CD Lossless & Dolby Atmos",
+            baseURL: "https://bitchord.confih.tech",
+            badge: "HI-RES",
+            enabledByDefault: true
+        ),
+        DerbisHiResAddon(
+            id: "builtin_qobuz_hires_edge",
+            name: "Qobuz Hi-Res 24-bit FLAC",
+            subtitle: "Uncapped 24-bit/192 kHz & 16-bit/44.1 kHz studio master FLAC",
+            baseURL: "https://qobuz-dll.foreyou.workers.dev",
+            badge: "24/192",
+            enabledByDefault: true
+        ),
+        DerbisHiResAddon(
+            id: "builtin_monochrome_hires",
+            name: "Monochrome Hi-Res & Atmos",
+            subtitle: "Uncapped 24-bit/192 kHz FLAC, CD Lossless & Dolby Atmos",
+            baseURL: "https://tracks.monochrome.st",
+            badge: "ATMOS",
+            enabledByDefault: true
+        ),
+        DerbisHiResAddon(
+            id: "builtin_lastwave_hires",
+            name: "LastWave Hi-Res FLAC",
+            subtitle: "Public uncapped 24-bit/192 kHz & 16-bit/44.1 kHz FLAC bridge",
+            baseURL: "https://lastbabe.velixir.run",
+            badge: "FLAC",
+            enabledByDefault: false
+        ),
+        DerbisHiResAddon(
+            id: "builtin_internet_archive_lossless",
+            name: "Internet Archive Lossless",
+            subtitle: "Open-access FLAC & uncompressed WAV recordings from archive.org",
+            baseURL: "https://archive.org",
+            badge: "WAV/FLAC",
+            enabledByDefault: true
+        )
+    ]
 }
 
 enum DerbisFontChoice: String, Codable, CaseIterable, Identifiable, Sendable {

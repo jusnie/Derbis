@@ -20,6 +20,7 @@ struct NowPlayingView: View {
     @State private var showingArtistSheet: Bool = false
     @State private var showingAlbumSheet: Bool = false
     @State private var showingSimilarSheet: Bool = false
+    @State private var showingAudioPipeline: Bool = false
     @State private var selectedGeniusMeaning: GeniusAnnotationEntry?
     @State private var selectedGeniusLineText: String = ""
 
@@ -167,6 +168,19 @@ struct NowPlayingView: View {
                                 viewportWidth: viewportWidth,
                                 viewportHeight: viewportHeight
                             )
+                        } else if theme.effectivePlayerDeck == .poster && !showingLyrics {
+                            DerbisPosterPlayerView(
+                                track: track,
+                                onDismiss: { dismiss() },
+                                onOpenLyrics: {
+                                    withAnimation(.spring(response: 0.34, dampingFraction: 0.86)) {
+                                        showingLyrics = true
+                                    }
+                                },
+                                onOpenQueue: { showingQueue = true },
+                                onOpenPipeline: { showingAudioPipeline = true },
+                                onOpenMore: { showingStudioConsole = true }
+                            )
                         } else {
                             VStack(spacing: 0) {
                                 grabberAndTopBar(track: track)
@@ -301,6 +315,14 @@ struct NowPlayingView: View {
                     .sheet(isPresented: $showingAudioStudioSheet) {
                         AudioEffectsSheet()
                             .environmentObject(theme)
+                    }
+                    .sheet(isPresented: $showingAudioPipeline) {
+                        DerbisAudioPipelineSheet(
+                            track: track,
+                            onOpenAudioStudio: { showingAudioStudioSheet = true }
+                        )
+                        .environmentObject(theme)
+                        .presentationDetents([.medium, .large])
                     }
                     .sheet(isPresented: $showingJamSheet) {
                         JamSheet()
@@ -738,7 +760,7 @@ struct NowPlayingView: View {
                 VStack(spacing: 3) {
                     Menu {
                         Section("Player Deck") {
-                            ForEach(DerbisPlayerDeck.allCases) { deck in
+                            ForEach(DerbisPlayerDeck.selectableCases) { deck in
                                 Button {
                                     haptics.playSelectionTick()
                                     withAnimation(.spring(response: 0.3, dampingFraction: 0.82)) {
@@ -1352,7 +1374,7 @@ struct NowPlayingView: View {
     private var codecBadgePill: some View {
         Button {
             haptics.playSelectionTick()
-            showingAudioStudioSheet = true
+            showingAudioPipeline = true
         } label: {
             HStack(spacing: 5) {
                 if player.isLoading {

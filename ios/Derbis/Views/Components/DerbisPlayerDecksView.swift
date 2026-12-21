@@ -14,6 +14,8 @@ struct DerbisDeckArtworkStage: View {
         switch deck {
         case .flow:
             flowLeafStage
+        case .poster:
+            classicStage
         case .vinyl:
             vinylTurntableStage
         case .sleeve:
@@ -28,8 +30,9 @@ struct DerbisDeckArtworkStage: View {
     }
 
     private var flowLeafStage: some View {
-        let leafRBig = min(52, side * 0.17)
-        let leafRSmall = min(20, side * 0.065)
+        let isDefaultBuzz = theme.skin == .derbisDefault
+        let leafRBig = isDefaultBuzz ? 6 : min(52, side * 0.17)
+        let leafRSmall = isDefaultBuzz ? 6 : min(20, side * 0.065)
         let leaf = AsymmetricLeafShape(
             topLeading: leafRBig,
             bottomLeading: leafRSmall,
@@ -601,5 +604,388 @@ struct SimilarSongsSheet: View {
                 }
             }
         }
+    }
+}
+
+struct DerbisPosterArcShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: .zero)
+        path.addLine(to: CGPoint(x: rect.width, y: 0))
+        path.addLine(to: CGPoint(x: rect.width, y: rect.height * 0.74))
+        path.addQuadCurve(
+            to: CGPoint(x: 0, y: rect.height * 0.98),
+            control: CGPoint(x: rect.width * 0.56, y: rect.height * 0.96)
+        )
+        path.closeSubpath()
+        return path
+    }
+}
+
+struct DerbisPosterPlayerView: View {
+    let track: Track
+    let onDismiss: () -> Void
+    let onOpenLyrics: () -> Void
+    let onOpenQueue: () -> Void
+    let onOpenPipeline: () -> Void
+    let onOpenMore: () -> Void
+
+    @EnvironmentObject private var theme: ThemeManager
+    @EnvironmentObject private var player: AudioPlayerEngine
+    @EnvironmentObject private var library: LibraryStore
+    @State private var dragFraction: Double? = nil
+
+    private var liveFraction: Double {
+        if let dragFraction { return dragFraction }
+        guard player.duration > 0 else { return 0 }
+        return min(1, max(0, player.currentTime / player.duration))
+    }
+
+    private var lyricLines: [LyricLine] {
+        player.currentLyrics?.lines ?? []
+    }
+
+    private var activeLyricIndex: Int? {
+        if let active = player.activeLyricIndex, lyricLines.indices.contains(active) {
+            return active
+        }
+        guard !lyricLines.isEmpty else { return nil }
+        let t = player.currentTime
+        return lyricLines.lastIndex(where: { $0.startTimeSec <= t + 0.15 })
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            let artHeight = min(420, max(240, geo.size.height * 0.45))
+            let pastelAccent = theme.accent.opacity(0.95)
+            let pillFill = Color.white.opacity(0.14)
+
+            ZStack {
+                LinearGradient(
+                    colors: [
+                        player.ambientPrimary.opacity(0.45),
+                        Color(hex: 0x18232B),
+                        Color(hex: 0x0A0F14)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .ignoresSafeArea()
+
+                VStack(spacing: 0) {
+                    ZStack(alignment: .bottom) {
+                        ZStack(alignment: .topLeading) {
+                            AsyncImage(url: track.displayArtworkURL) { phase in
+                                switch phase {
+                                case .success(let image):
+                                    image.resizable().scaledToFill()
+                                default:
+                                    theme.elevatedSurface
+                                }
+                            }
+                            .frame(width: geo.size.width, height: artHeight)
+                            .clipped()
+                            .clipShape(DerbisPosterArcShape())
+
+                            LinearGradient(
+                                colors: [Color.black.opacity(0.45), .clear],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                            .frame(height: 88)
+
+                            Button(action: onDismiss) {
+                                Image(systemName: "chevron.down")
+                                    .font(.system(size: 16, weight: .bold))
+                                    .foregroundColor(.white)
+                                    .frame(width: 36, height: 36)
+                                    .background(Color.black.opacity(0.32), in: Circle())
+                            }
+                            .padding(.top, max(12, geo.safeAreaInsets.top + 4))
+                            .padding(.leading, 16)
+                        }
+
+                        posterArcScrubber(width: geo.size.width, accent: pastelAccent)
+                            .frame(height: 98)
+                    }
+                    .frame(height: artHeight)
+
+                    HStack(alignment: .bottom, spacing: 12) {
+                        VStack(alignment: .leading, spacing: 10) {
+                            posterLyricsBlock
+                            Spacer(minLength: 4)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(track.title)
+                                    .font(theme.font(size: 26, weight: .heavy))
+                                    .foregroundColor(pastelAccent)
+                                    .lineLimit(2)
+                                Text(track.artist)
+                                    .font(theme.font(size: 15, weight: .medium))
+                                    .foregroundColor(Color.white.opacity(0.74))
+                                    .lineLimit(1)
+                                Text("Playing from \(track.source.rawValue.capitalized)")
+                                    .font(theme.font(size: 11.5, weight: .semibold))
+                                    .foregroundColor(pastelAccent.opacity(0.85))
+                                    .lineLimit(1)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+
+                        VStack(spacing: 10) {
+                            posterRailButton(icon: "ellipsis", tint: pastelAccent, fill: pillFill, action: onOpenMore)
+                            posterRailButton(
+                                icon: library.isLiked(track) ? "heart.fill" : "heart",
+                                tint: library.isLiked(track) ? pastelAccent : Color.white.opacity(0.88),
+                                fill: pillFill
+                            ) {
+                                library.toggleLike(track)
+                            }
+                            posterRailButton(icon: "backward.fill", tint: pastelAccent, fill: pillFill) {
+                                player.skipPrevious()
+                            }
+                            Button {
+                                player.togglePlayPause()
+                            } label: {
+                                Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                                    .font(.system(size: 20, weight: .bold))
+                                    .foregroundColor(pastelAccent)
+                                    .frame(width: 48, height: 48)
+                                    .background(pillFill, in: Circle())
+                            }
+                            .buttonStyle(.plain)
+                            posterRailButton(icon: "forward.fill", tint: pastelAccent, fill: pillFill) {
+                                player.skipNext()
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 18)
+                    .padding(.top, 8)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+
+                    VStack(spacing: 10) {
+                        Button(action: onOpenPipeline) {
+                            HStack(spacing: 6) {
+                                Image(systemName: "waveform")
+                                    .font(.system(size: 10, weight: .bold))
+                                Text(track.codecBadge)
+                                    .font(.system(size: 10.5, weight: .bold, design: .monospaced))
+                            }
+                            .foregroundColor(Color.white.opacity(0.90))
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 4)
+                            .background(pillFill, in: RoundedRectangle(cornerRadius: 6))
+                        }
+                        .buttonStyle(.plain)
+
+                        HStack {
+                            Button(action: onOpenLyrics) {
+                                Image(systemName: "quote.bubble")
+                                    .font(.system(size: 20))
+                                    .foregroundColor(Color.white.opacity(0.78))
+                            }
+                            Spacer()
+                            Button(action: onOpenPipeline) {
+                                Image(systemName: "airplayaudio")
+                                    .font(.system(size: 20))
+                                    .foregroundColor(Color.white.opacity(0.78))
+                            }
+                            Spacer()
+                            Button(action: onOpenQueue) {
+                                Image(systemName: "list.bullet")
+                                    .font(.system(size: 20))
+                                    .foregroundColor(Color.white.opacity(0.78))
+                            }
+                        }
+                        .padding(.horizontal, 36)
+                    }
+                    .padding(.top, 10)
+                    .padding(.bottom, max(16, geo.safeAreaInsets.bottom + 8))
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var posterLyricsBlock: some View {
+        Button(action: onOpenLyrics) {
+            VStack(alignment: .leading, spacing: 5) {
+                if let idx = activeLyricIndex {
+                    let current = lyricLines[idx]
+                    Text(current.text)
+                        .font(theme.font(size: 22, weight: .heavy))
+                        .foregroundColor(.white)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+
+                    let upcoming = lyricLines.dropFirst(idx + 1).prefix(2)
+                    ForEach(Array(upcoming), id: \.id) { line in
+                        Text(line.text)
+                            .font(theme.font(size: 19, weight: .bold))
+                            .foregroundColor(Color.white.opacity(0.34))
+                            .lineLimit(1)
+                    }
+
+                    if let sub = current.pronunciation ?? current.translation, !sub.isEmpty {
+                        Text(sub)
+                            .font(theme.font(size: 12.5, weight: .medium))
+                            .foregroundColor(Color.white.opacity(0.68))
+                            .lineLimit(1)
+                            .padding(.top, 2)
+                    }
+                } else {
+                    Text("Tap for synced lyrics")
+                        .font(theme.font(size: 18, weight: .bold))
+                        .foregroundColor(Color.white.opacity(0.42))
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func posterArcScrubber(width: CGFloat, accent: Color) -> some View {
+        let elapsed = (dragFraction != nil && player.duration > 0) ? (dragFraction! * player.duration) : player.currentTime
+        let remaining = max(0, player.duration - elapsed)
+        return ZStack {
+            Canvas { context, size in
+                let start = CGPoint(x: size.width * 0.09, y: size.height * 0.90)
+                let control = CGPoint(x: size.width * 0.56, y: size.height * 0.82)
+                let end = CGPoint(x: size.width * 0.91, y: size.height * 0.14)
+                var full = Path()
+                full.move(to: start)
+                full.addQuadCurve(to: end, control: control)
+                context.stroke(full, with: .color(Color.white.opacity(0.24)), style: StrokeStyle(lineWidth: 4, lineCap: .round))
+
+                let frac = CGFloat(liveFraction)
+                if frac > 0.002 {
+                    let active = full.trimmedPath(from: 0, to: frac)
+                    context.stroke(active, with: .color(accent), style: StrokeStyle(lineWidth: 4.5, lineCap: .round))
+                }
+            }
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { value in
+                        let frac = Double((value.location.x - 16) / max(1, width - 32))
+                        dragFraction = min(1, max(0, frac))
+                    }
+                    .onEnded { value in
+                        let frac = min(1, max(0, Double((value.location.x - 16) / max(1, width - 32))))
+                        dragFraction = nil
+                        if player.duration > 0 {
+                            player.seek(to: frac * player.duration)
+                        }
+                    }
+            )
+
+            VStack {
+                HStack {
+                    Spacer()
+                    Text("-\(formatPosterClock(remaining))")
+                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                        .foregroundColor(Color.white.opacity(0.74))
+                }
+                Spacer()
+                HStack {
+                    Text(formatPosterClock(elapsed))
+                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                        .foregroundColor(Color.white.opacity(0.74))
+                    Spacer()
+                }
+            }
+            .padding(.horizontal, 12)
+        }
+    }
+
+    private func posterRailButton(icon: String, tint: Color, fill: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundColor(tint)
+                .frame(width: 44, height: 44)
+                .background(fill, in: Circle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func formatPosterClock(_ seconds: Double) -> String {
+        let s = max(0, Int(seconds))
+        return String(format: "%d:%02d", s / 60, s % 60)
+    }
+}
+
+struct DerbisAudioPipelineSheet: View {
+    let track: Track
+    let onOpenAudioStudio: () -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var theme: ThemeManager
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                theme.background.ignoresSafeArea()
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 14) {
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack {
+                                Text("AUDIO PIPELINE")
+                                    .font(.system(size: 11, weight: .bold, design: .monospaced))
+                                    .foregroundColor(theme.accent)
+                                Spacer()
+                                Text(track.codecBadge)
+                                    .font(.system(size: 10.5, weight: .bold, design: .monospaced))
+                                    .foregroundColor(theme.accent)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 3)
+                                    .background(theme.accent.opacity(0.15), in: RoundedRectangle(cornerRadius: 5))
+                            }
+
+                            pipelineRow(stage: "SOURCE", value: "\(track.source.rawValue.capitalized) · \(theme.wifiQuality.label) (Uncapped)")
+                            pipelineRow(stage: "DECODER", value: theme.dolbyAtmosEnabled ? "AVAudioEngine · Dolby Atmos Unlocked" : "AVAudioEngine · Bit-Exact PCM")
+                            pipelineRow(stage: "DSP", value: "32-bit Float Mix Lab · Zero Bitrate Cap")
+                            pipelineRow(stage: "OUTPUT", value: "CoreAudio Hardware Route")
+                        }
+                        .padding(16)
+                        .derbisSurfaceCard()
+
+                        Button {
+                            dismiss()
+                            onOpenAudioStudio()
+                        } label: {
+                            Label("Open Audio Studio & EQ", systemImage: "slider.vertical.3")
+                                .font(theme.font(size: 14, weight: .bold))
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 12)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(theme.accent)
+                    }
+                    .padding(16)
+                }
+            }
+            .navigationTitle("Audio Pipeline")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                        .foregroundColor(theme.accent)
+                }
+            }
+        }
+    }
+
+    private func pipelineRow(stage: String, value: String) -> some View {
+        HStack {
+            Text(stage)
+                .font(.system(size: 10.5, weight: .bold, design: .monospaced))
+                .foregroundColor(theme.secondaryText)
+                .frame(width: 72, alignment: .leading)
+            Text(value)
+                .font(theme.font(size: 13, weight: .semibold))
+                .foregroundColor(theme.primaryText)
+            Spacer()
+        }
+        .padding(.vertical, 4)
     }
 }

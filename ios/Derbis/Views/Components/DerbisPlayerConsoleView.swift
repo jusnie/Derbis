@@ -467,7 +467,7 @@ struct DerbisPlayerConsoleSheet: View {
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    ForEach(DerbisPlayerDeck.allCases) { deck in
+                    ForEach(DerbisPlayerDeck.selectableCases) { deck in
                         let active = theme.playerDeck == deck
                         Button {
                             HapticsAndGesturesService.shared.playSelectionTick()

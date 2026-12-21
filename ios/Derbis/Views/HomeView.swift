@@ -238,7 +238,7 @@ struct HomeView: View {
                     }
                 }
                 Section("Player Deck") {
-                    ForEach(DerbisPlayerDeck.allCases) { deck in
+                    ForEach(DerbisPlayerDeck.selectableCases) { deck in
                         Button {
                             theme.playerDeck = deck
                         } label: {
