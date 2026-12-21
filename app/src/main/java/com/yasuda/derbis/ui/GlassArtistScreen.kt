@@ -504,7 +504,7 @@ internal fun LiquidGlassArtistOverlay(
     }
 
     val fallbackPalette = remember(selectedKey) {
-        ArtworkPalette(0xFF15171EL, 0xFF0A0B0FL)
+        ArtworkPalette(0xFF15171EL.toInt(), 0xFF0A0B0FL.toInt())
     }
     val paletteArtUrl = selectedRelease?.thumbnailUrl.orEmpty().ifBlank { artist.thumbnailUrl }
     val paletteKey = remember(selectedKey, paletteArtUrl) {

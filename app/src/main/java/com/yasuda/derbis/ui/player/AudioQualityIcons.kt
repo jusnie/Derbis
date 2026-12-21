@@ -57,7 +57,7 @@ internal fun audioQualityBadgeDrawableRes(label: String): Int? {
 }
 
 @Composable
-private fun rememberAudioBadgeIsPlaying(): State<Boolean> {
+internal fun rememberAudioBadgeIsPlaying(): State<Boolean> {
     val player by PlaybackService.activePlayerFlow.collectAsStateWithLifecycle()
     val playing = remember { mutableStateOf(false) }
     DisposableEffect(player) {
@@ -178,7 +178,7 @@ internal fun PlayerLiveQualityBadge(
     val pixel = com.yasuda.derbis.ui.theme.DerbisIsPixel
     val shape = if (pixel) androidx.compose.ui.graphics.RectangleShape else RoundedCornerShape(6.dp)
     val resolvedTint = if (pixel) com.yasuda.derbis.ui.theme.PixelPalette.text else tint
-    val resolvedBg = if (pixel) com.yasuda.derbis.ui.theme.PixelPalette.surface else containerColor
+    val resolvedBg = if (pixel) com.yasuda.derbis.ui.theme.PixelPalette.panel else containerColor
     val resolvedBorder = if (pixel) com.yasuda.derbis.ui.theme.PixelPalette.outline else borderColor
     Row(
         modifier = modifier

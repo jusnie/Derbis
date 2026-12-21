@@ -37,7 +37,7 @@ fun CastRouteButton(modifier: Modifier = Modifier) {
         modifier = modifier.then(
             if (pixel) {
                 Modifier
-                    .background(PixelPalette.surface, RectangleShape)
+                    .background(PixelPalette.panel, RectangleShape)
                     .border(PixelDesign.border, PixelPalette.outline, RectangleShape)
             } else Modifier
         ),

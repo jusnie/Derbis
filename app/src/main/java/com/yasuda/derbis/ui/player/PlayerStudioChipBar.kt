@@ -205,7 +205,7 @@ private fun StudioChip(
         if (pixel) {
             Modifier
                 .background(accent, capsule)
-                .border(PixelDesign.border, PixelPalette.outlineStrong, capsule)
+                .border(PixelDesign.border, PixelPalette.outline, capsule)
         } else {
             Modifier.derbisGlass(
                 shape = capsule,
@@ -217,7 +217,7 @@ private fun StudioChip(
         }
     } else if (pixel) {
         Modifier
-            .background(PixelPalette.surface, capsule)
+            .background(PixelPalette.panel, capsule)
             .border(PixelDesign.border, PixelPalette.outline, capsule)
     } else {
         // White-on-dark film with the edge light: quiet glass for an always-visible strip.

@@ -18577,8 +18577,8 @@ private fun SearchHeader(
                         fontWeight = FontWeight.Normal
                     ),
                     cursorBrush = SolidColor(AppleMusicDesign.accent),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = {
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
+                    keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = {
                         focusManager.clearFocus()
                         keyboardController?.hide()
                         onSearch(query)
@@ -22913,7 +22913,7 @@ private fun SettingsOverlay(
                             }
                         }
                     } else {
-                    val groupedHub = remember(categories, interfaceSettings.skin, currentLanguageCode, strings.code) {
+                    val groupedHub = run {
                         val valueFor: (String) -> String = { id ->
                             when (id) {
                                 "skins" -> interfaceSettings.skin.displayName()

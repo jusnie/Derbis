@@ -1867,7 +1867,7 @@ struct SettingsView: View {
                 }
                 .padding(14)
             }
-            .derbisSurfaceCard()
+            .derbisCard()
 
             sectionTitle("Hi-Res & Atmos Addons")
             VStack(spacing: 8) {
@@ -1896,7 +1896,7 @@ struct SettingsView: View {
                     }
                     .padding(.horizontal, 12)
                     .padding(.vertical, 9)
-                    .derbisSurfaceCard()
+                    .derbisCard()
                 }
             }
         }
@@ -1917,7 +1917,7 @@ struct SettingsView: View {
             VStack(spacing: 0) {
                 content()
             }
-            .derbisSurfaceCard()
+            .derbisCard()
         }
     }
 

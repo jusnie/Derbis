@@ -986,7 +986,7 @@ struct DerbisAudioPipelineSheet: View {
                             pipelineRow(stage: "OUTPUT", value: "CoreAudio Hardware Route")
                         }
                         .padding(16)
-                        .derbisSurfaceCard()
+                        .derbisCard()
 
                         Button {
                             dismiss()

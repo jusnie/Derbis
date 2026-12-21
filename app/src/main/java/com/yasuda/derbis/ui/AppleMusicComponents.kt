@@ -110,6 +110,7 @@ internal fun AppleMusicLargeTitle(title: String, moreLabel: String, onMore: () -
                 ) {
                     AnimatedDerbisUserIcon(
                         icon = collabProfile.avatarIcon,
+                        active = false,
                         size = 32.dp
                     )
                 }
