@@ -79,6 +79,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
@@ -91,6 +92,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import coil3.request.CachePolicy
+import coil3.request.ImageRequest
+import coil3.request.crossfade
 import com.yasuda.derbis.R
 import com.yasuda.derbis.feature.collab.CollabAvatarIcon
 import com.yasuda.derbis.ui.components.derbisPressable
@@ -555,48 +559,51 @@ half4 main(float2 fragCoord) {
 
 private data class IntroArtistTile(
     val id: Int,
-    val imageUrl: String?,
-    val startColor: Color,
-    val endColor: Color
+    val imageUrl: String
 )
+
+private val GOOGLE_WH_REGEX = Regex("=w\\d+-h\\d+[^/?&]*")
+private val GOOGLE_S_REGEX = Regex("=s\\d+[^/?&]*")
+
+private fun optimizeIntroArtworkUrl540p(url: String): String {
+    val trimmed = url.trim()
+    if (trimmed.isEmpty()) return trimmed
+    return when {
+        GOOGLE_WH_REGEX.containsMatchIn(trimmed) ->
+            GOOGLE_WH_REGEX.replace(trimmed, "=w540-h540-l80-rj")
+        GOOGLE_S_REGEX.containsMatchIn(trimmed) ->
+            GOOGLE_S_REGEX.replace(trimmed, "=s540-c-k-c0x00ffffff-no-rj")
+        trimmed.contains("i.ytimg.com/vi/") && trimmed.contains("maxresdefault") ->
+            trimmed.replace("maxresdefault", "sddefault")
+        else -> trimmed
+    }
+}
 
 private fun buildUniqueDisjointArtistRows(
     artwork: Map<String, List<String>>,
     rows: Int = 5,
-    colsPerRow: Int = 8
+    colsPerRow: Int = 5
 ): List<List<IntroArtistTile>> {
-    val totalNeeded = rows * colsPerRow
     val uniqueUrls = artwork.values
         .flatten()
-        .map { it.trim() }
+        .map(::optimizeIntroArtworkUrl540p)
         .filter { it.isNotEmpty() }
-        .distinctBy { it.substringBefore('?').lowercase() }
+        .distinctBy { it.substringBefore('?').substringBefore('=').lowercase() }
 
-    val fallbackPalettes = listOf(
-        Color(0xFF2B0B3F) to Color(0xFF8A1C6B),
-        Color(0xFF082C44) to Color(0xFF1B6CA8),
-        Color(0xFF3B1508) to Color(0xFFB45309),
-        Color(0xFF063B2A) to Color(0xFF0D9488),
-        Color(0xFF450A24) to Color(0xFFBE185D),
-        Color(0xFF1E1B4B) to Color(0xFF4F46E5),
-        Color(0xFF3A2508) to Color(0xFFCA8A04),
-        Color(0xFF083344) to Color(0xFF0284C7),
-        Color(0xFF31103F) to Color(0xFF7E22CE),
-        Color(0xFF143528) to Color(0xFF059669)
-    )
+    if (uniqueUrls.isEmpty()) return emptyList()
 
-    val allTiles = List(totalNeeded) { idx ->
-        val (c1, c2) = fallbackPalettes[idx % fallbackPalettes.size]
-        IntroArtistTile(
-            id = idx,
-            imageUrl = uniqueUrls.getOrNull(idx),
-            startColor = c1,
-            endColor = c2
-        )
-    }
-
+    val totalNeeded = rows * colsPerRow
     return List(rows) { r ->
-        allTiles.subList(r * colsPerRow, (r + 1) * colsPerRow)
+        List(colsPerRow) { c ->
+            val slot = r * colsPerRow + c
+            val url = if (uniqueUrls.size >= totalNeeded) {
+                uniqueUrls[slot]
+            } else {
+                val offset = (r * 3 + c) % uniqueUrls.size
+                uniqueUrls[offset]
+            }
+            IntroArtistTile(id = slot, imageUrl = url)
+        }
     }
 }
 
@@ -640,18 +647,20 @@ internal fun OnboardingIntroFullStage(
             .fillMaxSize()
             .background(Color(0xFF040407))
     ) {
-        OnboardingFisheyeArtistWall(
-            rows = artistRows,
-            animated = animated,
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    alpha = wallAlpha.value
-                    val s = 1.06f - 0.06f * wallAlpha.value
-                    scaleX = s
-                    scaleY = s
-                }
-        )
+        if (artistRows.isNotEmpty()) {
+            OnboardingFisheyeArtistWall(
+                rows = artistRows,
+                animated = animated,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        alpha = wallAlpha.value
+                        val s = 1.06f - 0.06f * wallAlpha.value
+                        scaleX = s
+                        scaleY = s
+                    }
+            )
+        }
 
         Box(
             modifier = Modifier
@@ -672,7 +681,7 @@ internal fun OnboardingIntroFullStage(
         val brandScale = (0.86f + 0.14f * brandReveal.value) * (1f - 0.18f * brandTopProgress.value)
         val letterSpaceSp = (13f - 6f * brandReveal.value).sp
 
-        Column(
+        Box(
             modifier = Modifier
                 .align(BiasAlignment(0f, verticalBias))
                 .derbisSafeTopPadding()
@@ -681,14 +690,12 @@ internal fun OnboardingIntroFullStage(
                     scaleX = brandScale
                     scaleY = brandScale
                 },
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            contentAlignment = Alignment.Center
         ) {
-            DerbisPrismaticLogo(size = 66.dp)
             Text(
                 text = "DERBIS",
                 color = Color.White,
-                fontSize = 34.sp,
+                fontSize = 36.sp,
                 fontWeight = FontWeight.Black,
                 letterSpacing = letterSpaceSp
             )
@@ -934,18 +941,26 @@ private fun IntroBorderlessArtistTile(
     tile: IntroArtistTile,
     size: Dp
 ) {
+    val context = LocalContext.current
+    val request = remember(context, tile.imageUrl) {
+        ImageRequest.Builder(context)
+            .data(tile.imageUrl)
+            .size(540, 540)
+            .crossfade(220)
+            .memoryCachePolicy(CachePolicy.ENABLED)
+            .diskCachePolicy(CachePolicy.ENABLED)
+            .build()
+    }
     Box(
         modifier = Modifier
             .size(size)
-            .background(Brush.linearGradient(listOf(tile.startColor, tile.endColor)))
+            .background(Color(0xFF060609))
     ) {
-        if (!tile.imageUrl.isNullOrBlank()) {
-            AsyncImage(
-                model = tile.imageUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
-        }
+        AsyncImage(
+            model = request,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
     }
 }
