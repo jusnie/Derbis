@@ -1004,6 +1004,7 @@ private fun AppleMusicAudioBadge(modifier: Modifier = Modifier, isCrossfading: B
                 val badgeShape = if (pixel) RectangleShape else RoundedCornerShape(6.dp)
                 val badgeBg = if (pixel) PixelPalette.panel else Color.White.copy(alpha = 0.08f)
                 val badgeFg = if (pixel) PixelPalette.text else AppleMusicVibrant.secondary
+                val openPipeline = LocalOpenAudioPipeline.current
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
@@ -1013,6 +1014,10 @@ private fun AppleMusicAudioBadge(modifier: Modifier = Modifier, isCrossfading: B
                         .background(badgeBg)
                         .then(
                             if (pixel) Modifier.border(1.dp, PixelPalette.outline, RectangleShape)
+                            else Modifier
+                        )
+                        .then(
+                            if (openPipeline != null) Modifier.clickable(role = Role.Button, onClick = openPipeline)
                             else Modifier
                         )
                         .padding(horizontal = 7.dp, vertical = 2.dp)

@@ -455,7 +455,10 @@ private fun DerbisNowPlayingContent(
         background = Color.Black
     )
 
-    CompositionLocalProvider(LocalDerbisPlayerBackdrop provides stageBackdrop) {
+    CompositionLocalProvider(
+        LocalDerbisPlayerBackdrop provides stageBackdrop,
+        LocalOpenAudioPipeline provides { showTechnicalAudioInfo = true }
+    ) {
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
@@ -1594,6 +1597,12 @@ private fun DerbisNowPlayingContent(
                 track = track,
                 slots = deckSlots,
                 surfaces = surfaces,
+                playback = deckPlayback,
+                lyrics = state.lyrics,
+                lyricPositionMs = appleMusicLyricsClock.positionMs,
+                accent = heroTone,
+                isPlaying = state.isPlaying,
+                isResolving = state.isResolving,
                 isFavorite = track.id in state.favoriteIds,
                 animated = animated,
                 compact = compactPlayer,
@@ -1604,6 +1613,12 @@ private fun DerbisNowPlayingContent(
                         ?: viewModel.openArtist(track, artistIndex)
                 },
                 onToggleFavorite = { viewModel.toggleFavorite(track) },
+                onPrevious = viewModel::previous,
+                onTogglePlay = viewModel::togglePlay,
+                onNext = viewModel::next,
+                onMore = { showActions = true },
+                onOpenQueue = viewModel::openQueue,
+                onOpenOutput = { showAudioRouteCenter = true },
                 headlineModifier = lyricsFlipSwipeModifier,
                 modifier = deckModifier
             )

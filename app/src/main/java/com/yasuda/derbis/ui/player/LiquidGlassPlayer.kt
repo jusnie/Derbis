@@ -1334,9 +1334,10 @@ internal fun LiquidGlassPlayerScene(
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
+                            val openPipeline = LocalOpenAudioPipeline.current
                             PlayerLiveQualityBadge(
                                 isPlaying = state.isPlaying,
-                                onClick = viewModel::openAudioQualityPanel,
+                                onClick = openPipeline ?: viewModel::openAudioQualityPanel,
                                 modifier = Modifier.padding(top = 6.dp)
                             )
                             if (activeLyric != null && activeLyric.text.isNotBlank() && !lyrOn) {

@@ -2,6 +2,8 @@
 
 package com.yasuda.derbis.feature.cast
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -11,8 +13,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.unit.dp
 import androidx.media3.cast.MediaRouteButton as Media3RouteButton
+import com.yasuda.derbis.ui.theme.DerbisIsPixel
+import com.yasuda.derbis.ui.theme.PixelDesign
+import com.yasuda.derbis.ui.theme.PixelPalette
 
 /**
  * The Cast action, drawn as the glyph alone.
@@ -25,13 +31,20 @@ import androidx.media3.cast.MediaRouteButton as Media3RouteButton
 @Composable
 fun CastRouteButton(modifier: Modifier = Modifier) {
     if (!CastRuntimeInitializer.available) return
+    val pixel = DerbisIsPixel
 
     Box(
-        modifier = modifier,
+        modifier = modifier.then(
+            if (pixel) {
+                Modifier
+                    .background(PixelPalette.surface, RectangleShape)
+                    .border(PixelDesign.border, PixelPalette.outline, RectangleShape)
+            } else Modifier
+        ),
         contentAlignment = Alignment.Center
     ) {
         CompositionLocalProvider(
-            LocalContentColor provides Color.White.copy(alpha = 0.86f)
+            LocalContentColor provides if (pixel) PixelPalette.text else Color.White.copy(alpha = 0.86f)
         ) {
             Media3RouteButton(
                 modifier = Modifier

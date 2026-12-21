@@ -35,24 +35,21 @@ internal enum class PlayerDeckLayout {
  */
 internal val PlayerDeckOrder: List<PlayerVisualMode> = listOf(
     PlayerVisualMode.Flow,
-    PlayerVisualMode.CanvasCard,
+    PlayerVisualMode.Artwork,
     PlayerVisualMode.AppleMusic13,
-    PlayerVisualMode.Pulse,
-    PlayerVisualMode.Frost,
-    PlayerVisualMode.DerbisOne,
     PlayerVisualMode.Vinyl
 )
 
 internal fun PlayerVisualMode.deckLayout(): PlayerDeckLayout = when (this) {
-    PlayerVisualMode.CanvasCard -> PlayerDeckLayout.Sleeve
     PlayerVisualMode.Artwork -> PlayerDeckLayout.Poster
     PlayerVisualMode.AppleMusic13 -> PlayerDeckLayout.AppleMusic13
     PlayerVisualMode.TidalMusic -> PlayerDeckLayout.TidalMusic
-    PlayerVisualMode.Pulse -> PlayerDeckLayout.Pulse
-    PlayerVisualMode.Flow -> PlayerDeckLayout.Flow
-    PlayerVisualMode.Frost -> PlayerDeckLayout.Frost
-    PlayerVisualMode.DerbisOne -> PlayerDeckLayout.One
     PlayerVisualMode.Vinyl -> PlayerDeckLayout.Vinyl
+    PlayerVisualMode.Flow,
+    PlayerVisualMode.CanvasCard,
+    PlayerVisualMode.Pulse,
+    PlayerVisualMode.Frost,
+    PlayerVisualMode.DerbisOne -> PlayerDeckLayout.Flow
 }
 
 /** Only the Apple Music 13 deck supplies the Apple Music palette and scene. */
@@ -69,6 +66,10 @@ internal fun resolvePlayerVisualMode(
     pixel -> PlayerVisualMode.Flow
     sharedMusicSkin -> PlayerVisualMode.AppleMusic13
     prism && !tidal -> PlayerVisualMode.Artwork
+    mode == PlayerVisualMode.CanvasCard ||
+        mode == PlayerVisualMode.Pulse ||
+        mode == PlayerVisualMode.Frost ||
+        mode == PlayerVisualMode.DerbisOne -> PlayerVisualMode.Flow
     else -> mode
 }
 
@@ -98,7 +99,7 @@ internal fun resolvePlayerDeckVisualMode(
 ): PlayerVisualMode = if (layout == mode.deckLayout() || mode == PlayerVisualMode.Artwork) {
     mode
 } else {
-    PlayerVisualMode.CanvasCard
+    PlayerVisualMode.Flow
 }
 
 /**

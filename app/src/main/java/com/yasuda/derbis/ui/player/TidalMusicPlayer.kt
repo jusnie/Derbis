@@ -5,6 +5,7 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -145,11 +146,17 @@ internal fun TidalMusicPlayerScene(
                     modifier = Modifier.weight(1f).padding(end = 10.dp)
                 )
                 val badgeTint = qualityBadge.second
+                val openPipeline = LocalOpenAudioPipeline.current
                 Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(4.dp))
                         .background(badgeTint.copy(alpha = 0.14f))
                         .border(0.8.dp, badgeTint.copy(alpha = 0.48f), RoundedCornerShape(4.dp))
+                        .then(
+                            if (openPipeline != null) {
+                                Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = openPipeline)
+                            } else Modifier
+                        )
                         .padding(horizontal = 8.dp, vertical = 3.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp)

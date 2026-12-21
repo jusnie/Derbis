@@ -225,13 +225,14 @@ private fun SpotifyClassicInfo(
                         qualityLabel.contains("Hi-Fi", ignoreCase = true) ||
                         qualityLabel.contains("Atmos", ignoreCase = true)
                     val badgeColor = if (isLosslessOrAtmos) SpotifyDesign.green else Color(0xFFA0A0A0)
+                    val openPipeline = LocalOpenAudioPipeline.current
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(5.dp),
                         modifier = Modifier
                             .padding(top = 4.dp)
                             .clip(RoundedCornerShape(4.dp))
-                            .clickable(role = Role.Button, onClick = vm::openAudioQualityPanel)
+                            .clickable(role = Role.Button, onClick = openPipeline ?: vm::openAudioQualityPanel)
                     ) {
                         Box(
                             modifier = Modifier

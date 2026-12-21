@@ -159,6 +159,8 @@ internal fun AudioQualityVectorBadgeIcon(
     )
 }
 
+internal val LocalOpenAudioPipeline = androidx.compose.runtime.compositionLocalOf<(() -> Unit)?> { null }
+
 @Composable
 internal fun PlayerLiveQualityBadge(
     isPlaying: Boolean? = null,
@@ -171,15 +173,21 @@ internal fun PlayerLiveQualityBadge(
     val spec by rememberPlayerAudioSpec()
     val label = remember(spec) { playerAudioBadgeLabel(spec) }
     if (label.isEmpty()) return
-    val shape = RoundedCornerShape(6.dp)
+    val openPipeline = LocalOpenAudioPipeline.current
+    val effectiveOnClick = onClick ?: openPipeline
+    val pixel = com.yasuda.derbis.ui.theme.DerbisIsPixel
+    val shape = if (pixel) androidx.compose.ui.graphics.RectangleShape else RoundedCornerShape(6.dp)
+    val resolvedTint = if (pixel) com.yasuda.derbis.ui.theme.PixelPalette.text else tint
+    val resolvedBg = if (pixel) com.yasuda.derbis.ui.theme.PixelPalette.surface else containerColor
+    val resolvedBorder = if (pixel) com.yasuda.derbis.ui.theme.PixelPalette.outline else borderColor
     Row(
         modifier = modifier
             .clip(shape)
-            .background(containerColor)
-            .border(0.7.dp, borderColor, shape)
+            .background(resolvedBg)
+            .border(if (pixel) 1.5.dp else 0.7.dp, resolvedBorder, shape)
             .then(
-                if (onClick != null) {
-                    Modifier.clickable(role = Role.Button, onClick = onClick)
+                if (effectiveOnClick != null) {
+                    Modifier.clickable(role = Role.Button, onClick = effectiveOnClick)
                 } else Modifier
             )
             .padding(horizontal = 8.dp, vertical = 3.dp),
@@ -189,14 +197,14 @@ internal fun PlayerLiveQualityBadge(
         audioQualityBadgeDrawableRes(label)?.let { iconRes ->
             AudioQualityVectorBadgeIcon(
                 drawableRes = iconRes,
-                tint = tint,
+                tint = resolvedTint,
                 height = 10.dp,
                 isPlaying = isPlaying
             )
         }
         Text(
             text = label.uppercase(Locale.ROOT),
-            color = tint,
+            color = resolvedTint,
             fontSize = 10.sp,
             fontWeight = FontWeight.SemiBold,
             letterSpacing = 0.7.sp,

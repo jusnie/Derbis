@@ -489,6 +489,9 @@ private fun FlowHeadline(
                     onArtistClick = onArtistClick,
                     enabled = shown.id == track.id
                 )
+                PlayerLiveQualityBadge(
+                    modifier = Modifier.padding(top = 6.dp)
+                )
             }
         }
         PlayerFavoriteButton(

@@ -85,14 +85,16 @@ internal fun PlayerStudioChipBar(
     val sleepActive = sleepTimerLabel != null
     var menuExpanded by rememberSaveable { mutableStateOf(false) }
 
+    val pixel = DerbisIsPixel
+
     Row(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (pixel) 6.dp else 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         StudioChip(
             icon = Icons.Rounded.Radio,
-            label = strings.continuousRadio,
+            label = if (pixel) "Radio" else strings.continuousRadio,
             active = radioEnabled,
             accent = accent,
             accentContent = accentContent,
@@ -118,7 +120,7 @@ internal fun PlayerStudioChipBar(
         )
         StudioChip(
             icon = Icons.Rounded.Mic,
-            label = strings.karaokeTitle,
+            label = if (pixel) "Vocal" else strings.karaokeTitle,
             active = karaokeMode,
             accent = accent,
             accentContent = accentContent,
@@ -132,7 +134,7 @@ internal fun PlayerStudioChipBar(
         Box(modifier = Modifier.weight(1f)) {
             StudioChip(
                 icon = if (sleepActive) Icons.Rounded.Bedtime else Icons.Rounded.Tune,
-                label = sleepTimerLabel ?: strings.audioQuality,
+                label = sleepTimerLabel ?: if (pixel) "Audio" else strings.audioQuality,
                 active = sleepActive,
                 accent = accent,
                 accentContent = accentContent,
@@ -201,7 +203,9 @@ private fun StudioChip(
     }
     val container: Modifier = if (active) {
         if (pixel) {
-            Modifier.background(accent, capsule)
+            Modifier
+                .background(accent, capsule)
+                .border(PixelDesign.border, PixelPalette.outlineStrong, capsule)
         } else {
             Modifier.derbisGlass(
                 shape = capsule,
@@ -213,7 +217,7 @@ private fun StudioChip(
         }
     } else if (pixel) {
         Modifier
-            .background(Color.White.copy(alpha = 0.08f), capsule)
+            .background(PixelPalette.surface, capsule)
             .border(PixelDesign.border, PixelPalette.outline, capsule)
     } else {
         // White-on-dark film with the edge light: quiet glass for an always-visible strip.
@@ -223,17 +227,21 @@ private fun StudioChip(
             rim = true
         )
     }
-    val contentColor = if (active) accentContent else DerbisPlayerDesign.TextPrimary
+    val contentColor = when {
+        active -> if (pixel) Color.White else accentContent
+        pixel -> PixelPalette.text
+        else -> DerbisPlayerDesign.TextPrimary
+    }
     Row(
         modifier = modifier
-            .heightIn(min = 38.dp)
+            .heightIn(min = if (pixel) 36.dp else 38.dp)
             .then(container)
             .clickable(
                 role = Role.Button,
                 onClick = onClick
             )
             .semantics { this.contentDescription = description }
-            .padding(horizontal = 8.dp, vertical = 8.dp),
+            .padding(horizontal = if (pixel) 5.dp else 8.dp, vertical = if (pixel) 6.dp else 8.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -241,13 +249,13 @@ private fun StudioChip(
             imageVector = icon,
             contentDescription = null,
             tint = contentColor,
-            modifier = Modifier.size(15.dp)
+            modifier = Modifier.size(if (pixel) 14.dp else 15.dp)
         )
-        Spacer(Modifier.width(5.dp))
+        Spacer(Modifier.width(if (pixel) 4.dp else 5.dp))
         Text(
             text = label,
             color = contentColor,
-            fontSize = 11.sp,
+            fontSize = if (pixel) 10.sp else 11.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
