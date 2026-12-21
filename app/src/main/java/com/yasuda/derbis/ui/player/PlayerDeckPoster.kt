@@ -482,6 +482,10 @@ private fun PosterArcScrubber(
     val elapsedMs = if (dragging && durationMs > 0L) (shownFraction * durationMs).toLong() else positionMs
     val remainingMs = (durationMs - elapsedMs).coerceAtLeast(0L)
 
+    val fullPath = remember { Path() }
+    val activePath = remember { Path() }
+    val pathMeasure = remember { PathMeasure() }
+
     Box(
         modifier = modifier
             .pointerInput(onSeek) {
@@ -516,26 +520,24 @@ private fun PosterArcScrubber(
             val h = size.height
             val padStart = w * 0.09f
             val padEnd = w * 0.91f
-            val fullPath = Path().apply {
-                moveTo(padStart, h * 0.90f)
-                quadraticTo(w * 0.56f, h * 0.82f, padEnd, h * 0.14f)
-            }
+            fullPath.reset()
+            fullPath.moveTo(padStart, h * 0.90f)
+            fullPath.quadraticTo(w * 0.56f, h * 0.82f, padEnd, h * 0.14f)
             drawPath(
                 path = fullPath,
                 color = Color.White.copy(alpha = 0.24f),
                 style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round)
             )
             if (shownFraction > 0.002f) {
-                val measure = PathMeasure()
-                measure.setPath(fullPath, false)
-                val activePath = Path()
-                measure.getSegment(0f, measure.length * shownFraction, activePath, true)
+                pathMeasure.setPath(fullPath, false)
+                activePath.reset()
+                pathMeasure.getSegment(0f, pathMeasure.length * shownFraction, activePath, true)
                 drawPath(
                     path = activePath,
                     color = accentColor,
                     style = Stroke(width = 4.5.dp.toPx(), cap = StrokeCap.Round)
                 )
-                val tip = measure.getPosition(measure.length * shownFraction)
+                val tip = pathMeasure.getPosition(pathMeasure.length * shownFraction)
                 if (tip != Offset.Unspecified) {
                     drawCircle(color = Color.White, radius = 5.dp.toPx(), center = tip)
                 }

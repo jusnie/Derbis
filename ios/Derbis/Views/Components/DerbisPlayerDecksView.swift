@@ -878,7 +878,12 @@ struct DerbisPosterPlayerView: View {
     }
 
     private func posterArcScrubber(width: CGFloat, accent: Color) -> some View {
-        let elapsed = (dragFraction != nil && player.duration > 0) ? (dragFraction! * player.duration) : player.currentTime
+        let elapsed: Double = {
+            if let drag = dragFraction, player.duration > 0 {
+                return drag * player.duration
+            }
+            return player.currentTime
+        }()
         let remaining = max(0, player.duration - elapsed)
         return ZStack {
             Canvas { context, size in

@@ -86,7 +86,7 @@ struct DerbisGlassCapsuleModifier: ViewModifier {
         #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
             let base: SwiftUI.Glass = {
-                var g: SwiftUI.Glass = .regular
+                var g: SwiftUI.Glass = theme.skin == .liquidGlass ? .clear : .regular
                 if prominent {
                     g = g.tint(tint ?? theme.accent)
                 } else if let tint = tint {
@@ -179,7 +179,7 @@ struct DerbisGlassCircleModifier: ViewModifier {
         #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
             let base: SwiftUI.Glass = {
-                var g: SwiftUI.Glass = .regular
+                var g: SwiftUI.Glass = theme.skin == .liquidGlass ? .clear : .regular
                 if prominent {
                     g = g.tint(tint ?? theme.accent)
                 } else if let tint = tint {
@@ -282,7 +282,7 @@ struct DerbisGlassPanelModifier: ViewModifier {
         #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
             let base: SwiftUI.Glass = {
-                var g: SwiftUI.Glass = .regular
+                var g: SwiftUI.Glass = theme.skin == .liquidGlass ? .clear : .regular
                 if let tint = tint {
                     g = g.tint(tint)
                 }

@@ -329,6 +329,9 @@ struct DerbisOpticalMaterial: View {
         if let tint = tint {
             return tint.opacity(palette.isLight ? 0.70 : 0.30)
         }
+        if theme.skin == .liquidGlass {
+            return palette.isLight ? Color.white.opacity(0.28) : Color.white.opacity(0.08)
+        }
         let alpha = theme.glassFilmAlpha
         return palette.isLight ? Color.white.opacity(min(0.96, alpha + 0.34)) : Color.white.opacity(alpha * 0.34)
     }
@@ -336,6 +339,9 @@ struct DerbisOpticalMaterial: View {
     private var material: Material {
         if prominent {
             return palette.isLight ? .thickMaterial : .regularMaterial
+        }
+        if theme.skin == .liquidGlass {
+            return .ultraThinMaterial
         }
         switch intensity {
         case .chrome:

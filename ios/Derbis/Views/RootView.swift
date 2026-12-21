@@ -24,6 +24,7 @@ struct RootView: View {
     @ObservedObject private var jam = JamService.shared
 
     @Namespace private var dockTabNamespace
+    @AppStorage("derbis.onboardingCompleted") private var onboardingCompleted: Bool = false
     @State private var activeTab: MainTab = .home
     @State private var showingFullPlayer: Bool = false
     @State private var showingJamSheetFromRoot: Bool = false
@@ -98,6 +99,10 @@ struct RootView: View {
         .preferredColorScheme(theme.colorScheme)
         .statusBarHidden(systemChromeHidden)
         .persistentSystemOverlays(systemChromeHidden ? .hidden : .automatic)
+        .fullScreenCover(isPresented: Binding(get: { !onboardingCompleted }, set: { if !$0 { onboardingCompleted = true } })) {
+            DerbisLiquidGlassOnboardingView(onComplete: { onboardingCompleted = true })
+                .environmentObject(theme)
+        }
         .onAppear {
             theme.dynamicCoverAccent = player.coverVibrantAccent
             refreshGlassArtwork()
@@ -807,5 +812,209 @@ private struct DerbisPillDockButton: View {
         }
         .buttonStyle(.plain)
         .derbisAppearPop()
+    }
+}
+
+struct DerbisLiquidGlassOnboardingView: View {
+    let onComplete: () -> Void
+
+    @EnvironmentObject private var theme: ThemeManager
+    @State private var step: Int = 0
+    @State private var isDarkAppearance: Bool = true
+    @State private var selectedRegion: String = "Philippines"
+    @State private var profileName: String = ""
+    @State private var selectedAvatarIndex: Int = 0
+
+    private let regions = ["Philippines", "United States", "Japan", "United Kingdom", "South Korea", "Global"]
+    private let avatars: [(symbol: String, label: String)] = [
+        ("person.crop.circle.fill", "Listener"),
+        ("cat.fill", "Cat"),
+        ("dog.fill", "Dog"),
+        ("bird.fill", "Bird"),
+        ("hare.fill", "Rabbit"),
+        ("tortoise.fill", "Turtle"),
+        ("pawprint.fill", "Fox"),
+        ("headphones.circle.fill", "DJ")
+    ]
+
+    var body: some View {
+        let fg: Color = isDarkAppearance ? .white : .black
+        let bg: Color = isDarkAppearance ? .black : .white
+        let glassFill: Color = isDarkAppearance ? Color.white.opacity(0.10) : Color.black.opacity(0.06)
+        let glassRim: Color = isDarkAppearance ? Color.white.opacity(0.28) : Color.black.opacity(0.18)
+
+        ZStack {
+            bg.ignoresSafeArea()
+
+            VStack(spacing: 24) {
+                HStack(spacing: 6) {
+                    ForEach(0..<5, id: \.self) { idx in
+                        Capsule()
+                            .fill(idx <= step ? fg : fg.opacity(0.22))
+                            .frame(height: 4)
+                    }
+                }
+                .padding(.top, 16)
+
+                Spacer(minLength: 10)
+
+                switch step {
+                case 0:
+                    VStack(spacing: 14) {
+                        Text("DERBIS")
+                            .font(.system(size: 38, weight: .black, design: .rounded))
+                            .tracking(4)
+                            .foregroundColor(fg)
+                        Text("Hi-Res streaming, synced lyrics & studio decks.")
+                            .font(.system(size: 16, weight: .medium))
+                            .foregroundColor(fg.opacity(0.70))
+                            .multilineTextAlignment(.center)
+                    }
+                case 1:
+                    VStack(alignment: .leading, spacing: 14) {
+                        Text("Choose your region")
+                            .font(.system(size: 26, weight: .bold))
+                            .foregroundColor(fg)
+                        Text("Keeps charts local while preserving English UI.")
+                            .font(.system(size: 13.5))
+                            .foregroundColor(fg.opacity(0.65))
+                        ForEach(regions, id: \.self) { region in
+                            Button { selectedRegion = region } label: {
+                                HStack {
+                                    Text(region)
+                                        .font(.system(size: 15, weight: .semibold))
+                                        .foregroundColor(fg)
+                                    Spacer()
+                                    if selectedRegion == region {
+                                        Image(systemName: "checkmark.circle.fill").foregroundColor(fg)
+                                    }
+                                }
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 12)
+                                .background(glassFill, in: RoundedRectangle(cornerRadius: 14))
+                                .overlay(RoundedRectangle(cornerRadius: 14).stroke(selectedRegion == region ? fg : glassRim, lineWidth: 1))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                case 2:
+                    VStack(spacing: 16) {
+                        Text("Appearance")
+                            .font(.system(size: 26, weight: .bold))
+                            .foregroundColor(fg)
+                        HStack(spacing: 12) {
+                            appearancePill(title: "Dark", selected: isDarkAppearance, fg: fg, glassFill: glassFill, glassRim: glassRim) {
+                                isDarkAppearance = true
+                            }
+                            appearancePill(title: "Light", selected: !isDarkAppearance, fg: fg, glassFill: glassFill, glassRim: glassRim) {
+                                isDarkAppearance = false
+                            }
+                        }
+                    }
+                case 3:
+                    VStack(spacing: 16) {
+                        Text("Your profile")
+                            .font(.system(size: 26, weight: .bold))
+                            .foregroundColor(fg)
+                        TextField("Display name", text: $profileName)
+                            .font(.system(size: 16, weight: .medium))
+                            .foregroundColor(fg)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 12)
+                            .background(glassFill, in: RoundedRectangle(cornerRadius: 14))
+                            .overlay(RoundedRectangle(cornerRadius: 14).stroke(glassRim, lineWidth: 1))
+
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4), spacing: 10) {
+                            ForEach(Array(avatars.enumerated()), id: \.offset) { idx, item in
+                                Button { selectedAvatarIndex = idx } label: {
+                                    VStack(spacing: 5) {
+                                        Image(systemName: item.symbol)
+                                            .font(.system(size: 22))
+                                            .foregroundColor(fg)
+                                        Text(item.label)
+                                            .font(.system(size: 10.5, weight: .semibold))
+                                            .foregroundColor(fg.opacity(0.8))
+                                    }
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 12)
+                                    .background(glassFill, in: RoundedRectangle(cornerRadius: 14))
+                                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(selectedAvatarIndex == idx ? fg : glassRim, lineWidth: selectedAvatarIndex == idx ? 1.6 : 0.8))
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+                default:
+                    VStack(spacing: 14) {
+                        Image(systemName: "waveform.circle.fill")
+                            .font(.system(size: 56))
+                            .foregroundColor(fg)
+                        Text("Ready to listen")
+                            .font(.system(size: 28, weight: .bold))
+                            .foregroundColor(fg)
+                        Text("Uncapped Hi-Res FLAC, unlocked Dolby Atmos & custom skins are active.")
+                            .font(.system(size: 14.5))
+                            .foregroundColor(fg.opacity(0.68))
+                            .multilineTextAlignment(.center)
+                    }
+                }
+
+                Spacer(minLength: 10)
+
+                VStack(spacing: 10) {
+                    Button {
+                        if step < 4 {
+                            withAnimation(.easeInOut(duration: 0.22)) { step += 1 }
+                        } else {
+                            UserDefaults.standard.set(selectedRegion, forKey: "derbis.region")
+                            UserDefaults.standard.set(selectedAvatarIndex, forKey: "derbis.avatarIndex")
+                            if !profileName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                                UserDefaults.standard.set(profileName, forKey: "derbis.profileName")
+                            }
+                            onComplete()
+                        }
+                    } label: {
+                        Text(step < 4 ? "Continue" : "Start Listening")
+                            .font(.system(size: 16, weight: .bold))
+                            .foregroundColor(fg)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 15)
+                            .background(.ultraThinMaterial, in: Capsule())
+                            .overlay(Capsule().stroke(glassRim, lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+
+                    Button(action: onComplete) {
+                        Text("Skip")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundColor(fg.opacity(0.65))
+                            .padding(.vertical, 6)
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(.bottom, 12)
+            }
+            .padding(.horizontal, 24)
+        }
+    }
+
+    private func appearancePill(
+        title: String,
+        selected: Bool,
+        fg: Color,
+        glassFill: Color,
+        glassRim: Color,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 16, weight: .bold))
+                .foregroundColor(fg)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 22)
+                .background(glassFill, in: RoundedRectangle(cornerRadius: 16))
+                .overlay(RoundedRectangle(cornerRadius: 16).stroke(selected ? fg : glassRim, lineWidth: selected ? 1.8 : 0.8))
+        }
+        .buttonStyle(.plain)
     }
 }

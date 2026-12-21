@@ -161,35 +161,36 @@ internal fun Modifier.resolvedDerbisGlass(
     // Under the skin the fallback is the same glass film as the palette panels, not the old
     // near-opaque material: without this the surfaces that cannot sample the page came out
     // darker and flatter than the ones around them.
-    val glassSkin = LocalDerbisLiquidGlassEnabled.current
+    val glassSkin = LocalDerbisLiquidGlassEnabled.current && DerbisIsLiquidGlass
     val fallbackAlpha = if (glassSkin && !opaqueMaterial) {
-        (tokens.fallbackTintAlpha * 0.58f).coerceIn(0.32f, 0.50f)
+        if (DerbisActivePalette.isLight) 0.30f else 0.10f
     } else {
         (tokens.fallbackTintAlpha + if (opaqueMaterial) 0.18f else 0f).coerceIn(0.42f, 0.96f)
     }
     val glassTint = harmonizedTint.copy(
         alpha = if (opaqueMaterial) fallbackAlpha else (tokens.tintAlpha * style.tintAlphaScale).coerceIn(0.08f, 0.42f)
     )
-    // Callers provide an opaque theme fallback as well as translucent contextual fallbacks;
-    // use its hue for a stable material but let the shared role own opacity consistently.
-    val materialFallback = fallbackColor
-        .playerMix(harmonizedTint, 0.12f + style.tintMix * 0.28f)
-        .copy(alpha = fallbackAlpha)
-    val highlight = Color.White.copy(alpha = if (opaqueMaterial) tokens.highlightAlpha * 0.55f else tokens.highlightAlpha)
-    val border = fallbackBorderColor.playerMix(highlight, 0.52f)
-    // Efficient-tier devices only pay for real frosting on the small chrome controls. Content
-    // rows and page surfaces keep the translucent material, which looks identical at rest and
-    // removes dozens of per-frame layer samples from a scrolling settings or library screen.
+    val materialFallback = if (glassSkin && !opaqueMaterial) {
+        Color.White.copy(alpha = fallbackAlpha)
+    } else {
+        fallbackColor
+            .playerMix(harmonizedTint, 0.12f + style.tintMix * 0.28f)
+            .copy(alpha = fallbackAlpha)
+    }
+    val highlight = Color.White.copy(
+        alpha = when {
+            opaqueMaterial -> tokens.highlightAlpha * 0.55f
+            glassSkin -> 0.38f
+            else -> tokens.highlightAlpha
+        }
+    )
+    val border = if (glassSkin && !opaqueMaterial) {
+        Color.White.copy(alpha = if (DerbisActivePalette.isLight) 0.48f else 0.28f)
+    } else {
+        fallbackBorderColor.playerMix(highlight, 0.52f)
+    }
     val tier = LocalDerbisGlassTier.current
-    // The Liquid Glass skin now draws real glass: the page is recorded into a backdrop
-    // layer and every chrome-strength surface samples it (blur, vibrancy, lens). Subtle
-    // content rows keep the cheap translucent material, because sampling the backdrop
-    // per list row is what would cost frames while scrolling.
     val backdropShape = shape as? CornerBasedShape
-    // Every intensity is glass on this skin, not just the chrome-strength ones: a row that
-    // samples the page is the whole point, and the engine already refuses to sample the layer
-    // it is drawn into, so a card inside the recorded page lands on the lightweight material
-    // rather than on a flat panel.
     val backdropReady = backdropShape != null &&
         !opaqueMaterial &&
         LocalDerbisAppBackdrop.current != null
@@ -199,19 +200,11 @@ internal fun Modifier.resolvedDerbisGlass(
             !accessibility.increasedContrast
         return@composed this.derbisBackdropGlass(
             shape = backdropShape,
-            // BitChord's surface film: a neutral near-black (or near-white) at 40%, not a
-            // tint of the artwork. Anything stronger hides the page it is supposed to show.
             tint = defaultGlassSurfaceTint(DerbisActivePalette.isLight),
             lensEnabled = lensAllowed,
-            // The artwork accent washes the glass with the light from behind it, the same
-            // way the iOS material picks up its backdrop.
             bloom = artworkTint
         )
     }
-    // No frost layer any more: a surface either samples the page backdrop with the real
-    // glass, or it is BitChord's lightweight material — the same tint with the edge light —
-    // because a card drawn inside the recorded page must not sample that page. The old
-    // blurred RenderEffect sample was a second, weaker glass stacked under the real one.
     this
         .derbisLightweightGlass(
             shape = shape,

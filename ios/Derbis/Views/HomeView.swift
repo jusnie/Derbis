@@ -33,9 +33,16 @@ struct HomeView: View {
                     VStack(alignment: .leading, spacing: 18) {
                         headerBar
                         moodFilterStrip
-                        soundtrackHeroCard
 
-                        if !speedDialTracks.isEmpty {
+                        if theme.skin == .spotify && !speedDialTracks.isEmpty {
+                            spotifyQuickPickGrid
+                        } else if theme.skin == .appleMusic13 {
+                            appleMusicHeroSection
+                        } else {
+                            soundtrackHeroCard
+                        }
+
+                        if theme.skin != .spotify && !speedDialTracks.isEmpty {
                             speedDialSection
                         }
 
@@ -684,5 +691,97 @@ struct DerbisDiamondMark: View {
             }
         }
         .frame(width: size, height: size)
+    }
+}
+
+private extension HomeView {
+    var spotifyQuickPickGrid: some View {
+        let items = Array(speedDialTracks.prefix(6))
+        let cols = [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)]
+        return LazyVGrid(columns: cols, spacing: 8) {
+            ForEach(items) { track in
+                Button {
+                    HapticsAndGesturesService.shared.playControlTap(style: .light)
+                    player.play(track: track, in: items)
+                } label: {
+                    HStack(spacing: 8) {
+                        TrackArtworkView(url: track.displayArtworkURL, size: 52, cornerRadius: 4)
+                        Text(track.title)
+                            .font(theme.font(size: 12.5, weight: .bold))
+                            .foregroundColor(.white)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
+                        Spacer(minLength: 2)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color(hex: 0x242424), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    @ViewBuilder
+    var appleMusicHeroSection: some View {
+        let featured = Array(speedDialTracks.prefix(4))
+        if featured.isEmpty {
+            soundtrackHeroCard
+        } else {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Top Picks for You")
+                    .font(theme.font(size: 20, weight: .bold))
+                    .foregroundColor(theme.primaryText)
+
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 12) {
+                        ForEach(featured) { track in
+                            Button {
+                                HapticsAndGesturesService.shared.playControlTap(style: .light)
+                                player.play(track: track, in: featured)
+                            } label: {
+                                ZStack(alignment: .bottomLeading) {
+                                    AsyncImage(url: track.displayArtworkURL) { phase in
+                                        switch phase {
+                                        case .success(let image):
+                                            image.resizable().scaledToFill()
+                                        default:
+                                            theme.elevatedSurface
+                                        }
+                                    }
+                                    .frame(width: 248, height: 292)
+                                    .clipped()
+
+                                    LinearGradient(
+                                        stops: [
+                                            .init(color: .clear, location: 0.42),
+                                            .init(color: .black.opacity(0.32), location: 0.65),
+                                            .init(color: .black.opacity(0.72), location: 0.85),
+                                            .init(color: .black.opacity(0.92), location: 1.0)
+                                        ],
+                                        startPoint: .top,
+                                        endPoint: .bottom
+                                    )
+
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text(track.title)
+                                            .font(theme.font(size: 16, weight: .bold))
+                                            .foregroundColor(.white)
+                                            .lineLimit(1)
+                                        Text(track.artist)
+                                            .font(theme.font(size: 13, weight: .medium))
+                                            .foregroundColor(Color.white.opacity(0.78))
+                                            .lineLimit(1)
+                                    }
+                                    .padding(14)
+                                }
+                                .frame(width: 248, height: 292)
+                                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+            }
+        }
     }
 }

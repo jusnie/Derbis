@@ -515,10 +515,9 @@ fun Modifier.derbisLightweightGlass(
 }
 
 
-/** The tint a glass surface is filled with when the caller does not supply one. */
 internal fun defaultGlassSurfaceTint(isLight: Boolean): Color =
     if (isLight) {
-        Color.White.copy(alpha = 0.72f)
+        Color.White.copy(alpha = 0.34f)
     } else {
-        Color(0xFF07080E).copy(alpha = 0.14f)
+        Color.White.copy(alpha = 0.08f)
     }
