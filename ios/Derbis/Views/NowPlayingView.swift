@@ -181,6 +181,45 @@ struct NowPlayingView: View {
                                 onOpenPipeline: { showingAudioPipeline = true },
                                 onOpenMore: { showingStudioConsole = true }
                             )
+                        } else if theme.skin == .spotify && !showingLyrics {
+                            DerbisSpotifyPlayerView(
+                                track: track,
+                                onDismiss: { dismiss() },
+                                onOpenLyrics: {
+                                    withAnimation(.spring(response: 0.34, dampingFraction: 0.86)) {
+                                        showingLyrics = true
+                                    }
+                                },
+                                onOpenQueue: { showingQueue = true },
+                                onOpenPipeline: { showingAudioPipeline = true },
+                                onOpenMore: { showingStudioConsole = true }
+                            )
+                        } else if theme.skin == .youtubeMusic && !showingLyrics {
+                            DerbisYouTubeMusicPlayerView(
+                                track: track,
+                                onDismiss: { dismiss() },
+                                onOpenLyrics: {
+                                    withAnimation(.spring(response: 0.34, dampingFraction: 0.86)) {
+                                        showingLyrics = true
+                                    }
+                                },
+                                onOpenQueue: { showingQueue = true },
+                                onOpenPipeline: { showingAudioPipeline = true },
+                                onOpenMore: { showingStudioConsole = true }
+                            )
+                        } else if theme.skin == .tidal && !showingLyrics {
+                            DerbisTidalPlayerView(
+                                track: track,
+                                onDismiss: { dismiss() },
+                                onOpenLyrics: {
+                                    withAnimation(.spring(response: 0.34, dampingFraction: 0.86)) {
+                                        showingLyrics = true
+                                    }
+                                },
+                                onOpenQueue: { showingQueue = true },
+                                onOpenPipeline: { showingAudioPipeline = true },
+                                onOpenMore: { showingStudioConsole = true }
+                            )
                         } else {
                             VStack(spacing: 0) {
                                 grabberAndTopBar(track: track)
@@ -1882,6 +1921,7 @@ struct UpNextQueueSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var showPlayedHistory: Bool = false
+    @State private var filterHiResOnly: Bool = false
 
     private var playedEntries: [(index: Int, track: Track)] {
         guard !player.queue.isEmpty, player.currentIndex > 0 else { return [] }
@@ -1892,7 +1932,15 @@ struct UpNextQueueSheet: View {
     private var upcomingEntries: [(index: Int, track: Track)] {
         guard !player.queue.isEmpty else { return [] }
         let start = min(max(0, player.currentIndex), player.queue.count - 1)
-        return (start..<player.queue.count).map { ($0, player.queue[$0]) }
+        let base = (start..<player.queue.count).map { ($0, player.queue[$0]) }
+        guard filterHiResOnly else { return base }
+        return base.filter { _, t in
+            t.codecBadge.localizedCaseInsensitiveContains("FLAC") ||
+                t.codecBadge.localizedCaseInsensitiveContains("HI-RES") ||
+                t.codecBadge.localizedCaseInsensitiveContains("LOSSLESS") ||
+                t.codecBadge.localizedCaseInsensitiveContains("ATMOS") ||
+                theme.wifiQuality == .lossless
+        }
     }
 
     var body: some View {
@@ -1905,6 +1953,35 @@ struct UpNextQueueSheet: View {
                         .padding(.horizontal, 16)
                         .padding(.top, 8)
                         .padding(.bottom, 6)
+
+                    HStack(spacing: 8) {
+                        Button {
+                            filterHiResOnly = false
+                        } label: {
+                            Text("All")
+                                .font(theme.font(size: 11.5, weight: .bold))
+                                .foregroundColor(!filterHiResOnly ? theme.onAccentText : theme.secondaryText)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 5)
+                                .background(!filterHiResOnly ? theme.accent : theme.surface, in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+
+                        Button {
+                            filterHiResOnly = true
+                        } label: {
+                            Text("Hi-Res")
+                                .font(theme.font(size: 11.5, weight: .bold))
+                                .foregroundColor(filterHiResOnly ? theme.onAccentText : theme.accent)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 5)
+                                .background(filterHiResOnly ? theme.accent : theme.accent.opacity(0.14), in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        Spacer()
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 6)
 
                     List {
                         if !playedEntries.isEmpty {

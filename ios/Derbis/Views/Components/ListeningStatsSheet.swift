@@ -13,8 +13,21 @@ struct ListeningStatsSheet: View {
     @State private var showingEraseAlert: Bool = false
     @State private var importFeedback: String?
 
+    private var skinRecapBrand: (title: String, subtitle: String, badge: String) {
+        switch theme.skin {
+        case .spotify: return ("Spotify Wrapped", "Your top tracks, artists & minutes", "WRAPPED")
+        case .appleMusic13: return ("Apple Music Replay", "Editorial listening highlights", "REPLAY")
+        case .youtubeMusic: return ("YouTube Music Recap", "Your most-played songs & mixes", "RECAP")
+        case .tidal: return ("TIDAL Rewind", "Hi-Res sessions & top masters", "REWIND")
+        case .pixelUI: return ("8-BIT CHRONICLE", "PIXEL PLAY LOG & HIGH SCORES", "8-BIT")
+        case .liquidGlass: return ("Glass Year", "Refracted listening milestones", "GLASS")
+        case .derbisDefault, .lateNight: return ("Album Replay", "Tidal Buzz listening highlights", "REPLAY")
+        }
+    }
+
     var body: some View {
         let currentSummary = statsStore.summary(for: selectedPeriod, limit: 25)
+        let brand = skinRecapBrand
 
         NavigationStack {
             ZStack {
@@ -22,6 +35,24 @@ struct ListeningStatsSheet: View {
 
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 18) {
+                        HStack(alignment: .center) {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(brand.title)
+                                    .font(theme.font(size: 24, weight: .heavy))
+                                    .foregroundColor(theme.primaryText)
+                                Text(brand.subtitle)
+                                    .font(theme.font(size: 12.5, weight: .medium))
+                                    .foregroundColor(theme.secondaryText)
+                            }
+                            Spacer()
+                            Text(brand.badge)
+                                .font(.system(size: 10, weight: .bold, design: .monospaced))
+                                .foregroundColor(theme.onAccentText)
+                                .padding(.horizontal, 9)
+                                .padding(.vertical, 4)
+                                .background(theme.accent, in: RoundedRectangle(cornerRadius: theme.isPixelSkin ? 0 : 6))
+                        }
+
                         periodPickerStrip
 
                         heroSummaryCard(summary: currentSummary)
@@ -48,7 +79,7 @@ struct ListeningStatsSheet: View {
                     .padding(.bottom, 40)
                 }
             }
-            .navigationTitle("Listening Stats")
+            .navigationTitle(brand.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

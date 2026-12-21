@@ -18,6 +18,7 @@ struct SearchView: View {
     ]
     @State private var searchTask: Task<Void, Never>?
     @State private var selectedArtist: ArtistStudioDestination?
+    @State private var filterHiResOnly: Bool = false
 
     private var matchedArtists: [(name: String, artwork: URL?)] {
         var seen = Set<String>()
@@ -97,6 +98,60 @@ struct SearchView: View {
                                 }
 
                                 if !results.isEmpty {
+                                    VStack(alignment: .leading, spacing: 10) {
+                                        HStack(spacing: 8) {
+                                            Text("Songs")
+                                                .font(theme.font(size: 17, weight: .bold))
+                                                .foregroundColor(theme.primaryText)
+
+                                            Button {
+                                                filterHiResOnly = false
+                                            } label: {
+                                                Text("All")
+                                                    .font(theme.font(size: 11.5, weight: .bold))
+                                                    .foregroundColor(!filterHiResOnly ? theme.onAccentText : theme.secondaryText)
+                                                    .padding(.horizontal, 10)
+                                                    .padding(.vertical, 4)
+                                                    .background(!filterHiResOnly ? theme.accent : theme.surface, in: Capsule())
+                                            }
+                                            .buttonStyle(.plain)
+
+                                            Button {
+                                                filterHiResOnly = true
+                                            } label: {
+                                                Text("Hi-Res")
+                                                    .font(theme.font(size: 11.5, weight: .bold))
+                                                    .foregroundColor(filterHiResOnly ? theme.onAccentText : theme.accent)
+                                                    .padding(.horizontal, 10)
+                                                    .padding(.vertical, 4)
+                                                    .background(filterHiResOnly ? theme.accent : theme.accent.opacity(0.14), in: Capsule())
+                                            }
+                                            .buttonStyle(.plain)
+
+                                            Spacer()
+                                            if let topSeed = results.first {
+                                                Button {
+                                                    HapticsAndGesturesService.shared.playControlTap(style: .medium)
+                                                    player.startSongRadio(from: topSeed)
+                                                } label: {
+                                                    Label("Radio", systemImage: "infinity")
+                                                        .font(theme.font(size: 12, weight: .bold))
+                                                        .foregroundColor(theme.accent)
+                                                }
+                                            }
+                                        }
+                                        let displayedSongs = filterHiResOnly
+                                            ? results.filter { $0.codecBadge.localizedCaseInsensitiveContains("FLAC") || $0.codecBadge.localizedCaseInsensitiveContains("HI-RES") || $0.codecBadge.localizedCaseInsensitiveContains("LOSSLESS") || $0.codecBadge.localizedCaseInsensitiveContains("ATMOS") || theme.wifiQuality == .lossless }
+                                            : results
+                                        LazyVStack(spacing: 2) {
+                                            ForEach(displayedSongs) { track in
+                                                TrackRowView(track: track, contextQueue: displayedSongs)
+                                            }
+                                        }
+                                        .padding(.vertical, 6)
+                                        .derbisCard()
+                                    }
+
                                     if !matchedArtists.isEmpty {
                                         VStack(alignment: .leading, spacing: 10) {
                                             Text("Artists")
@@ -129,32 +184,6 @@ struct SearchView: View {
                                                 }
                                             }
                                         }
-                                    }
-
-                                    VStack(alignment: .leading, spacing: 10) {
-                                        HStack {
-                                            Text("Songs & mixes")
-                                                .font(theme.font(size: 17, weight: .bold))
-                                                .foregroundColor(theme.primaryText)
-                                            Spacer()
-                                            if let topSeed = results.first {
-                                                Button {
-                                                    HapticsAndGesturesService.shared.playControlTap(style: .medium)
-                                                    player.startSongRadio(from: topSeed)
-                                                } label: {
-                                                    Label("Start Radio", systemImage: "infinity")
-                                                        .font(theme.font(size: 12, weight: .bold))
-                                                        .foregroundColor(theme.accent)
-                                                }
-                                            }
-                                        }
-                                        LazyVStack(spacing: 2) {
-                                            ForEach(results) { track in
-                                                TrackRowView(track: track, contextQueue: results)
-                                            }
-                                        }
-                                        .padding(.vertical, 6)
-                                        .derbisCard()
                                     }
                                 } else if hasSearchedCurrentQuery && !isSearching && serverResults.isEmpty && localResults.isEmpty {
                                     VStack(spacing: 10) {

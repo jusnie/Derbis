@@ -273,10 +273,11 @@ struct DerbisFlowStudioChipBar: View {
     let onOpenSimilar: () -> Void
 
     var body: some View {
-        HStack(spacing: 8) {
+        let pixel = theme.isPixelSkin
+        return HStack(spacing: pixel ? 6 : 8) {
             studioChip(
                 icon: "infinity",
-                label: player.endlessListeningEnabled ? "Endless" : "Radio Off",
+                label: pixel ? "Radio" : (player.endlessListeningEnabled ? "Endless" : "Radio Off"),
                 active: player.endlessListeningEnabled
             ) {
                 HapticsAndGesturesService.shared.playSelectionTick()
@@ -301,7 +302,7 @@ struct DerbisFlowStudioChipBar: View {
 
             studioChip(
                 icon: fx.singEnabled ? "mic.slash.fill" : "mic.fill",
-                label: fx.singEnabled ? "Sing \(Int((fx.singVocalLevel * 100).rounded()))%" : "Vocal Cut",
+                label: pixel ? "Vocal" : (fx.singEnabled ? "Sing \(Int((fx.singVocalLevel * 100).rounded()))%" : "Vocal Cut"),
                 active: fx.singEnabled
             ) {
                 HapticsAndGesturesService.shared.playControlTap(style: .light)
@@ -332,18 +333,27 @@ struct DerbisFlowStudioChipBar: View {
                 let timerActive = player.sleepTimerRemainingSec != nil
                 HStack(spacing: 4) {
                     Image(systemName: timerActive ? "moon.zzz.fill" : "sparkles")
-                        .font(.system(size: 10.5, weight: .bold))
+                        .font(.system(size: pixel ? 10 : 10.5, weight: .bold))
                     Text(
                         player.sleepTimerRemainingSec.map { "\(max(1, $0 / 60))m" }
-                            ?? "Similar"
+                            ?? (pixel ? "Audio" : "Similar")
                     )
-                    .font(theme.font(size: 11, weight: .bold))
+                    .font(theme.font(size: pixel ? 10 : 11, weight: .bold))
                     .lineLimit(1)
                 }
-                .foregroundColor(timerActive ? theme.onAccentText : fgPrimary.opacity(0.92))
+                .foregroundColor(pixel ? (timerActive ? Color.white : theme.primaryText) : (timerActive ? theme.onAccentText : fgPrimary.opacity(0.92)))
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 7.5)
-                .derbisGlassCapsule(prominent: timerActive, forceGlassOverBackdrop: forceGlass)
+                .padding(.vertical, pixel ? 6.5 : 7.5)
+                .background(
+                    Group {
+                        if pixel {
+                            Rectangle()
+                                .fill(timerActive ? theme.accent : theme.surface)
+                                .overlay(Rectangle().stroke(theme.border, lineWidth: 1.5))
+                        }
+                    }
+                )
+                .modifier(DerbisChipGlassIfNotPixel(isPixel: pixel, prominent: timerActive, forceGlass: forceGlass))
             }
         }
     }
@@ -354,21 +364,45 @@ struct DerbisFlowStudioChipBar: View {
         active: Bool,
         action: @escaping () -> Void
     ) -> some View {
-        Button(action: action) {
+        let pixel = theme.isPixelSkin
+        return Button(action: action) {
             HStack(spacing: 4) {
                 Image(systemName: icon)
-                    .font(.system(size: 10.5, weight: .bold))
+                    .font(.system(size: pixel ? 10 : 10.5, weight: .bold))
                 Text(label)
-                    .font(theme.font(size: 11, weight: .bold))
+                    .font(theme.font(size: pixel ? 10 : 11, weight: .bold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
-            .foregroundColor(active ? theme.onAccentText : fgPrimary.opacity(0.90))
+            .foregroundColor(pixel ? (active ? Color.white : theme.primaryText) : (active ? theme.onAccentText : fgPrimary.opacity(0.90)))
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 7.5)
-            .derbisGlassCapsule(prominent: active, forceGlassOverBackdrop: forceGlass)
+            .padding(.vertical, pixel ? 6.5 : 7.5)
+            .background(
+                Group {
+                    if pixel {
+                        Rectangle()
+                            .fill(active ? theme.accent : theme.surface)
+                            .overlay(Rectangle().stroke(theme.border, lineWidth: 1.5))
+                    }
+                }
+            )
+            .modifier(DerbisChipGlassIfNotPixel(isPixel: pixel, prominent: active, forceGlass: forceGlass))
         }
         .buttonStyle(.plain)
+    }
+}
+
+private struct DerbisChipGlassIfNotPixel: ViewModifier {
+    let isPixel: Bool
+    let prominent: Bool
+    let forceGlass: Bool
+
+    func body(content: Content) -> some View {
+        if isPixel {
+            content
+        } else {
+            content.derbisGlassCapsule(prominent: prominent, forceGlassOverBackdrop: forceGlass)
+        }
     }
 }
 
@@ -987,5 +1021,563 @@ struct DerbisAudioPipelineSheet: View {
             Spacer()
         }
         .padding(.vertical, 4)
+    }
+}
+
+struct DerbisSpotifyPlayerView: View {
+    let track: Track
+    let onDismiss: () -> Void
+    let onOpenLyrics: () -> Void
+    let onOpenQueue: () -> Void
+    let onOpenPipeline: () -> Void
+    let onOpenMore: () -> Void
+
+    @EnvironmentObject private var player: AudioPlayerEngine
+    @EnvironmentObject private var library: LibraryStore
+    @State private var dragFrac: Double? = nil
+
+    private var frac: Double {
+        if let dragFrac { return dragFrac }
+        guard player.duration > 0 else { return 0 }
+        return min(1, max(0, player.currentTime / player.duration))
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            let artSide = min(geo.size.width - 48, max(220, geo.size.height * 0.40))
+            ZStack {
+                LinearGradient(
+                    colors: [player.ambientPrimary.opacity(0.55), Color(hex: 0x121212), Color(hex: 0x0A0A0A)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .ignoresSafeArea()
+
+                VStack(spacing: 16) {
+                    HStack {
+                        Button(action: onDismiss) {
+                            Image(systemName: "chevron.down")
+                                .font(.system(size: 18, weight: .semibold))
+                                .foregroundColor(.white)
+                                .frame(width: 40, height: 40)
+                        }
+                        Spacer()
+                        VStack(spacing: 2) {
+                            Text("PLAYING FROM")
+                                .font(.system(size: 10, weight: .bold))
+                                .tracking(1.1)
+                                .foregroundColor(Color.white.opacity(0.65))
+                            Text(track.source.rawValue.capitalized)
+                                .font(.system(size: 12.5, weight: .bold))
+                                .foregroundColor(.white)
+                        }
+                        Spacer()
+                        Button(action: onOpenMore) {
+                            Image(systemName: "ellipsis")
+                                .font(.system(size: 18, weight: .semibold))
+                                .foregroundColor(.white)
+                                .frame(width: 40, height: 40)
+                        }
+                    }
+                    .padding(.top, max(8, geo.safeAreaInsets.top))
+
+                    Spacer(minLength: 4)
+
+                    TrackArtworkView(url: track.displayArtworkURL, size: artSide, cornerRadius: 8)
+                        .shadow(color: .black.opacity(0.45), radius: 22, y: 12)
+
+                    Spacer(minLength: 4)
+
+                    HStack(alignment: .center) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(track.title)
+                                .font(.system(size: 22, weight: .bold))
+                                .foregroundColor(.white)
+                                .lineLimit(1)
+                            Text(track.artist)
+                                .font(.system(size: 15, weight: .medium))
+                                .foregroundColor(Color.white.opacity(0.68))
+                                .lineLimit(1)
+                            Button(action: onOpenPipeline) {
+                                HStack(spacing: 5) {
+                                    Circle().fill(Color(hex: 0x1DB954)).frame(width: 6, height: 6)
+                                    Text(track.codecBadge)
+                                        .font(.system(size: 10.5, weight: .bold, design: .monospaced))
+                                        .foregroundColor(Color(hex: 0x1DB954))
+                                }
+                            }
+                            .buttonStyle(.plain)
+                            .padding(.top, 2)
+                        }
+                        Spacer()
+                        Button { library.toggleLike(track) } label: {
+                            Image(systemName: library.isLiked(track) ? "checkmark.circle.fill" : "plus.circle")
+                                .font(.system(size: 26))
+                                .foregroundColor(library.isLiked(track) ? Color(hex: 0x1DB954) : .white)
+                        }
+                    }
+
+                    VStack(spacing: 6) {
+                        Slider(
+                            value: Binding(
+                                get: { frac },
+                                set: { dragFrac = $0 }
+                            ),
+                            in: 0...1,
+                            onEditingChanged: { editing in
+                                if !editing, let target = dragFrac, player.duration > 0 {
+                                    player.seek(to: target * player.duration)
+                                    dragFrac = nil
+                                }
+                            }
+                        )
+                        .tint(.white)
+
+                        HStack {
+                            Text(formatSimpleClock(player.currentTime))
+                            Spacer()
+                            Text("-\(formatSimpleClock(max(0, player.duration - player.currentTime)))")
+                        }
+                        .font(.system(size: 11, weight: .medium, design: .monospaced))
+                        .foregroundColor(Color.white.opacity(0.62))
+                    }
+
+                    HStack {
+                        Button { player.isShuffleEnabled.toggle() } label: {
+                            Image(systemName: "shuffle")
+                                .font(.system(size: 19))
+                                .foregroundColor(player.isShuffleEnabled ? Color(hex: 0x1DB954) : .white)
+                        }
+                        Spacer()
+                        Button { player.skipPrevious() } label: {
+                            Image(systemName: "backward.end.fill")
+                                .font(.system(size: 28))
+                                .foregroundColor(.white)
+                        }
+                        Spacer()
+                        Button { player.togglePlayPause() } label: {
+                            Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                                .font(.system(size: 26, weight: .bold))
+                                .foregroundColor(.black)
+                                .frame(width: 64, height: 64)
+                                .background(Color.white, in: Circle())
+                        }
+                        Spacer()
+                        Button { player.skipNext() } label: {
+                            Image(systemName: "forward.end.fill")
+                                .font(.system(size: 28))
+                                .foregroundColor(.white)
+                        }
+                        Spacer()
+                        Button { cycleRepeat(player) } label: {
+                            Image(systemName: player.repeatMode == .one ? "repeat.1" : "repeat")
+                                .font(.system(size: 19))
+                                .foregroundColor(player.repeatMode == .off ? .white : Color(hex: 0x1DB954))
+                        }
+                    }
+
+                    HStack {
+                        Button(action: onOpenPipeline) {
+                            Image(systemName: "hifispeaker.fill")
+                                .font(.system(size: 18))
+                                .foregroundColor(Color(hex: 0x1DB954))
+                        }
+                        Spacer()
+                        Button(action: onOpenLyrics) {
+                            Image(systemName: "quote.bubble")
+                                .font(.system(size: 18))
+                                .foregroundColor(.white.opacity(0.85))
+                        }
+                        Spacer()
+                        Button(action: onOpenQueue) {
+                            Image(systemName: "list.bullet")
+                                .font(.system(size: 19))
+                                .foregroundColor(.white.opacity(0.85))
+                        }
+                    }
+                    .padding(.top, 4)
+                    .padding(.bottom, max(14, geo.safeAreaInsets.bottom + 4))
+                }
+                .padding(.horizontal, 24)
+            }
+        }
+    }
+}
+
+struct DerbisYouTubeMusicPlayerView: View {
+    let track: Track
+    let onDismiss: () -> Void
+    let onOpenLyrics: () -> Void
+    let onOpenQueue: () -> Void
+    let onOpenPipeline: () -> Void
+    let onOpenMore: () -> Void
+
+    @EnvironmentObject private var player: AudioPlayerEngine
+    @EnvironmentObject private var library: LibraryStore
+    @State private var dragFrac: Double? = nil
+
+    private var frac: Double {
+        if let dragFrac { return dragFrac }
+        guard player.duration > 0 else { return 0 }
+        return min(1, max(0, player.currentTime / player.duration))
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            let artSide = min(geo.size.width - 44, max(220, geo.size.height * 0.40))
+            ZStack {
+                LinearGradient(
+                    colors: [player.ambientPrimary.opacity(0.42), Color(hex: 0x0B0B0B), Color(hex: 0x030303)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .ignoresSafeArea()
+
+                VStack(spacing: 14) {
+                    HStack {
+                        Button(action: onDismiss) {
+                            Image(systemName: "chevron.down")
+                                .font(.system(size: 18, weight: .semibold))
+                                .foregroundColor(.white)
+                                .frame(width: 40, height: 40)
+                        }
+                        Spacer()
+                        HStack(spacing: 0) {
+                            Text("Song")
+                                .font(.system(size: 12.5, weight: .bold))
+                                .foregroundColor(.white)
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 6)
+                                .background(Color.white.opacity(0.18), in: Capsule())
+                            Button(action: onOpenLyrics) {
+                                Text("Lyrics")
+                                    .font(.system(size: 12.5, weight: .semibold))
+                                    .foregroundColor(Color.white.opacity(0.72))
+                                    .padding(.horizontal, 14)
+                                    .padding(.vertical, 6)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        .padding(2)
+                        .background(Color.white.opacity(0.08), in: Capsule())
+                        Spacer()
+                        Button(action: onOpenMore) {
+                            Image(systemName: "ellipsis")
+                                .font(.system(size: 18, weight: .semibold))
+                                .foregroundColor(.white)
+                                .frame(width: 40, height: 40)
+                        }
+                    }
+                    .padding(.top, max(8, geo.safeAreaInsets.top))
+
+                    Spacer(minLength: 4)
+
+                    TrackArtworkView(url: track.displayArtworkURL, size: artSide, cornerRadius: 12)
+                        .shadow(color: .black.opacity(0.5), radius: 22, y: 12)
+
+                    Spacer(minLength: 4)
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(track.title)
+                            .font(.system(size: 23, weight: .bold))
+                            .foregroundColor(.white)
+                            .lineLimit(1)
+                        Text(track.artist)
+                            .font(.system(size: 15, weight: .medium))
+                            .foregroundColor(Color.white.opacity(0.70))
+                            .lineLimit(1)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            Button { library.toggleLike(track) } label: {
+                                Label(library.isLiked(track) ? "Liked" : "Like", systemImage: library.isLiked(track) ? "hand.thumbsup.fill" : "hand.thumbsup")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundColor(.white)
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 7)
+                                    .background(Color.white.opacity(0.12), in: Capsule())
+                            }
+                            Button(action: onOpenPipeline) {
+                                Label(track.codecBadge, systemImage: "waveform")
+                                    .font(.system(size: 11.5, weight: .bold, design: .monospaced))
+                                    .foregroundColor(.white)
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 7)
+                                    .background(Color.white.opacity(0.12), in: Capsule())
+                            }
+                            Button(action: onOpenMore) {
+                                Label("More", systemImage: "ellipsis")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundColor(.white)
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 7)
+                                    .background(Color.white.opacity(0.12), in: Capsule())
+                            }
+                        }
+                    }
+
+                    VStack(spacing: 4) {
+                        Slider(
+                            value: Binding(get: { frac }, set: { dragFrac = $0 }),
+                            in: 0...1,
+                            onEditingChanged: { editing in
+                                if !editing, let target = dragFrac, player.duration > 0 {
+                                    player.seek(to: target * player.duration)
+                                    dragFrac = nil
+                                }
+                            }
+                        )
+                        .tint(.white)
+
+                        HStack {
+                            Text(formatSimpleClock(player.currentTime))
+                            Spacer()
+                            Text(formatSimpleClock(player.duration))
+                        }
+                        .font(.system(size: 11, weight: .medium, design: .monospaced))
+                        .foregroundColor(Color.white.opacity(0.65))
+                    }
+
+                    HStack {
+                        Button { player.isShuffleEnabled.toggle() } label: {
+                            Image(systemName: "shuffle")
+                                .font(.system(size: 18))
+                                .foregroundColor(player.isShuffleEnabled ? .white : Color.white.opacity(0.55))
+                        }
+                        Spacer()
+                        Button { player.skipPrevious() } label: {
+                            Image(systemName: "backward.end.fill")
+                                .font(.system(size: 28))
+                                .foregroundColor(.white)
+                        }
+                        Spacer()
+                        Button { player.togglePlayPause() } label: {
+                            Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                                .font(.system(size: 28, weight: .bold))
+                                .foregroundColor(.black)
+                                .frame(width: 68, height: 68)
+                                .background(Color.white, in: Circle())
+                        }
+                        Spacer()
+                        Button { player.skipNext() } label: {
+                            Image(systemName: "forward.end.fill")
+                                .font(.system(size: 28))
+                                .foregroundColor(.white)
+                        }
+                        Spacer()
+                        Button { cycleRepeat(player) } label: {
+                            Image(systemName: player.repeatMode == .one ? "repeat.1" : "repeat")
+                                .font(.system(size: 18))
+                                .foregroundColor(player.repeatMode == .off ? Color.white.opacity(0.55) : .white)
+                        }
+                    }
+
+                    HStack {
+                        Button(action: onOpenQueue) {
+                            Text("UP NEXT")
+                                .font(.system(size: 11.5, weight: .bold))
+                                .foregroundColor(Color.white.opacity(0.82))
+                        }
+                        Spacer()
+                        Button(action: onOpenLyrics) {
+                            Text("LYRICS")
+                                .font(.system(size: 11.5, weight: .bold))
+                                .foregroundColor(Color.white.opacity(0.82))
+                        }
+                        Spacer()
+                        Button(action: onOpenPipeline) {
+                            Text("PIPELINE")
+                                .font(.system(size: 11.5, weight: .bold))
+                                .foregroundColor(Color.white.opacity(0.82))
+                        }
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.top, 6)
+                    .padding(.bottom, max(14, geo.safeAreaInsets.bottom + 4))
+                }
+                .padding(.horizontal, 22)
+            }
+        }
+    }
+}
+
+struct DerbisTidalPlayerView: View {
+    let track: Track
+    let onDismiss: () -> Void
+    let onOpenLyrics: () -> Void
+    let onOpenQueue: () -> Void
+    let onOpenPipeline: () -> Void
+    let onOpenMore: () -> Void
+
+    @EnvironmentObject private var player: AudioPlayerEngine
+    @EnvironmentObject private var library: LibraryStore
+    @State private var dragFrac: Double? = nil
+
+    private var frac: Double {
+        if let dragFrac { return dragFrac }
+        guard player.duration > 0 else { return 0 }
+        return min(1, max(0, player.currentTime / player.duration))
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            let artSide = min(geo.size.width - 36, max(230, geo.size.height * 0.42))
+            let tidalCyan = Color(hex: 0x00FFFF)
+            ZStack {
+                Color.black.ignoresSafeArea()
+
+                VStack(spacing: 14) {
+                    HStack {
+                        Button(action: onDismiss) {
+                            Image(systemName: "chevron.down")
+                                .font(.system(size: 18, weight: .semibold))
+                                .foregroundColor(.white)
+                                .frame(width: 40, height: 40)
+                        }
+                        Spacer()
+                        Button(action: onOpenPipeline) {
+                            Text(track.codecBadge)
+                                .font(.system(size: 10.5, weight: .bold, design: .monospaced))
+                                .tracking(0.8)
+                                .foregroundColor(tidalCyan)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 4)
+                                .background(tidalCyan.opacity(0.14), in: RoundedRectangle(cornerRadius: 4))
+                                .overlay(RoundedRectangle(cornerRadius: 4).stroke(tidalCyan.opacity(0.45), lineWidth: 0.8))
+                        }
+                        .buttonStyle(.plain)
+                        Spacer()
+                        Button(action: onOpenMore) {
+                            Image(systemName: "ellipsis")
+                                .font(.system(size: 18, weight: .semibold))
+                                .foregroundColor(.white)
+                                .frame(width: 40, height: 40)
+                        }
+                    }
+                    .padding(.top, max(8, geo.safeAreaInsets.top))
+
+                    Spacer(minLength: 4)
+
+                    TrackArtworkView(url: track.displayArtworkURL, size: artSide, cornerRadius: 4)
+
+                    Spacer(minLength: 4)
+
+                    HStack(alignment: .center) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(track.title)
+                                .font(.system(size: 22, weight: .bold))
+                                .foregroundColor(.white)
+                                .lineLimit(1)
+                            Text(track.artist)
+                                .font(.system(size: 15, weight: .medium))
+                                .foregroundColor(Color(hex: 0x94949E))
+                                .lineLimit(1)
+                        }
+                        Spacer()
+                        Button { library.toggleLike(track) } label: {
+                            Image(systemName: library.isLiked(track) ? "heart.fill" : "heart")
+                                .font(.system(size: 22))
+                                .foregroundColor(library.isLiked(track) ? tidalCyan : .white)
+                        }
+                    }
+
+                    VStack(spacing: 4) {
+                        Slider(
+                            value: Binding(get: { frac }, set: { dragFrac = $0 }),
+                            in: 0...1,
+                            onEditingChanged: { editing in
+                                if !editing, let target = dragFrac, player.duration > 0 {
+                                    player.seek(to: target * player.duration)
+                                    dragFrac = nil
+                                }
+                            }
+                        )
+                        .tint(tidalCyan)
+
+                        HStack {
+                            Text(formatSimpleClock(player.currentTime))
+                            Spacer()
+                            Text(formatSimpleClock(player.duration))
+                        }
+                        .font(.system(size: 11, weight: .medium, design: .monospaced))
+                        .foregroundColor(Color(hex: 0x94949E))
+                    }
+
+                    HStack {
+                        Button { player.isShuffleEnabled.toggle() } label: {
+                            Image(systemName: "shuffle")
+                                .font(.system(size: 18))
+                                .foregroundColor(player.isShuffleEnabled ? tidalCyan : Color(hex: 0x94949E))
+                        }
+                        Spacer()
+                        Button { player.skipPrevious() } label: {
+                            Image(systemName: "backward.fill")
+                                .font(.system(size: 24))
+                                .foregroundColor(.white)
+                        }
+                        Spacer()
+                        Button { player.togglePlayPause() } label: {
+                            Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                                .font(.system(size: 26, weight: .bold))
+                                .foregroundColor(.black)
+                                .frame(width: 64, height: 64)
+                                .background(Color.white, in: Circle())
+                        }
+                        Spacer()
+                        Button { player.skipNext() } label: {
+                            Image(systemName: "forward.fill")
+                                .font(.system(size: 24))
+                                .foregroundColor(.white)
+                        }
+                        Spacer()
+                        Button { cycleRepeat(player) } label: {
+                            Image(systemName: player.repeatMode == .one ? "repeat.1" : "repeat")
+                                .font(.system(size: 18))
+                                .foregroundColor(player.repeatMode == .off ? Color(hex: 0x94949E) : tidalCyan)
+                        }
+                    }
+
+                    HStack {
+                        Button(action: onOpenLyrics) {
+                            Image(systemName: "quote.bubble")
+                                .font(.system(size: 19))
+                                .foregroundColor(.white.opacity(0.85))
+                        }
+                        Spacer()
+                        Button(action: onOpenPipeline) {
+                            Image(systemName: "airplayaudio")
+                                .font(.system(size: 19))
+                                .foregroundColor(tidalCyan)
+                        }
+                        Spacer()
+                        Button(action: onOpenQueue) {
+                            Image(systemName: "list.bullet")
+                                .font(.system(size: 19))
+                                .foregroundColor(.white.opacity(0.85))
+                        }
+                    }
+                    .padding(.horizontal, 24)
+                    .padding(.top, 4)
+                    .padding(.bottom, max(14, geo.safeAreaInsets.bottom + 4))
+                }
+                .padding(.horizontal, 20)
+            }
+        }
+    }
+}
+
+private func formatSimpleClock(_ seconds: Double) -> String {
+    let s = max(0, Int(seconds))
+    return String(format: "%d:%02d", s / 60, s % 60)
+}
+
+@MainActor
+private func cycleRepeat(_ player: AudioPlayerEngine) {
+    switch player.repeatMode {
+    case .off: player.repeatMode = .all
+    case .all: player.repeatMode = .one
+    case .one: player.repeatMode = .off
     }
 }

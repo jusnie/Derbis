@@ -87,20 +87,15 @@ struct SettingsView: View {
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 18) {
                         HStack {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Studio")
-                                    .font(theme.font(size: 26, weight: .bold))
-                                    .foregroundColor(theme.primaryText)
-                                Text("Skin, deck, sound & sync")
-                                    .font(theme.font(size: 12))
-                                    .foregroundColor(theme.secondaryText)
-                            }
+                            Text("Settings")
+                                .font(theme.font(size: 28, weight: .bold))
+                                .foregroundColor(theme.primaryText)
                             Spacer()
                             Button {
                                 haptics.playControlTap(style: .light)
-                                showingReceiptSheet = true
+                                showingListeningStatsSheet = true
                             } label: {
-                                Label("Receipt", systemImage: "doc.plaintext.fill")
+                                Label("Recap", systemImage: "sparkles")
                                     .font(theme.font(size: 12.5, weight: .bold))
                                     .foregroundColor(theme.accent)
                                     .padding(.horizontal, 12)
@@ -112,10 +107,80 @@ struct SettingsView: View {
 
                         statusBannerView
 
-                        studioQuickHubSection
-                        sectionTitle("Categories")
-                        ForEach(SettingsCategory.allCases) { category in
-                            categoryRow(category)
+                        reChordSettingsGroup(title: "APPEARANCE") {
+                            reChordCategoryNavRow(
+                                category: .appearance,
+                                icon: "paintpalette.fill",
+                                title: "Theme & Skin",
+                                value: theme.skin.title
+                            )
+                            Divider().opacity(0.22).padding(.leading, 48)
+                            reChordCategoryNavRow(
+                                category: .appearance,
+                                icon: theme.effectivePlayerDeck.icon,
+                                title: "Player Deck",
+                                value: theme.effectivePlayerDeck.title
+                            )
+                            Divider().opacity(0.22).padding(.leading, 48)
+                            reChordCategoryNavRow(
+                                category: .fonts,
+                                icon: "textformat",
+                                title: "Typography",
+                                value: theme.fontChoice.rawValue.replacingOccurrences(of: "_", with: " ").capitalized
+                            )
+                        }
+
+                        reChordSettingsGroup(title: "PLAYBACK") {
+                            reChordCategoryNavRow(
+                                category: .audio,
+                                icon: "waveform",
+                                title: "Streaming Quality & Addons",
+                                value: "\(theme.wifiQuality.label)\(theme.dolbyAtmosEnabled ? " · Atmos" : "")"
+                            )
+                            Divider().opacity(0.22).padding(.leading, 48)
+                            Button {
+                                haptics.playSelectionTick()
+                                showingAudioStudioSheet = true
+                            } label: {
+                                reChordSettingsRowLabel(
+                                    icon: "slider.vertical.3",
+                                    title: "Audio Studio & EQ",
+                                    value: "32-bit DSP"
+                                )
+                            }
+                            .buttonStyle(.plain)
+                        }
+
+                        reChordSettingsGroup(title: "LIBRARY & ACCOUNTS") {
+                            reChordCategoryNavRow(
+                                category: .listening,
+                                icon: "headphones",
+                                title: "Listening & Lyrics",
+                                value: "Recap"
+                            )
+                            Divider().opacity(0.22).padding(.leading, 48)
+                            reChordCategoryNavRow(
+                                category: .accountsSync,
+                                icon: "person.crop.circle.fill",
+                                title: "Accounts & Sync",
+                                value: googleSync.isSignedIn ? "Connected" : "Sign in"
+                            )
+                            Divider().opacity(0.22).padding(.leading, 48)
+                            reChordCategoryNavRow(
+                                category: .storageBackup,
+                                icon: "cylinder.split.1x2.fill",
+                                title: "Storage & Backup",
+                                value: "Export"
+                            )
+                        }
+
+                        reChordSettingsGroup(title: "SYSTEM") {
+                            reChordCategoryNavRow(
+                                category: .about,
+                                icon: "info.circle.fill",
+                                title: "About Derbis",
+                                value: "v1.8"
+                            )
                         }
                     }
                     .padding(.horizontal, 16)
@@ -1835,6 +1900,65 @@ struct SettingsView: View {
                 }
             }
         }
+    }
+
+    @ViewBuilder
+    private func reChordSettingsGroup<Content: View>(
+        title: String,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title)
+                .font(.system(size: 11, weight: .bold, design: .monospaced))
+                .tracking(1.1)
+                .foregroundColor(theme.secondaryText)
+                .padding(.leading, 4)
+
+            VStack(spacing: 0) {
+                content()
+            }
+            .derbisSurfaceCard()
+        }
+    }
+
+    private func reChordCategoryNavRow(
+        category: SettingsCategory,
+        icon: String,
+        title: String,
+        value: String
+    ) -> some View {
+        NavigationLink(value: category) {
+            reChordSettingsRowLabel(icon: icon, title: title, value: value)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func reChordSettingsRowLabel(
+        icon: String,
+        title: String,
+        value: String
+    ) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundColor(theme.accent)
+                .frame(width: 24)
+            Text(title)
+                .font(theme.font(size: 14.5, weight: .semibold))
+                .foregroundColor(theme.primaryText)
+                .lineLimit(1)
+            Spacer()
+            Text(value)
+                .font(theme.font(size: 12.5, weight: .medium))
+                .foregroundColor(theme.secondaryText)
+                .lineLimit(1)
+            Image(systemName: "chevron.right")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundColor(theme.secondaryText.opacity(0.7))
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 13)
+        .contentShape(Rectangle())
     }
 
     private func sectionTitle(_ text: String) -> some View {
