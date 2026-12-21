@@ -1334,6 +1334,11 @@ internal fun LiquidGlassPlayerScene(
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
+                            PlayerLiveQualityBadge(
+                                isPlaying = state.isPlaying,
+                                onClick = viewModel::openAudioQualityPanel,
+                                modifier = Modifier.padding(top = 6.dp)
+                            )
                             if (activeLyric != null && activeLyric.text.isNotBlank() && !lyrOn) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,

@@ -213,7 +213,7 @@ internal fun SearchSessionSnapshot.withSectionPage(
 
 private fun mergeSectionPage(base: SearchResults, filter: SearchFilter, page: SearchSectionPage): SearchResults =
     when (filter) {
-        SearchFilter.Songs -> base.copy(
+        SearchFilter.Songs, SearchFilter.HiRes -> base.copy(
             topTrack = base.topTrack ?: page.songs.firstOrNull(),
             songs = mergeSearchSongs(base.songs, page.songs)
         )

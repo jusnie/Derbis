@@ -117,7 +117,7 @@ internal fun youTubeMusicSearchEntries(
         val longest = mixed.maxOfOrNull { it.size } ?: 0
         for (index in 0 until longest) mixed.forEach { group -> group.getOrNull(index)?.let(::add) }
     }
-    return (songs.take(leadingSongs).map { YouTubeMusicSearchEntry.Song(it) } + interleaved + songs.drop(leadingSongs).map { YouTubeMusicSearchEntry.Song(it) })
+    return (songs.map { YouTubeMusicSearchEntry.Song(it) } + interleaved)
         .distinctBy { it.key }
 }
 
@@ -128,7 +128,7 @@ internal fun youTubeMusicFilteredEntries(
     topArtist: ArtistHit?
 ): List<YouTubeMusicSearchEntry> = when (filter) {
     SearchFilter.All -> youTubeMusicSearchEntries(songs, data.artists.filterNot { it == topArtist }, data.videos, data.playlists, data.albums)
-    SearchFilter.Songs -> songs.map { YouTubeMusicSearchEntry.Song(it) }
+    SearchFilter.Songs, SearchFilter.HiRes -> songs.map { YouTubeMusicSearchEntry.Song(it) }
     SearchFilter.Videos -> data.videos.map { YouTubeMusicSearchEntry.Video(it) }
     SearchFilter.Artists -> data.artists.map { YouTubeMusicSearchEntry.Artist(it) }
     SearchFilter.Playlists -> data.playlists.map { YouTubeMusicSearchEntry.Playlist(it) }

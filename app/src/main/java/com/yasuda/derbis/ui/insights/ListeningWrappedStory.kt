@@ -260,8 +260,28 @@ private fun WrappedYearPicker(
     }
 }
 
-private fun wrappedReplayLabel(year: Int, runningYear: Boolean): String =
-    if (runningYear) "REPLAY '$year · SO FAR" else "REPLAY '$year"
+private fun wrappedSkinAccent(fallback: Color): Color = when {
+    com.yasuda.derbis.ui.theme.DerbisIsSpotify -> Color(0xFF1ED760)
+    com.yasuda.derbis.ui.theme.DerbisIsAppleMusic -> Color(0xFFFC3C44)
+    com.yasuda.derbis.ui.theme.DerbisIsYouTubeMusic -> Color(0xFFFF0033)
+    com.yasuda.derbis.ui.theme.DerbisIsTidal -> Color(0xFF00FFFF)
+    com.yasuda.derbis.ui.theme.DerbisIsPixel -> com.yasuda.derbis.ui.theme.PixelPalette.cyan
+    DerbisIsLiquidGlass -> Color(0xFF7DD3FC)
+    else -> Color(0xFFA8CAFF)
+}
+
+private fun wrappedReplayLabel(year: Int, runningYear: Boolean): String {
+    val prefix = when {
+        com.yasuda.derbis.ui.theme.DerbisIsSpotify -> "WRAPPED"
+        com.yasuda.derbis.ui.theme.DerbisIsAppleMusic -> "REPLAY"
+        com.yasuda.derbis.ui.theme.DerbisIsYouTubeMusic -> "RECAP"
+        com.yasuda.derbis.ui.theme.DerbisIsTidal -> "REWIND"
+        com.yasuda.derbis.ui.theme.DerbisIsPixel -> "8-BIT CHRONICLE"
+        DerbisIsLiquidGlass -> "GLASS REPLAY"
+        else -> "ALBUM REPLAY"
+    }
+    return if (runningYear) "$prefix '$year · SO FAR" else "$prefix '$year"
+}
 
 @Composable
 private fun WrappedTagContent(text: String, icon: @Composable () -> Unit) {
@@ -404,12 +424,14 @@ internal fun ListeningWrappedStory(
         }
     }
 
+    val skinAccent = wrappedSkinAccent(accent)
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(WrappedBackground)
     ) {
-        WrappedBackdrop(covers = covers, accent = accent, intro = page == WrappedPage.Intro)
+        WrappedBackdrop(covers = covers, accent = skinAccent, intro = page == WrappedPage.Intro)
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -420,12 +442,12 @@ internal fun ListeningWrappedStory(
                 count = pages.size,
                 current = pageIndex,
                 progress = { currentProgress },
-                accent = accent
+                accent = skinAccent
             )
             WrappedTopBar(
                 year = state.year,
                 closeLabel = strings.close,
-                accent = accent,
+                accent = skinAccent,
                 share = shareCard,
                 shareLabel = strings.share,
                 onClose = onClose
@@ -435,7 +457,7 @@ internal fun ListeningWrappedStory(
             WrappedYearPicker(
                 years = state.years,
                 selected = state.year,
-                accent = accent,
+                accent = skinAccent,
                 onSelect = onSelectYear
             )
             Box(
@@ -456,7 +478,7 @@ internal fun ListeningWrappedStory(
                     shortYear = shortYear,
                     strings = strings,
                     locale = locale,
-                    accent = accent,
+                    accent = skinAccent,
                     animationsEnabled = animationsEnabled,
                     otherYears = state.years.filter { it != state.year },
                     onSelectYear = onSelectYear,
@@ -977,29 +999,58 @@ private fun WrappedBackdrop(covers: List<String>, accent: Color, intro: Boolean)
     val sin2T = Math.sin(rad * 2.0).toFloat()
     val cos2T = Math.cos(rad * 2.0).toFloat()
 
-    // Apple Music Replay continuously shifting vibrant hues (HSV color wheel rotation)
-    val color1 = remember(time) { hsvColor((time * 0.85f + 330f) % 360f, 0.88f, 0.95f) } // Neon magenta / electric rose
-    val color2 = remember(time) { hsvColor((time * 0.70f + 195f) % 360f, 0.85f, 0.92f) } // Bright cyan / electric blue
-    val color3 = remember(time) { hsvColor((time * 0.90f + 40f) % 360f, 0.92f, 0.98f) }  // Vibrant sunset amber / coral
-    val color4 = remember(time) { hsvColor((time * 0.75f + 265f) % 360f, 0.86f, 0.90f) } // Deep royal violet / indigo
+    val pixel = com.yasuda.derbis.ui.theme.DerbisIsPixel
+    val spotify = com.yasuda.derbis.ui.theme.DerbisIsSpotify
+    val apple = com.yasuda.derbis.ui.theme.DerbisIsAppleMusic
+    val ytm = com.yasuda.derbis.ui.theme.DerbisIsYouTubeMusic
+    val tidal = com.yasuda.derbis.ui.theme.DerbisIsTidal
+    val glass = DerbisIsLiquidGlass
+
+    val baseBg = when {
+        pixel -> com.yasuda.derbis.ui.theme.PixelPalette.black
+        spotify -> Color(0xFF121212)
+        ytm -> Color(0xFF030303)
+        tidal -> Color(0xFF000000)
+        apple -> Color(0xFF040508)
+        glass -> Color(0xFF040508)
+        else -> Color(0xFF080808)
+    }
+
+    val (color1, color2, color3, color4) = when {
+        spotify -> listOf(Color(0xFF1ED760), Color(0xFFE8115B), Color(0xFF450AF5), Color(0xFFFF6B00))
+        ytm -> listOf(Color(0xFFFF0033), Color(0xFFFF4E45), Color(0xFF7A28FF), Color(0xFF1E1E24))
+        tidal -> listOf(Color(0xFF00FFFF), Color(0xFFFFD43B), Color(0xFF0EA5E9), Color(0xFF0A1922))
+        pixel -> listOf(
+            com.yasuda.derbis.ui.theme.PixelPalette.cyan,
+            com.yasuda.derbis.ui.theme.PixelPalette.pink,
+            com.yasuda.derbis.ui.theme.PixelPalette.violet,
+            com.yasuda.derbis.ui.theme.PixelPalette.panel
+        )
+        glass -> listOf(Color(0xFF7DD3FC), Color(0xFFA78BFA), Color(0xFF38BDF8), Color(0xFF1E1B4B))
+        apple -> listOf(
+            remember(time) { hsvColor((time * 0.85f + 330f) % 360f, 0.88f, 0.95f) },
+            remember(time) { hsvColor((time * 0.70f + 195f) % 360f, 0.85f, 0.92f) },
+            remember(time) { hsvColor((time * 0.90f + 40f) % 360f, 0.92f, 0.98f) },
+            remember(time) { hsvColor((time * 0.75f + 265f) % 360f, 0.86f, 0.90f) }
+        )
+        else -> listOf(Color(0xFFA8CAFF), Color(0xFFFFF16B), Color(0xFF94B3FF), Color(0xFF172478))
+    }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF040508))
+            .background(baseBg)
     ) {
-        // Living dynamic ambient blur canvas with multi-orb fluid mesh gradients
         Canvas(modifier = Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
 
-            // Base gradient wash
             drawRect(
                 brush = Brush.verticalGradient(
                     colors = listOf(
-                        color4.copy(alpha = 0.35f),
-                        Color(0xFF040508),
-                        color1.copy(alpha = 0.28f)
+                        color4.copy(alpha = if (pixel) 0.25f else 0.35f),
+                        baseBg,
+                        color1.copy(alpha = if (pixel) 0.18f else 0.28f)
                     )
                 )
             )

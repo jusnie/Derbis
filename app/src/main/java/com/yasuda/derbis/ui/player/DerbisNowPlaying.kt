@@ -728,7 +728,14 @@ private fun DerbisNowPlayingContent(
             }
         }
         val headerBlock: @Composable () -> Unit = {
-            if (immersiveArtworkDeck && track != null) {
+            if (
+                immersiveArtworkDeck &&
+                track != null &&
+                !DerbisIsYouTubeMusic &&
+                !DerbisIsSpotify &&
+                !DerbisIsTidal &&
+                !DerbisIsPixel
+            ) {
                 MeltTopBar(
                     // Mock eyebrow: always "PLAYING FROM ALBUM" (already localized).
                     eyebrow = if (track.album.isBlank()) strings.playingFrom else strings.glassPlayingFromAlbum,
@@ -1314,17 +1321,7 @@ private fun DerbisNowPlayingContent(
             queue = deckQueue,
             dock = dockBlock,
             dockActions = dockActionsFor,
-            creditsEyebrow = creditWriters
-                ?.takeIf { it.second.isNotEmpty() && !appleMusicPlayer }
-                ?.let { (id, writers) ->
-                    PlayerCreditsEyebrow(
-                        trackId = id,
-                        heading = strings.trackCreditsCopy().writtenBy,
-                        names = writers,
-                        contentDescription = strings.trackCreditsCopy().title,
-                        onClick = { showTrackCredits = true }
-                    )
-                },
+            creditsEyebrow = null,
             // The Flow studio chip bar (iOS parity): Endless, speed, vocal cut, sleep/studio.
             chips = if (!liveRadio && !state.isVideoMode && !compactPlayer) {
                 {
@@ -1999,39 +1996,6 @@ private fun DerbisNowPlayingContent(
                     onClick = { videoFullscreen = false }
                 )
             }
-        }
-
-        val captionWriters = creditWriters?.takeIf { it.first == track?.id }?.second.orEmpty()
-        AnimatedVisibility(
-            // Apple Music 13 keeps the upper artwork area clean; credits remain available from
-            // the player actions instead of floating as a written-by overlay.
-            visible = captionWriters.isNotEmpty() &&
-                !liveRadio &&
-                !appleMusicPlayer &&
-                !appleMusicImmersive &&
-                !state.isVideoMode &&
-                playerPane != DerbisPlayerPane.SideBySide &&
-                deckLayout != PlayerDeckLayout.Pulse &&
-                // Same rule on the glass player, whichever deck is selected.
-                !DerbisIsLiquidGlass,
-            enter = fadeIn(tween(if (animated) CreditsCaptionRevealMs else 0)),
-            exit = fadeOut(tween(if (animated) CreditsCaptionRevealMs / 2 else 0)),
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .derbisSafeTopPadding()
-                .padding(
-                    end = gutter,
-                    top = DerbisPlayerDesign.MinimumTouchTarget + DerbisPlayerDesign.SpaceLg
-                )
-                .zIndex(24f)
-        ) {
-            PlayerCreditsCaption(
-                heading = strings.trackCreditsCopy().writtenBy,
-                names = captionWriters,
-                contentDescription = strings.trackCreditsCopy().title,
-                surfaces = surfaces,
-                onClick = { showTrackCredits = true }
-            )
         }
 
         if (showTopArtistCluster) {

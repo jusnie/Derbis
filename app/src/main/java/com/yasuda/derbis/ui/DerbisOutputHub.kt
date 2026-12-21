@@ -53,7 +53,7 @@ import androidx.compose.ui.graphics.Color
 import com.yasuda.derbis.ui.theme.obsidianCardSurface
 import com.yasuda.derbis.ui.theme.obsidianGlassOrb
 
-private val OutputHeroShape = RoundedCornerShape(28.dp)
+private val OutputHeroShape = RoundedCornerShape(20.dp)
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -77,64 +77,80 @@ internal fun DerbisOutputHub(
         stream?.averageBitrate ?: 0,
         stream?.sampleRate ?: 0
     )
+    val cleanSource = track?.source
+        ?.takeIf { it.isNotBlank() && !it.contains("JioSaavn", ignoreCase = true) }
+        ?: "Direct"
+    val qualityValue = streamDetails.ifBlank { cleanSource }
     val dspActive = audioSettings.equalizerEnabled ||
         audioSettings.replayGainActive ||
         audioSettings.virtualizer > 0 ||
         audioSettings.preampDb != 0f
 
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    val outputGlass = com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass
+    val pixel = com.yasuda.derbis.ui.theme.DerbisIsPixel
+    val cardShape: Shape = if (pixel) androidx.compose.ui.graphics.RectangleShape else OutputHeroShape
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = copy.outputTitle,
-            color = DerbisCyan,
-            fontSize = 14.sp,
+            color = DerbisMuted,
+            fontSize = 11.5.sp,
             fontWeight = FontWeight.Bold,
-            letterSpacing = 0.2.sp,
-            modifier = Modifier.padding(start = 6.dp, top = 6.dp)
+            letterSpacing = 0.8.sp,
+            modifier = Modifier.padding(start = 4.dp, top = 4.dp)
         )
-        val outputGlass = com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass
-        Box(
+        Surface(
+            shape = cardShape,
+            color = when {
+                outputGlass -> Color.Transparent
+                pixel -> com.yasuda.derbis.ui.theme.PixelPalette.ink
+                else -> com.yasuda.derbis.ui.theme.DerbisPanel
+            },
+            border = when {
+                outputGlass -> null
+                pixel -> androidx.compose.foundation.BorderStroke(
+                    com.yasuda.derbis.ui.theme.PixelDesign.border,
+                    com.yasuda.derbis.ui.theme.PixelPalette.outline
+                )
+                else -> androidx.compose.foundation.BorderStroke(1.dp, DerbisAdaptiveHairline)
+            },
             modifier = Modifier
                 .fillMaxWidth()
                 .then(
-                    if (outputGlass) {
-                        Modifier.obsidianCardSurface(OutputHeroShape, shadowDp = 12.dp)
-                    } else {
-                        Modifier.background(AudioTonalSurface, OutputHeroShape)
-                    }
+                    if (outputGlass) Modifier.obsidianCardSurface(OutputHeroShape, shadowDp = 10.dp)
+                    else Modifier
                 )
-                .padding(18.dp)
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     Surface(
                         modifier = Modifier
-                            .size(54.dp)
+                            .size(40.dp)
                             .then(if (outputGlass) Modifier.obsidianGlassOrb(6.dp) else Modifier),
-                        shape = if (outputGlass) CircleShape else MaterialShapes.Cookie9Sided.toShape(),
-                        color = if (outputGlass) Color.Transparent else DerbisCyan.copy(alpha = 0.2f)
+                        shape = if (pixel) androidx.compose.ui.graphics.RectangleShape else CircleShape,
+                        color = if (outputGlass) Color.Transparent else DerbisCyan.copy(alpha = 0.14f)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = outputRouteIcon(route),
                                 contentDescription = null,
                                 tint = if (outputGlass) Color(0xFFF5F5F7) else DerbisCyan,
-                                modifier = Modifier.size(24.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
-                    Spacer(Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = copy.currentOutput,
-                            color = DerbisCyan,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.sp
-                        )
                         Text(
                             text = route?.displayName?.ifBlank { routeSummary } ?: routeSummary,
                             color = DerbisText,
-                            fontSize = 18.sp,
+                            fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -142,57 +158,56 @@ internal fun DerbisOutputHub(
                         Text(
                             text = "$routeSummary · ${output.volumePercent}%",
                             color = DerbisMuted,
-                            fontSize = 12.sp,
+                            fontSize = 11.5.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    TextButton(
+                        onClick = { openDerbisSystemOutputSwitcher(context) },
+                        shape = if (pixel) androidx.compose.ui.graphics.RectangleShape else CircleShape,
+                        colors = ButtonDefaults.textButtonColors(
+                            containerColor = DerbisCyan.copy(alpha = 0.14f)
+                        ),
+                        modifier = Modifier.sizeIn(minHeight = 36.dp)
+                    ) {
+                        Text(
+                            text = copy.chooseOutput,
+                            color = DerbisCyan,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
                         )
                     }
                 }
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     OutputMetric(
                         label = copy.streamQuality,
-                        value = streamDetails.ifBlank { track?.source?.ifBlank { "Auto" } ?: "Auto" },
-                        shape = RoundedCornerShape(topStart = 18.dp, bottomStart = 18.dp, topEnd = 6.dp, bottomEnd = 6.dp),
-                        modifier = Modifier.weight(1f)
+                        value = qualityValue,
+                        shape = if (pixel) androidx.compose.ui.graphics.RectangleShape else RoundedCornerShape(12.dp),
+                        modifier = Modifier.weight(1.35f)
                     )
                     OutputMetric(
                         label = "DSP",
                         value = if (dspActive) copy.dspActive else copy.dspOff,
-                        shape = RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 18.dp, bottomEnd = 18.dp),
-                        modifier = Modifier.weight(1f)
+                        shape = if (pixel) androidx.compose.ui.graphics.RectangleShape else RoundedCornerShape(12.dp),
+                        modifier = Modifier.weight(0.85f)
                     )
-                }
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = copy.systemManaged,
-                        color = DerbisMuted,
-                        fontSize = 11.sp,
-                        modifier = Modifier.weight(1f)
-                    )
-                    TextButton(
-                        onClick = { openDerbisSystemOutputSwitcher(context) },
-                        shape = CircleShape,
-                        colors = ButtonDefaults.textButtonColors(containerColor = DerbisCyan.copy(alpha = 0.16f)),
-                        modifier = Modifier.sizeIn(minHeight = 48.dp)
-                    ) {
-                        Text(copy.chooseOutput, color = DerbisCyan, fontWeight = FontWeight.Bold)
-                    }
                 }
             }
         }
-        if (output.connected.size > 1) {
+        val otherRoutes = output.connected
+            .filterNot { candidate -> route != null && candidate.sameRouteAs(route) }
+            .map { it.displayName.trim() }
+            .filter { it.isNotBlank() }
+            .distinctBy { it.lowercase(Locale.ROOT) }
+            .take(2)
+        if (otherRoutes.isNotEmpty()) {
             Text(
-                text = output.connected
-                    .filterNot { candidate ->
-                        route != null && candidate.sameRouteAs(route)
-                    }
-                    .take(2)
-                    .joinToString(" · ") { it.displayName },
+                text = otherRoutes.joinToString(" · "),
                 color = DerbisMuted,
                 fontSize = 11.sp,
                 maxLines = 1,
@@ -207,10 +222,11 @@ internal fun DerbisOutputHub(
 private fun OutputMetric(label: String, value: String, shape: Shape, modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier,
-        color = DerbisAdaptiveChip,
-        shape = shape
+        color = Color.White.copy(alpha = 0.05f),
+        shape = shape,
+        border = androidx.compose.foundation.BorderStroke(0.8.dp, DerbisAdaptiveHairline)
     ) {
-        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)) {
             Text(label, color = DerbisMuted, fontSize = 10.sp, fontWeight = FontWeight.Medium)
             Text(
                 value,

@@ -1087,7 +1087,7 @@ internal fun StudioHomeHeader(
         return
     }
     if (DerbisIsPixel) {
-        PixelHomeHeader(greeting, today.takeIf { name.isBlank() }.orEmpty(), hero, spec.inset, onSearch, onSettings, dayPart, name)
+        PixelHomeHeader(greeting, today.takeIf { name.isBlank() }.orEmpty(), hero, spec.inset, onSearch, onSettings, dayPart, name, topBleed = topBleed)
         return
     }
     if (style == HomeStyle.MaterialExpressive && hero != null) {

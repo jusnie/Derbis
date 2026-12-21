@@ -84,7 +84,8 @@ internal fun TidalMusicPlayerScene(
     onRepeat: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val qualityBadge = tidalQualityBadge(track)
+    val liveAudioSpec by rememberPlayerAudioSpec()
+    val qualityBadge = remember(track, liveAudioSpec) { tidalQualityBadge(track, liveAudioSpec) }
     val animated = LocalAnimationsEnabled.current
     val paletteKey = remember(track.id, track.thumbnailUrl, track.largeThumbnailUrl) {
         ArtworkPaletteCache.key(track.id, track.thumbnailUrl, track.largeThumbnailUrl)
@@ -227,12 +228,24 @@ internal fun TidalMusicPlayerScene(
     }
 }
 
-private fun tidalQualityBadge(track: Track): Pair<String, Color> {
+private fun tidalQualityBadge(track: Track, spec: PlayerAudioSpec): Pair<String, Color> {
+    val live = playerAudioBadgeLabel(spec)
+    if (live.isNotEmpty()) {
+        val lower = live.lowercase()
+        return when {
+            lower.contains("atmos") -> "DOLBY ATMOS" to TidalDesign.accent
+            lower.contains("hi-fi") || lower.contains("hi-res") || lower.contains("24-bit") -> "MAX · ${live.uppercase()}" to TidalDesign.gold
+            lower.contains("flac") || lower.contains("lossless") || lower.contains("alac") -> live.uppercase() to TidalDesign.accent
+            else -> live.uppercase() to TidalDesign.white.copy(alpha = 0.86f)
+        }
+    }
     val src = "${track.source} ${track.playbackManifest?.streams?.firstOrNull { it.selected }?.qualityLabel.orEmpty()}".lowercase()
     return when {
         src.contains("atmos") || src.contains("eac3") -> "DOLBY ATMOS" to TidalDesign.accent
         src.contains("24-bit") || src.contains("hi-res") || src.contains("hires") -> "MAX · FLAC" to TidalDesign.gold
         src.contains("flac") || src.contains("alac") || src.contains("wav") || src.contains("lossless") -> "HIGH · FLAC" to TidalDesign.accent
+        src.contains("opus") -> "OPUS" to TidalDesign.white.copy(alpha = 0.86f)
+        src.contains("aac") -> "AAC" to TidalDesign.white.copy(alpha = 0.86f)
         else -> "HIGH" to TidalDesign.white.copy(alpha = 0.86f)
     }
 }

@@ -1,6 +1,21 @@
 package com.yasuda.derbis.ui.player
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
+import java.util.Locale
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -142,4 +157,51 @@ internal fun AudioQualityVectorBadgeIcon(
             .width(height * 1.5f)
             .then(motionModifier)
     )
+}
+
+@Composable
+internal fun PlayerLiveQualityBadge(
+    isPlaying: Boolean? = null,
+    tint: Color = Color.White.copy(alpha = 0.88f),
+    containerColor: Color = Color.White.copy(alpha = 0.12f),
+    borderColor: Color = Color.White.copy(alpha = 0.18f),
+    onClick: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    val spec by rememberPlayerAudioSpec()
+    val label = remember(spec) { playerAudioBadgeLabel(spec) }
+    if (label.isEmpty()) return
+    val shape = RoundedCornerShape(6.dp)
+    Row(
+        modifier = modifier
+            .clip(shape)
+            .background(containerColor)
+            .border(0.7.dp, borderColor, shape)
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(role = Role.Button, onClick = onClick)
+                } else Modifier
+            )
+            .padding(horizontal = 8.dp, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        audioQualityBadgeDrawableRes(label)?.let { iconRes ->
+            AudioQualityVectorBadgeIcon(
+                drawableRes = iconRes,
+                tint = tint,
+                height = 10.dp,
+                isPlaying = isPlaying
+            )
+        }
+        Text(
+            text = label.uppercase(Locale.ROOT),
+            color = tint,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 0.7.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
 }

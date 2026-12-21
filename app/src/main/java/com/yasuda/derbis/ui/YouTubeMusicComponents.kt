@@ -15,12 +15,15 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -73,18 +76,31 @@ internal fun youTubeMusicViewportWidth(): Dp = LocalConfiguration.current.screen
 @Composable
 internal fun YouTubeMusicBrandMark(title: String, modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        androidx.compose.foundation.Image(
-            painter = androidx.compose.ui.res.painterResource(com.yasuda.derbis.R.drawable.derbis_logo),
-            contentDescription = null,
-            modifier = Modifier.size(34.dp).graphicsLayer {
-                scaleX = 1.9f
-                scaleY = 1.9f
+        Box(
+            modifier = Modifier
+                .size(28.dp)
+                .clip(CircleShape)
+                .background(YouTubeMusicDesign.red),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(20.dp)
+                    .border(1.4.dp, Color.White, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = androidx.compose.material.icons.Icons.Rounded.PlayArrow,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(13.dp)
+                )
             }
-        )
+        }
         Spacer(Modifier.width(8.dp))
         Text(
-            title, color = YouTubeMusicDesign.text, fontSize = 27.sp, lineHeight = 30.sp,
-            fontWeight = FontWeight.Bold, letterSpacing = (-1.0).sp, maxLines = 1
+            title, color = YouTubeMusicDesign.text, fontSize = 23.sp, lineHeight = 26.sp,
+            fontWeight = FontWeight.Bold, letterSpacing = (-0.8).sp, maxLines = 1
         )
     }
 }
@@ -99,6 +115,7 @@ internal fun YouTubeMusicTopBar(
     modifier: Modifier = Modifier,
     trailing: (@Composable RowScope.() -> Unit)? = null
 ) {
+    val collabProfile by com.yasuda.derbis.feature.collab.CollaborativePlaylistStore.profile.collectAsStateWithLifecycle()
     Row(
         modifier.fillMaxWidth().height(YouTubeMusicDesign.topBarHeight).padding(start = YouTubeMusicDesign.gutter, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -110,8 +127,12 @@ internal fun YouTubeMusicTopBar(
             Modifier.size(48.dp).clip(CircleShape).derbisPressable(onClick = onSettings, role = Role.Button, onClickLabel = settingsLabel),
             contentAlignment = Alignment.Center
         ) {
-            Box(Modifier.size(YouTubeMusicDesign.avatar).clip(CircleShape).background(YouTubeMusicDesign.surfaceHigh), contentAlignment = Alignment.Center) {
-                Icon(Icons.Outlined.Settings, settingsLabel, tint = YouTubeMusicDesign.text, modifier = Modifier.size(20.dp))
+            Box(Modifier.size(YouTubeMusicDesign.avatar).clip(CircleShape), contentAlignment = Alignment.Center) {
+                AnimatedDerbisUserIcon(
+                    icon = collabProfile.avatarIcon,
+                    size = YouTubeMusicDesign.avatar,
+                    active = false
+                )
             }
         }
     }

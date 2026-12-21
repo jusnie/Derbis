@@ -53,13 +53,15 @@ internal fun YouTubeMusicBottomTabs(
     val ordered = remember(entries) {
         YouTubeMusicTabOrder.mapNotNull { tab -> entries.firstOrNull { it.tab == tab } } + entries.filter { it.tab !in YouTubeMusicTabOrder }
     }
-    Column(modifier.fillMaxWidth().background(YouTubeMusicDesign.navBar)) {
+    Column(modifier.fillMaxWidth().background(Color(0xFF1A1A1A))) {
+        androidx.compose.material3.HorizontalDivider(thickness = 0.5.dp, color = Color.White.copy(alpha = 0.08f))
         Row(
             Modifier.fillMaxWidth().height(YouTubeMusicDesign.navHeight).selectableGroup(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             ordered.forEach { entry ->
                 val active = entry.tab == selected
+                val tint = if (active) Color.White else YouTubeMusicDesign.textSecondary
                 Column(
                     Modifier.weight(1f).fillMaxHeight()
                         .selectable(active, role = Role.Tab, onClick = { onSelect(entry, active) }),
@@ -67,12 +69,12 @@ internal fun YouTubeMusicBottomTabs(
                 ) {
                     Icon(
                         youTubeMusicTabIcon(entry.tab, active, entry), null,
-                        tint = YouTubeMusicDesign.text, modifier = Modifier.size(YouTubeMusicDesign.navIcon)
+                        tint = tint, modifier = Modifier.size(YouTubeMusicDesign.navIcon)
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        entry.label, color = YouTubeMusicDesign.text, fontSize = 12.sp, lineHeight = 14.sp,
-                        fontWeight = if (active) FontWeight.Medium else FontWeight.Normal,
+                        entry.label, color = tint, fontSize = 11.sp, lineHeight = 13.sp,
+                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
                         style = MaterialTheme.typography.labelSmall,
                         textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis
                     )

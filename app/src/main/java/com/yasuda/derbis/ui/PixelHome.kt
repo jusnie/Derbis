@@ -112,7 +112,8 @@ internal fun PixelHomeHeader(
     onSearch: () -> Unit,
     onSettings: () -> Unit,
     dayPart: String = "",
-    name: String = ""
+    name: String = "",
+    topBleed: Dp = 0.dp
 ) {
     val strings = LocalDerbisStrings.current
     val p = PixelPalette
@@ -121,7 +122,7 @@ internal fun PixelHomeHeader(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(p.panel)
-                .padding(horizontal = inset, vertical = 10.dp),
+                .padding(start = inset, end = inset, top = topBleed + 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {

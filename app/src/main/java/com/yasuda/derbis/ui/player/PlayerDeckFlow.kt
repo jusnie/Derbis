@@ -365,6 +365,12 @@ private fun FlowStage(
                 artworkCap = artworkCap
             )
         } else {
+            val defaultBuzz = !com.yasuda.derbis.ui.theme.DerbisIsPixel &&
+                !com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass &&
+                !com.yasuda.derbis.ui.theme.DerbisIsSpotify &&
+                !com.yasuda.derbis.ui.theme.DerbisIsAppleMusic &&
+                !com.yasuda.derbis.ui.theme.DerbisIsYouTubeMusic &&
+                !com.yasuda.derbis.ui.theme.DerbisIsTidal
             slots.stage(
                 track,
                 Modifier
@@ -373,13 +379,13 @@ private fun FlowStage(
                         val progress = playProgress.value
                         scaleX = pressScale.value
                         scaleY = pressScale.value
-                        shape = flowCoverShape(progress)
+                        shape = if (defaultBuzz) RoundedCornerShape(6.dp) else flowCoverShape(progress)
                         clip = true
                         shadowElevation = FlowCoverShadow.toPx() * lerp(0.45f, 1f, progress)
                         ambientShadowColor = glow
                         spotShadowColor = glow
                     },
-                FlowStageCorner
+                if (defaultBuzz) 6.dp else FlowStageCorner
             )
         }
         slots.gestures(track, Modifier.matchParentSize())

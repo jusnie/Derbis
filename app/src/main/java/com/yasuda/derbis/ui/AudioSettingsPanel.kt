@@ -17,6 +17,18 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.SignalCellularAlt
+import androidx.compose.material.icons.rounded.Wifi
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.Dp
+import com.yasuda.derbis.R
+import com.yasuda.derbis.data.DerbisStreamingQualityPrefs
+import com.yasuda.derbis.ui.theme.DerbisOnAccent
+import com.yasuda.derbis.ui.theme.obsidianCardSurface
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.semantics.role
@@ -289,68 +301,27 @@ internal fun AudioSettingsPanel(
                         audioSettings = audioSettings
                     )
                 }
+                item {
+                    com.yasuda.derbis.ui.player.DerbisAudioPipelineCard(
+                        track = currentTrack,
+                        audioSettings = audioSettings,
+                        output = outputState,
+                        initiallyExpanded = false
+                    )
+                }
 
                 item { AudioSectionLabel(strings.audioSectionQuality) }
                 item {
-                    AudioQualityRow(
-                        // A stale "Auto" from an old backup can never leave the row with no segment lit.
-                        selected = DerbisAudioQuality.normalize(selected),
-                        labels = listOf(
-                            strings.audioQualityLow to DerbisAudioQuality.LOW,
-                            strings.audioQualityMedium to DerbisAudioQuality.MEDIUM,
-                            strings.audioQualityHigh to DerbisAudioQuality.HIGH,
-                            strings.audioQualityLossless to DerbisAudioQuality.LOSSLESS
-                        ),
-                        onSelect = onSelect
-                    )
-                }
-                item {
-                    val qualitySubtitle = when (DerbisAudioQuality.normalize(selected).lowercase()) {
-                        "low" -> "Low · 48 kbps data saver (AAC/Opus)"
-                        "medium" -> "Medium · 98 – 128 kbps balanced audio"
-                        "high" -> "High · 300+ kbps (320 kbps HQ upgrade with highest fallback)"
-                        else -> "Lossless · FLAC / ALAC when the source has it; the player badge shows Lossless or Hi-Fi instead of the codec"
-                    }
-                    Text(
-                        text = qualitySubtitle,
-                        color = DerbisMuted,
-                        fontSize = 12.sp,
-                        lineHeight = 16.sp,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
-                    )
-                }
-                item {
-                    AudioToggleRow(
-                        title = "Dolby Atmos",
-                        subtitle = when {
-                            !dolbyAtmosSupported ->
-                                "This phone ships no Dolby E-AC-3 decoder, so an Atmos rendition would play as silence. Off here, and the stereo copy is taken instead."
-                            dolbyAtmosEnabled ->
-                                "Take the E-AC-3 JOC mix when a source has one. It carries height objects but it is lossy, so Lossless still prefers FLAC."
-                            else ->
-                                "Off. Atmos is lossy E-AC-3; Derbis takes the stereo copy instead, which is also what a wired lossless listener wants."
-                        },
-                        checked = dolbyAtmosEnabled && dolbyAtmosSupported,
-                        enabled = dolbyAtmosSupported,
-                        onCheckedChange = onDolbyAtmos
+                    ReChordStreamingQualityCard(
+                        fallbackQuality = selected,
+                        dolbyAtmosEnabled = dolbyAtmosEnabled,
+                        dolbyAtmosSupported = dolbyAtmosSupported,
+                        onDolbyAtmos = onDolbyAtmos,
+                        onActiveQualityChanged = onSelect
                     )
                 }
                 item {
                     PluginBridgeSettingsSection()
-                }
-                item {
-                    AlternativeAudioCard(
-                        title = strings.alternativeAudioTitle,
-                        description = strings.alternativeAudioSubtitle,
-                        selected = highQualityAudioMode,
-                        options = listOf(
-                            HighQualityAudioMode.OFF to strings.alternativeAudioOff,
-                            HighQualityAudioMode.AUTOMATIC to strings.alternativeAudioAutomatic,
-                            HighQualityAudioMode.PREFER_320 to strings.alternativeAudioPrefer320
-                        ),
-                        onSelect = onHighQualityAudioMode
-                    )
                 }
                 item { AudioSectionLabel(strings.audioSectionEqualizer) }
                 item {
@@ -2723,3 +2694,287 @@ private fun formatBufferSeconds(value: Float, languageCode: String): String =
         minimumFractionDigits = 0
         maximumFractionDigits = 1
     }.format(value.toDouble())
+
+@Composable
+private fun ReChordStreamingQualityCard(
+    fallbackQuality: String,
+    dolbyAtmosEnabled: Boolean,
+    dolbyAtmosSupported: Boolean,
+    onDolbyAtmos: (Boolean) -> Unit,
+    onActiveQualityChanged: (String) -> Unit
+) {
+    val context = LocalContext.current
+    LaunchedEffect(context, fallbackQuality) {
+        DerbisStreamingQualityPrefs.ensureLoaded(context, fallbackQuality)
+    }
+    val qualityState by DerbisStreamingQualityPrefs.state.collectAsState()
+    val isMetered = remember(context) { DerbisStreamingQualityPrefs.isMeteredConnection(context) }
+    var editingWifi by remember { mutableStateOf<Boolean?>(null) }
+
+    val glass = com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass
+    val pixel = com.yasuda.derbis.ui.theme.DerbisIsPixel
+    val cardShape = if (pixel) androidx.compose.ui.graphics.RectangleShape else RoundedCornerShape(16.dp)
+
+    Surface(
+        shape = cardShape,
+        color = when {
+            glass -> Color.Transparent
+            pixel -> com.yasuda.derbis.ui.theme.PixelPalette.ink
+            else -> DerbisPanel
+        },
+        border = when {
+            glass -> null
+            pixel -> BorderStroke(
+                com.yasuda.derbis.ui.theme.PixelDesign.border,
+                com.yasuda.derbis.ui.theme.PixelPalette.outline
+            )
+            else -> BorderStroke(1.dp, DerbisAdaptiveHairline)
+        },
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(
+                if (glass) Modifier.obsidianCardSurface(RoundedCornerShape(16.dp))
+                else Modifier
+            )
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            ReChordQualityConnectionRow(
+                icon = Icons.Rounded.Wifi,
+                title = "On Wi-Fi",
+                inUse = !isMetered,
+                value = DerbisStreamingQualityPrefs.qualityLabel(qualityState.wifiQuality),
+                hourly = DerbisStreamingQualityPrefs.qualityHourlyUsage(qualityState.wifiQuality),
+                onClick = { editingWifi = true }
+            )
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(start = 52.dp)
+                    .height(Dp.Hairline)
+                    .background(DerbisAdaptiveHairline)
+            )
+            ReChordQualityConnectionRow(
+                icon = Icons.Rounded.SignalCellularAlt,
+                title = "On mobile data",
+                inUse = isMetered,
+                value = DerbisStreamingQualityPrefs.qualityLabel(qualityState.cellularQuality),
+                hourly = DerbisStreamingQualityPrefs.qualityHourlyUsage(qualityState.cellularQuality),
+                onClick = { editingWifi = false }
+            )
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(start = 52.dp)
+                    .height(Dp.Hairline)
+                    .background(DerbisAdaptiveHairline)
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onDolbyAtmos(!dolbyAtmosEnabled) }
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_audio_dolby_atmos),
+                    contentDescription = null,
+                    tint = DerbisText,
+                    modifier = Modifier.size(22.dp)
+                )
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = "Dolby Atmos",
+                        color = DerbisText,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Text(
+                        text = if (dolbyAtmosSupported) {
+                            "Play the immersive surround version when available."
+                        } else {
+                            "Unlocked · requests Dolby Atmos (E-AC-3 JOC) with stereo fallback if unsupported."
+                        },
+                        color = DerbisMuted,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp
+                    )
+                }
+                Switch(
+                    checked = dolbyAtmosEnabled,
+                    enabled = true,
+                    onCheckedChange = onDolbyAtmos,
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = DerbisOnAccent,
+                        checkedTrackColor = DerbisCyan
+                    )
+                )
+            }
+        }
+    }
+
+    val targetWifi = editingWifi
+    if (targetWifi != null) {
+        val currentSelection = if (targetWifi) qualityState.wifiQuality else qualityState.cellularQuality
+        val options = listOf(
+            DerbisAudioQuality.LOSSLESS,
+            DerbisAudioQuality.HIGH,
+            DerbisAudioQuality.MEDIUM,
+            DerbisAudioQuality.LOW
+        )
+        AlertDialog(
+            onDismissRequest = { editingWifi = null },
+            containerColor = if (pixel) com.yasuda.derbis.ui.theme.PixelPalette.ink else DerbisPanel,
+            titleContentColor = DerbisText,
+            textContentColor = DerbisText,
+            title = {
+                Text(
+                    text = if (targetWifi) "Streaming quality on Wi-Fi" else "Streaming quality on mobile data",
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    options.forEach { tier ->
+                        val selectedTier = DerbisAudioQuality.normalize(currentSelection) == tier
+                        Surface(
+                            onClick = {
+                                if (targetWifi) {
+                                    DerbisStreamingQualityPrefs.setWifiQuality(context, tier)
+                                    if (!isMetered) onActiveQualityChanged(tier)
+                                } else {
+                                    DerbisStreamingQualityPrefs.setCellularQuality(context, tier)
+                                    if (isMetered) onActiveQualityChanged(tier)
+                                }
+                                editingWifi = null
+                            },
+                            shape = if (pixel) androidx.compose.ui.graphics.RectangleShape else RoundedCornerShape(12.dp),
+                            color = if (selectedTier) DerbisCyan.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.04f),
+                            border = BorderStroke(
+                                1.dp,
+                                if (selectedTier) DerbisCyan.copy(alpha = 0.55f) else DerbisAdaptiveHairline
+                            ),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Text(
+                                            text = DerbisStreamingQualityPrefs.qualityLabel(tier),
+                                            color = DerbisText,
+                                            fontSize = 14.5.sp,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                        Text(
+                                            text = DerbisStreamingQualityPrefs.qualityHourlyUsage(tier),
+                                            color = if (selectedTier) DerbisCyan else DerbisMuted,
+                                            fontSize = 11.5.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                    Text(
+                                        text = DerbisStreamingQualityPrefs.qualityDetail(tier),
+                                        color = DerbisMuted,
+                                        fontSize = 11.5.sp,
+                                        lineHeight = 15.sp
+                                    )
+                                }
+                                if (selectedTier) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Check,
+                                        contentDescription = null,
+                                        tint = DerbisCyan,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { editingWifi = null }) {
+                    Text("Close", color = DerbisCyan, fontWeight = FontWeight.Bold)
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun ReChordQualityConnectionRow(
+    icon: ImageVector,
+    title: String,
+    inUse: Boolean,
+    value: String,
+    hourly: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = DerbisText,
+            modifier = Modifier.size(21.dp)
+        )
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = title,
+                    color = DerbisText,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium
+                )
+                if (inUse) {
+                    Text(
+                        text = "IN USE",
+                        color = DerbisText,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(Color.White.copy(alpha = 0.14f))
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                    )
+                }
+            }
+            Text(
+                text = hourly,
+                color = DerbisMuted,
+                fontSize = 11.5.sp
+            )
+        }
+        Text(
+            text = value,
+            color = DerbisMuted,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium
+        )
+        Icon(
+            imageVector = Icons.Rounded.ChevronRight,
+            contentDescription = null,
+            tint = DerbisMuted.copy(alpha = 0.7f),
+            modifier = Modifier.size(18.dp)
+        )
+    }
+}

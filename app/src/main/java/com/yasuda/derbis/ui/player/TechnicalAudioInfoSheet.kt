@@ -181,6 +181,15 @@ internal fun TechnicalAudioInfoSheet(
                     ?: copy.unavailable
             )
 
+            DerbisAudioPipelineCard(
+                track = track,
+                audioSettings = audioSettings,
+                output = output,
+                audioNormalization = audioNormalization,
+                initiallyExpanded = true,
+                modifier = Modifier.padding(top = 14.dp)
+            )
+
             TechnicalAudioSection(copy.runtime, runtimeRows)
             TechnicalAudioSection(copy.source, sourceRows)
             TechnicalAudioSection(copy.enhancedAudio, enhancedRows)

@@ -373,8 +373,42 @@ internal fun isMuxedMp4Source(contentType: String, url: String): Boolean {
     return audioContentTypeFromUrl(url) == "video/mp4"
 }
 
+internal fun isLosslessOrSpatialOfflineSource(contentType: String, url: String): Boolean {
+    val normalizedType = contentType.substringBefore(';').trim().lowercase(Locale.US)
+    if (normalizedType.isNotBlank()) {
+        if (
+            normalizedType == "audio/flac" ||
+            normalizedType == "audio/x-flac" ||
+            normalizedType == "audio/wav" ||
+            normalizedType == "audio/x-wav" ||
+            normalizedType == "audio/wave" ||
+            normalizedType == "audio/eac3" ||
+            normalizedType == "audio/eac3-joc" ||
+            normalizedType == "audio/ac3" ||
+            normalizedType == "audio/alac" ||
+            normalizedType == "audio/mpeg" ||
+            normalizedType == "audio/mp3" ||
+            normalizedType == "audio/ogg" ||
+            normalizedType == "audio/opus"
+        ) {
+            return true
+        }
+    }
+    val path = url.trim().lowercase(Locale.US).substringBefore('?').substringBefore('#')
+    return path.endsWith(".flac") ||
+        path.endsWith(".wav") ||
+        path.endsWith(".ec3") ||
+        path.endsWith(".eac3") ||
+        path.endsWith(".alac") ||
+        path.endsWith(".mp3") ||
+        path.endsWith(".ogg") ||
+        path.endsWith(".opus")
+}
+
 internal fun isSupportedOfflineSource(contentType: String, url: String): Boolean {
-    return isMp4AudioSource(contentType, url) || isMuxedMp4Source(contentType, url)
+    return isMp4AudioSource(contentType, url) ||
+        isMuxedMp4Source(contentType, url) ||
+        isLosslessOrSpatialOfflineSource(contentType, url)
 }
 
 internal fun isUnsupportedOfflineAudioSource(error: Throwable): Boolean {
@@ -516,10 +550,14 @@ class OfflineAudioExporter(
     suspend fun export(track: Track): OfflineExportResult = withContext(Dispatchers.IO) {
         reportProgress(1)
         val forceQualityResolution = settings.resolverAudioQuality != null
+        val hasPluginStream = track.streamUrl.isNotBlank() &&
+            (track.playbackManifest?.alternativeSource != null ||
+                track.playbackManifest?.provider.orEmpty().startsWith("Plugin:", ignoreCase = true))
         var playable = if (
-            track.streamUrl.isNotBlank() &&
-            !forceQualityResolution &&
-            isMp4AudioExportUrl(track.streamUrl)
+            hasPluginStream ||
+            (track.streamUrl.isNotBlank() &&
+                !forceQualityResolution &&
+                isMp4AudioExportUrl(track.streamUrl))
         ) {
             track
         } else {
@@ -572,7 +610,8 @@ class OfflineAudioExporter(
                 reportProgress(10)
                 downloadAudio(playable, workspace)
             }
-            if (!downloaded.container.supportsEmbeddedMetadata) {
+            val nativeOfflineContainer = downloaded.container.extension in setOf("m4a", "flac", "wav", "ec3", "mp3", "ogg", "opus")
+            if (!downloaded.container.supportsEmbeddedMetadata && !nativeOfflineContainer) {
                 throw IOException("Offline export requires an M4A audio source")
             }
             var embeddedFile: PreparedAudioFile? = null
@@ -813,11 +852,24 @@ class OfflineAudioExporter(
         val sourceUrl = stripAudioRangeParameters(track.streamUrl)
         val probe = probeAudio(sourceUrl)
         val expectedLength = probe.contentLength
-        val contentType = probe.contentType
+        val manifestMime = track.playbackManifest?.streams
+            ?.firstOrNull { it.url == track.streamUrl }?.mimeType
+            ?: track.playbackManifest?.streams?.firstOrNull()?.mimeType
+            ?: ""
+        val rawContentType = probe.contentType.trim()
+        val contentType = if (
+            rawContentType.isBlank() ||
+            rawContentType.equals("application/octet-stream", ignoreCase = true) ||
+            rawContentType.equals("binary/octet-stream", ignoreCase = true)
+        ) {
+            manifestMime.ifBlank { rawContentType }
+        } else {
+            rawContentType
+        }
         if (!isSupportedOfflineSource(contentType, sourceUrl)) {
             throw IOException("Offline export requires an M4A audio source")
         }
-        val requiresAudioExtraction = !isMp4AudioSource(contentType, sourceUrl)
+        val requiresAudioExtraction = isMuxedMp4Source(contentType, sourceUrl)
         val container = detectContainer(contentType, sourceUrl)
         Timber.i(
             "Offline download source: provider=%s useRange=%s %s",
@@ -1932,7 +1984,23 @@ class OfflineAudioExporter(
         if (!isSupportedOfflineSource(contentType, url)) {
             throw IOException("Offline export requires an M4A audio source")
         }
-        return AudioContainer("m4a", "audio/mp4", true)
+        val normalizedType = contentType.substringBefore(';').trim().lowercase(Locale.US)
+        val path = url.trim().lowercase(Locale.US).substringBefore('?').substringBefore('#')
+        return when {
+            normalizedType == "audio/flac" || normalizedType == "audio/x-flac" || path.endsWith(".flac") ->
+                AudioContainer("flac", "audio/flac", false)
+            normalizedType == "audio/wav" || normalizedType == "audio/x-wav" || normalizedType == "audio/wave" || path.endsWith(".wav") ->
+                AudioContainer("wav", "audio/wav", false)
+            normalizedType == "audio/eac3" || normalizedType == "audio/eac3-joc" || normalizedType == "audio/ac3" || path.endsWith(".ec3") || path.endsWith(".eac3") ->
+                AudioContainer("ec3", "audio/eac3", false)
+            normalizedType == "audio/mpeg" || normalizedType == "audio/mp3" || path.endsWith(".mp3") ->
+                AudioContainer("mp3", "audio/mpeg", false)
+            normalizedType == "audio/opus" || path.endsWith(".opus") ->
+                AudioContainer("opus", "audio/ogg", false)
+            normalizedType == "audio/ogg" || path.endsWith(".ogg") ->
+                AudioContainer("ogg", "audio/ogg", false)
+            else -> AudioContainer("m4a", "audio/mp4", true)
+        }
     }
 
     private suspend fun reportProgress(value: Int) {

@@ -3,11 +3,14 @@ import com.yasuda.derbis.ui.derbisSafeTopPadding
 
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.SkipPrevious
@@ -23,10 +26,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -59,7 +64,7 @@ internal fun YouTubeMusicPlayerScene(
 ) {
     val field by rememberSpotifyCoverTone(track, YouTubeMusicDesign::playerField)
     val deep by rememberSpotifyCoverTone(track, YouTubeMusicDesign::playerFieldDeep)
-    BoxWithConstraints(modifier.fillMaxSize().background(Brush.verticalGradient(0f to field, 0.6f to field, 1f to deep))) {
+    BoxWithConstraints(modifier.fillMaxSize().background(Brush.verticalGradient(0f to field, 0.58f to field, 1f to deep))) {
         val landscape = maxWidth > maxHeight
         val immersive = !landscape && canvas?.immersive == true
         val animations = com.yasuda.derbis.ui.LocalAnimationsEnabled.current
@@ -68,18 +73,37 @@ internal fun YouTubeMusicPlayerScene(
             animationSpec = if (animations) androidx.compose.animation.core.tween(320) else androidx.compose.animation.core.snap(),
             label = "ytm-player-canvas-alpha"
         )
+        val artScale by animateFloatAsState(
+            targetValue = if (playing) 1f else 0.94f,
+            animationSpec = if (animations) spring(dampingRatio = 0.78f, stiffness = 380f) else spring(stiffness = 100_000f),
+            label = "ytm-art-scale"
+        )
         if (canvas != null && canvasAlpha > 0f) {
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = canvasAlpha }) {
                 AppleMusicCanvasBackdrop(track, canvas, playing)
             }
         }
+        CrossfadeSpotlightBackdropOverlay(modifier = Modifier.fillMaxSize())
         val artwork: @Composable (Dp) -> Unit = { size ->
-            Box(Modifier.size(size)) {
+            val corner = 12.dp
+            Box(
+                Modifier
+                    .size(size)
+                    .graphicsLayer {
+                        scaleX = artScale
+                        scaleY = artScale
+                    }
+            ) {
                 if (immersive) {
                     slots.gestures(track, Modifier.fillMaxSize())
                 } else {
-                    Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - canvasAlpha }) {
-                        slots.stage(track, Modifier.fillMaxSize(), YouTubeMusicDesign.playerArtworkCorner)
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .graphicsLayer { alpha = 1f - canvasAlpha }
+                            .shadow(20.dp, RoundedCornerShape(corner), clip = false)
+                    ) {
+                        slots.stage(track, Modifier.fillMaxSize(), corner)
                     }
                 }
             }
@@ -104,13 +128,16 @@ private fun YouTubeMusicPortraitDeck(
             contentAlignment = Alignment.Center
         ) { artwork(minOf(maxWidth, maxHeight, artworkCap)) }
         Box(Modifier.padding(horizontal = YouTubeMusicDesign.playerInset - 16.dp).clipToBounds()) { metadata() }
-        Spacer(Modifier.height(8.dp))
+        PlayerLiveQualityBadge(
+            modifier = Modifier.padding(start = YouTubeMusicDesign.playerInset, top = 6.dp)
+        )
+        Spacer(Modifier.height(6.dp))
         Box(Modifier.padding(start = 4.dp)) { slots.engagement(track) }
         Box(Modifier.padding(horizontal = YouTubeMusicDesign.playerInset)) { slots.progress(PlayerProgressStyle.Classic) }
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Box(Modifier.padding(horizontal = YouTubeMusicDesign.playerInset - 12.dp)) { transport() }
         }
-        YouTubeMusicPlayerTabs(slots.dockActions(track), Modifier.padding(top = 8.dp, bottom = 12.dp))
+        YouTubeMusicPlayerTabs(slots.dockActions(track), Modifier.padding(top = 8.dp))
     }
 }
 
@@ -150,31 +177,65 @@ private fun YouTubeMusicPlayerTabs(dockActions: List<PlayerDockAction>, modifier
     if (actions.isEmpty()) return
     val copy = DerbisYouTubeMusicSkinStrings.forCode(LocalDerbisStrings.current.code)
     val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
-    Row(modifier.fillMaxWidth().height(56.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        actions.forEach { action ->
-            val label = when (action.key) {
-                "queue" -> copy.upNext
-                "lyrics" -> copy.lyrics
-                else -> action.label
-            }
-            Box(
-                Modifier.weight(1f).fillMaxHeight().clip(CircleShape)
-                    .derbisPressable(onClick = action.onClick, enabled = action.enabled, role = Role.Tab, pressedScale = DerbisPressScale.Control)
-                    .semantics {
-                        contentDescription = action.label
-                        action.stateDescription?.let { stateDescription = it }
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                if (action.busy) {
-                    DerbisLoadingIndicator(color = YouTubeMusicDesign.textSecondary, modifier = Modifier.size(18.dp))
-                } else {
-                    Text(
-                        label.uppercase(locale), style = MaterialTheme.typography.labelMedium,
-                        color = if (action.active) Color.White else Color.White.copy(alpha = 0.78f),
-                        fontWeight = if (action.active) FontWeight.Bold else FontWeight.Medium,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center
-                    )
+    val swipeTarget = actions.firstOrNull { it.key == "lyrics" } ?: actions.firstOrNull { it.key == "queue" }
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+            .background(Color.White.copy(alpha = 0.08f))
+            .then(
+                if (swipeTarget != null) {
+                    Modifier.pointerInput(swipeTarget.key) {
+                        var draggedY = 0f
+                        detectVerticalDragGestures(
+                            onDragStart = { draggedY = 0f },
+                            onVerticalDrag = { _, delta -> draggedY += delta },
+                            onDragEnd = {
+                                if (draggedY < -44.dp.toPx()) swipeTarget.onClick()
+                                draggedY = 0f
+                            },
+                            onDragCancel = { draggedY = 0f }
+                        )
+                    }
+                } else Modifier
+            )
+            .padding(top = 8.dp, bottom = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            Modifier
+                .width(34.dp)
+                .height(3.dp)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.34f))
+        )
+        Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            actions.forEach { action ->
+                val label = when (action.key) {
+                    "queue" -> copy.upNext
+                    "lyrics" -> copy.lyrics
+                    else -> action.label
+                }
+                Box(
+                    Modifier.weight(1f).fillMaxHeight().clip(CircleShape)
+                        .derbisPressable(onClick = action.onClick, enabled = action.enabled, role = Role.Tab, pressedScale = DerbisPressScale.Control)
+                        .semantics {
+                            contentDescription = action.label
+                            action.stateDescription?.let { stateDescription = it }
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (action.busy) {
+                        DerbisLoadingIndicator(color = YouTubeMusicDesign.textSecondary, modifier = Modifier.size(18.dp))
+                    } else {
+                        Text(
+                            label.uppercase(locale), style = MaterialTheme.typography.labelMedium,
+                            color = if (action.active) Color.White else Color.White.copy(alpha = 0.72f),
+                            fontWeight = if (action.active) FontWeight.Bold else FontWeight.SemiBold,
+                            letterSpacing = 0.5.sp,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center
+                        )
+                    }
                 }
             }
         }
@@ -188,20 +249,20 @@ internal fun YouTubeMusicTransport(
     onToggle: () -> Unit, onNext: () -> Unit, onRepeat: () -> Unit, modifier: Modifier = Modifier
 ) {
     Row(
-        modifier.fillMaxWidth().height(96.dp),
+        modifier.fillMaxWidth().height(92.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         YouTubeMusicModeToggle(Icons.Rounded.Shuffle, labels.shuffle, shuffle, onShuffle)
         YouTubeMusicSkipButton(Icons.Rounded.SkipPrevious, labels.previous, onPrevious)
         Box(
-            Modifier.size(YouTubeMusicDesign.playerPlay).clip(CircleShape).background(Color.White)
+            Modifier.requiredSize(YouTubeMusicDesign.playerPlay).clip(CircleShape).background(Color.White)
                 .derbisPressable(onClick = onToggle, role = Role.Button, pressedScale = DerbisPressScale.Control)
                 .semantics { contentDescription = if (playing) labels.pause else labels.play },
             contentAlignment = Alignment.Center
         ) {
-            if (resolving) DerbisLoadingIndicator(color = Color.Black, modifier = Modifier.size(32.dp))
-            else Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, tint = Color.Black, modifier = Modifier.size(40.dp))
+            if (resolving) DerbisLoadingIndicator(color = Color.Black, modifier = Modifier.size(30.dp))
+            else Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, tint = Color.Black, modifier = Modifier.size(38.dp))
         }
         YouTubeMusicSkipButton(Icons.Rounded.SkipNext, labels.next, onNext)
         YouTubeMusicModeToggle(if (repeat == RepeatMode.One) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, labels.repeat, repeat != RepeatMode.Off, onRepeat)

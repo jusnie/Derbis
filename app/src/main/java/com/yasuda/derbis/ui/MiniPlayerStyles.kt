@@ -225,7 +225,10 @@ private fun rememberSkinMiniPlayerPalette(track: Track, animated: Boolean): Mini
         return MiniPlayerPalette(AppleMusicDesign.label, AppleMusicDesign.label, glassChrome, AppleMusicDesign.label, AppleMusicDesign.secondaryLabel, dark)
     }
     if (DerbisIsYouTubeMusic) {
-        return MiniPlayerPalette(Color.White, Color.White, YouTubeMusicDesign.miniPlayer, YouTubeMusicDesign.text, YouTubeMusicDesign.textSecondary, true)
+        val artwork = rememberMiniArtworkPalette(track)
+        val target = remember(artwork) { YouTubeMusicDesign.playerField(Color(artwork.start)) }
+        val surface by animateColorAsState(target, if (animated) DerbisPlayerDesign.paletteTween() else snap(), label = "ytm-mini-surface")
+        return MiniPlayerPalette(Color.White, Color.White, surface, YouTubeMusicDesign.text, YouTubeMusicDesign.textSecondary, true)
     }
     if (DerbisIsTidal) {
         val artwork = rememberMiniArtworkPalette(track)

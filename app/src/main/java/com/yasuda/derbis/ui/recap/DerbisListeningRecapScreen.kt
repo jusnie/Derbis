@@ -115,6 +115,91 @@ private val RecapPeriods = listOf(
     ListeningRecapPeriod.AllTime
 )
 
+private data class RecapSkinTheme(
+    val titleOverride: String?,
+    val accent: Color,
+    val secondaryAccent: Color,
+    val tertiaryAccent: Color,
+    val cardColor: Color?,
+    val cardRadiusDp: Int,
+    val bgTop: Color?,
+    val bgBottom: Color?
+)
+
+@Composable
+private fun rememberRecapSkinTheme(): RecapSkinTheme = when {
+    com.yasuda.derbis.ui.theme.DerbisIsSpotify -> RecapSkinTheme(
+        titleOverride = "Spotify Wrapped",
+        accent = Color(0xFF1ED760),
+        secondaryAccent = Color(0xFFE8115B),
+        tertiaryAccent = Color(0xFF450AF5),
+        cardColor = Color(0xFF181818),
+        cardRadiusDp = 12,
+        bgTop = Color(0xFF1A2A20),
+        bgBottom = Color(0xFF121212)
+    )
+    com.yasuda.derbis.ui.theme.DerbisIsAppleMusic -> RecapSkinTheme(
+        titleOverride = "Apple Music Replay",
+        accent = Color(0xFFFC3C44),
+        secondaryAccent = Color(0xFFFF2D55),
+        tertiaryAccent = Color(0xFFFF9F0A),
+        cardColor = Color(0xFF1C1C1E),
+        cardRadiusDp = 18,
+        bgTop = Color(0xFF261015),
+        bgBottom = Color(0xFF000000)
+    )
+    com.yasuda.derbis.ui.theme.DerbisIsYouTubeMusic -> RecapSkinTheme(
+        titleOverride = "YouTube Music Recap",
+        accent = Color(0xFFFF0033),
+        secondaryAccent = Color(0xFFFF4E45),
+        tertiaryAccent = Color(0xFF7A28FF),
+        cardColor = Color(0xFF212121),
+        cardRadiusDp = 14,
+        bgTop = Color(0xFF240910),
+        bgBottom = Color(0xFF030303)
+    )
+    com.yasuda.derbis.ui.theme.DerbisIsTidal -> RecapSkinTheme(
+        titleOverride = "TIDAL Rewind",
+        accent = Color(0xFF00FFFF),
+        secondaryAccent = Color(0xFFFFD43B),
+        tertiaryAccent = Color(0xFF38BDF8),
+        cardColor = Color(0xFF141417),
+        cardRadiusDp = 8,
+        bgTop = Color(0xFF071A1F),
+        bgBottom = Color(0xFF000000)
+    )
+    DerbisIsPixel -> RecapSkinTheme(
+        titleOverride = "8-BIT CHRONICLE",
+        accent = PixelPalette.cyan,
+        secondaryAccent = PixelPalette.pink,
+        tertiaryAccent = PixelPalette.violet,
+        cardColor = PixelPalette.ink,
+        cardRadiusDp = 0,
+        bgTop = PixelPalette.black,
+        bgBottom = PixelPalette.black
+    )
+    com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass -> RecapSkinTheme(
+        titleOverride = "Glass Year",
+        accent = Color(0xFF7DD3FC),
+        secondaryAccent = Color(0xFFA78BFA),
+        tertiaryAccent = Color(0xFFF472B6),
+        cardColor = null,
+        cardRadiusDp = 24,
+        bgTop = null,
+        bgBottom = null
+    )
+    else -> RecapSkinTheme(
+        titleOverride = "Album Replay",
+        accent = Color(0xFFA8CAFF),
+        secondaryAccent = Color(0xFFFFF16B),
+        tertiaryAccent = Color(0xFF94B3FF),
+        cardColor = Color(0xFF141418),
+        cardRadiusDp = 8,
+        bgTop = Color(0xFF10131C),
+        bgBottom = Color(0xFF080808)
+    )
+}
+
 @Composable
 fun DerbisListeningRecapOverlay(
     recap: ListeningRecapSummary,
@@ -130,8 +215,11 @@ fun DerbisListeningRecapOverlay(
     val locale = remember(strings.code) { Locale.forLanguageTag(strings.code) }
     val number = remember(locale) { NumberFormat.getIntegerInstance(locale) }
     val pixel = DerbisIsPixel
+    val skinTheme = rememberRecapSkinTheme()
     val isDark = !pixel && MaterialTheme.colorScheme.background.run { (red * 0.299 + green * 0.587 + blue * 0.114) < 0.5 }
-    val bgGradient = if (isDark) {
+    val bgGradient = if (skinTheme.bgTop != null && skinTheme.bgBottom != null) {
+        Brush.verticalGradient(listOf(skinTheme.bgTop, skinTheme.bgBottom))
+    } else if (isDark) {
         Brush.verticalGradient(listOf(DerbisInk, DerbisBlack))
     } else {
         Brush.verticalGradient(listOf(MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.background))
@@ -151,7 +239,7 @@ fun DerbisListeningRecapOverlay(
             )
         }
     } else {
-        DerbisConnectedDefaults.style(accent = DerbisCyan)
+        DerbisConnectedDefaults.style(accent = skinTheme.accent)
     }
 
     Box(
@@ -205,7 +293,7 @@ fun DerbisListeningRecapOverlay(
                     }
                     Column(modifier = Modifier.padding(start = if (pixel) 2.dp else 6.dp)) {
                         Text(
-                            text = strings.listeningRecap,
+                            text = skinTheme.titleOverride ?: strings.listeningRecap,
                             color = DerbisText,
                             fontSize = if (pixel) 22.sp else 24.sp,
                             lineHeight = DerbisTypeRhythm.lineHeight(if (pixel) 22.sp else 24.sp),
@@ -233,7 +321,7 @@ fun DerbisListeningRecapOverlay(
                             selected = entry == period,
                             position = DerbisConnectedPosition.of(index, RecapPeriods.size),
                             style = style,
-                            accent = DerbisCyan,
+                            accent = skinTheme.accent,
                             onClick = { onSelectPeriod(entry) }
                         )
                     }
@@ -271,7 +359,7 @@ fun DerbisListeningRecapOverlay(
                     RecapSectionTitle(
                         title = strings.highlightsTitle,
                         icon = Icons.Rounded.AutoAwesome,
-                        accent = DerbisViolet,
+                        accent = skinTheme.secondaryAccent,
                         trailingTag = if (pixel) periodLabel(period, strings) else null
                     )
                 }
@@ -287,7 +375,7 @@ fun DerbisListeningRecapOverlay(
 
                 if (recap.topTracks.isNotEmpty()) {
                     item(contentType = "recap-tracks-title") {
-                        RecapSectionTitle(title = strings.topTracksTitle, icon = Icons.Rounded.Headphones, accent = DerbisCyan)
+                        RecapSectionTitle(title = strings.topTracksTitle, icon = Icons.Rounded.Headphones, accent = skinTheme.accent)
                     }
                     itemsIndexed(
                         recap.topTracks,
@@ -307,7 +395,7 @@ fun DerbisListeningRecapOverlay(
 
                 if (recap.topArtists.isNotEmpty()) {
                     item(contentType = "recap-artists-title") {
-                        RecapSectionTitle(title = strings.topArtistsTitle, icon = Icons.Rounded.Person, accent = DerbisPink)
+                        RecapSectionTitle(title = strings.topArtistsTitle, icon = Icons.Rounded.Person, accent = skinTheme.tertiaryAccent)
                     }
                     itemsIndexed(
                         recap.topArtists,
@@ -327,7 +415,7 @@ fun DerbisListeningRecapOverlay(
 
                 if (recap.topAlbums.isNotEmpty()) {
                     item(contentType = "recap-albums-title") {
-                        RecapSectionTitle(title = strings.topAlbumsTitle, icon = Icons.Rounded.Album, accent = DerbisOrange)
+                        RecapSectionTitle(title = strings.topAlbumsTitle, icon = Icons.Rounded.Album, accent = skinTheme.secondaryAccent)
                     }
                     itemsIndexed(
                         recap.topAlbums,
@@ -360,7 +448,7 @@ fun DerbisListeningRecapOverlay(
                             title = chartTitle,
                             subtitle = chartSubtitle,
                             icon = Icons.Rounded.CalendarMonth,
-                            accent = DerbisCyan
+                            accent = skinTheme.accent
                         )
                     }
                     item(contentType = "recap-pulse-chart") {

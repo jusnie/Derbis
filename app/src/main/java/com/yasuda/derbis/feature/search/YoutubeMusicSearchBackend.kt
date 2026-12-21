@@ -54,7 +54,7 @@ internal class YoutubeMusicSearchBackend(
         languageCode: String,
         continuation: String
     ): SearchSectionPage = when (filter) {
-        SearchFilter.Songs -> repository.searchSongsPage(query, languageCode, continuation)
+        SearchFilter.Songs, SearchFilter.HiRes -> repository.searchSongsPage(query, languageCode, continuation)
             .let { page -> SearchSectionPage(songs = page.items, continuation = page.continuation) }
         SearchFilter.Videos -> repository.searchVideosPage(query, languageCode, continuation)
             .let { page -> SearchSectionPage(videos = page.items, continuation = page.continuation) }

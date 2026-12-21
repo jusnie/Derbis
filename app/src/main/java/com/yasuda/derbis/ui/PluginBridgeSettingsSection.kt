@@ -95,6 +95,7 @@ internal fun PluginBridgeSettingsSection() {
 
     var showAddDialog by remember { mutableStateOf(false) }
     var showImportDialog by remember { mutableStateOf(false) }
+    var libraryExpanded by remember { mutableStateOf(false) }
     var expandedPluginId by remember { mutableStateOf<String?>(null) }
     var testingPluginId by remember { mutableStateOf<String?>(null) }
     val testResults = remember { mutableStateMapOf<String, PluginBridgeTestResult>() }
@@ -102,7 +103,8 @@ internal fun PluginBridgeSettingsSection() {
 
     val glass = DerbisIsLiquidGlass
     val pixel = DerbisIsPixel
-    val cardShape = if (pixel) RectangleShape else RoundedCornerShape(22.dp)
+    val cardShape = if (pixel) RectangleShape else RoundedCornerShape(20.dp)
+    val readyCount = bridgeState.plugins.count { it.enabled && it.isReady }
 
     Surface(
         color = when {
@@ -129,49 +131,65 @@ internal fun PluginBridgeSettingsSection() {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(enabled = bridgeState.enabled) { libraryExpanded = !libraryExpanded },
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(DerbisCyan.copy(alpha = 0.16f)),
+                        .size(34.dp)
+                        .clip(if (pixel) RectangleShape else CircleShape)
+                        .background(DerbisCyan.copy(alpha = 0.14f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Extension,
                         contentDescription = null,
                         tint = DerbisCyan,
-                        modifier = Modifier.size(21.dp)
+                        modifier = Modifier.size(18.dp)
                     )
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Plugin Bridge",
+                        text = "Hi-Res & Lossless Addons",
                         color = DerbisText,
-                        fontSize = 15.5.sp,
-                        fontWeight = FontWeight.Bold
+                        fontSize = 14.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = if (bridgeState.enabled) {
-                            "Active · resolves Lossless FLAC & Dolby Atmos before falling back to YouTube."
+                            "$readyCount active · ${bridgeState.plugins.size} sources · ${if (libraryExpanded) "Hide" else "Manage"}"
                         } else {
-                            "Off · enable to use Derbis Lossless & Dolby Atmos plugins."
+                            "Off · enable for FLAC, Hi-Res & Dolby Atmos"
                         },
                         color = DerbisMuted,
-                        fontSize = 12.sp,
-                        lineHeight = 16.sp
+                        fontSize = 11.5.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                if (bridgeState.enabled) {
+                    Icon(
+                        imageVector = if (libraryExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                        contentDescription = null,
+                        tint = DerbisMuted,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
                 Switch(
                     checked = bridgeState.enabled,
-                    onCheckedChange = { DerbisPluginBridge.setEnabled(context, it) },
+                    onCheckedChange = { enabled ->
+                        DerbisPluginBridge.setEnabled(context, enabled)
+                        if (enabled) libraryExpanded = true
+                    },
                     colors = SwitchDefaults.colors(
                         checkedThumbColor = DerbisOnAccent,
                         checkedTrackColor = DerbisCyan
@@ -179,37 +197,23 @@ internal fun PluginBridgeSettingsSection() {
                 )
             }
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                BridgeCapabilityChip(
-                    label = if (losslessCapable) "Lossless route ready" else "Lossless output: standard",
-                    highlighted = losslessCapable
-                )
-                BridgeCapabilityChip(
-                    label = if (atmosDecoderReady) "Dolby Atmos decoder ready" else "No Atmos decoder",
-                    highlighted = atmosDecoderReady
-                )
-                val readyCount = bridgeState.plugins.count { it.enabled && it.isReady }
-                BridgeCapabilityChip(
-                    label = "$readyCount active ${if (readyCount == 1) "plugin" else "plugins"}",
-                    highlighted = bridgeState.enabled && readyCount > 0
-                )
-            }
-
-            AnimatedVisibility(visible = bridgeState.enabled) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        text = "PLUGIN LIBRARY",
-                        color = DerbisMuted,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.8.sp,
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
+            AnimatedVisibility(visible = bridgeState.enabled && libraryExpanded) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        BridgeCapabilityChip(
+                            label = if (losslessCapable) "Lossless Ready" else "Standard Route",
+                            highlighted = losslessCapable
+                        )
+                        BridgeCapabilityChip(
+                            label = if (atmosDecoderReady) "Atmos Ready" else "No Atmos Decoder",
+                            highlighted = atmosDecoderReady
+                        )
+                    }
 
                     bridgeState.plugins.forEachIndexed { index, plugin ->
                         PluginBridgeItemCard(
@@ -251,7 +255,7 @@ internal fun PluginBridgeSettingsSection() {
                         Text(
                             text = msg,
                             color = DerbisCyan,
-                            fontSize = 12.sp,
+                            fontSize = 11.5.sp,
                             fontWeight = FontWeight.Medium
                         )
                     }
@@ -265,22 +269,22 @@ internal fun PluginBridgeSettingsSection() {
                         OutlinedButton(
                             onClick = { showAddDialog = true },
                             modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(12.dp),
                             border = BorderStroke(1.dp, DerbisAdaptiveHairline)
                         ) {
-                            Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("Add Plugin", fontSize = 12.5.sp, maxLines = 1)
+                            Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(15.dp))
+                            Spacer(Modifier.width(5.dp))
+                            Text("Add Source", fontSize = 12.sp, maxLines = 1)
                         }
                         OutlinedButton(
                             onClick = { showImportDialog = true },
                             modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(12.dp),
                             border = BorderStroke(1.dp, DerbisAdaptiveHairline)
                         ) {
-                            Icon(Icons.Rounded.CloudDownload, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("Import Repo", fontSize = 12.5.sp, maxLines = 1)
+                            Icon(Icons.Rounded.CloudDownload, contentDescription = null, modifier = Modifier.size(15.dp))
+                            Spacer(Modifier.width(5.dp))
+                            Text("Import Repo", fontSize = 12.sp, maxLines = 1)
                         }
                     }
                 }
@@ -354,7 +358,7 @@ private fun PluginBridgeItemCard(
     onDelete: (() -> Unit)?
 ) {
     var draftUrl by remember(plugin.id, plugin.baseUrl) { mutableStateOf(plugin.baseUrl) }
-    val itemShape = RoundedCornerShape(16.dp)
+    val itemShape = RoundedCornerShape(12.dp)
 
     Surface(
         color = Color.White.copy(alpha = 0.04f),
@@ -365,8 +369,8 @@ private fun PluginBridgeItemCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+                .padding(horizontal = 10.dp, vertical = 7.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Row(
                 modifier = Modifier
@@ -379,22 +383,25 @@ private fun PluginBridgeItemCard(
                     Text(
                         text = plugin.name,
                         color = DerbisText,
-                        fontSize = 14.sp,
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    val subtitle = when {
-                        plugin.kind == PluginBridgeKind.INTERNET_ARCHIVE_LOSSLESS -> "Built-in · Ready now (FLAC / WAV)"
-                        plugin.kind == PluginBridgeKind.ARCHIVE_NETLABELS_FLAC -> "Built-in · Ready now (Live / Netlabel FLAC)"
-                        plugin.kind == PluginBridgeKind.AUDIUS_OPEN -> "Built-in · Ready now (320 kbps Open)"
-                        plugin.baseUrl.isBlank() -> "Tap to paste addon URL"
-                        else -> plugin.baseUrl
-                    }
+                    val tags = buildList {
+                        if (plugin.supportsLossless) add("FLAC")
+                        if (plugin.supportsAtmos) add("Atmos")
+                        if (!plugin.supportsLossless && !plugin.supportsAtmos) add("320 kbps")
+                    }.joinToString(" · ")
+                    val host = plugin.baseUrl
+                        .removePrefix("https://")
+                        .removePrefix("http://")
+                        .substringBefore('/')
+                    val subtitle = listOf(tags, host).filter { it.isNotBlank() }.joinToString(" · ")
                     Text(
                         text = subtitle,
-                        color = DerbisMuted,
-                        fontSize = 11.5.sp,
+                        color = if (plugin.enabled && plugin.isReady) DerbisCyan.copy(alpha = 0.85f) else DerbisMuted,
+                        fontSize = 11.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -403,7 +410,7 @@ private fun PluginBridgeItemCard(
                     imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
                     contentDescription = null,
                     tint = DerbisMuted,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(18.dp)
                 )
                 Switch(
                     checked = plugin.enabled,
@@ -413,15 +420,6 @@ private fun PluginBridgeItemCard(
                         checkedTrackColor = DerbisCyan
                     )
                 )
-            }
-
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                if (plugin.supportsLossless) BridgeCapabilityChip("FLAC Lossless", highlighted = plugin.enabled && plugin.isReady)
-                if (plugin.supportsAtmos) BridgeCapabilityChip("Dolby Atmos", highlighted = plugin.enabled && plugin.isReady)
-                if (plugin.builtIn) BridgeCapabilityChip("Built-in", highlighted = false)
             }
 
             AnimatedVisibility(visible = expanded) {

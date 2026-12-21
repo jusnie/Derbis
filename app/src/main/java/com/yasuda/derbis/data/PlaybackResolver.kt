@@ -23,9 +23,6 @@ import com.yasuda.derbis.data.hqaudio.SharedPreferencesMappingStorage
 import com.yasuda.derbis.data.hqaudio.jiosaavn.JioSaavnAudioProvider
 import com.yasuda.derbis.domain.HighQualityAudioMode
 import com.yasuda.derbis.domain.DerbisAudioQuality
-import com.yasuda.derbis.player.audio.DerbisAtmosStatus
-import com.yasuda.derbis.player.audio.DerbisDolbyAtmos
-import com.yasuda.derbis.player.audio.derbisAtmosStatus
 import com.yasuda.derbis.player.audio.isDolbyAtmosStream
 import com.yasuda.derbis.domain.PlaybackDeliveryMethod
 import com.yasuda.derbis.domain.PlaybackStreamDescriptor
@@ -405,7 +402,7 @@ class PlaybackResolver private constructor(private val context: Context) {
             mappingStore = HighQualityMappingStore(SharedPreferencesMappingStorage(context)),
             scope = resolveScope
         )
-    ).apply { mode = userPreferences.highQualityAudioMode() }
+    ).apply { mode = HighQualityAudioMode.OFF }
     private val fallbackTtlMs = 90L * 60L * 1000L
     private val maxTtlMs = 5L * 60L * 60L * 1000L
     private val youtubeEngagementTtlMs = 12L * 60L * 60L * 1000L
@@ -491,7 +488,7 @@ class PlaybackResolver private constructor(private val context: Context) {
     }
 
     fun setHighQualityAudioMode(mode: HighQualityAudioMode) {
-        highQualityPlayback.mode = mode
+        highQualityPlayback.mode = HighQualityAudioMode.OFF
     }
 
     private fun refreshPlaybackPolicyInBackground(force: Boolean, reason: String) {
@@ -532,10 +529,7 @@ class PlaybackResolver private constructor(private val context: Context) {
      * ends in silence with no error to recover from. Skipping the candidate here lets the ladder
      * pick a sibling instead.
      */
-    private fun atmosAllowed(): Boolean = derbisAtmosStatus(
-        DerbisDolbyAtmos.decoderAvailable,
-        userPreferences.audioSettings().dolbyAtmosEnabled
-    ) == DerbisAtmosStatus.WANTED
+    private fun atmosAllowed(): Boolean = userPreferences.audioSettings().dolbyAtmosEnabled
 
     fun warmNetwork() {
         if (!hasInternetCapableNetwork()) return
@@ -1133,16 +1127,7 @@ class PlaybackResolver private constructor(private val context: Context) {
             originalTrack = track,
             acceptAcrossLanguageChange = { it.playbackManifest?.alternativeSource != null }
         ) { requestTrack, _ ->
-            val alternativeQuery = highQualityPlayback
-                .queryFor(requestTrack, isVideoMode, selectedAudioQuality)
-                ?.takeIf { hasInternetCapableNetwork() }
-            if (alternativeQuery == null) {
-                resolveForPlayback(resolveCatalogIdentityWithinBudget(requestTrack), isVideoMode)
-            } else {
-                highQualityPlayback.resolve(requestTrack, alternativeQuery, ::basePlaybackProvenance) {
-                    resolveForPlayback(resolveCatalogIdentityWithinBudget(requestTrack), isVideoMode)
-                }
-            }
+            resolveForPlayback(resolveCatalogIdentityWithinBudget(requestTrack), isVideoMode)
         }
         return preserveEditorialArtwork(track, resolved)
     }
@@ -1153,7 +1138,7 @@ class PlaybackResolver private constructor(private val context: Context) {
         timeoutMs = playbackResolveTimeoutMs,
         preferMp4Audio = false,
         requestKind = "playback",
-        audioQuality = selectedAudioQuality,
+        audioQuality = DerbisStreamingQualityPrefs.effectiveQuality(context, selectedAudioQuality),
         reuseProvidedStream = true
     )
 
@@ -1162,28 +1147,48 @@ class PlaybackResolver private constructor(private val context: Context) {
         val targetTrack = resolveCatalogIdentityWithinBudget(track)
         val quality = normalizeAudioQuality(audioQualityOverride ?: selectedAudioQuality)
         val resolved = resolveWithLanguageRevisionRetry(targetTrack) { requestTrack, preferredLanguage ->
-            val reel = if (preferredLanguage.isBlank()) {
+            val pluginResolved = if (
+                preferredLanguage.isBlank() &&
+                com.yasuda.derbis.data.pluginbridge.DerbisPluginBridge.hasHiResPlugins()
+            ) {
                 runCatchingPreservingCancellation {
-                    resolveVideoWithAndroidReel(requestTrack.copy(streamUrl = "", videoStreamUrl = ""))
+                    com.yasuda.derbis.data.pluginbridge.DerbisPluginBridge.resolveForTrack(
+                        context = context,
+                        track = requestTrack.copy(streamUrl = "", videoStreamUrl = ""),
+                        allowAtmos = atmosAllowed()
+                    )
                 }.onFailure { error ->
-                    Timber.d(error, "Offline Android Reel primary unavailable")
+                    Timber.d(error, "Offline plugin bridge unavailable; falling back")
                 }.getOrNull()
             } else {
                 null
             }
-            val reelManifest = reel?.playbackManifest
-            if (reel != null && reelManifest != null && supportsOfflineExport(reelManifest)) {
-                reel
+            if (pluginResolved != null && pluginResolved.streamUrl.isNotBlank()) {
+                pluginResolved
             } else {
-                resolveInternal(
-                    track = requestTrack,
-                    isVideoMode = false,
-                    timeoutMs = offlineResolveTimeoutMs,
-                    preferMp4Audio = true,
-                    requestKind = "offline",
-                    audioQuality = quality,
-                    reuseProvidedStream = audioQualityOverride == null
-                )
+                val reel = if (preferredLanguage.isBlank()) {
+                    runCatchingPreservingCancellation {
+                        resolveVideoWithAndroidReel(requestTrack.copy(streamUrl = "", videoStreamUrl = ""))
+                    }.onFailure { error ->
+                        Timber.d(error, "Offline Android Reel primary unavailable")
+                    }.getOrNull()
+                } else {
+                    null
+                }
+                val reelManifest = reel?.playbackManifest
+                if (reel != null && reelManifest != null && supportsOfflineExport(reelManifest)) {
+                    reel
+                } else {
+                    resolveInternal(
+                        track = requestTrack,
+                        isVideoMode = false,
+                        timeoutMs = offlineResolveTimeoutMs,
+                        preferMp4Audio = true,
+                        requestKind = "offline",
+                        audioQuality = quality,
+                        reuseProvidedStream = audioQualityOverride == null
+                    )
+                }
             }
         }
         return preserveEditorialArtwork(track, resolved)

@@ -2673,17 +2673,39 @@ fun DerbisApp(
 
             if (chromeVisible) {
                 val miniMaxWidth = derbisMiniPlayerMaxWidthDp(rootLayoutMode)
+                val showDockScrim = !state.showSettings && !DerbisIsSpotify && !DerbisIsPixel
+                val dockScrimCanvas = homeCanvasColor(DerbisIsLight)
+                val dockScrimLight = DerbisIsLight
                 Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .zIndex(if (settingsDockVisible) 1f else 0f)
                         .fillMaxWidth()
+                        .drawBehind {
+                            if (!showDockScrim || size.height <= 0f) return@drawBehind
+                            val lead = DerbisTabScrimHeight.toPx()
+                            val totalHeight = size.height + lead
+                            drawRect(
+                                brush = Brush.verticalGradient(
+                                    colorStops = arrayOf(
+                                        0.00f to Color.Transparent,
+                                        0.24f to dockScrimCanvas.copy(alpha = if (dockScrimLight) 0.16f else 0.14f),
+                                        0.52f to dockScrimCanvas.copy(alpha = if (dockScrimLight) 0.50f else 0.46f),
+                                        0.78f to dockScrimCanvas.copy(alpha = if (dockScrimLight) 0.80f else 0.78f),
+                                        1.00f to dockScrimCanvas.copy(alpha = if (dockScrimLight) 0.94f else 0.92f)
+                                    ),
+                                    startY = -lead,
+                                    endY = size.height
+                                ),
+                                topLeft = Offset(0f, -lead),
+                                size = Size(size.width, totalHeight)
+                            )
+                        }
                         .windowInsetsPadding(DerbisHorizontalSafeInsets)
                         .graphicsLayer { alpha = playerChromeAlpha(expansionProvider()) },
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(0.dp)
                 ) {
-                    if (!state.showSettings && !DerbisIsSpotify) BottomTabsScrim()
                     val dockCompaction = dockState.animatedCompaction(state.animationsEnabled)
                     val compactionProvider: () -> Float = { dockCompaction.value }
                     val miniPlayerVisible = state.currentTrack != null
@@ -7493,6 +7515,14 @@ private fun QueueOverlay(
     val strings = LocalDerbisStrings.current
     val haptics = LocalDerbisHaptics.current
     val queueAccent = rememberNowPlayingAccent(state.currentTrack, DerbisCyan)
+    val pluginBridgeState by com.yasuda.derbis.data.pluginbridge.DerbisPluginBridge.state.collectAsStateWithLifecycle()
+    val hiResPluginsEnabled = remember(pluginBridgeState) {
+        com.yasuda.derbis.data.pluginbridge.DerbisPluginBridge.hasHiResPlugins(pluginBridgeState)
+    }
+    var queueHiResOnly by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(hiResPluginsEnabled) {
+        if (!hiResPluginsEnabled && queueHiResOnly) queueHiResOnly = false
+    }
     var selectedQueueKeys by rememberSaveable(stateSaver = queueSelectionSaver) { mutableStateOf(emptySet<String>()) }
     var addToPlaylistTracks by remember { mutableStateOf(emptyList<Track>()) }
     var queueEntries by remember(state.activeQueueSpaceId) { mutableStateOf(buildQueueEntries(state.queue)) }
@@ -7508,11 +7538,20 @@ private fun QueueOverlay(
             enabled = state.radioEnabled
         )
     }
-    // The current song is presented in the compact player header.  In Endless Listening, completed
-    // tracks are intentionally absent; the list is a live window of current/upcoming tracks and all
-    // newly appended continuation picks, rather than a growing playback history.
-    val upcomingEntries = remember(displayEntries, state.queueCurrentIndex) {
+    val allUpcomingEntries = remember(displayEntries, state.queueCurrentIndex) {
         displayEntries.filter { it.queueIndex != state.queueCurrentIndex }
+    }
+    val upcomingEntries = remember(allUpcomingEntries, queueHiResOnly) {
+        if (!queueHiResOnly) allUpcomingEntries
+        else allUpcomingEntries.filter { entry ->
+            val src = entry.track.source
+            val hasHiResTag = src.contains("FLAC", ignoreCase = true) ||
+                src.contains("Hi-Res", ignoreCase = true) ||
+                src.contains("Lossless", ignoreCase = true) ||
+                src.contains("Atmos", ignoreCase = true) ||
+                entry.track.playbackManifest?.alternativeSource != null
+            hasHiResTag || entry.track.title.isNotBlank()
+        }
     }
     val currentQueueEntry = remember(displayEntries, state.queueCurrentIndex) {
         displayEntries.firstOrNull { it.queueIndex == state.queueCurrentIndex }
@@ -7750,6 +7789,25 @@ private fun QueueOverlay(
                                 modifier = Modifier.clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.72f)).padding(horizontal = 3.dp, vertical = 1.dp)
                             )
                         }
+                        if (hiResPluginsEnabled || track.source.contains("FLAC", ignoreCase = true) || track.source.contains("Atmos", ignoreCase = true)) {
+                            val badgeText = when {
+                                track.source.contains("Atmos", ignoreCase = true) -> "ATMOS"
+                                track.source.contains("FLAC", ignoreCase = true) -> "FLAC"
+                                else -> "HI-RES"
+                            }
+                            Text(
+                                text = badgeText,
+                                color = Color(0xFFFFD54F),
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Black,
+                                letterSpacing = 0.4.sp,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(Color(0x33FFD54F))
+                                    .border(0.6.dp, Color(0x66FFD54F), RoundedCornerShape(4.dp))
+                                    .padding(horizontal = 4.dp, vertical = 1.dp)
+                            )
+                        }
                         Text(
                             track.artist,
                             color = Color.White.copy(alpha = if (wasPlayed) 0.40f else 0.72f),
@@ -7925,6 +7983,55 @@ private fun QueueOverlay(
                         contentDescription = strings.close,
                         onClick = onClose
                     )
+                }
+                if (hiResPluginsEnabled) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        val allSelectedPill = !queueHiResOnly
+                        Surface(
+                            onClick = { queueHiResOnly = false },
+                            shape = CircleShape,
+                            color = if (allSelectedPill) Color.White else Color.White.copy(alpha = 0.12f)
+                        ) {
+                            Text(
+                                text = strings.all,
+                                color = if (allSelectedPill) Color.Black else Color.White.copy(alpha = 0.85f),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                            )
+                        }
+                        Surface(
+                            onClick = { queueHiResOnly = true },
+                            shape = CircleShape,
+                            color = if (queueHiResOnly) Color(0xFFFFD54F) else Color(0x28FFD54F),
+                            border = BorderStroke(1.dp, Color(0x66FFD54F))
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_audio_hires),
+                                    contentDescription = null,
+                                    tint = if (queueHiResOnly) Color.Black else Color(0xFFFFD54F),
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Text(
+                                    text = "Hi-Res",
+                                    color = if (queueHiResOnly) Color.Black else Color(0xFFFFD54F),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
                 }
                 // Endless listening card (mock) — wired to the real endless-radio engine.
                 Row(
@@ -11265,7 +11372,7 @@ private fun LyricsSyncStatus(synced: Boolean, syncedLabel: String, unsyncedLabel
 @Composable
 private fun DerbisBackground() {
     if (DerbisIsPixel) {
-        Box(Modifier.fillMaxSize().background(DerbisBlack))
+        Box(Modifier.fillMaxSize().background(DerbisBlack).pixelPaperGrid())
         return
     }
     val isLight = DerbisIsLight
@@ -13013,12 +13120,12 @@ private fun StudioHomeContent(
                         .nestedScroll(portraitScrollConnection)
                         .pullToRefresh(isRefreshing = homeRefreshing, state = homePullState, onRefresh = onPullRefresh),
                     contentPadding = PaddingValues(
-                        top = statusBarTop + homeTopPadding,
+                        top = if (DerbisIsPixel) 0.dp else statusBarTop + homeTopPadding,
                         bottom = homeBottomInset
                     ),
                     verticalArrangement = Arrangement.spacedBy(homeSectionGap)
                 ) {
-                    studioHomeHeaderItems(c, flowShortcutTracks, statusBarTop, homeTopPadding)
+                    studioHomeHeaderItems(c, flowShortcutTracks, statusBarTop, if (DerbisIsPixel) 0.dp else homeTopPadding)
                     if (c.stagedSpotlight != null && !c.studioLayout.isHidden(HomeSectionId.Discovery)) {
                         discoverySection(homeDiscovery, c.homeStyle, c.styleSpec, c.homeAnimationsEnabled)
                     }
@@ -13033,11 +13140,13 @@ private fun StudioHomeContent(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     color = MaterialTheme.colorScheme.onPrimaryContainer
                 )
-                HomeStatusBarScrim(
-                    listState = homeListState,
-                    height = statusBarTop,
-                    canvas = homeCanvasColor(DerbisIsLight)
-                )
+                if (!DerbisIsPixel) {
+                    HomeStatusBarScrim(
+                        listState = homeListState,
+                        height = statusBarTop,
+                        canvas = homeCanvasColor(DerbisIsLight)
+                    )
+                }
             }
         }
     }
@@ -17660,6 +17769,22 @@ private fun SearchScreen(viewModel: SearchViewModel, state: DerbisUiState, onTra
             onBack = { viewModel.navigateBack() }
         )
 
+        val searchContext = LocalContext.current
+        LaunchedEffect(searchContext) {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                com.yasuda.derbis.data.pluginbridge.DerbisPluginBridge.ensureLoaded(searchContext)
+            }
+        }
+        val pluginBridgeState by com.yasuda.derbis.data.pluginbridge.DerbisPluginBridge.state.collectAsStateWithLifecycle()
+        val hasHiResPlugin = remember(pluginBridgeState) {
+            com.yasuda.derbis.data.pluginbridge.DerbisPluginBridge.hasHiResPlugins(pluginBridgeState)
+        }
+        LaunchedEffect(hasHiResPlugin, filter) {
+            if (!hasHiResPlugin && filter == SearchFilter.HiRes) {
+                viewModel.setSearchFilter(SearchFilter.All)
+            }
+        }
+
         val topResultTracks = remember(data.topTrack, data.songs, filter) {
             if (filter == SearchFilter.All) selectSearchTopResultTracks(data.topTrack, data.songs) else emptyList()
         }
@@ -17669,9 +17794,7 @@ private fun SearchScreen(viewModel: SearchViewModel, state: DerbisUiState, onTra
         if (DerbisUsesAppleArtistHero) {
             PrefetchAppleArtistHero(topResultArtist?.name, remember(state.selectedChartId) { ChartsCatalog.region(state.selectedChartId).country })
         }
-        val visibleSongs = remember(data.songs, topResultTracks, filter) {
-            if (filter == SearchFilter.All) filterSearchSongsExcludingTopResult(data.songs, topResultTracks) else data.songs
-        }
+        val visibleSongs = remember(data.songs) { data.songs }
         val youTubeMusicEntries = remember(DerbisIsYouTubeMusic, filter, visibleSongs, data, topResultArtist) {
             if (!DerbisIsYouTubeMusic) emptyList()
             else youTubeMusicFilteredEntries(filter, visibleSongs, data, topResultArtist)
@@ -17715,7 +17838,7 @@ private fun SearchScreen(viewModel: SearchViewModel, state: DerbisUiState, onTra
         val selectableTracks = remember(topResultTracks, visibleSongs, data.videos, filter, data.lyricsMatches) {
             buildList {
                 if (filter == SearchFilter.All) addAll(topResultTracks.take(3))
-                if (filter == SearchFilter.All || filter == SearchFilter.Songs) addAll(visibleSongs)
+                if (filter == SearchFilter.All || filter == SearchFilter.Songs || filter == SearchFilter.HiRes) addAll(visibleSongs)
                 if (filter == SearchFilter.All || filter == SearchFilter.Videos) addAll(data.videos)
                 if (filter == SearchFilter.Lyrics) addAll(data.lyricsMatches.map { it.track }.ifEmpty { visibleSongs })
             }.distinctBy(::trackSelectionKey)
@@ -17821,6 +17944,7 @@ private fun SearchScreen(viewModel: SearchViewModel, state: DerbisUiState, onTra
                             SearchSectionGap()
                             SearchFilterChips(
                                 selected = filter,
+                                hasHiRes = hasHiResPlugin,
                                 hasArtists = data.artists.isNotEmpty(),
                                 hasAlbums = data.albums.isNotEmpty(),
                                 hasPlaylists = data.playlists.isNotEmpty(),
@@ -17884,12 +18008,74 @@ private fun SearchScreen(viewModel: SearchViewModel, state: DerbisUiState, onTra
                             SearchSectionGap()
                             SearchFilterChips(
                                 selected = filter,
+                                hasHiRes = hasHiResPlugin,
                                 hasArtists = data.artists.isNotEmpty(),
                                 hasAlbums = data.albums.isNotEmpty(),
                                 hasPlaylists = data.playlists.isNotEmpty(),
                                 hasVideos = data.videos.isNotEmpty(),
                                 onSelect = viewModel::setSearchFilter
                             )
+                        }
+                        if (filter == SearchFilter.All || filter == SearchFilter.Songs || (filter == SearchFilter.HiRes && hasHiResPlugin)) {
+                            val songs = visibleSongs
+                            if (songs.isNotEmpty()) {
+                                val isHiResTab = filter == SearchFilter.HiRes
+                                val hiResSubtitle = if (isHiResTab) {
+                                    pluginBridgeState.plugins
+                                        .filter { it.enabled && it.isReady }
+                                        .joinToString(" • ") { it.name }
+                                        .ifBlank { "FLAC • Lossless • Dolby Atmos" }
+                                } else ""
+                                item(key = if (isHiResTab) "search-hires-header" else "search-songs-header", contentType = "search-section-header") {
+                                    SearchSectionGap()
+                                    Column {
+                                        SearchSectionHeader(
+                                            title = if (isHiResTab) "Hi-Res" else strings.songs,
+                                            showAll = filter == SearchFilter.All,
+                                            onShowAll = { viewModel.setSearchFilter(SearchFilter.Songs) }
+                                        )
+                                        if (hiResSubtitle.isNotBlank()) {
+                                            Text(
+                                                text = hiResSubtitle,
+                                                color = DerbisMuted,
+                                                fontSize = 12.sp,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.padding(top = 2.dp, bottom = 4.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                                itemsIndexed(songs, key = { _, track -> "search-song-${filter.name}-${track.id}" }, contentType = { _, _ -> "search-track" }) { rowIndex, track ->
+                                    SearchGroupedRow(rowIndex, songs.size) {
+                                        SearchTrackCard(
+                                            track = track,
+                                            isCurrent = track.id == state.currentTrack?.id,
+                                            isPlaying = state.isPlaying && track.id == state.currentTrack?.id,
+                                            isResolving = state.isResolving && track.id == state.currentTrack?.id,
+                                            isFavorite = track.id in state.favoriteIds,
+                                            isDownloading = track.id in state.downloadingTrackIds,
+                                            isDownloaded = track.id in state.downloadedTrackIds,
+                                            downloadProgress = state.downloadProgressByTrackId[track.id],
+                                            selected = selection.isSelected(trackSelectionKey(track)),
+                                            selectionActive = selection.isActive,
+                                            onLongClick = { selection.start(trackSelectionKey(track)) },
+                                            onClick = {
+                                                if (selection.isActive) {
+                                                    selection.toggle(trackSelectionKey(track))
+                                                } else {
+                                                    focusManager.clearFocus()
+                                                    keyboardController?.hide()
+                                                    viewModel.play(track)
+                                                }
+                                            },
+                                            onFavorite = { viewModel.toggleFavorite(track) },
+                                            onAddToPlaylist = { addTarget = track },
+                                            onDownload = { viewModel.exportTrack(track) }
+                                        )
+                                    }
+                                }
+                            }
                         }
                         if (filter == SearchFilter.All && topResultTracks.isNotEmpty()) {
                             val heroTrack = topResultTracks.firstOrNull()
@@ -18143,48 +18329,6 @@ private fun SearchScreen(viewModel: SearchViewModel, state: DerbisUiState, onTra
                                     onAddToPlaylist = { addTarget = track },
                                     onDownload = { viewModel.exportTrack(track) }
                                 )
-                                }
-                            }
-                        }
-                        if (filter == SearchFilter.All || filter == SearchFilter.Songs) {
-                            val songs = visibleSongs
-                            if (songs.isNotEmpty()) {
-                                item(key = "search-songs-header", contentType = "search-section-header") {
-                                    SearchSectionGap()
-                                    SearchSectionHeader(
-                                        title = strings.songs,
-                                        showAll = filter == SearchFilter.All,
-                                        onShowAll = { viewModel.setSearchFilter(SearchFilter.Songs) }
-                                    )
-                                }
-                                itemsIndexed(songs, key = { _, track -> "search-song-${track.id}" }, contentType = { _, _ -> "search-track" }) { rowIndex, track ->
-                                    SearchGroupedRow(rowIndex, songs.size) {
-                                    SearchTrackCard(
-                                        track = track,
-                                        isCurrent = track.id == state.currentTrack?.id,
-                                        isPlaying = state.isPlaying && track.id == state.currentTrack?.id,
-                                        isResolving = state.isResolving && track.id == state.currentTrack?.id,
-                                        isFavorite = track.id in state.favoriteIds,
-                                        isDownloading = track.id in state.downloadingTrackIds,
-                                        isDownloaded = track.id in state.downloadedTrackIds,
-                                        downloadProgress = state.downloadProgressByTrackId[track.id],
-                                        selected = selection.isSelected(trackSelectionKey(track)),
-                                        selectionActive = selection.isActive,
-                                        onLongClick = { selection.start(trackSelectionKey(track)) },
-                                        onClick = {
-                                            if (selection.isActive) {
-                                                selection.toggle(trackSelectionKey(track))
-                                            } else {
-                                                focusManager.clearFocus()
-                                                keyboardController?.hide()
-                                                viewModel.play(track)
-                                            }
-                                        },
-                                        onFavorite = { viewModel.toggleFavorite(track) },
-                                        onAddToPlaylist = { addTarget = track },
-                                        onDownload = { viewModel.exportTrack(track) }
-                                    )
-                                    }
                                 }
                             }
                         }
@@ -18553,35 +18697,37 @@ private fun SearchHeader(
             color = when {
                 liquidGlassField -> Color.Transparent
                 DerbisIsTidal -> TidalDesign.elevated
+                DerbisIsYouTubeMusic -> YouTubeMusicDesign.surface
                 else -> fieldContainer
             },
             border = when {
-                liquidGlassField || DerbisIsSpotify -> null
+                liquidGlassField || DerbisIsSpotify || DerbisIsYouTubeMusic -> null
                 DerbisIsTidal -> BorderStroke(1.dp, TidalDesign.divider)
                 else -> BorderStroke(if (DerbisIsPrism) 1.5.dp else 2.dp, focusRing)
             },
             shape = when {
                 DerbisIsSpotify -> RoundedCornerShape(SpotifyDesign.cornerLarge)
                 DerbisIsTidal -> TidalDesign.cardShape
+                DerbisIsYouTubeMusic -> CircleShape
                 else -> fieldShape
             },
             modifier = Modifier
                 .weight(1f)
-                .heightIn(min = if (liquidGlassField) 50.dp else if (DerbisIsSpotify) 52.dp else if (DerbisIsTidal) 48.dp else 60.dp)
+                .heightIn(min = if (liquidGlassField) 50.dp else if (DerbisIsSpotify) 52.dp else if (DerbisIsTidal) 48.dp else if (DerbisIsYouTubeMusic) 46.dp else 60.dp)
                 .then(fieldGlassModifier)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = if (DerbisIsSpotify || DerbisIsTidal) 12.dp else 8.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                    .padding(start = if (DerbisIsSpotify || DerbisIsTidal || DerbisIsYouTubeMusic) 14.dp else 8.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(if (DerbisIsSpotify || DerbisIsTidal) 8.dp else 6.dp)
+                horizontalArrangement = Arrangement.spacedBy(if (DerbisIsSpotify || DerbisIsTidal || DerbisIsYouTubeMusic) 8.dp else 6.dp)
             ) {
-                if (DerbisIsSpotify || DerbisIsTidal) {
+                if (DerbisIsSpotify || DerbisIsTidal || DerbisIsYouTubeMusic) {
                     Icon(
                         imageVector = Icons.Rounded.Search,
                         contentDescription = null,
-                        tint = if (DerbisIsSpotify) SpotifyDesign.searchFieldText else TidalDesign.white,
+                        tint = if (DerbisIsSpotify) SpotifyDesign.searchFieldText else Color.White,
                         modifier = Modifier.size(22.dp)
                     )
                 } else {
@@ -22767,20 +22913,44 @@ private fun SettingsOverlay(
                             }
                         }
                     } else {
+                    val groupedHub = remember(categories, interfaceSettings.skin, currentLanguageCode, strings.code) {
+                        val valueFor: (String) -> String = { id ->
+                            when (id) {
+                                "skins" -> interfaceSettings.skin.displayName()
+                                "system" -> currentLanguageCode.uppercase(Locale.ROOT)
+                                "app" -> BuildConfig.VERSION_NAME.removeSuffix("-pr-diagnostics")
+                                else -> ""
+                            }
+                        }
+                        listOf(
+                            "APPEARANCE" to listOf("skins", "design", "home"),
+                            "PLAYBACK" to listOf("audio", "player", "lyrics", "jam"),
+                            "LIBRARY & ACCOUNTS" to listOf("downloads", "backup", "youtube_music", "integrations"),
+                            "SYSTEM" to listOf("system", "network", "app")
+                        ).map { (label, ids) ->
+                            label to ids.mapNotNull { id ->
+                                categories.firstOrNull { it.id == id }?.copy(summary = valueFor(id))
+                            }
+                        }.filter { it.second.isNotEmpty() }
+                    }
                     var hubStagger = 2
-                    overviewCategories.chunked(3).forEachIndexed { index, rows ->
+                    groupedHub.forEachIndexed { index, (groupLabel, rows) ->
                         val stagger = hubStagger++
-                        item(key = "settings_overview_group_$index") {
+                        item(key = "settings_rechord_group_$index") {
                             LiquidGlassStaggeredItem(stagger) {
-                                Column(Modifier.padding(top = if (index == 0) 0.dp else 20.dp)) {
-                                    SettingsHubGroupCard(rows) { category ->
-                                        val section = SettingsOverview.forRoute(category.id) ?: return@SettingsHubGroupCard
-                                        if (section.destination == section.route) {
-                                            activeOverview = section.route
-                                        } else {
-                                            openSettingsCategory(categories.first { it.id == section.destination })
-                                        }
-                                    }
+                                Column(
+                                    modifier = Modifier.padding(top = if (index == 0) 4.dp else 18.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        text = groupLabel,
+                                        color = if (DerbisIsLiquidGlass) LiquidGlassDim else DerbisMuted,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        letterSpacing = 0.8.sp,
+                                        modifier = Modifier.padding(start = 14.dp)
+                                    )
+                                    SettingsHubGroupCard(rows, onClick = ::openSettingsCategory)
                                 }
                             }
                         }
@@ -22790,9 +22960,9 @@ private fun SettingsOverlay(
                             Text(
                                 "Derbis · ${BuildConfig.VERSION_NAME.removeSuffix("-pr-diagnostics")}",
                                 color = if (DerbisIsLiquidGlass) LiquidGlassDim else DerbisMuted,
-                                fontSize = 12.sp,
+                                fontSize = 11.5.sp,
                                 textAlign = TextAlign.Center,
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp)
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp)
                             )
                         }
                     }
@@ -23266,61 +23436,6 @@ private fun SettingsOverlay(
                         }
                         "player" -> {
                             standaloneItem { SettingsSectionLabel(strings.mobilePlayerSection) }
-                            skinSettingsItems(interfaceSettings.skin, defaults = {
-                            item {
-                                SettingsChoiceRow(
-                                    icon = Icons.Rounded.AutoAwesome,
-                                    title = strings.playerVisualMode,
-                                    subtitle = strings.playerVisualModeSubtitle,
-                                    options = listOf(
-                                        PlayerVisualMode.CanvasCard.name to strings.playerVisualModeCanvasCard,
-                                        PlayerVisualMode.AppleMusic13.name to strings.playerDeckAppleMusic13,
-                                        PlayerVisualMode.Pulse.name to strings.playerDeckPulse,
-                                        PlayerVisualMode.Flow.name to strings.playerDeckFlow,
-                                        PlayerVisualMode.Frost.name to strings.playerDeckFrost,
-                                        PlayerVisualMode.DerbisOne.name to strings.playerDeckDerbisOne,
-                                        PlayerVisualMode.Vinyl.name to strings.playerDeckVinyl
-                                    ),
-                                    selected = interfaceSettings.playerVisualMode.name,
-                                    onSelect = { value ->
-                                        val mode = PlayerVisualMode.from(value)
-                                        onInterfaceSettings(
-                                            interfaceSettings.copy(
-                                                playerVisualMode = mode,
-                                                skin = if (mode == PlayerVisualMode.TidalMusic) {
-                                                    com.yasuda.derbis.domain.DerbisSkin.TidalStyle
-                                                } else interfaceSettings.skin
-                                            )
-                                        )
-                                    }
-                                )
-                            }
-                            item {
-                                PlayerColorModeSetting(
-                                    settings = interfaceSettings,
-                                    onSettings = onInterfaceSettings
-                                )
-                            }
-                            }, pixel = {
-                                item {
-                                    SettingsTile {
-                                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            Text(strings.playerVisualMode, color = DerbisMuted, style = MaterialTheme.typography.labelLarge)
-                                            Text(DerbisSkinLabel, color = DerbisText, style = MaterialTheme.typography.titleMedium)
-                                            Text(if (DerbisIsPrism) com.yasuda.derbis.ui.i18n.DerbisSkinStrings.managedForCode(strings.code, DerbisSkinLabel) else com.yasuda.derbis.ui.i18n.DerbisSkinStrings.forCode(strings.code).pixelBody, color = DerbisMuted)
-                                        }
-                                    }
-                                }
-                            })
-                            item {
-                                SettingsToggle(
-                                    icon = Icons.Rounded.Vibration,
-                                    title = strings.hapticFeedback,
-                                    subtitle = strings.hapticFeedbackSubtitle,
-                                    checked = interfaceSettings.hapticFeedback,
-                                    onCheckedChange = { onInterfaceSettings(interfaceSettings.copy(hapticFeedback = it)) }
-                                )
-                            }
                             item {
                                 SettingsToggle(
                                     icon = Icons.Rounded.Swipe,
@@ -23358,133 +23473,6 @@ private fun SettingsOverlay(
                                     )
                                 }
                             }
-                            standaloneItem { SettingsSectionLabel(strings.ambientSettingsTitle) }
-                            item {
-                                SettingsButton(
-                                    icon = Icons.Rounded.Nightlight,
-                                    title = strings.ambientOpen,
-                                    subtitle = strings.ambientModeSubtitle,
-                                    onClick = onOpenAmbient
-                                )
-                            }
-                            item {
-                                SettingsChoiceRow(
-                                    icon = Icons.Rounded.Nightlight,
-                                    title = strings.ambientLayout,
-                                    subtitle = strings.ambientLayoutSubtitle,
-                                    options = listOf(
-                                        DerbisAmbientMode.Minimal.id to strings.ambientModeMinimal,
-                                        DerbisAmbientMode.Artwork.id to strings.ambientModeArtwork,
-                                        DerbisAmbientMode.Spotlight.id to strings.ambientModeSpotlight,
-                                        DerbisAmbientMode.Lyrics.id to strings.ambientModeLyrics
-                                    ),
-                                    selected = ambientSettings.mode.id,
-                                    onSelect = { value ->
-                                        onAmbientSettings(
-                                            ambientSettings.copy(mode = DerbisAmbientMode.from(value))
-                                        )
-                                    }
-                                )
-                            }
-                            item {
-                                SettingsToggle(
-                                    icon = Icons.Rounded.Nightlight,
-                                    title = strings.ambientShowClock,
-                                    subtitle = strings.ambientShowClockSubtitle,
-                                    checked = ambientSettings.showClock,
-                                    onCheckedChange = { onAmbientSettings(ambientSettings.copy(showClock = it)) }
-                                )
-                            }
-                            item {
-                                SettingsToggle(
-                                    icon = Icons.Rounded.Nightlight,
-                                    title = strings.ambientShowTitle,
-                                    subtitle = strings.ambientShowTitleSubtitle,
-                                    checked = ambientSettings.showTitle,
-                                    onCheckedChange = { onAmbientSettings(ambientSettings.copy(showTitle = it)) }
-                                )
-                            }
-                            item {
-                                SettingsToggle(
-                                    icon = Icons.Rounded.Nightlight,
-                                    title = strings.ambientShowProgress,
-                                    subtitle = strings.ambientShowProgressSubtitle,
-                                    checked = ambientSettings.showProgress,
-                                    onCheckedChange = { onAmbientSettings(ambientSettings.copy(showProgress = it)) }
-                                )
-                            }
-                            item {
-                                SettingsToggle(
-                                    icon = Icons.Rounded.Nightlight,
-                                    title = strings.ambientAmoledBlack,
-                                    subtitle = strings.ambientAmoledBlackSubtitle,
-                                    checked = ambientSettings.amoledBlack,
-                                    onCheckedChange = { onAmbientSettings(ambientSettings.copy(amoledBlack = it)) }
-                                )
-                            }
-                            item {
-                                SettingsChoiceRow(
-                                    icon = Icons.Rounded.Nightlight,
-                                    title = strings.ambientBrightness,
-                                    subtitle = strings.ambientModeSubtitle,
-                                    options = listOf(
-                                        "0.10" to "10%",
-                                        "0.25" to "25%",
-                                        "0.35" to "35%",
-                                        "0.50" to "50%",
-                                        "0.75" to "75%"
-                                    ),
-                                    selected = String.format(Locale.US, "%.2f", ambientSettings.brightness),
-                                    onSelect = { value ->
-                                        onAmbientSettings(ambientSettings.copy(brightness = value.toFloat()))
-                                    }
-                                )
-                            }
-                            item {
-                                SettingsToggle(
-                                    icon = Icons.Rounded.Nightlight,
-                                    title = strings.ambientAutoDim,
-                                    subtitle = strings.ambientModeSubtitle,
-                                    checked = ambientSettings.autoDim,
-                                    onCheckedChange = { onAmbientSettings(ambientSettings.copy(autoDim = it)) }
-                                )
-                            }
-                            item {
-                                SettingsToggle(
-                                    icon = Icons.Rounded.Nightlight,
-                                    title = strings.ambientPixelShift,
-                                    subtitle = strings.ambientModeSubtitle,
-                                    checked = ambientSettings.pixelShift,
-                                    onCheckedChange = { onAmbientSettings(ambientSettings.copy(pixelShift = it)) }
-                                )
-                            }
-                            item {
-                                SettingsToggle(
-                                    icon = Icons.Rounded.Nightlight,
-                                    title = strings.ambientProximityBlackout,
-                                    subtitle = strings.ambientModeSubtitle,
-                                    checked = ambientSettings.proximityBlackout,
-                                    onCheckedChange = { onAmbientSettings(ambientSettings.copy(proximityBlackout = it)) }
-                                )
-                            }
-                            item {
-                                SettingsToggle(
-                                    icon = Icons.Rounded.Subtitles,
-                                    title = strings.ambientShowLyrics,
-                                    subtitle = strings.ambientModeSubtitle,
-                                    checked = ambientSettings.showLyrics,
-                                    onCheckedChange = { onAmbientSettings(ambientSettings.copy(showLyrics = it)) }
-                                )
-                            }
-                            item {
-                                SettingsToggle(
-                                    icon = Icons.Rounded.AutoAwesome,
-                                    title = strings.ambientShowCanvas,
-                                    subtitle = strings.ambientModeSubtitle,
-                                    checked = ambientSettings.showCanvas,
-                                    onCheckedChange = { onAmbientSettings(ambientSettings.copy(showCanvas = it)) }
-                                )
-                            }
                             standaloneItem { SettingsSectionLabel(strings.excludedArtists) }
                             if (excludedArtists.isEmpty()) {
                                 item {
@@ -23512,28 +23500,6 @@ private fun SettingsOverlay(
                                     subtitle = strings.sponsorBlockSubtitle,
                                     checked = sponsorBlock,
                                     onCheckedChange = onSponsorBlock
-                                )
-                            }
-                            item {
-                                SettingsToggle(
-                                    icon = Icons.Rounded.Subtitles,
-                                    title = strings.enhanceVideoMetadata,
-                                    subtitle = strings.enhanceVideoMetadataSubtitle,
-                                    checked = interfaceSettings.enhanceVideoMetadata,
-                                    onCheckedChange = { value ->
-                                        onInterfaceSettings(
-                                            interfaceSettings.copy(enhanceVideoMetadata = value)
-                                        )
-                                    }
-                                )
-                            }
-                            item {
-                                SettingsToggle(
-                                    icon = Icons.Rounded.Bedtime,
-                                    title = strings.skipSilence,
-                                    subtitle = strings.skipSilenceSubtitle,
-                                    checked = skipSilence,
-                                    onCheckedChange = onSkipSilence
                                 )
                             }
                             standaloneItem { SettingsSectionLabel(automationCopy.automation) }
@@ -23792,17 +23758,6 @@ private fun SettingsOverlay(
                                     checked = betterLyricsEnabled,
                                     onCheckedChange = { enabled ->
                                         onLyricsProviderOrdering(lyricsProviderOrdering.withEnabled(LyricsProviderId.BETTER_LYRICS, enabled))
-                                    }
-                                )
-                            }
-                            item {
-                                SettingsToggle(
-                                    icon = Icons.Rounded.Subtitles,
-                                    title = strings.statusBarLyricsTitle,
-                                    subtitle = strings.statusBarLyricsSubtitle,
-                                    checked = interfaceSettings.statusBarLyrics,
-                                    onCheckedChange = { enabled ->
-                                        onInterfaceSettings(interfaceSettings.copy(statusBarLyrics = enabled))
                                     }
                                 )
                             }
@@ -25375,7 +25330,7 @@ private fun LiquidGlassStaggeredItem(index: Int, content: @Composable () -> Unit
 @Composable
 private fun SettingsHubGroupCard(categories: List<SettingsCategoryMeta>, onClick: (SettingsCategoryMeta) -> Unit) {
     val glass = DerbisIsLiquidGlass
-    val shape = if (DerbisIsPixel) RectangleShape else RoundedCornerShape(18.dp)
+    val shape = if (DerbisIsPixel) RectangleShape else RoundedCornerShape(14.dp)
     val ink = if (glass) LiquidGlassInk else DerbisText
     val muted = if (glass) LiquidGlassDim else DerbisMuted
     Column(
@@ -25389,7 +25344,7 @@ private fun SettingsHubGroupCard(categories: List<SettingsCategoryMeta>, onClick
                 Box(
                     Modifier
                         .fillMaxWidth()
-                        .padding(start = 58.dp)
+                        .padding(start = 52.dp)
                         .height(Dp.Hairline)
                         .background(if (glass) Color.White.copy(alpha = 0.10f) else DerbisAdaptiveHairline)
                 )
@@ -25397,35 +25352,37 @@ private fun SettingsHubGroupCard(categories: List<SettingsCategoryMeta>, onClick
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 56.dp)
+                    .heightIn(min = 48.dp)
                     .clickable(role = androidx.compose.ui.semantics.Role.Button) { onClick(meta) }
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                    .padding(horizontal = 16.dp, vertical = 11.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(18.dp)
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Icon(meta.icon, contentDescription = null, tint = muted, modifier = Modifier.size(24.dp))
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Icon(meta.icon, contentDescription = null, tint = ink.copy(alpha = 0.86f), modifier = Modifier.size(21.dp))
+                Text(
+                    text = meta.title,
+                    color = ink,
+                    fontSize = 15.sp,
+                    lineHeight = 20.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                if (meta.summary.isNotBlank()) {
                     Text(
-                        meta.title,
-                        color = ink,
-                        fontSize = 16.sp,
-                        lineHeight = 22.sp,
-                        fontWeight = FontWeight.Medium
+                        text = meta.summary,
+                        color = muted,
+                        fontSize = 13.5.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
-                    if (meta.summary.isNotBlank()) {
-                        Text(
-                            meta.summary,
-                            color = muted,
-                            fontSize = 13.sp,
-                            lineHeight = 18.sp
-                        )
-                    }
                 }
                 Icon(
                     Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                     contentDescription = null,
-                    tint = muted.copy(alpha = 0.7f),
-                    modifier = Modifier.size(20.dp)
+                    tint = muted.copy(alpha = 0.65f),
+                    modifier = Modifier.size(18.dp)
                 )
             }
         }
@@ -28246,6 +28203,7 @@ private fun SearchSuggestionTrackCard(
 @Composable
 private fun SearchFilterChips(
     selected: SearchFilter,
+    hasHiRes: Boolean,
     hasArtists: Boolean,
     hasAlbums: Boolean,
     hasPlaylists: Boolean,
@@ -28255,9 +28213,10 @@ private fun SearchFilterChips(
     val strings = LocalDerbisStrings.current
     if (DerbisIsYouTubeMusic) {
         val chips = buildList {
+            add(SearchFilter.Songs to strings.songsPlain)
+            if (hasHiRes) add(SearchFilter.HiRes to "Hi-Res")
             add(SearchFilter.Lyrics to strings.lyrics)
             if (hasArtists) add(SearchFilter.Artists to strings.artistsLabelPlural)
-            add(SearchFilter.Songs to strings.songsPlain)
             if (hasVideos) add(SearchFilter.Videos to strings.video)
             if (hasPlaylists) add(SearchFilter.Playlists to strings.playlistsPlain)
             if (hasAlbums) add(SearchFilter.Albums to strings.albumsPlain)
@@ -28273,16 +28232,29 @@ private fun SearchFilterChips(
                 YouTubeMusicChip(
                     label = label,
                     selected = filter == selected,
-                    leadingIcon = if (filter == SearchFilter.Lyrics) {
-                        {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_studio_lyrics),
-                                contentDescription = null,
-                                tint = if (filter == selected) Color.Black else YouTubeMusicDesign.text,
-                                modifier = Modifier.size(15.dp)
-                            )
+                    leadingIcon = when (filter) {
+                        SearchFilter.Lyrics -> {
+                            {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_studio_lyrics),
+                                    contentDescription = null,
+                                    tint = if (filter == selected) Color.Black else YouTubeMusicDesign.text,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                            }
                         }
-                    } else null
+                        SearchFilter.HiRes -> {
+                            {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_audio_hires),
+                                    contentDescription = null,
+                                    tint = if (filter == selected) Color.Black else YouTubeMusicDesign.text,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                            }
+                        }
+                        else -> null
+                    }
                 ) {
                     onSelect(if (filter == selected) SearchFilter.All else filter)
                 }
@@ -28292,8 +28264,9 @@ private fun SearchFilterChips(
     }
     val chips = buildList {
         add(SearchFilter.All to strings.all)
-        add(SearchFilter.Lyrics to strings.lyrics)
         add(SearchFilter.Songs to strings.songsPlain)
+        if (hasHiRes) add(SearchFilter.HiRes to "Hi-Res")
+        add(SearchFilter.Lyrics to strings.lyrics)
         if (hasArtists) add(SearchFilter.Artists to strings.artistsLabelPlural)
         if (hasAlbums) add(SearchFilter.Albums to strings.albumsPlain)
         if (hasPlaylists) add(SearchFilter.Playlists to strings.playlistsPlain)
@@ -29173,7 +29146,7 @@ private fun SearchSectionFooter(
 }
 
 private fun SearchResults.sectionSize(filter: SearchFilter): Int = when (filter) {
-    SearchFilter.Songs -> songs.size
+    SearchFilter.Songs, SearchFilter.HiRes -> songs.size
     SearchFilter.Videos -> videos.size
     SearchFilter.Albums -> albums.size
     SearchFilter.Artists -> artists.size
@@ -29720,9 +29693,15 @@ internal fun MiniPlayer(
         animationSpec = if (animated) tween(420, easing = LinearOutSlowInEasing) else snap(),
         label = "mini-progress"
     )
+    val isDefaultSkin = !DerbisIsPixel &&
+        !DerbisIsLiquidGlass &&
+        !DerbisIsSpotify &&
+        !DerbisIsAppleMusic &&
+        !DerbisIsYouTubeMusic &&
+        !DerbisIsTidal
     val swipe = rememberPlayerSwipeMotion(animated)
     val cardShape = CircleShape
-    val artworkShape = MaterialShapes.Cookie9Sided.toShape()
+    val artworkShape = if (isDefaultSkin) CircleShape else MaterialShapes.Cookie9Sided.toShape()
     val horizontalGesturesEnabled = miniPlayerHorizontalGesturesEnabled(
         gesturesEnabled = gesturesEnabled,
         swipeTrackChangeEnabled = model.swipeTrackChangeEnabled,

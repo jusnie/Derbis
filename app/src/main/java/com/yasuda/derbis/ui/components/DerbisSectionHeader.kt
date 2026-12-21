@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.yasuda.derbis.ui.DerbisAdaptiveChip
 import com.yasuda.derbis.ui.i18n.LocalDerbisStrings
@@ -80,11 +81,25 @@ internal fun DerbisSectionHeader(
                 ),
             verticalArrangement = Arrangement.spacedBy(DerbisCardDesign.CaptionLineGap, Alignment.CenterVertically)
         ) {
+            val isDefaultBuzz = !com.yasuda.derbis.ui.theme.DerbisIsPixel &&
+                !com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass &&
+                !com.yasuda.derbis.ui.theme.DerbisIsSpotify &&
+                !com.yasuda.derbis.ui.theme.DerbisIsAppleMusic &&
+                !com.yasuda.derbis.ui.theme.DerbisIsYouTubeMusic &&
+                !com.yasuda.derbis.ui.theme.DerbisIsTidal
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = title,
+                    text = if (isDefaultBuzz) title.uppercase() else title,
                     color = titleColor,
-                    style = DerbisType.sectionTitle,
+                    style = if (isDefaultBuzz) {
+                        DerbisType.sectionTitle.copy(
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = 0.9.sp
+                        )
+                    } else {
+                        DerbisType.sectionTitle
+                    },
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
@@ -95,8 +110,8 @@ internal fun DerbisSectionHeader(
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                         contentDescription = null,
-                        tint = subtitleColor,
-                        modifier = Modifier.size(26.dp)
+                        tint = if (isDefaultBuzz) Color(0xFFFFF16B) else subtitleColor,
+                        modifier = Modifier.size(if (isDefaultBuzz) 22.dp else 26.dp)
                     )
                 }
             }

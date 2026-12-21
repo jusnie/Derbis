@@ -12,7 +12,6 @@ import com.yasuda.derbis.domain.PlaybackStreamKind
 import com.yasuda.derbis.domain.PlaybackStreamProvenance
 import com.yasuda.derbis.domain.ResolvedPlaybackManifest
 import com.yasuda.derbis.domain.Track
-import com.yasuda.derbis.player.audio.DerbisDolbyAtmos
 import com.yasuda.derbis.player.audio.DerbisLosslessOutput
 import com.yasuda.derbis.player.audio.isDolbyAtmosStream
 import kotlinx.coroutines.CancellationException
@@ -126,7 +125,7 @@ fun defaultPluginBridgeLibrary(): List<PluginBridgeSource> = listOf(
     PluginBridgeSource(
         id = "builtin_derbis_atmos",
         name = "Derbis Dolby Atmos Spatial",
-        description = "Dedicated E-AC-3 JOC Dolby Atmos spatial audio bridge (auto-gated by device decoder).",
+        description = "Dedicated E-AC-3 JOC Dolby Atmos spatial audio bridge (unlocked on all devices).",
         baseUrl = "https://bitchord.confih.tech",
         kind = PluginBridgeKind.DERBIS_HTTP_ADDON,
         enabled = false,
@@ -138,6 +137,58 @@ fun defaultPluginBridgeLibrary(): List<PluginBridgeSource> = listOf(
         qualityOptions = listOf(
             PluginBridgeQualityOption("DOLBY_ATMOS", "Dolby Atmos (E-AC-3 JOC)"),
             PluginBridgeQualityOption("LOSSLESS", "Lossless Stereo Fallback")
+        )
+    ),
+    PluginBridgeSource(
+        id = "builtin_qobuz_hires_edge",
+        name = "Qobuz Hi-Res 24-bit FLAC",
+        description = "Uncapped 24-bit/192 kHz & 16-bit/44.1 kHz studio master FLAC bridge via Qobuz edge.",
+        baseUrl = "https://qobuz-dll.foreyou.workers.dev",
+        kind = PluginBridgeKind.DERBIS_HTTP_ADDON,
+        enabled = true,
+        builtIn = true,
+        supportsLossless = true,
+        supportsAtmos = false,
+        checkValidLossless = false,
+        preferredQuality = "HI_RES_LOSSLESS",
+        qualityOptions = listOf(
+            PluginBridgeQualityOption("HI_RES_LOSSLESS", "Hi-Res 24-bit/192 kHz FLAC"),
+            PluginBridgeQualityOption("LOSSLESS", "CD Lossless 16-bit/44.1 kHz")
+        )
+    ),
+    PluginBridgeSource(
+        id = "builtin_monochrome_hires",
+        name = "Monochrome Hi-Res & Atmos",
+        description = "Uncapped 24-bit/192 kHz FLAC, CD Lossless & Dolby Atmos bridge via Monochrome.",
+        baseUrl = "https://tracks.monochrome.st",
+        kind = PluginBridgeKind.DERBIS_HTTP_ADDON,
+        enabled = true,
+        builtIn = true,
+        supportsLossless = true,
+        supportsAtmos = true,
+        checkValidLossless = false,
+        preferredQuality = "HI_RES_LOSSLESS",
+        qualityOptions = listOf(
+            PluginBridgeQualityOption("HI_RES_LOSSLESS", "Hi-Res 24-bit/192 kHz FLAC"),
+            PluginBridgeQualityOption("LOSSLESS", "CD Lossless 16-bit/44.1 kHz"),
+            PluginBridgeQualityOption("DOLBY_ATMOS", "Dolby Atmos (E-AC-3 JOC)")
+        )
+    ),
+    PluginBridgeSource(
+        id = "builtin_lastwave_hires",
+        name = "LastWave Hi-Res FLAC",
+        description = "Public uncapped 24-bit/192 kHz & 16-bit/44.1 kHz lossless FLAC fallback bridge.",
+        baseUrl = "https://lastbabe.velixir.run",
+        kind = PluginBridgeKind.DERBIS_HTTP_ADDON,
+        enabled = false,
+        builtIn = true,
+        supportsLossless = true,
+        supportsAtmos = false,
+        checkValidLossless = false,
+        preferredQuality = "HI_RES_LOSSLESS",
+        qualityOptions = listOf(
+            PluginBridgeQualityOption("HI_RES_LOSSLESS", "Hi-Res 24-bit/192 kHz FLAC"),
+            PluginBridgeQualityOption("LOSSLESS", "CD Lossless 16-bit/44.1 kHz")
         )
     ),
     PluginBridgeSource(
@@ -241,213 +292,6 @@ fun defaultPluginBridgeLibrary(): List<PluginBridgeSource> = listOf(
         qualityOptions = listOf(
             PluginBridgeQualityOption("HIGH", "320 kbps Stream")
         )
-    ),
-    PluginBridgeSource(
-        id = "builtin_derbis_qobuz_bridge",
-        name = "Derbis Qobuz + Archive Bridge",
-        description = "Verified 24-bit/192 kHz FLAC bridge slot (compatible with hires-addon servers).",
-        baseUrl = "",
-        kind = PluginBridgeKind.DERBIS_HTTP_ADDON,
-        enabled = false,
-        builtIn = true,
-        supportsLossless = true,
-        supportsAtmos = false,
-        checkValidLossless = false,
-        preferredQuality = "HI_RES_LOSSLESS",
-        qualityOptions = listOf(
-            PluginBridgeQualityOption("HI_RES_LOSSLESS", "24-bit/192 kHz FLAC"),
-            PluginBridgeQualityOption("LOSSLESS", "16-bit/44.1 kHz FLAC")
-        )
-    ),
-    PluginBridgeSource(
-        id = "builtin_derbis_multisource",
-        name = "Derbis Multi-Source Lossless Gateway",
-        description = "Multi-provider Hi-Res FLAC gateway that races multiple backends for fastest start.",
-        baseUrl = "",
-        kind = PluginBridgeKind.DERBIS_HTTP_ADDON,
-        enabled = false,
-        builtIn = true,
-        supportsLossless = true,
-        supportsAtmos = true,
-        checkValidLossless = false,
-        preferredQuality = "HI_RES_LOSSLESS",
-        qualityOptions = listOf(
-            PluginBridgeQualityOption("HI_RES_LOSSLESS", "Hi-Res FLAC"),
-            PluginBridgeQualityOption("LOSSLESS", "Lossless FLAC"),
-            PluginBridgeQualityOption("DOLBY_ATMOS", "Dolby Atmos")
-        )
-    ),
-    PluginBridgeSource(
-        id = "builtin_derbis_credential_free",
-        name = "Derbis Credential-Free FLAC",
-        description = "True FLAC bridge slot for credential-free open catalogue servers.",
-        baseUrl = "",
-        kind = PluginBridgeKind.DERBIS_HTTP_ADDON,
-        enabled = false,
-        builtIn = true,
-        supportsLossless = true,
-        supportsAtmos = false,
-        checkValidLossless = false,
-        preferredQuality = "LOSSLESS",
-        qualityOptions = listOf(
-            PluginBridgeQualityOption("LOSSLESS", "Lossless FLAC"),
-            PluginBridgeQualityOption("HIGH", "High Quality")
-        )
-    ),
-    PluginBridgeSource(
-        id = "builtin_selfhosted_hires",
-        name = "Self-Hosted (Plex / Jellyfin / Navidrome)",
-        description = "Connect your own LAN or remote personal lossless library bridge.",
-        baseUrl = "",
-        kind = PluginBridgeKind.DERBIS_HTTP_ADDON,
-        enabled = false,
-        builtIn = true,
-        supportsLossless = true,
-        supportsAtmos = true,
-        checkValidLossless = false,
-        preferredQuality = "LOSSLESS",
-        qualityOptions = listOf(
-            PluginBridgeQualityOption("HI_RES_LOSSLESS", "Original / Hi-Res"),
-            PluginBridgeQualityOption("LOSSLESS", "Lossless FLAC"),
-            PluginBridgeQualityOption("HIGH", "320 kbps")
-        )
-    ),
-    PluginBridgeSource(
-        id = "builtin_derbis_navidrome",
-        name = "Derbis Navidrome / Subsonic Bridge",
-        description = "Dedicated slot for self-hosted Navidrome & OpenSubsonic FLAC bridge servers.",
-        baseUrl = "",
-        kind = PluginBridgeKind.DERBIS_HTTP_ADDON,
-        enabled = false,
-        builtIn = true,
-        supportsLossless = true,
-        supportsAtmos = false,
-        checkValidLossless = false,
-        preferredQuality = "LOSSLESS",
-        qualityOptions = listOf(
-            PluginBridgeQualityOption("HI_RES_LOSSLESS", "Original Bit-Exact"),
-            PluginBridgeQualityOption("LOSSLESS", "FLAC Lossless")
-        )
-    ),
-    PluginBridgeSource(
-        id = "builtin_derbis_jellyfin",
-        name = "Derbis Jellyfin / Emby Hi-Res",
-        description = "Dedicated slot for self-hosted Jellyfin & Emby lossless FLAC/ALAC servers.",
-        baseUrl = "",
-        kind = PluginBridgeKind.DERBIS_HTTP_ADDON,
-        enabled = false,
-        builtIn = true,
-        supportsLossless = true,
-        supportsAtmos = true,
-        checkValidLossless = false,
-        preferredQuality = "HI_RES_LOSSLESS",
-        qualityOptions = listOf(
-            PluginBridgeQualityOption("HI_RES_LOSSLESS", "Original Hi-Res"),
-            PluginBridgeQualityOption("LOSSLESS", "Lossless FLAC")
-        )
-    ),
-    PluginBridgeSource(
-        id = "builtin_telegram_flac",
-        name = "Telegram Personal FLAC Bridge",
-        description = "Stream your personal Telegram Hi-Res/FLAC channel via self-hosted Telegram bridge.",
-        baseUrl = "",
-        kind = PluginBridgeKind.DERBIS_HTTP_ADDON,
-        enabled = false,
-        builtIn = true,
-        supportsLossless = true,
-        supportsAtmos = false,
-        checkValidLossless = false,
-        preferredQuality = "LOSSLESS",
-        qualityOptions = listOf(
-            PluginBridgeQualityOption("HI_RES_LOSSLESS", "Original FLAC"),
-            PluginBridgeQualityOption("LOSSLESS", "Lossless")
-        )
-    ),
-    PluginBridgeSource(
-        id = "builtin_cf_worker_lossless",
-        name = "Cloudflare Worker Lossless",
-        description = "Self-hosted Cloudflare Worker / Node.js multi-provider lossless bridge.",
-        baseUrl = "",
-        kind = PluginBridgeKind.DERBIS_HTTP_ADDON,
-        enabled = false,
-        builtIn = true,
-        supportsLossless = true,
-        supportsAtmos = false,
-        checkValidLossless = false,
-        preferredQuality = "HI_RES_LOSSLESS",
-        qualityOptions = listOf(
-            PluginBridgeQualityOption("HI_RES_LOSSLESS", "Hi-Res FLAC"),
-            PluginBridgeQualityOption("LOSSLESS", "Lossless FLAC")
-        )
-    ),
-    PluginBridgeSource(
-        id = "builtin_monochrome_flac",
-        name = "Monochrome FLAC Gateway",
-        description = "Compatible with Monochrome & community FLAC lossless gateway servers.",
-        baseUrl = "",
-        kind = PluginBridgeKind.DERBIS_HTTP_ADDON,
-        enabled = false,
-        builtIn = true,
-        supportsLossless = true,
-        supportsAtmos = false,
-        checkValidLossless = false,
-        preferredQuality = "LOSSLESS",
-        qualityOptions = listOf(
-            PluginBridgeQualityOption("HI_RES_LOSSLESS", "Hi-Res FLAC"),
-            PluginBridgeQualityOption("LOSSLESS", "Lossless FLAC")
-        )
-    ),
-    PluginBridgeSource(
-        id = "builtin_octave_derbis",
-        name = "Octave Derbis Source",
-        description = "Compatible with Octave HTTP addon music source servers.",
-        baseUrl = "",
-        kind = PluginBridgeKind.DERBIS_HTTP_ADDON,
-        enabled = false,
-        builtIn = true,
-        supportsLossless = true,
-        supportsAtmos = false,
-        checkValidLossless = false,
-        preferredQuality = "LOSSLESS",
-        qualityOptions = listOf(
-            PluginBridgeQualityOption("LOSSLESS", "Lossless"),
-            PluginBridgeQualityOption("HIGH", "High Quality")
-        )
-    ),
-    PluginBridgeSource(
-        id = "builtin_derbis_vercel_bridge",
-        name = "Derbis Serverless Edge Bridge",
-        description = "Preset for Vercel / Deno Deploy / Fly.io edge lossless HTTP addon deployments.",
-        baseUrl = "",
-        kind = PluginBridgeKind.DERBIS_HTTP_ADDON,
-        enabled = false,
-        builtIn = true,
-        supportsLossless = true,
-        supportsAtmos = true,
-        checkValidLossless = false,
-        preferredQuality = "HI_RES_LOSSLESS",
-        qualityOptions = listOf(
-            PluginBridgeQualityOption("HI_RES_LOSSLESS", "Hi-Res FLAC"),
-            PluginBridgeQualityOption("LOSSLESS", "Lossless FLAC"),
-            PluginBridgeQualityOption("DOLBY_ATMOS", "Dolby Atmos")
-        )
-    ),
-    PluginBridgeSource(
-        id = "builtin_derbis_lan_local",
-        name = "Derbis Local LAN Bridge",
-        description = "Quick-connect slot for a local PC/NAS bridge on your Wi-Fi (e.g. http://192.168.1.x:8787).",
-        baseUrl = "http://127.0.0.1:8787",
-        kind = PluginBridgeKind.DERBIS_HTTP_ADDON,
-        enabled = false,
-        builtIn = true,
-        supportsLossless = true,
-        supportsAtmos = true,
-        checkValidLossless = false,
-        preferredQuality = "HI_RES_LOSSLESS",
-        qualityOptions = listOf(
-            PluginBridgeQualityOption("HI_RES_LOSSLESS", "Original Lossless"),
-            PluginBridgeQualityOption("LOSSLESS", "Lossless FLAC")
-        )
     )
 )
 
@@ -474,6 +318,20 @@ object DerbisPluginBridge {
     private var initialized = false
     private val _state = MutableStateFlow(PluginBridgeState())
     val state: StateFlow<PluginBridgeState> = _state.asStateFlow()
+
+    fun hasHiResPlugins(current: PluginBridgeState = _state.value): Boolean =
+        current.enabled && current.plugins.any { plugin ->
+            plugin.enabled && plugin.isReady && (
+                plugin.supportsLossless ||
+                    plugin.supportsAtmos ||
+                    plugin.kind == PluginBridgeKind.INTERNET_ARCHIVE_LOSSLESS ||
+                    plugin.kind == PluginBridgeKind.ARCHIVE_NETLABELS_FLAC ||
+                    plugin.preferredQuality.contains("FLAC", ignoreCase = true) ||
+                    plugin.preferredQuality.contains("LOSSLESS", ignoreCase = true) ||
+                    plugin.preferredQuality.contains("HI_RES", ignoreCase = true) ||
+                    plugin.preferredQuality.contains("ATMOS", ignoreCase = true)
+            )
+        }
 
     fun ensureLoaded(context: Context): PluginBridgeState {
         if (initialized) return _state.value
@@ -667,7 +525,7 @@ object DerbisPluginBridge {
         if (activePlugins.isEmpty()) return@withContext null
 
         val losslessRouteReady = runCatching { DerbisLosslessOutput.state(context).capable }.getOrDefault(false)
-        val atmosAllowed = allowAtmos && DerbisDolbyAtmos.decoderAvailable
+        val atmosAllowed = allowAtmos
 
         withTimeoutOrNull(BRIDGE_TOTAL_TIMEOUT_MS) {
             for (plugin in activePlugins) {
@@ -1049,7 +907,7 @@ object DerbisPluginBridge {
         if (url.isBlank()) return null
         val mimeType = obj.optString("mimeType").ifBlank { obj.optString("mime") }.trim()
         val codec = obj.optString("codec").ifBlank { obj.optString("format") }.trim()
-        val bitrate = obj.optInt("bitrate", 0).let { if (it > 10_000) it / 1_000 else it }
+        val bitrate = obj.optInt("bitrate", 0).let { if (it >= 64_000) it / 1_000 else it }
         val bitDepth = obj.optInt("bitDepth", 0)
         val sampleRate = obj.optInt("sampleRate", 0)
         val qualityLabel = obj.optString("quality").ifBlank {
@@ -1114,10 +972,48 @@ object DerbisPluginBridge {
         if (atmos) {
             return DetectedStreamFormat("audio/eac3-joc", "ec-3", "mp4", 768, "Dolby Atmos", isLossless = false, isAtmos = true)
         }
+        val isHiRes = combined.contains("hi_res") ||
+            combined.contains("hires") ||
+            combined.contains("24-bit") ||
+            combined.contains("24bit") ||
+            combined.contains("192") ||
+            combined.contains("96")
+        val is192k = combined.contains("192")
+        val is96k = combined.contains("96")
         return when {
-            combined.contains("flac") -> DetectedStreamFormat("audio/flac", "flac", "flac", 1000, "FLAC Lossless", isLossless = true, isAtmos = false)
-            combined.contains("alac") -> DetectedStreamFormat("audio/alac", "alac", "m4a", 1000, "ALAC Lossless", isLossless = true, isAtmos = false)
-            combined.contains("wav") || combined.contains("pcm") -> DetectedStreamFormat("audio/wav", "pcm", "wav", 1411, "WAV Lossless", isLossless = true, isAtmos = false)
+            combined.contains("wav") || combined.contains("aiff") || combined.contains("pcm") -> {
+                val defaultKbps = when {
+                    is192k -> 9216
+                    is96k || isHiRes -> 4608
+                    else -> 1411
+                }
+                val label = when {
+                    is192k -> "Hi-Res PCM 24/192"
+                    is96k || isHiRes -> "Hi-Res PCM 24/96"
+                    else -> "WAV Lossless 16/44.1"
+                }
+                val container = if (combined.contains("aiff")) "aiff" else "wav"
+                val mime = if (combined.contains("aiff")) "audio/aiff" else "audio/wav"
+                DetectedStreamFormat(mime, "pcm", container, defaultKbps, label, isLossless = true, isAtmos = false)
+            }
+            combined.contains("flac") -> DetectedStreamFormat(
+                mimeType = "audio/flac",
+                codec = "flac",
+                container = "flac",
+                defaultKbps = if (is192k) 6444 else if (isHiRes) 4608 else 1411,
+                label = if (isHiRes) "Hi-Res FLAC" else "FLAC Lossless",
+                isLossless = true,
+                isAtmos = false
+            )
+            combined.contains("alac") -> DetectedStreamFormat(
+                mimeType = "audio/alac",
+                codec = "alac",
+                container = "m4a",
+                defaultKbps = if (is192k) 6444 else if (isHiRes) 4608 else 1411,
+                label = if (isHiRes) "Hi-Res ALAC" else "ALAC Lossless",
+                isLossless = true,
+                isAtmos = false
+            )
             combined.contains("opus") -> DetectedStreamFormat("audio/opus", "opus", "webm", 256, "Opus High", isLossless = false, isAtmos = false)
             else -> DetectedStreamFormat("audio/mp4", "mp4a.40.2", "m4a", 320, "AAC High", isLossless = false, isAtmos = false)
         }
@@ -1180,9 +1076,14 @@ object DerbisPluginBridge {
     }
 
     private fun mergeBuiltIns(stored: List<PluginBridgeSource>): List<PluginBridgeSource> {
-        val existingIds = stored.mapTo(mutableSetOf()) { it.id }
+        val validBuiltInIds = defaultPluginBridgeLibrary().mapTo(mutableSetOf()) { it.id }
+        val filtered = stored.filter { plugin ->
+            if (plugin.builtIn) plugin.id in validBuiltInIds && plugin.isReady
+            else plugin.isReady
+        }
+        val existingIds = filtered.mapTo(mutableSetOf()) { it.id }
         val missingBuiltIns = defaultPluginBridgeLibrary().filter { it.id !in existingIds }
-        return stored + missingBuiltIns
+        return filtered + missingBuiltIns
     }
 
     private fun persist(context: Context, state: PluginBridgeState) {

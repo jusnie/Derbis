@@ -217,6 +217,46 @@ private fun SpotifyClassicInfo(
                     modifier = Modifier.fillMaxWidth().derbisMarquee(enabled = state.animationsEnabled, repeatDelayMillis = 3_200))
                 Spacer(Modifier.height(2.dp))
                 PlayerArtistText(track, Color(0xFFB3B3B3), TextStyle(fontSize = 13.5.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium), s.openArtist, onArtist)
+                val audioSpec by rememberPlayerAudioSpec()
+                val qualityLabel = remember(audioSpec) { playerAudioBadgeLabel(audioSpec) }
+                if (qualityLabel.isNotEmpty()) {
+                    val isLosslessOrAtmos = qualityLabel.contains("FLAC", ignoreCase = true) ||
+                        qualityLabel.contains("Lossless", ignoreCase = true) ||
+                        qualityLabel.contains("Hi-Fi", ignoreCase = true) ||
+                        qualityLabel.contains("Atmos", ignoreCase = true)
+                    val badgeColor = if (isLosslessOrAtmos) SpotifyDesign.green else Color(0xFFA0A0A0)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        modifier = Modifier
+                            .padding(top = 4.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                            .clickable(role = Role.Button, onClick = vm::openAudioQualityPanel)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .clip(androidx.compose.foundation.shape.CircleShape)
+                                .background(badgeColor)
+                        )
+                        audioQualityBadgeDrawableRes(qualityLabel)?.let { iconRes ->
+                            AudioQualityVectorBadgeIcon(
+                                drawableRes = iconRes,
+                                tint = badgeColor,
+                                height = 10.dp,
+                                isPlaying = state.isPlaying
+                            )
+                        }
+                        Text(
+                            text = qualityLabel,
+                            color = badgeColor,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
             }
             Spacer(Modifier.width(12.dp))
             val liked = track.id in state.favoriteIds

@@ -104,8 +104,10 @@ internal fun PrismPlayerScene(
                     if (focus) {
                         slots.progress(PlayerProgressStyle.Classic)
                         metadata()
+                        PlayerLiveQualityBadge()
                     } else {
                         metadata()
+                        PlayerLiveQualityBadge()
                         slots.engagement(track)
                         slots.progress(PlayerProgressStyle.Classic)
                     }

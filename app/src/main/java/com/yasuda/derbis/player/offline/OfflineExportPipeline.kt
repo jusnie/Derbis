@@ -233,7 +233,10 @@ internal class OfflineExportPipeline(
             settings.resolverAudioQuality
         )
         if (resolved.streamUrl.isBlank()) throw IOException("Stream audio non disponibile")
+        val isPluginSource = resolved.playbackManifest?.alternativeSource != null ||
+            resolved.playbackManifest?.provider.orEmpty().startsWith("Plugin:", ignoreCase = true)
         if (
+            !isPluginSource &&
             !isAllowedOfflineReelSource(
                 source = resolved.source,
                 manifestProvider = resolved.playbackManifest?.provider.orEmpty(),

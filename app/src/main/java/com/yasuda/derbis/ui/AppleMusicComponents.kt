@@ -173,39 +173,45 @@ internal fun AppleMusicHeroCard(hero: AppleMusicHeroModel, modifier: Modifier = 
             color = AppleMusicDesign.secondaryLabel, maxLines = 1, overflow = TextOverflow.Ellipsis
         )
         Spacer(Modifier.height(10.dp))
-        Column(
+        Box(
             Modifier
                 .fillMaxWidth()
+                .aspectRatio(AppleMusicDesign.heroAspect)
                 .clip(cardShape)
                 .border(0.5.dp, AppleMusicDesign.artworkStroke, cardShape)
+                .background(hero.backgroundColor ?: AppleMusicDesign.placeholder)
         ) {
-            Box(
-                Modifier.fillMaxWidth().aspectRatio(AppleMusicDesign.heroAspect)
-                    .background(hero.backgroundColor ?: AppleMusicDesign.placeholder)
-            ) {
-                if (hero.imageUrl.isNotBlank()) {
-                    StableRemoteArtwork(hero.imageUrl, hero.title, Modifier.fillMaxSize(), ContentScale.Fit, highRes = true)
-                }
+            if (hero.imageUrl.isNotBlank()) {
+                StableRemoteArtwork(hero.imageUrl, hero.title, Modifier.fillMaxSize(), ContentScale.Crop, highRes = true)
             }
             if (hero.description.isNotBlank() || hero.coverUrl.isNotBlank()) {
-                Row(
+                Box(
                     Modifier
                         .fillMaxWidth()
+                        .fillMaxHeight(0.56f)
+                        .align(Alignment.BottomCenter)
                         .background(
-                            Brush.linearGradient(
-                                listOf(
-                                    Color(0xFF343438),
-                                    Color(0xFF1D1D20)
+                            Brush.verticalGradient(
+                                colorStops = arrayOf(
+                                    0.0f to Color.Transparent,
+                                    0.32f to Color(0x52121216),
+                                    0.68f to Color(0xC8141418),
+                                    1.0f to Color(0xF2121215)
                                 )
                             )
                         )
+                )
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .align(Alignment.BottomCenter)
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         hero.description.ifBlank { hero.subtitle },
                         style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 17.sp),
-                        color = Color.White.copy(alpha = 0.88f),
+                        color = Color.White.copy(alpha = 0.92f),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)

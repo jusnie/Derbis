@@ -636,6 +636,7 @@ fun availableSearchAlbumKinds(albums: List<AlbumHit>): List<SearchAlbumKind> {
 enum class SearchFilter {
     All,
     Songs,
+    HiRes,
     Artists,
     Albums,
     Playlists,

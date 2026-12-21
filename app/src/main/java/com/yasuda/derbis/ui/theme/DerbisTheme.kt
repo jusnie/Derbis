@@ -63,23 +63,23 @@ object DerbisThemes {
 
     val cosmic = DerbisPalette(
         id = COSMIC,
-        label = "Linear Glass",
-        emoji = "✨",
+        label = "Tidal Buzz",
+        emoji = "⚡",
         isLight = false,
         followsCover = false,
         followsMood = false,
-        black = Color(0xFF030303),
-        ink = Color(0xFF0A0A0A),
-        panel = Color(0xFF1D1D1F),
-        panelSoft = Color(0xFF2D2D2F),
-        cyan = Color(0xFF2997FF),
-        blue = Color(0xFF60A5FA),
-        violet = Color(0xFF818CF8),
-        pink = Color(0xFFEC4899),
-        orange = Color(0xFFF58E3E),
-        text = Color(0xFFF5F5F7),
-        muted = Color(0xFF86868B),
-        outline = Color(0x33FFFFFF)
+        black = Color(0xFF080808),
+        ink = Color(0xFF0E0E12),
+        panel = Color(0xFF141418),
+        panelSoft = Color(0xFF1E1E24),
+        cyan = Color(0xFFA8CAFF),
+        blue = Color(0xFF94B3FF),
+        violet = Color(0xFFC4E3FF),
+        pink = Color(0xFF8ABDFF),
+        orange = Color(0xFFFFF16B),
+        text = Color(0xFFFAFAFF),
+        muted = Color(0xFFB3B68B),
+        outline = Color(0xFF33303A)
     )
 
     val derbisAura = cosmic.copy(
