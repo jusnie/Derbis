@@ -55,6 +55,7 @@ internal fun PrismPageHeader(title: String, subtitle: String = "", actions: @Com
                 // letter-spacing -.02em, leading 1.05. Other skins keep Taurus parity.
                 style = when {
                     DerbisIsSpotify -> MaterialTheme.typography.headlineMedium
+                    DerbisIsTidal -> MaterialTheme.typography.headlineLarge.copy(fontSize = 28.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp)
                     DerbisIsLiquidGlass -> MaterialTheme.typography.headlineLarge.copy(fontSize = 34.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.68).sp)
                     else -> MaterialTheme.typography.headlineLarge.copy(fontSize = 32.sp, lineHeight = 38.sp)
                 },
@@ -80,7 +81,7 @@ internal fun PrismPlayDisc(playing: Boolean, resolving: Boolean, size: Dp, modif
             ),
         contentAlignment = Alignment.Center
     ) {
-        val glyph = if (DerbisIsSpotify) Color.Black else Color.White
+        val glyph = if (DerbisIsSpotify || DerbisIsTidal) Color.Black else Color.White
         if (resolving) DerbisLoadingIndicator(color = glyph, modifier = Modifier.size(size * 0.42f))
         else Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, tint = glyph, modifier = Modifier.size(size * 0.5f))
     }

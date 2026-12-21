@@ -66,6 +66,22 @@ internal fun skinMediaColors(cover: Color = Color.Unspecified): ImmersiveMediaCo
             secondaryFill = SpotifyDesign.elevated, hairline = SpotifyDesign.decorative
         )
     }
+    if (DerbisIsTidal) {
+        val field = if (cover.isSpecified) TidalDesign.heroSurface(cover) else TidalDesign.surface
+        return ImmersiveMediaColors(
+            fieldTop = field,
+            fieldMid = androidx.compose.ui.graphics.lerp(field, TidalDesign.black, 0.56f),
+            base = TidalDesign.black,
+            content = TidalDesign.white,
+            contentMuted = TidalDesign.muted,
+            accent = TidalDesign.accent,
+            actionStart = TidalDesign.white,
+            actionEnd = TidalDesign.white,
+            actionContent = TidalDesign.black,
+            secondaryFill = TidalDesign.elevated,
+            hairline = TidalDesign.divider
+        )
+    }
     return ImmersiveMediaColors(
         fieldTop = p.black, fieldMid = p.black, base = p.black,
         content = p.text, contentMuted = p.muted, accent = p.cyan,

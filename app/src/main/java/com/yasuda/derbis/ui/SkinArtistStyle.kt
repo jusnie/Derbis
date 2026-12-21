@@ -21,23 +21,21 @@ internal fun artistHeroNameSize(name: String) = when {
 
 @Composable
 internal fun artistHeroNameWeight(): FontWeight? = when {
-
     DerbisIsSpotify -> FontWeight.Black
-
+    DerbisIsTidal -> FontWeight.Bold
     DerbisIsPrism -> FontWeight.Normal
     DerbisIsPixel -> FontWeight.Medium
     else -> DerbisType.heroTitle.fontWeight
 }
 
 internal fun artistHeroOverlineColor(): Color = when {
-
     DerbisSkinManagesLayout -> DerbisCyan
     else -> DerbisText.copy(alpha = 0.78f)
 }
 
 @Composable
 internal fun artistPortraitFrame(): Modifier {
-    if (DerbisIsSpotify || DerbisIsYouTubeMusic || DerbisIsAppleMusic || !DerbisSkinManagesLayout) return Modifier
+    if (DerbisIsSpotify || DerbisIsYouTubeMusic || DerbisIsAppleMusic || DerbisIsTidal || !DerbisSkinManagesLayout) return Modifier
     if (DerbisIsPixel) {
         val shape = RoundedCornerShape(PixelDesign.artworkCorner)
         return Modifier.derbisSafeTopPadding().padding(start = 20.dp, end = 20.dp, top = 48.dp, bottom = 144.dp)
@@ -52,13 +50,13 @@ internal class ArtistHeroScrim(val color: Color, val middle: Float, val deep: Fl
 
 internal fun artistHeroScrim(): ArtistHeroScrim =
     if (DerbisIsAppleMusic) ArtistHeroScrim(Color.Black, 0.18f, 0.42f, 0.55f)
-    else if (DerbisIsYouTubeMusic) ArtistHeroScrim(Color.Black, 0.2f, 0.78f, 1f) else ArtistHeroScrim(DerbisBlack, 0.55f, 0.94f, 1f)
+    else if (DerbisIsYouTubeMusic || DerbisIsTidal) ArtistHeroScrim(Color.Black, 0.2f, 0.78f, 1f) else ArtistHeroScrim(DerbisBlack, 0.55f, 0.94f, 1f)
 
-internal fun artistHeroShowsOverline(): Boolean = !DerbisIsSpotify && !DerbisIsAppleMusic && !DerbisIsYouTubeMusic
+internal fun artistHeroShowsOverline(): Boolean = !DerbisIsSpotify && !DerbisIsAppleMusic && !DerbisIsYouTubeMusic && !DerbisIsTidal
 
-internal fun artistHeroNameColor(): Color = if (DerbisIsAppleMusic || DerbisIsYouTubeMusic) Color.White else DerbisText
+internal fun artistHeroNameColor(): Color = if (DerbisIsAppleMusic || DerbisIsYouTubeMusic || DerbisIsTidal) Color.White else DerbisText
 
-internal fun artistHeroAudienceColor(): Color = (if (DerbisIsAppleMusic || DerbisIsYouTubeMusic) Color.White else DerbisText).copy(alpha = 0.72f)
+internal fun artistHeroAudienceColor(): Color = (if (DerbisIsAppleMusic || DerbisIsYouTubeMusic || DerbisIsTidal) Color.White else DerbisText).copy(alpha = 0.72f)
 
 @Composable
 internal fun artistHeroNameStyle(nameSize: androidx.compose.ui.unit.TextUnit): androidx.compose.ui.text.TextStyle =

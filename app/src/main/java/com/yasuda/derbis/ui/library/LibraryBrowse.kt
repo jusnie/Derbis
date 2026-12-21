@@ -134,6 +134,63 @@ internal fun LibrarySectionGrid(
         }
         return
     }
+    if (com.yasuda.derbis.ui.theme.DerbisIsTidal) {
+        val strings = LocalDerbisStrings.current
+        Column(modifier) {
+            entries.forEach { entry ->
+                val label = entry.category.libraryLabel(strings)
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 58.dp)
+                        .derbisPressable(onClick = { onOpen(entry.category) }, onClickLabel = label, role = Role.Button, pressedScale = DerbisPressScale.Row)
+                ) {
+                    Row(Modifier.fillMaxWidth().heightIn(min = 58.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(42.dp)
+                                .clip(com.yasuda.derbis.ui.theme.TidalDesign.coverShape)
+                                .background(com.yasuda.derbis.ui.theme.TidalDesign.elevated),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(entry.category.sectionIcon(), null, tint = com.yasuda.derbis.ui.theme.TidalDesign.white, modifier = Modifier.size(21.dp))
+                        }
+                        Column(Modifier.weight(1f).padding(start = 14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                label,
+                                color = com.yasuda.derbis.ui.theme.TidalDesign.white,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            if (entry.summary.isNotBlank()) {
+                                Text(
+                                    entry.summary,
+                                    color = com.yasuda.derbis.ui.theme.TidalDesign.muted,
+                                    fontSize = 12.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                        Icon(
+                            androidx.compose.material.icons.Icons.AutoMirrored.Rounded.ArrowForwardIos,
+                            null,
+                            tint = com.yasuda.derbis.ui.theme.TidalDesign.muted.copy(alpha = 0.65f),
+                            modifier = Modifier.size(14.dp)
+                        )
+                    }
+                    HorizontalDivider(
+                        Modifier.align(Alignment.BottomEnd).padding(start = 56.dp),
+                        thickness = 0.5.dp,
+                        color = com.yasuda.derbis.ui.theme.TidalDesign.divider
+                    )
+                }
+            }
+        }
+        return
+    }
 
     if (DerbisIsPrism) {
         Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {

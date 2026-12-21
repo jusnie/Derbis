@@ -220,10 +220,18 @@ private fun rememberSkinMiniPlayerPalette(track: Track, animated: Boolean): Mini
         return MiniPlayerPalette(Color.White, Color.White, surface, SpotifyDesign.text, SpotifyDesign.subdued, true)
     }
     if (DerbisIsAppleMusic) {
-        return MiniPlayerPalette(AppleMusicDesign.label, AppleMusicDesign.label, AppleMusicDesign.chrome, AppleMusicDesign.label, AppleMusicDesign.secondaryLabel, !DerbisActivePalette.isLight)
+        val dark = !DerbisActivePalette.isLight
+        val glassChrome = if (dark) Color(0xD81C1C22) else Color(0xE2F4F4F8)
+        return MiniPlayerPalette(AppleMusicDesign.label, AppleMusicDesign.label, glassChrome, AppleMusicDesign.label, AppleMusicDesign.secondaryLabel, dark)
     }
     if (DerbisIsYouTubeMusic) {
         return MiniPlayerPalette(Color.White, Color.White, YouTubeMusicDesign.miniPlayer, YouTubeMusicDesign.text, YouTubeMusicDesign.textSecondary, true)
+    }
+    if (DerbisIsTidal) {
+        val artwork = rememberMiniArtworkPalette(track)
+        val target = remember(artwork) { TidalDesign.miniSurface(Color(artwork.start)) }
+        val surface by animateColorAsState(target, if (animated) DerbisPlayerDesign.paletteTween() else snap(), label = "tidal-mini-surface")
+        return MiniPlayerPalette(TidalDesign.white, TidalDesign.accent, surface, TidalDesign.white, TidalDesign.muted, true)
     }
 
     if (DerbisIsPrism) {
@@ -960,7 +968,14 @@ private fun Modifier.miniOutline(style: MiniPlayerStyle, palette: MiniPlayerPale
         MiniPlayerStyle.Floating -> when {
             DerbisIsSpotify -> this
             DerbisIsPixel -> border(PixelDesign.border, PixelPalette.outline, shape)
-            DerbisIsAppleMusic -> border(0.5.dp, AppleMusicDesign.chromeStroke, shape)
+            DerbisIsAppleMusic -> border(
+                width = 0.7.dp,
+                brush = Brush.verticalGradient(
+                    if (!DerbisActivePalette.isLight) listOf(Color.White.copy(alpha = 0.28f), Color.White.copy(alpha = 0.07f))
+                    else listOf(Color.White.copy(alpha = 0.85f), Color.Black.copy(alpha = 0.10f))
+                ),
+                shape = shape
+            )
             else -> border(
                 width = DerbisPlayerDesign.Hairline,
                 color = palette.content.copy(alpha = 0.08f),
@@ -1030,6 +1045,10 @@ private fun MiniStyledArtwork(
     }
     if (DerbisIsYouTubeMusic) {
         Box(modifier.background(YouTubeMusicDesign.placeholder)) { CoverImage(track, Modifier.fillMaxSize()) }
+        return
+    }
+    if (DerbisIsTidal) {
+        Box(modifier.clip(TidalDesign.coverShape).background(TidalDesign.elevated)) { CoverImage(track, Modifier.fillMaxSize()) }
         return
     }
     if (DerbisIsPixel) {

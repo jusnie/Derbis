@@ -18550,26 +18550,38 @@ private fun SearchHeader(
         )
 
         Surface(
-            color = if (liquidGlassField) Color.Transparent else fieldContainer,
-            border = if (liquidGlassField || DerbisIsSpotify) null else BorderStroke(if (DerbisIsPrism) 1.5.dp else 2.dp, focusRing),
-            shape = if (DerbisIsSpotify) RoundedCornerShape(SpotifyDesign.cornerLarge) else fieldShape,
+            color = when {
+                liquidGlassField -> Color.Transparent
+                DerbisIsTidal -> TidalDesign.elevated
+                else -> fieldContainer
+            },
+            border = when {
+                liquidGlassField || DerbisIsSpotify -> null
+                DerbisIsTidal -> BorderStroke(1.dp, TidalDesign.divider)
+                else -> BorderStroke(if (DerbisIsPrism) 1.5.dp else 2.dp, focusRing)
+            },
+            shape = when {
+                DerbisIsSpotify -> RoundedCornerShape(SpotifyDesign.cornerLarge)
+                DerbisIsTidal -> TidalDesign.cardShape
+                else -> fieldShape
+            },
             modifier = Modifier
                 .weight(1f)
-                .heightIn(min = if (liquidGlassField) 50.dp else if (DerbisIsSpotify) 52.dp else 60.dp)
+                .heightIn(min = if (liquidGlassField) 50.dp else if (DerbisIsSpotify) 52.dp else if (DerbisIsTidal) 48.dp else 60.dp)
                 .then(fieldGlassModifier)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = if (DerbisIsSpotify) 12.dp else 8.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                    .padding(start = if (DerbisIsSpotify || DerbisIsTidal) 12.dp else 8.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(if (DerbisIsSpotify) 8.dp else 6.dp)
+                horizontalArrangement = Arrangement.spacedBy(if (DerbisIsSpotify || DerbisIsTidal) 8.dp else 6.dp)
             ) {
-                if (DerbisIsSpotify) {
+                if (DerbisIsSpotify || DerbisIsTidal) {
                     Icon(
                         imageVector = Icons.Rounded.Search,
                         contentDescription = null,
-                        tint = SpotifyDesign.searchFieldText,
+                        tint = if (DerbisIsSpotify) SpotifyDesign.searchFieldText else TidalDesign.white,
                         modifier = Modifier.size(22.dp)
                     )
                 } else {
@@ -26605,7 +26617,7 @@ private fun SettingsToggle(
         ) {
             SettingsTileIcon(icon = icon, accent = LocalSettingsAccent.current ?: DerbisCyan, brandTint = brandTint)
             SettingsTileText(title = title, subtitle = subtitle, modifier = Modifier.weight(1f))
-            if (DerbisIsPixel || DerbisIsSpotify || DerbisIsAppleMusic || DerbisIsYouTubeMusic || DerbisIsLiquidGlass) SkinSwitch(checked) else Switch(
+            if (DerbisIsPixel || DerbisIsSpotify || DerbisIsAppleMusic || DerbisIsYouTubeMusic || DerbisIsLiquidGlass || DerbisIsTidal) SkinSwitch(checked) else Switch(
                 checked = checked,
                 onCheckedChange = null,
                 thumbContent = if (checked) {
@@ -31825,19 +31837,19 @@ private fun artistShuffleIconSize(): Dp = if (DerbisIsSpotify) 28.dp else 22.dp
 private fun artistPlaySize(): Dp = if (DerbisIsSpotify) SpotifyDesign.playButton else 62.dp
 
 private fun searchSectionTitleWeight(): FontWeight = when {
-    DerbisIsSpotify -> FontWeight.Bold
+    DerbisIsSpotify || DerbisIsTidal -> FontWeight.Bold
     DerbisSkinManagesLayout -> FontWeight.Normal
     else -> FontWeight.Black
 }
 
 private fun searchSectionTitleSpacing(): TextUnit = when {
     DerbisIsPixel -> 1.8.sp
-    DerbisIsSpotify -> (-0.4).sp
+    DerbisIsSpotify || DerbisIsTidal -> (-0.4).sp
     else -> (-0.3).sp
 }
 
 private fun artistPlayContent(fallback: Color): Color = when {
-    DerbisIsSpotify || DerbisIsYouTubeMusic -> Color.Black
+    DerbisIsSpotify || DerbisIsYouTubeMusic || DerbisIsTidal -> Color.Black
     DerbisIsPrism -> Color.White
     DerbisIsPixel -> DerbisCyan
     else -> fallback

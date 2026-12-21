@@ -25,35 +25,36 @@ import java.util.Locale
 
 internal object SkinChrome {
     val active: Boolean get() = DerbisSkinManagesLayout
-    val outerCorner: Dp get() = if (DerbisIsYouTubeMusic) YouTubeMusicDesign.chipCorner else if (DerbisIsAppleMusic) AppleMusicDesign.cornerL else if (DerbisIsPrism) PrismDesign.surfaceCorner else PixelDesign.cardCorner
-    val innerCorner: Dp get() = if (DerbisIsPixel || DerbisIsAppleMusic) 0.dp else if (DerbisIsYouTubeMusic) YouTubeMusicDesign.artworkCorner else if (DerbisIsPrism) PrismDesign.controlCorner.coerceAtMost(6.dp) else 2.dp
-    val fieldShape: Shape get() = RoundedCornerShape(if (DerbisIsPrism) PrismDesign.controlCorner else PixelDesign.controlCorner)
+    val outerCorner: Dp get() = if (DerbisIsYouTubeMusic) YouTubeMusicDesign.chipCorner else if (DerbisIsAppleMusic) AppleMusicDesign.cornerL else if (DerbisIsTidal) TidalDesign.corner else if (DerbisIsPrism) PrismDesign.surfaceCorner else PixelDesign.cardCorner
+    val innerCorner: Dp get() = if (DerbisIsPixel || DerbisIsAppleMusic) 0.dp else if (DerbisIsYouTubeMusic) YouTubeMusicDesign.artworkCorner else if (DerbisIsTidal) TidalDesign.cornerSmall else if (DerbisIsPrism) PrismDesign.controlCorner.coerceAtMost(6.dp) else 2.dp
+    val fieldShape: Shape get() = RoundedCornerShape(if (DerbisIsTidal) TidalDesign.corner else if (DerbisIsPrism) PrismDesign.controlCorner else PixelDesign.controlCorner)
     val chipShape: Shape get() = when {
         DerbisIsYouTubeMusic -> YouTubeMusicDesign.chipShape
-
+        DerbisIsTidal -> CircleShape
         DerbisIsPrism -> CircleShape
         else -> RoundedCornerShape(PixelDesign.controlCorner)
     }
-    val iconShape: Shape get() = if (DerbisIsAppleMusic) RoundedCornerShape(AppleMusicDesign.cornerM) else if (DerbisIsPrism) PrismDesign.cut(PrismDesign.controlCorner) else RoundedCornerShape(PixelDesign.controlCorner)
+    val iconShape: Shape get() = if (DerbisIsAppleMusic) RoundedCornerShape(AppleMusicDesign.cornerM) else if (DerbisIsTidal) RoundedCornerShape(6.dp) else if (DerbisIsPrism) PrismDesign.cut(PrismDesign.controlCorner) else RoundedCornerShape(PixelDesign.controlCorner)
     val iconBackground: Color get() = when {
         DerbisIsYouTubeMusic -> Color.Transparent
         DerbisIsAppleMusic -> AppleMusicDesign.accent
         DerbisIsSpotify -> Color.Transparent
+        DerbisIsTidal -> TidalDesign.elevated
         DerbisIsPrism -> PrismAccent.Tint
         DerbisIsPixel -> PixelPalette.ink
         else -> DerbisPanelSoft
     }
-    val iconTint: Color get() = if (DerbisIsAppleMusic || DerbisIsYouTubeMusic) Color.White else if (DerbisIsSpotify || DerbisIsPixel) DerbisText else DerbisCyan
+    val iconTint: Color get() = if (DerbisIsAppleMusic || DerbisIsYouTubeMusic || DerbisIsTidal) Color.White else if (DerbisIsSpotify || DerbisIsPixel) DerbisText else DerbisCyan
     val chipSelectedContainer: Color get() = when {
         DerbisIsYouTubeMusic -> Color.White
         DerbisIsAppleMusic -> AppleMusicDesign.accent
-
+        DerbisIsTidal -> TidalDesign.white
         DerbisIsSpotify -> SpotifyDesign.green
         DerbisIsPrism -> PrismAccent.Tint
         DerbisIsPixel -> PixelPalette.cyan
         else -> Color.Transparent
     }
-    val chipSelectedContent: Color get() = if (DerbisIsYouTubeMusic) Color.Black else if (DerbisIsAppleMusic) Color.White else if (DerbisIsSpotify) Color.Black else if (DerbisIsPixel) PixelPalette.ink else DerbisCyan
+    val chipSelectedContent: Color get() = if (DerbisIsYouTubeMusic || DerbisIsTidal) Color.Black else if (DerbisIsAppleMusic) Color.White else if (DerbisIsSpotify) Color.Black else if (DerbisIsPixel) PixelPalette.ink else DerbisCyan
     val labelsUppercase: Boolean get() = DerbisIsPixel
 
     fun label(text: String, locale: Locale): String = if (labelsUppercase) text.uppercase(locale) else text
@@ -83,6 +84,7 @@ private fun skinSwitchDimensions(): Pair<Dp, Dp> = when {
     DerbisIsPixel -> 38.dp to 20.dp
     DerbisIsAppleMusic -> 51.dp to 31.dp
     DerbisIsYouTubeMusic -> 40.dp to 24.dp
+    DerbisIsTidal -> 46.dp to 26.dp
     else -> 52.dp to 26.dp
 }
 
@@ -99,7 +101,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSkinSwitch(
     when {
         DerbisIsLiquidGlass -> drawLiquidGlassSwitch(clampedTravel)
         DerbisIsPixel -> drawPixelSwitch(checked, clampedTravel)
-
+        DerbisIsTidal -> drawTidalSwitch(clampedTravel)
         DerbisIsSpotify -> drawSpotifySwitch(clampedTravel)
         DerbisIsAppleMusic -> drawAppleMusicSwitch(clampedTravel)
         DerbisIsYouTubeMusic -> drawYouTubeMusicSwitch(clampedTravel)
@@ -177,6 +179,24 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSpotifySwitch(t
     val radius = trackHeight / 2 - 2.dp.toPx()
     val x = trackHeight / 2 + (size.width - trackHeight) * travel
     drawCircle(androidx.compose.ui.graphics.lerp(SpotifyDesign.subdued, Color.White, travel), radius, Offset(x, size.height / 2))
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawTidalSwitch(travel: Float) {
+    val trackHeight = size.height * 0.84f
+    val top = (size.height - trackHeight) / 2f
+    drawRoundRect(
+        color = lerp(Color(0xFF2C2C32), TidalDesign.accent, travel),
+        topLeft = Offset(0f, top),
+        size = Size(size.width, trackHeight),
+        cornerRadius = CornerRadius(trackHeight / 2f)
+    )
+    val radius = (trackHeight / 2f - 2.5.dp.toPx()).coerceAtLeast(1f)
+    val x = trackHeight / 2f + (size.width - trackHeight) * travel
+    drawCircle(
+        color = lerp(TidalDesign.muted, TidalDesign.black, travel),
+        radius = radius,
+        center = Offset(x, size.height / 2f)
+    )
 }
 
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawRectangularSwitch(checked: Boolean, travel: Float, accent: Color, idle: Color, stroke: Float, inset: Float) {

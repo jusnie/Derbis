@@ -22,7 +22,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -371,23 +373,88 @@ private fun AppleMusic13ReferencePortraitDeck(
         }
 
         val inset = if (maxWidth < 390.dp) 20.dp else 28.dp
-        // Keep the information and transport in one substantial lower composition while the
-        // artwork recedes behind it. The old bounded sleeve is now Velvet's presentation.
+        val dockActions = slots.dockActions(track)
+        val openLyricsAction = dockActions.firstOrNull { it.key == "lyrics" }?.onClick
+        val swipeHaptic = LocalHapticFeedback.current
         Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .padding(horizontal = inset)
+                .then(
+                    if (openLyricsAction != null) {
+                        Modifier.pointerInput(openLyricsAction) {
+                            var draggedY = 0f
+                            detectVerticalDragGestures(
+                                onDragStart = { draggedY = 0f },
+                                onVerticalDrag = { _, dragAmount -> draggedY += dragAmount },
+                                onDragEnd = {
+                                    if (draggedY < -72.dp.toPx()) {
+                                        swipeHaptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        openLyricsAction()
+                                    }
+                                    draggedY = 0f
+                                },
+                                onDragCancel = { draggedY = 0f }
+                            )
+                        }
+                    } else Modifier
+                )
         ) {
             Box(Modifier.fillMaxWidth().clipToBounds()) { metadata() }
             Box(Modifier.padding(top = 4.dp)) { slots.engagement(track) }
-            AppleMusic13InlineLyrics(
-                line = activeLyric,
-                positionMs = lyricPositionMs,
-                modifier = Modifier.padding(top = 10.dp, bottom = 4.dp),
-                positionProvider = lyricPositionProvider
-            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 10.dp, bottom = 6.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color.White.copy(alpha = 0.11f))
+                    .border(
+                        width = 0.6.dp,
+                        brush = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.28f), Color.White.copy(alpha = 0.06f))),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                    .then(
+                        if (openLyricsAction != null) {
+                            Modifier.clickable(role = Role.Button, onClickLabel = LocalDerbisStrings.current.lyrics, onClick = openLyricsAction)
+                        } else Modifier
+                    )
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(
+                        imageVector = Icons.Rounded.FormatQuote,
+                        contentDescription = null,
+                        tint = Color.White.copy(alpha = 0.80f),
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Box(Modifier.weight(1f)) {
+                        if (activeLyric?.text?.isNotBlank() == true) {
+                            AppleMusic13InlineLyrics(
+                                line = activeLyric,
+                                positionMs = lyricPositionMs,
+                                positionProvider = lyricPositionProvider
+                            )
+                        } else {
+                            Text(
+                                text = LocalDerbisStrings.current.lyrics,
+                                color = Color.White.copy(alpha = 0.82f),
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                    Text(
+                        text = "›",
+                        color = Color.White.copy(alpha = 0.72f),
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
             Box(Modifier.padding(horizontal = 2.dp)) {
                 slots.progress(PlayerProgressStyle.Classic)
             }
@@ -403,7 +470,7 @@ private fun AppleMusic13ReferencePortraitDeck(
                 modifier = Modifier.padding(horizontal = 2.dp)
             )
             AppleMusic13ReferenceDock(
-                actions = slots.dockActions(track),
+                actions = dockActions,
                 onAudioOutput = onAudioOutput
             )
             Spacer(Modifier.height(AppleMusicDesign.playerActionBottom + 4.dp))
@@ -411,13 +478,6 @@ private fun AppleMusic13ReferencePortraitDeck(
     }
 }
 
-/**
- * The inline lyric sits directly above the seek bar. The row is a fixed two-line box and it is
- * clipped, for three reasons: the swipe-up transition used to draw the incoming line outside the
- * row and straight over the seek bar, a long line used to wrap and shove the bar down, and lines
- * of different lengths used to sit on different heights. Fixed height + clip pins all three, and
- * the type is smaller so a normal line still reads on one row inside it.
- */
 private val AppleMusic13InlineLyricSize = 15.sp
 private val AppleMusic13InlineLyricLineHeight = 20.sp
 private val AppleMusic13InlineLyricHeight = 40.dp
@@ -439,8 +499,6 @@ private fun AppleMusic13StretchedArtwork(
 ) {
     val artworkUrl = preferredPlayerArtworkUrl(track)
     Box(Modifier.fillMaxSize().background(Color.Black)) {
-        // Only a user-enabled, provider-supplied loop can replace this static cover. There is no
-        // generated colour treatment or ink overlay when Canvas is on or when it falls back.
         MotionArtworkLayer(
             artwork = canvas?.artwork,
             enabled = canvas?.enabled == true,
@@ -460,11 +518,25 @@ private fun AppleMusic13StretchedArtwork(
     }
 }
 
-/**
- * A balanced Derbis utility row with independent, generously sized touch targets.
- * The full-bleed reference dock: three bare glyphs and nothing else — the lyrics quote on the
- * left, the red headphones (audio studio) dead centre, the up-next list on the right.
- */
+@Composable
+private fun rememberAppleMusicActiveOutputLabel(fallback: String): String {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    return remember(context, fallback) {
+        runCatching {
+            val am = context.getSystemService(android.content.Context.AUDIO_SERVICE) as? android.media.AudioManager
+            val devices = am?.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS).orEmpty()
+            val external = devices.firstOrNull { d ->
+                d.type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
+                    d.type == android.media.AudioDeviceInfo.TYPE_BLE_HEADSET ||
+                    d.type == android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES ||
+                    d.type == android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET ||
+                    d.type == android.media.AudioDeviceInfo.TYPE_USB_HEADSET
+            }
+            external?.productName?.toString()?.takeIf { it.isNotBlank() } ?: fallback
+        }.getOrDefault(fallback)
+    }
+}
+
 @Composable
 private fun AppleMusic13ReferenceDock(
     actions: List<PlayerDockAction>,
@@ -474,39 +546,55 @@ private fun AppleMusic13ReferenceDock(
     val strings = LocalDerbisStrings.current
     val lyrics = actions.firstOrNull { it.key == "lyrics" }
     val queue = actions.firstOrNull { it.key == "queue" }
+    val outputName = rememberAppleMusicActiveOutputLabel(strings.phoneSpeaker)
     val glyphColor = Color.White.copy(alpha = 0.94f)
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(46.dp)
-            .padding(horizontal = 8.dp),
-        horizontalArrangement = Arrangement.SpaceEvenly,
+            .height(48.dp)
+            .padding(horizontal = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
-            Modifier.size(48.dp).clip(CircleShape)
+            Modifier.size(44.dp).clip(CircleShape)
+                .background(if (lyrics?.active == true) Color.White.copy(alpha = 0.20f) else Color.Transparent)
                 .clickable(role = Role.Button, enabled = lyrics != null) { lyrics?.onClick?.invoke() }
                 .semantics { contentDescription = strings.lyrics },
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 Icons.Rounded.FormatQuote, null,
-                tint = if (lyrics?.active == true) AppleMusicDesign.accent else glyphColor,
-                modifier = Modifier.size(25.dp)
+                tint = if (lyrics?.active == true) Color.White else glyphColor,
+                modifier = Modifier.size(24.dp)
+            )
+        }
+
+        Row(
+            modifier = Modifier
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.12f))
+                .clickable(role = Role.Button, enabled = onAudioOutput != null) { onAudioOutput?.invoke() }
+                .padding(horizontal = 12.dp, vertical = 6.dp)
+                .semantics { contentDescription = outputName },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Icon(Icons.Rounded.Headphones, null, tint = Color.White.copy(alpha = 0.90f), modifier = Modifier.size(18.dp))
+            Text(
+                text = outputName,
+                color = Color.White.copy(alpha = 0.88f),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = 150.dp)
             )
         }
 
         Box(
-            Modifier.size(48.dp).clip(CircleShape)
-                .clickable(role = Role.Button, enabled = onAudioOutput != null) { onAudioOutput?.invoke() }
-                .semantics { contentDescription = strings.mixLab },
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(Icons.Rounded.Headphones, null, tint = AppleMusicDesign.accent, modifier = Modifier.size(27.dp))
-        }
-
-        Box(
-            Modifier.size(48.dp).clip(CircleShape)
+            Modifier.size(44.dp).clip(CircleShape)
+                .background(if (queue?.active == true) Color.White.copy(alpha = 0.20f) else Color.Transparent)
                 .clickable(role = Role.Button, enabled = queue != null) { queue?.onClick?.invoke() }
                 .semantics { contentDescription = strings.queue },
             contentAlignment = Alignment.Center
@@ -1132,13 +1220,40 @@ internal fun AppleMusicNewUiPlayerScene(
         val artSide = minOf(maxWidth - inset * 2, maxHeight * 0.40f).coerceAtLeast(210.dp)
         val crossfade by PlaybackService.crossfadeProgressFlow.collectAsStateWithLifecycle()
         val crossfadeDual = animated && !state.interfaceSettings.liteMode && crossfade.supportsDualCoverVisual()
+        val artScale by animateFloatAsState(
+            targetValue = if (state.isPlaying) 1f else 0.86f,
+            animationSpec = if (animated) spring(dampingRatio = 0.76f, stiffness = 360f) else spring(stiffness = 100_000f),
+            label = "am-flat-art-scale"
+        )
+        val artShadow by animateDpAsState(
+            targetValue = if (state.isPlaying) 24.dp else 10.dp,
+            animationSpec = if (animated) spring(dampingRatio = 0.80f, stiffness = 360f) else spring(stiffness = 100_000f),
+            label = "am-flat-art-shadow"
+        )
+        val resolvedDeviceLabel = deviceLabel?.takeIf { it.isNotBlank() }
+            ?: rememberAppleMusicActiveOutputLabel(strings.phoneSpeaker)
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .derbisSafeTopPadding()
                 .navigationBarsPadding()
-                .padding(horizontal = inset),
+                .padding(horizontal = inset)
+                .pointerInput(track.id) {
+                    var draggedY = 0f
+                    detectVerticalDragGestures(
+                        onDragStart = { draggedY = 0f },
+                        onVerticalDrag = { _, dragAmount -> draggedY += dragAmount },
+                        onDragEnd = {
+                            if (draggedY < -72.dp.toPx()) {
+                                holdHaptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                viewModel.openLyrics()
+                            }
+                            draggedY = 0f
+                        },
+                        onDragCancel = { draggedY = 0f }
+                    )
+                },
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Box(
@@ -1162,6 +1277,10 @@ internal fun AppleMusicNewUiPlayerScene(
             Box(
                 modifier = Modifier
                     .size(artSide)
+                    .graphicsLayer {
+                        scaleX = artScale
+                        scaleY = artScale
+                    }
                     .artworkHoldLens(
                         onCenter = { lensCenter = it },
                         onReveal = { holdHaptic.performHapticFeedback(HapticFeedbackType.LongPress) }
@@ -1171,27 +1290,27 @@ internal fun AppleMusicNewUiPlayerScene(
                 if (crossfadeDual) {
                     CrossfadeDualCoverStage(
                         crossfade = crossfade,
-                        cornerRadius = 14.dp,
+                        cornerRadius = 12.dp,
                         modifier = Modifier.fillMaxSize()
                     )
                 } else {
-                    val artShape = RoundedCornerShape(14.dp)
+                    val artShape = RoundedCornerShape(12.dp)
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
                             .shadow(
-                                elevation = 24.dp,
+                                elevation = artShadow,
                                 shape = artShape,
                                 clip = false,
-                                ambientColor = Color.Black.copy(alpha = 0.40f),
-                                spotColor = Color.Black.copy(alpha = 0.55f)
+                                ambientColor = Color.Black.copy(alpha = 0.38f),
+                                spotColor = Color.Black.copy(alpha = 0.54f)
                             )
                             .clip(artShape)
                     ) {
                         MotionArtworkLayer(
                             artwork = canvas?.artwork,
                             enabled = canvas?.enabled == true,
-                            cornerRadius = 14.dp,
+                            cornerRadius = 12.dp,
                             presentation = MotionArtworkPresentation.Card,
                             quality = canvas?.quality ?: DerbisCanvasQuality.Auto,
                             staticArtworkMotionEnabled = false,
@@ -1273,40 +1392,43 @@ internal fun AppleMusicNewUiPlayerScene(
             }
 
             val previewLine = activeLyric?.text?.takeIf { it.isNotBlank() }
-            if (previewLine != null || state.lyrics.isNotEmpty()) {
-                Spacer(Modifier.height(10.dp))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(Color.White.copy(alpha = 0.11f))
-                        .clickable(role = Role.Button, onClickLabel = strings.lyrics, onClick = viewModel::openLyrics)
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.FormatQuote,
-                        contentDescription = null,
-                        tint = Color.White.copy(alpha = 0.80f),
-                        modifier = Modifier.size(16.dp)
+            Spacer(Modifier.height(10.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color.White.copy(alpha = 0.11f))
+                    .border(
+                        width = 0.6.dp,
+                        brush = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.28f), Color.White.copy(alpha = 0.06f))),
+                        shape = RoundedCornerShape(12.dp)
                     )
-                    Text(
-                        text = previewLine ?: strings.lyrics,
-                        color = Color.White.copy(alpha = 0.88f),
-                        fontSize = 13.5.sp,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Text(
-                        text = "›",
-                        color = Color.White.copy(alpha = 0.72f),
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
+                    .clickable(role = Role.Button, onClickLabel = strings.lyrics, onClick = viewModel::openLyrics)
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.FormatQuote,
+                    contentDescription = null,
+                    tint = Color.White.copy(alpha = 0.80f),
+                    modifier = Modifier.size(16.dp)
+                )
+                Text(
+                    text = previewLine ?: strings.lyrics,
+                    color = Color.White.copy(alpha = 0.88f),
+                    fontSize = 13.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = "›",
+                    color = Color.White.copy(alpha = 0.72f),
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
             }
 
             Spacer(Modifier.height(16.dp))
@@ -1390,28 +1512,28 @@ internal fun AppleMusicNewUiPlayerScene(
                 Row(
                     modifier = Modifier
                         .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.12f))
                         .clickable(role = Role.Button, onClick = onOpenOutput)
                         .padding(horizontal = 12.dp, vertical = 6.dp)
-                        .semantics { contentDescription = strings.phoneSpeaker },
+                        .semantics { contentDescription = resolvedDeviceLabel },
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Devices,
                         contentDescription = null,
-                        tint = Color.White.copy(alpha = 0.85f),
-                        modifier = Modifier.size(20.dp)
+                        tint = Color.White.copy(alpha = 0.88f),
+                        modifier = Modifier.size(18.dp)
                     )
-                    if (!deviceLabel.isNullOrBlank()) {
-                        Text(
-                            text = deviceLabel,
-                            color = Color.White.copy(alpha = 0.82f),
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+                    Text(
+                        text = resolvedDeviceLabel,
+                        color = Color.White.copy(alpha = 0.86f),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.widthIn(max = 150.dp)
+                    )
                 }
 
                 Box(

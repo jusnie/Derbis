@@ -103,7 +103,7 @@ private fun SkinBottomTabs(
         DerbisIsSpotify -> SpotifyBottomTabs(entries, selected, applySystemInset, modifier, onSelect)
         DerbisIsAppleMusic -> AppleMusicBottomTabs(entries, selected, applySystemInset, modifier, onSelect)
         DerbisIsYouTubeMusic -> YouTubeMusicBottomTabs(entries, selected, applySystemInset, modifier, onSelect)
-
+        DerbisIsTidal -> TidalBottomTabs(entries, selected, applySystemInset, modifier, onSelect)
         else -> return false
     }
     return true
