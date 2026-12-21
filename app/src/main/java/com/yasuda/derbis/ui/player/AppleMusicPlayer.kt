@@ -38,7 +38,14 @@ import androidx.compose.material.icons.rounded.FastRewind
 import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material.icons.rounded.FormatQuote
 import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Devices
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.automirrored.rounded.Subject
+import androidx.compose.animation.animateColorAsState
+import com.yasuda.derbis.ui.components.derbisMarquee
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -1061,5 +1068,380 @@ internal fun AppleMusicPlayerMenu(actions: List<PlayerSheetAction>, onPerform: (
                 }
             }
         }
+    }
+}
+
+@Composable
+internal fun AppleMusicNewUiPlayerScene(
+    track: Track,
+    state: com.yasuda.derbis.viewmodel.DerbisUiState,
+    viewModel: com.yasuda.derbis.viewmodel.PlayerViewModel,
+    slots: PlayerDeckSlots,
+    primaryAccent: Color,
+    secondaryAccent: Color,
+    canvas: AppleMusicCanvas?,
+    activeLyric: LyricLine?,
+    lyricPositionMs: Long,
+    lyricPositionProvider: (() -> Long)?,
+    deviceLabel: String?,
+    onCollapse: () -> Unit,
+    onMore: () -> Unit,
+    onOpenOutput: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val strings = LocalDerbisStrings.current
+    val holdHaptic = LocalHapticFeedback.current
+    val animated = state.animationsEnabled
+    val isFavorite = track.id in state.favoriteIds
+    val fieldTop by animateColorAsState(
+        targetValue = AppleMusicDesign.playerField(primaryAccent),
+        animationSpec = tween(if (animated) 480 else 0),
+        label = "am-new-bg-top"
+    )
+    val fieldBottom by animateColorAsState(
+        targetValue = AppleMusicDesign.playerFieldDeep(secondaryAccent),
+        animationSpec = tween(if (animated) 480 else 0),
+        label = "am-new-bg-bottom"
+    )
+    var lensCenter by remember { mutableStateOf<Offset?>(null) }
+
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxSize()
+            .background(
+                Brush.linearGradient(
+                    colors = listOf(fieldBottom, fieldTop),
+                    start = Offset(0f, Float.POSITIVE_INFINITY),
+                    end = Offset(Float.POSITIVE_INFINITY, 0f)
+                )
+            )
+    ) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0f to Color.Black.copy(alpha = 0.14f),
+                        0.45f to Color.Transparent,
+                        1f to Color.Black.copy(alpha = 0.42f)
+                    )
+                )
+        )
+
+        val inset = if (maxWidth < 390.dp) 22.dp else 28.dp
+        val artSide = minOf(maxWidth - inset * 2, maxHeight * 0.40f).coerceAtLeast(210.dp)
+        val crossfade by PlaybackService.crossfadeProgressFlow.collectAsStateWithLifecycle()
+        val crossfadeDual = animated && !state.interfaceSettings.liteMode && crossfade.supportsDualCoverVisual()
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .derbisSafeTopPadding()
+                .navigationBarsPadding()
+                .padding(horizontal = inset),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(role = Role.Button, onClickLabel = strings.collapsePlayer, onClick = onCollapse)
+                    .padding(top = 8.dp, bottom = 10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    Modifier
+                        .width(42.dp)
+                        .height(5.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.48f))
+                )
+            }
+
+            Spacer(Modifier.weight(0.55f))
+
+            Box(
+                modifier = Modifier
+                    .size(artSide)
+                    .artworkHoldLens(
+                        onCenter = { lensCenter = it },
+                        onReveal = { holdHaptic.performHapticFeedback(HapticFeedbackType.LongPress) }
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                if (crossfadeDual) {
+                    CrossfadeDualCoverStage(
+                        crossfade = crossfade,
+                        cornerRadius = 14.dp,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    val artShape = RoundedCornerShape(14.dp)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .shadow(
+                                elevation = 24.dp,
+                                shape = artShape,
+                                clip = false,
+                                ambientColor = Color.Black.copy(alpha = 0.40f),
+                                spotColor = Color.Black.copy(alpha = 0.55f)
+                            )
+                            .clip(artShape)
+                    ) {
+                        MotionArtworkLayer(
+                            artwork = canvas?.artwork,
+                            enabled = canvas?.enabled == true,
+                            cornerRadius = 14.dp,
+                            presentation = MotionArtworkPresentation.Card,
+                            quality = canvas?.quality ?: DerbisCanvasQuality.Auto,
+                            staticArtworkMotionEnabled = false,
+                            modifier = Modifier.fillMaxSize()
+                        ) {
+                            SeamlessArtworkImage(
+                                url = preferredPlayerArtworkUrl(track),
+                                modifier = Modifier.fillMaxSize(),
+                                contentDescription = track.title,
+                                fallback = { InstantArtworkPlaceholder(modifier = Modifier.fillMaxSize()) }
+                            )
+                        }
+                    }
+                }
+                slots.gestures(track, Modifier.matchParentSize())
+            }
+
+            Spacer(Modifier.weight(0.75f))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = track.title,
+                        color = Color.White,
+                        fontSize = 20.sp,
+                        lineHeight = 25.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .derbisMarquee(enabled = animated, repeatDelayMillis = 2600)
+                    )
+                    Text(
+                        text = track.artist,
+                        color = Color.White.copy(alpha = 0.70f),
+                        fontSize = 16.sp,
+                        lineHeight = 21.sp,
+                        fontWeight = FontWeight.Normal,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .clickable(role = Role.Button, onClickLabel = strings.favoritesPlain) {
+                            viewModel.toggleFavorite(track)
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                        contentDescription = strings.favoritesPlain,
+                        tint = if (isFavorite) AppleMusicDesign.accent else Color.White.copy(alpha = 0.88f),
+                        modifier = Modifier.size(25.dp)
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.18f))
+                        .clickable(role = Role.Button, onClickLabel = strings.more, onClick = onMore),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.MoreHoriz,
+                        contentDescription = strings.more,
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+
+            val previewLine = activeLyric?.text?.takeIf { it.isNotBlank() }
+            if (previewLine != null || state.lyrics.isNotEmpty()) {
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color.White.copy(alpha = 0.11f))
+                        .clickable(role = Role.Button, onClickLabel = strings.lyrics, onClick = viewModel::openLyrics)
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.FormatQuote,
+                        contentDescription = null,
+                        tint = Color.White.copy(alpha = 0.80f),
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = previewLine ?: strings.lyrics,
+                        color = Color.White.copy(alpha = 0.88f),
+                        fontSize = 13.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        text = "›",
+                        color = Color.White.copy(alpha = 0.72f),
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(16.dp))
+
+            Box(Modifier.fillMaxWidth()) {
+                slots.progress(PlayerProgressStyle.Classic)
+            }
+
+            Spacer(Modifier.height(14.dp))
+
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(42.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = viewModel::previous, modifier = Modifier.size(56.dp)) {
+                        Icon(
+                            imageVector = Icons.Rounded.FastRewind,
+                            contentDescription = strings.previous,
+                            tint = Color.White,
+                            modifier = Modifier.size(44.dp)
+                        )
+                    }
+                    IconButton(onClick = viewModel::togglePlay, modifier = Modifier.size(66.dp)) {
+                        Icon(
+                            imageVector = if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                            contentDescription = if (state.isPlaying) strings.pause else strings.play,
+                            tint = Color.White,
+                            modifier = Modifier.size(54.dp)
+                        )
+                    }
+                    IconButton(onClick = viewModel::next, modifier = Modifier.size(56.dp)) {
+                        Icon(
+                            imageVector = Icons.Rounded.FastForward,
+                            contentDescription = strings.next,
+                            tint = Color.White,
+                            modifier = Modifier.size(44.dp)
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
+
+            PlayerOutputVolume(
+                contentColor = Color.White,
+                mutedColor = Color.White.copy(alpha = 0.62f),
+                activeColor = Color.White,
+                trackColor = Color.White.copy(alpha = 0.24f),
+                condensed = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(Modifier.height(10.dp))
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(46.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(if (state.showLyrics) Color.White.copy(alpha = 0.22f) else Color.Transparent)
+                        .clickable(role = Role.Button, onClick = viewModel::openLyrics)
+                        .semantics { contentDescription = strings.lyrics },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.FormatQuote,
+                        contentDescription = null,
+                        tint = if (state.showLyrics) Color.White else Color.White.copy(alpha = 0.78f),
+                        modifier = Modifier.size(23.dp)
+                    )
+                }
+
+                Row(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .clickable(role = Role.Button, onClick = onOpenOutput)
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                        .semantics { contentDescription = strings.phoneSpeaker },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Devices,
+                        contentDescription = null,
+                        tint = Color.White.copy(alpha = 0.85f),
+                        modifier = Modifier.size(20.dp)
+                    )
+                    if (!deviceLabel.isNullOrBlank()) {
+                        Text(
+                            text = deviceLabel,
+                            color = Color.White.copy(alpha = 0.82f),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(if (state.showQueue) Color.White.copy(alpha = 0.22f) else Color.Transparent)
+                        .clickable(role = Role.Button, onClick = viewModel::openQueue)
+                        .semantics { contentDescription = strings.queue },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.QueueMusic,
+                        contentDescription = null,
+                        tint = if (state.showQueue) Color.White else Color.White.copy(alpha = 0.78f),
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(10.dp))
+        }
+
+        ArtworkLyricLensOverlay(
+            center = lensCenter,
+            lines = state.lyrics,
+            positionProvider = lyricPositionProvider,
+            fallbackPositionMs = lyricPositionMs,
+            accent = AppleMusicDesign.accent,
+            modifier = Modifier.fillMaxSize()
+        )
     }
 }

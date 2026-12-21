@@ -313,9 +313,10 @@ internal fun ArtworkMeltBackdrop(
             if (artworkUrl.isBlank()) {
                 // Fallback only (no art to sample): the mock paints this gradient + blobs scene.
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                    drawRect(brush = Brush.verticalGradient(colorStops = veil))
                     val w = size.width
                     val h = size.height
+                    if (w <= 0f || h <= 0f) return@Canvas
+                    drawRect(brush = Brush.verticalGradient(colorStops = veil))
                     for (blob in blobs) {
                         withTransform({
                             translate(blob.cx * w, blob.cy * h)
@@ -400,11 +401,12 @@ internal fun MeltTopBar(
     modifier: Modifier = Modifier
 ) {
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
-    val btn = (screenWidthDp * 0.155f).coerceIn(48f, 64f).dp
+    val btn = (screenWidthDp * 0.095f).coerceIn(36f, 40f).dp
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(btn + 8.dp),
+            .height(48.dp)
+            .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
@@ -413,14 +415,14 @@ internal fun MeltTopBar(
             contentDescription = collapseLabel,
             size = btn
         ) {
-            Canvas(modifier = Modifier.size(btn * 0.4f)) {
+            Canvas(modifier = Modifier.size(btn * 0.46f)) {
                 val path = parse("M5 9l7 7 7-7")
                 val scale = size.minDimension / 24f
                 withTransform({ scale(scale, scale, Offset.Zero) }) {
                     drawPath(
                         path,
                         Color.White,
-                        style = Stroke(width = 2.2f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                        style = Stroke(width = 2.3f, cap = StrokeCap.Round, join = StrokeJoin.Round)
                     )
                 }
             }
@@ -428,24 +430,24 @@ internal fun MeltTopBar(
         Column(
             modifier = Modifier
                 .weight(1f)
-                .padding(horizontal = 2.dp),
+                .padding(horizontal = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
                 text = eyebrow.uppercase(),
-                color = Color.White.copy(alpha = 0.7f),
-                fontSize = 12.sp,
+                color = Color.White.copy(alpha = 0.72f),
+                fontSize = 10.5.sp,
                 fontWeight = FontWeight.SemiBold,
-                letterSpacing = 1.6.sp,
+                letterSpacing = 1.1.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = source,
                 color = Color.White,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = (-0.2).sp,
+                fontSize = 14.5.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-0.15).sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -455,8 +457,8 @@ internal fun MeltTopBar(
             contentDescription = moreLabel,
             size = btn
         ) {
-            Canvas(modifier = Modifier.size(btn * 0.4f)) {
-                val r = size.minDimension * 0.075f
+            Canvas(modifier = Modifier.size(btn * 0.46f)) {
+                val r = size.minDimension * 0.085f
                 val cy = size.height / 2f
                 val xs = listOf(size.width * 0.18f, size.width * 0.5f, size.width * 0.82f)
                 xs.forEach { x -> drawCircle(Color.White, radius = r, center = Offset(x, cy)) }

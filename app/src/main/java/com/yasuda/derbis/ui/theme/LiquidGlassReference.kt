@@ -165,16 +165,17 @@ fun colorMixOnBase(accent: Color, accentFraction: Float, base: Color): Color =
  */
 fun Modifier.liquidGlassRim(
     shape: Shape,
-    innerGlow: Float = 0.04f,
-    dispersionStart: Float = 0f,
-    dispersionEnd: Float = 0f,
-    sheenTop: Float = 0.52f,
-    sheenBottom: Float = 0.18f,
-    sheenBottomStroke: Dp = 2.dp,
-    hairline: Float = 0.24f
+    innerGlow: Float = 0.06f,
+    dispersionStart: Float = 0.09f,
+    dispersionEnd: Float = 0.08f,
+    sheenTop: Float = 0.72f,
+    sheenBottom: Float = 0.34f,
+    sheenBottomStroke: Dp = 1.8.dp,
+    hairline: Float = 0.28f
 ): Modifier = composed {
     drawWithContent {
         drawContent()
+        if (size.width <= 1f || size.height <= 1f) return@drawWithContent
         val outline = shape.createOutline(size, layoutDirection, this)
         val path = when (outline) {
             is Outline.Rectangle -> Path().apply { addRect(outline.rect) }
@@ -186,11 +187,11 @@ fun Modifier.liquidGlassRim(
                 brush = Brush.radialGradient(
                     colors = listOf(Color.Transparent, Color.White.copy(alpha = innerGlow)),
                     center = Offset(size.width / 2f, size.height / 2f),
-                    radius = size.maxDimension * 0.72f
+                    radius = (size.maxDimension * 0.72f).coerceAtLeast(1f)
                 )
             )
             if (dispersionStart > 0f || dispersionEnd > 0f) {
-                val band = 7.dp.toPx()
+                val band = 9.dp.toPx()
                 if (dispersionStart > 0f) {
                     drawRect(
                         brush = Brush.horizontalGradient(
@@ -217,10 +218,10 @@ fun Modifier.liquidGlassRim(
                 path,
                 brush = Brush.linearGradient(
                     0.0f to Color.White.copy(alpha = sheenTop),
-                    0.22f to Color.White.copy(alpha = sheenTop * 0.22f),
-                    0.44f to Color.Transparent
+                    0.18f to Color.White.copy(alpha = sheenTop * 0.32f),
+                    0.42f to Color.Transparent
                 ),
-                style = Stroke(width = 1.8.dp.toPx())
+                style = Stroke(width = 1.6.dp.toPx())
             )
             drawPath(
                 path,

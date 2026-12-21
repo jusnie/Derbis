@@ -5213,7 +5213,7 @@ class DerbisViewModel(application: Application) : AndroidViewModel(application) 
         tasteIds: Set<String>,
         languageCode: String,
         countryCode: String = "",
-        avatarIconId: String = com.yasuda.derbis.feature.collab.CollabAvatarIcon.Headphones.id
+        avatarIconId: String = com.yasuda.derbis.feature.collab.CollabAvatarIcon.Cat.id
     ) {
         onboardingArtworkJob?.cancel()
         onboardingArtworkJob = null

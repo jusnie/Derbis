@@ -29,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.CollectionsBookmark
@@ -113,7 +114,7 @@ internal fun LibrarySectionGrid(
                     Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(entry.category.sectionIcon(), null, tint = com.yasuda.derbis.ui.theme.AppleMusicDesign.accent, modifier = Modifier.size(26.dp))
                         Text(
-                            label, color = com.yasuda.derbis.ui.theme.AppleMusicDesign.accent, style = MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Normal),
+                            label, color = com.yasuda.derbis.ui.theme.AppleMusicDesign.label, style = MaterialTheme.typography.titleMedium.copy(fontSize = 19.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Normal),
                             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 14.dp)
                         )
                         if (entry.summary.isNotBlank()) {
@@ -121,11 +122,11 @@ internal fun LibrarySectionGrid(
                         }
                         Icon(
                             androidx.compose.material.icons.Icons.AutoMirrored.Rounded.ArrowForwardIos, null,
-                            tint = com.yasuda.derbis.ui.theme.AppleMusicDesign.tertiaryLabel, modifier = Modifier.padding(start = 4.dp).size(22.dp)
+                            tint = com.yasuda.derbis.ui.theme.AppleMusicDesign.tertiaryLabel, modifier = Modifier.padding(start = 6.dp).size(15.dp)
                         )
                     }
                     HorizontalDivider(
-                        Modifier.align(Alignment.BottomEnd).padding(start = 40.dp),
+                        Modifier.align(Alignment.BottomEnd).padding(start = 46.dp),
                         thickness = 0.5.dp, color = com.yasuda.derbis.ui.theme.AppleMusicDesign.separator
                     )
                 }
@@ -176,21 +177,21 @@ private fun SpotifyLibraryRow(entry: LibrarySectionEntry, onOpen: (LibraryCatego
     val round = entry.category == LibraryCategory.Artists
     val shape = if (round) CircleShape else RoundedCornerShape(SpotifyDesign.cornerSmall)
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 72.dp)
+        Modifier.fillMaxWidth().heightIn(min = 66.dp)
             .derbisPressable(onClick = { onOpen(entry.category) }, onClickLabel = label, role = Role.Button, pressedScale = DerbisPressScale.Row)
-            .padding(vertical = 4.dp),
+            .padding(vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(Modifier.size(SpotifyDesign.libraryCover).clip(shape).background(entry.category.spotifyTileBrush()), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(56.dp).clip(shape).background(entry.category.spotifyTileBrush()), contentAlignment = Alignment.Center) {
             Icon(
                 if (entry.category == LibraryCategory.Songs) Icons.Rounded.Favorite else entry.category.sectionIcon(), null,
                 tint = if (entry.category.spotifyTileBrush() == SpotifyNeutralTile) SpotifyDesign.subdued else Color.White,
-                modifier = Modifier.size(28.dp)
+                modifier = Modifier.size(26.dp)
             )
         }
         Column(Modifier.weight(1f).padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(label, color = SpotifyDesign.text, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (entry.summary.isNotBlank()) Text(entry.summary, color = SpotifyDesign.subdued, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(label, color = SpotifyDesign.text, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (entry.summary.isNotBlank()) Text(entry.summary, color = SpotifyDesign.subdued, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

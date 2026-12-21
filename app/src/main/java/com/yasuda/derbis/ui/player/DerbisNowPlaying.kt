@@ -506,7 +506,10 @@ private fun DerbisNowPlayingContent(
         // player. Creation is free until something samples the layer; it is only recorded
         // when the melt branch attaches it below, and the Efficient glass tier skips it.
         val meltBackdrop = rememberDerbisAppBackdrop(
-            enabled = immersiveArtworkDeck && LocalDerbisGlassTier.current != GlassLensTier.Efficient,
+            enabled = immersiveArtworkDeck &&
+                !state.showLyrics &&
+                !showActions &&
+                LocalDerbisGlassTier.current != GlassLensTier.Efficient,
             background = Color.Black
         )
         val lyricsFlipAvailable = !DerbisIsSpotify && track != null && !liveRadio && !state.isVideoMode && !immersiveArtworkDeck && deckLayout.showsLyricsFace()
@@ -1428,6 +1431,25 @@ private fun DerbisNowPlayingContent(
                 activeLyric = currentLyricLine ?: state.activeLyric,
                 lyricPositionMs = appleMusicLyricsClock.positionMs,
                 lyricPositionProvider = { appleMusicLyricsClock.positionMs },
+                modifier = deckModifier
+            )
+        } else if (DerbisIsAppleMusic && track != null && !state.isVideoMode && !liveRadio && maxWidth <= maxHeight) {
+            AppleMusicNewUiPlayerScene(
+                track = track,
+                state = state,
+                viewModel = viewModel,
+                slots = deckSlots,
+                primaryAccent = backdropPrimaryTarget,
+                secondaryAccent = backdropSecondaryTarget,
+                canvas = appleMusicCanvas,
+                activeLyric = currentLyricLine ?: state.activeLyric,
+                lyricPositionMs = appleMusicLyricsClock.positionMs,
+                lyricPositionProvider = { appleMusicLyricsClock.positionMs },
+                deviceLabel = lyricsAudioRoute?.takeIf { it.external || it.wired || it.bluetooth }
+                    ?.displayName?.takeIf { it.isNotBlank() },
+                onCollapse = collapseActions.collapse,
+                onMore = { showActions = true },
+                onOpenOutput = { showAudioRouteCenter = true },
                 modifier = deckModifier
             )
         } else if (sceneArmWanted && track != null && (!state.isVideoMode || appleMusicPlayer) && !liveRadio && (playerPane != DerbisPlayerPane.SideBySide || appleMusicPlayer)) {

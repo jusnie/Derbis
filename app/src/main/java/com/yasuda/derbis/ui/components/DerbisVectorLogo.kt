@@ -38,6 +38,7 @@ fun DerbisVectorLogo(
 ) {
     Canvas(modifier = modifier.size(size)) {
         val s = this.size.minDimension
+        if (s <= 0f) return@Canvas
         val squareSide = s * 0.1768f
         val cornerRadius = CornerRadius(s * 0.022f, s * 0.022f)
 

@@ -644,6 +644,7 @@ internal fun PixelAppIconTilePreview(
             .size(size)
             .background(Color(0xFFFFEDF1), RectangleShape)
     ) {
+        if (this.size.width <= 0f || this.size.height <= 0f) return@Canvas
         val grid = 32
         val cell = floor(minOf(this.size.width, this.size.height) / grid).coerceAtLeast(1f)
         val ox = floor((this.size.width - grid * cell) / 2f)

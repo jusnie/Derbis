@@ -138,8 +138,18 @@ internal fun GlassMusicHomeScreen(
     }
 
     val recent = remember(state.recentListens) { state.recentListens.distinctBy { it.id } }
-    val jumpTracks = remember(recent) { recent.take(6) }
-    val newReleaseTracks = remember(derived.newReleases) { derived.newReleases?.tracks.orEmpty() }
+    val quickPickPool = remember(derived.quickPicks, state.charts, state.personalOrbitTracks, state.tracks) {
+        (derived.quickPicks?.tracks.orEmpty() + state.personalOrbitTracks + state.charts + state.tracks)
+            .distinctBy { it.id }
+    }
+    val jumpTracks = remember(recent, quickPickPool) {
+        (recent + quickPickPool).distinctBy { it.id }.take(6)
+    }
+    val jumpIsRecent = recent.isNotEmpty()
+    val newReleaseTracks = remember(derived.newReleases, state.homeSections) {
+        val primary = derived.newReleases?.tracks.orEmpty()
+        if (primary.isNotEmpty()) primary else state.homeSections.firstOrNull()?.tracks.orEmpty().take(12)
+    }
     val homeAlbums = remember(
         state.homeAlbums,
         state.personalOrbitTracks,
@@ -179,14 +189,30 @@ internal fun GlassMusicHomeScreen(
             .distinctBy { it.browseId.ifBlank { it.name } }
             .take(14)
     }
-    val recentRows = remember(recent) { recent.take(6) }
+    val recentRows = remember(recent, quickPickPool) {
+        if (recent.isNotEmpty()) {
+            recent.take(6)
+        } else {
+            quickPickPool.drop(6).ifEmpty { quickPickPool }.take(8)
+        }
+    }
     val navigationBarInset = WindowInsets.navigationBars
         .asPaddingValues()
         .calculateBottomPadding()
     val bottomInset = (if (state.currentTrack != null) 158.dp else 92.dp) + navigationBarInset
     val topInset = derbisSafeTopInset() + 8.dp
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    0.00f to Color(0xFF0A0B10).copy(alpha = 0.72f),
+                    0.35f to Color(0xFF06070B).copy(alpha = 0.56f),
+                    1.00f to Color(0xFF030407).copy(alpha = 0.82f)
+                )
+            )
+    ) {
         LazyColumn(
             state = homeListState,
             modifier = Modifier
@@ -230,7 +256,7 @@ internal fun GlassMusicHomeScreen(
                 GlassHomeFilter.All, GlassHomeFilter.Music -> {
                     if (jumpTracks.isNotEmpty()) {
                         item(key = "glass-jump-title", contentType = "glass-section-title") {
-                            GlassSectionHeader(strings.continueListening)
+                            GlassSectionHeader(if (jumpIsRecent) strings.continueListening else "Quick picks")
                         }
                         item(key = "glass-jump-grid", contentType = "glass-jump-grid") {
                             GlassQuickPickGrid(
@@ -264,11 +290,9 @@ internal fun GlassMusicHomeScreen(
                             )
                         }
                     }
-                    // No "Trending community playlists" rail: Derbis has no community-playlist
-                    // source, and shipping the mock's invented one was explicitly ruled out.
                     if (recentRows.isNotEmpty()) {
                         item(key = "glass-recent-title", contentType = "glass-section-title") {
-                            GlassSectionHeader(strings.listeningHistory)
+                            GlassSectionHeader(if (jumpIsRecent) strings.listeningHistory else "Trending now")
                         }
                         item(key = "glass-recent-list", contentType = "glass-recent-list") {
                             GlassRecentList(
@@ -308,6 +332,7 @@ private fun GlassHomeHeader(
     onSearch: () -> Unit,
     onSettings: () -> Unit
 ) {
+    val collabProfile by com.yasuda.derbis.feature.collab.CollaborativePlaylistStore.profile.collectAsStateWithLifecycle()
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -315,32 +340,46 @@ private fun GlassHomeHeader(
         ) {
             Box(
                 modifier = Modifier
-                    .size(44.dp)
+                    .size(40.dp)
                     .clickable(onClick = onSearch),
                 contentAlignment = Alignment.CenterStart
             ) {
-                com.yasuda.derbis.ui.components.DerbisVectorLogo(size = 40.dp, tint = GlassInk)
+                DerbisPrismaticLogo(size = 36.dp)
             }
             Spacer(Modifier.weight(1f))
             Box(
                 modifier = Modifier
-                    .size(46.dp)
+                    .size(44.dp)
                     .obsidianGlassOrb(8.dp)
                     .semantics { contentDescription = "Search" }
                     .derbisPressable(onClick = onSearch, pressedScale = 0.94f, pressSpec = DerbisMotion.mockPress400, role = androidx.compose.ui.semantics.Role.Button),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Rounded.Search, contentDescription = null, tint = GlassInk, modifier = Modifier.size(22.dp))
+                Icon(Icons.Rounded.Search, contentDescription = null, tint = GlassInk, modifier = Modifier.size(21.dp))
             }
             Box(
                 modifier = Modifier
-                    .size(46.dp)
+                    .size(44.dp)
                     .obsidianGlassOrb(8.dp)
                     .semantics { contentDescription = "Settings" }
                     .derbisPressable(onClick = onSettings, pressedScale = 0.94f, pressSpec = DerbisMotion.mockPress400, role = androidx.compose.ui.semantics.Role.Button),
                 contentAlignment = Alignment.Center
             ) {
-                com.yasuda.derbis.ui.liquidglass.LgSettingsHubGlyph("system", GlassInk, 24.dp)
+                Icon(Icons.Rounded.Settings, contentDescription = null, tint = GlassInk, modifier = Modifier.size(21.dp))
+            }
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .clip(CircleShape)
+                    .border(1.2.dp, Color.White.copy(alpha = 0.28f), CircleShape)
+                    .derbisPressable(onClick = onSettings, pressedScale = 0.94f, pressSpec = DerbisMotion.mockPress400, role = androidx.compose.ui.semantics.Role.Button),
+                contentAlignment = Alignment.Center
+            ) {
+                AnimatedDerbisUserIcon(
+                    icon = collabProfile.avatarIcon,
+                    size = 40.dp,
+                    active = false
+                )
             }
         }
         Spacer(Modifier.height(20.dp))

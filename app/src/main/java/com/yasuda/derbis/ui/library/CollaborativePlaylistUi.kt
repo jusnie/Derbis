@@ -104,6 +104,7 @@ import com.yasuda.derbis.ui.theme.DerbisIsPixel
 import com.yasuda.derbis.ui.theme.DerbisIsSpotify
 import com.yasuda.derbis.ui.theme.DerbisIsTidal
 import com.yasuda.derbis.ui.theme.DerbisIsYouTubeMusic
+import com.yasuda.derbis.ui.AnimatedDerbisUserIcon
 import com.yasuda.derbis.ui.LocalAnimationsEnabled
 import com.yasuda.derbis.ui.theme.PixelPalette
 import com.yasuda.derbis.ui.theme.obsidianCardSurface
@@ -215,21 +216,6 @@ internal fun rememberCollabSkinTokens(): CollabSkinTokens {
     }
 }
 
-internal fun collabAvatarImageVector(icon: CollabAvatarIcon): ImageVector = when (icon) {
-    CollabAvatarIcon.Headphones -> Icons.Rounded.Headphones
-    CollabAvatarIcon.Album -> Icons.Rounded.Album
-    CollabAvatarIcon.Spark -> Icons.Rounded.AutoAwesome
-    CollabAvatarIcon.Star -> Icons.Rounded.Star
-    CollabAvatarIcon.Heart -> Icons.Rounded.Favorite
-    CollabAvatarIcon.MusicNote -> Icons.Rounded.MusicNote
-    CollabAvatarIcon.GraphicEq -> Icons.Rounded.GraphicEq
-    CollabAvatarIcon.Bolt -> Icons.Rounded.Bolt
-    CollabAvatarIcon.Pets -> Icons.Rounded.Pets
-    CollabAvatarIcon.LocalFire -> Icons.Rounded.LocalFireDepartment
-    CollabAvatarIcon.Crown -> Icons.Rounded.WorkspacePremium
-    CollabAvatarIcon.Mic -> Icons.Rounded.Mic
-}
-
 @Composable
 internal fun CollabMemberAvatar(
     member: CollabMember,
@@ -268,11 +254,10 @@ internal fun CollabMemberAvatar(
                 ),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = collabAvatarImageVector(member.avatarIcon),
-                contentDescription = member.name,
-                tint = Color.White,
-                modifier = Modifier.size(size * 0.56f)
+            AnimatedDerbisUserIcon(
+                icon = member.avatarIcon,
+                size = size * 0.92f,
+                active = member.isPlayingNow
             )
         }
         if (member.isPlayingNow) {
@@ -905,11 +890,10 @@ internal fun CollaborativePlaylistSheet(
                                         .clickable { selectedIconIndex = idx },
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Icon(
-                                        imageVector = collabAvatarImageVector(icon),
-                                        contentDescription = icon.label,
-                                        tint = if (picked) Color.Black else tokens.title,
-                                        modifier = Modifier.size(18.dp)
+                                    AnimatedDerbisUserIcon(
+                                        icon = icon,
+                                        size = 30.dp,
+                                        active = picked
                                     )
                                 }
                             }
@@ -1049,11 +1033,10 @@ internal fun CollaborativePlaylistSheet(
                                     },
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(
-                                    imageVector = collabAvatarImageVector(icon),
-                                    contentDescription = icon.label,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(18.dp)
+                                AnimatedDerbisUserIcon(
+                                    icon = icon,
+                                    size = 30.dp,
+                                    active = selected
                                 )
                             }
                         }

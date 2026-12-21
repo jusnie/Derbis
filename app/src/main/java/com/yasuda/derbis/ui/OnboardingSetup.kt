@@ -176,15 +176,12 @@ internal fun OnboardingOverlay(
     var selectedCountryCode by remember(deviceCountry) { mutableStateOf(deviceCountry) }
     var lightMode by remember { mutableStateOf(DerbisIsLight) }
     var name by remember { mutableStateOf("") }
-    var selectedAvatarIcon by remember { mutableStateOf(CollabAvatarIcon.Headphones) }
+    var selectedAvatarIcon by remember { mutableStateOf(CollabAvatarIcon.Cat) }
     var selectedTastes by remember { mutableStateOf(setOf<String>()) }
 
     val animated = LocalAnimationsEnabled.current
     val moodEngine = remember { MoodEngine() }
-    val countryLanguageCode = remember(selectedCountryCode) {
-        DerbisContentLocales.languageCodeForCountry(selectedCountryCode)
-    }
-    val tastes = remember(countryLanguageCode) { moodEngine.tastesForLanguage(countryLanguageCode) }
+    val tastes = remember(deviceLanguageCode) { moodEngine.tastesForLanguage(deviceLanguageCode) }
     val strings = DerbisStrings.forCode(deviceLanguageCode)
     val ytmCopy = youtubeMusicCopy(deviceLanguageCode)
     val youtubeMusicAccount = youtubeMusic.active
@@ -193,7 +190,7 @@ internal fun OnboardingOverlay(
 
     LaunchedEffect(selectedCountryCode) {
         onCountrySelected(selectedCountryCode)
-        onTasteLanguage(DerbisContentLocales.languageCodeForCountry(selectedCountryCode))
+        onTasteLanguage(deviceLanguageCode)
     }
 
     val lightProgress by animateFloatAsState(
@@ -484,38 +481,43 @@ private fun OnboardingCountryStep(
                 enter = expandVertically(tween(240)) + fadeIn(tween(200)),
                 exit = shrinkVertically(tween(200)) + fadeOut(tween(160))
             ) {
-                Row(
+                OpticalLiquidGlassSurface(
+                    tokens = tokens,
+                    shape = RoundedCornerShape(16.dp),
+                    rimWidth = 1.2.dp,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 20.dp, vertical = 6.dp)
                         .height(44.dp)
-                        .clip(RoundedCornerShape(15.dp))
-                        .background(tokens.cardFill)
-                        .border(1.dp, tokens.cardBorder, RoundedCornerShape(15.dp))
-                        .padding(horizontal = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Search,
-                        contentDescription = null,
-                        tint = tokens.inkSubtle,
-                        modifier = Modifier.size(17.dp)
-                    )
-                    BasicTextField(
-                        value = query,
-                        onValueChange = { query = it },
-                        singleLine = true,
-                        textStyle = TextStyle(color = tokens.ink, fontSize = 14.sp, fontWeight = FontWeight.Medium),
-                        cursorBrush = SolidColor(tokens.ink),
-                        modifier = Modifier.weight(1f),
-                        decorationBox = { inner ->
-                            if (query.isEmpty()) {
-                                Text("Search country, OPM, K-Pop, J-Pop…", color = tokens.inkSubtle, fontSize = 14.sp)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Search,
+                            contentDescription = null,
+                            tint = tokens.inkSubtle,
+                            modifier = Modifier.size(17.dp)
+                        )
+                        BasicTextField(
+                            value = query,
+                            onValueChange = { query = it },
+                            singleLine = true,
+                            textStyle = TextStyle(color = tokens.ink, fontSize = 14.sp, fontWeight = FontWeight.Medium),
+                            cursorBrush = SolidColor(tokens.ink),
+                            modifier = Modifier.weight(1f),
+                            decorationBox = { inner ->
+                                if (query.isEmpty()) {
+                                    Text("Search country, OPM, K-Pop, J-Pop…", color = tokens.inkSubtle, fontSize = 14.sp)
+                                }
+                                inner()
                             }
-                            inner()
-                        }
-                    )
+                        )
+                    }
                 }
             }
 
@@ -1277,26 +1279,44 @@ private fun OnboardingProfileStep(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(76.dp)
+                            .size(84.dp)
                             .clip(CircleShape)
-                            .background(tokens.pillInvBg),
+                            .border(1.5.dp, tokens.ink.copy(alpha = 0.24f), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         AnimatedDerbisUserIcon(
                             icon = selectedIcon,
-                            tint = tokens.pillInvInk,
-                            size = 34.dp,
+                            size = 78.dp,
                             active = true
                         )
                     }
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = "WELCOME TO DERBIS",
-                            color = tokens.inkSubtle,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = 0.8.sp
-                        )
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(tokens.cardFill)
+                                .border(1.dp, tokens.cardBorder, CircleShape)
+                                .padding(horizontal = 9.dp, vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Icon(
+                                imageVector = avatarCategoryLabelIcon(selectedIcon.category),
+                                contentDescription = null,
+                                tint = tokens.ink.copy(alpha = 0.88f),
+                                modifier = Modifier.size(11.dp)
+                            )
+                            Text(
+                                text = "${selectedIcon.category.uppercase()} · ${selectedIcon.label.uppercase()}",
+                                color = tokens.ink.copy(alpha = 0.88f),
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 0.6.sp
+                            )
+                        }
                         Text(
                             text = trimmed.ifEmpty { "Listener" },
                             color = tokens.ink,
@@ -1307,7 +1327,7 @@ private fun OnboardingProfileStep(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(46.dp)
+                            .height(44.dp)
                             .clip(RoundedCornerShape(15.dp))
                             .background(tokens.cardFill)
                             .border(1.dp, tokens.cardBorder, RoundedCornerShape(15.dp))
@@ -1343,40 +1363,66 @@ private fun OnboardingProfileStep(
                 }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
+            var activeCategoryFilter by remember { mutableStateOf("All") }
+            val categories = remember { listOf("All" to "All", "Pet" to "Pets", "Human" to "Humans", "Species" to "Species") }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Text(
-                    text = "CHOOSE USER ICON",
-                    color = tokens.inkSubtle,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 0.9.sp
-                )
-                Text(
-                    text = "Animated · Collab & Jam",
-                    color = tokens.inkMuted,
-                    fontSize = 10.5.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                categories.forEach { (catKey, catLabel) ->
+                    val isCatActive = activeCategoryFilter == catKey
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(32.dp)
+                            .clip(CircleShape)
+                            .background(if (isCatActive) tokens.pillInvBg else tokens.cardFill)
+                            .border(
+                                width = 1.dp,
+                                color = if (isCatActive) tokens.pillInvBg else tokens.cardBorder,
+                                shape = CircleShape
+                            )
+                            .derbisPressable(onClick = { activeCategoryFilter = catKey }),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = avatarCategoryLabelIcon(catKey),
+                            contentDescription = null,
+                            tint = if (isCatActive) tokens.pillInvInk else tokens.inkMuted,
+                            modifier = Modifier.size(12.dp)
+                        )
+                        Text(
+                            text = catLabel,
+                            color = if (isCatActive) tokens.pillInvInk else tokens.inkMuted,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1
+                        )
+                    }
+                }
             }
 
-            Spacer(modifier = Modifier.height(9.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
-            val allIcons = CollabAvatarIcon.entries
+            val visibleIcons = remember(activeCategoryFilter) {
+                if (activeCategoryFilter == "All") {
+                    CollabAvatarIcon.entries
+                } else {
+                    CollabAvatarIcon.entries.filter { it.category == activeCategoryFilter }
+                }
+            }
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(9.dp)
             ) {
-                allIcons.chunked(4).forEach { rowIcons ->
+                visibleIcons.chunked(4).forEach { rowIcons ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(9.dp)
@@ -1386,13 +1432,13 @@ private fun OnboardingProfileStep(
                             Column(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(64.dp)
-                                    .clip(RoundedCornerShape(18.dp))
+                                    .height(78.dp)
+                                    .clip(RoundedCornerShape(19.dp))
                                     .background(if (isSel) tokens.pillInvBg else tokens.cardFill)
                                     .border(
-                                        width = 1.dp,
+                                        width = if (isSel) 1.5.dp else 1.dp,
                                         color = if (isSel) tokens.pillInvBg else tokens.cardBorder,
-                                        shape = RoundedCornerShape(18.dp)
+                                        shape = RoundedCornerShape(19.dp)
                                     )
                                     .derbisPressable(onClick = { onSelectIcon(ic) }),
                                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -1400,18 +1446,28 @@ private fun OnboardingProfileStep(
                             ) {
                                 AnimatedDerbisUserIcon(
                                     icon = ic,
-                                    tint = if (isSel) tokens.pillInvInk else tokens.ink,
-                                    size = 21.dp,
+                                    size = 40.dp,
                                     active = isSel
                                 )
-                                Spacer(modifier = Modifier.height(3.dp))
-                                Text(
-                                    text = ic.label,
-                                    color = (if (isSel) tokens.pillInvInk else tokens.ink).copy(alpha = if (isSel) 0.92f else 0.68f),
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1
-                                )
+                                Spacer(modifier = Modifier.height(5.dp))
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = avatarCategoryLabelIcon(ic.category),
+                                        contentDescription = null,
+                                        tint = (if (isSel) tokens.pillInvInk else tokens.ink).copy(alpha = if (isSel) 0.85f else 0.62f),
+                                        modifier = Modifier.size(10.dp)
+                                    )
+                                    Text(
+                                        text = ic.label,
+                                        color = (if (isSel) tokens.pillInvInk else tokens.ink).copy(alpha = if (isSel) 0.94f else 0.78f),
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        maxLines = 1
+                                    )
+                                }
                             }
                         }
                     }
@@ -1563,12 +1619,38 @@ private fun OnboardingTasteStep(
 
             Spacer(modifier = Modifier.height(8.dp))
 
+            val uniqueArtByTasteId = remember(tastes, artwork) {
+                val usedKeys = mutableSetOf<String>()
+                val allFallbackPool = artwork.values
+                    .flatten()
+                    .map(::optimizeIntroArtworkUrl540p)
+                    .filter { it.isNotBlank() }
+                val assigned = mutableMapOf<String, String>()
+                tastes.forEach { taste ->
+                    val ownCandidates = artwork[taste.id]
+                        .orEmpty()
+                        .map(::optimizeIntroArtworkUrl540p)
+                        .filter { it.isNotBlank() }
+                    val picked = ownCandidates.firstOrNull { url ->
+                        val key = url.substringBefore('?').substringBefore('=').lowercase()
+                        usedKeys.add(key)
+                    } ?: allFallbackPool.firstOrNull { url ->
+                        val key = url.substringBefore('?').substringBefore('=').lowercase()
+                        usedKeys.add(key)
+                    }
+                    if (!picked.isNullOrBlank()) {
+                        assigned[taste.id] = picked
+                    }
+                }
+                assigned
+            }
+
             LazyVerticalGrid(
                 columns = GridCells.Fixed(2),
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
-                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 96.dp),
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 142.dp),
                 horizontalArrangement = Arrangement.spacedBy(11.dp),
                 verticalArrangement = Arrangement.spacedBy(11.dp)
             ) {
@@ -1576,7 +1658,7 @@ private fun OnboardingTasteStep(
                     val isSelected = taste.id in selected
                     val idx = tastes.indexOf(taste).coerceAtLeast(0)
                     val (c1, c2) = fallbackGradients[idx % fallbackGradients.size]
-                    val artUrl = artwork[taste.id]?.firstOrNull { it.isNotBlank() }
+                    val artUrl = uniqueArtByTasteId[taste.id]
 
                     Box(
                         modifier = Modifier
@@ -1658,7 +1740,7 @@ private fun OnboardingTasteStep(
             }
         }
 
-        Box(
+        Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .widthIn(max = SetupContentMaxWidth)
@@ -1666,11 +1748,13 @@ private fun OnboardingTasteStep(
                 .background(
                     Brush.verticalGradient(
                         0f to Color.Transparent,
-                        0.45f to tokens.bg.copy(alpha = 0.88f),
+                        0.38f to tokens.bg.copy(alpha = 0.90f),
                         1f to tokens.bg
                     )
                 )
-                .padding(horizontal = 20.dp, vertical = 16.dp)
+                .padding(horizontal = 20.dp, vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             OpticalLiquidGlassButton(
                 text = if (ready) "Continue ($count selected)" else "Pick ${3 - count} more to tune",
@@ -1678,6 +1762,16 @@ private fun OnboardingTasteStep(
                 enabled = ready,
                 trailingArrow = ready,
                 onClick = onContinue
+            )
+            Text(
+                text = "Skip for now",
+                color = tokens.inkMuted,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .derbisPressable(onClick = onSkip)
+                    .padding(horizontal = 16.dp, vertical = 6.dp)
             )
         }
     }
@@ -1869,35 +1963,37 @@ private fun OnboardingYoutubeMusicStep(
                     }
                 }
             } else {
-                Column(
+                OpticalLiquidGlassSurface(
+                    tokens = tokens,
+                    shape = RoundedCornerShape(22.dp),
+                    rimWidth = 1.2.dp,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 20.dp)
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(tokens.cardFill)
-                        .border(1.dp, tokens.cardBorder, RoundedCornerShape(22.dp))
                 ) {
-                    YtmFeatureRow(
-                        tokens = tokens,
-                        icon = Icons.Rounded.Schedule,
-                        title = "Optional anytime",
-                        subtitle = "Skip now and connect later from Settings whenever you want.",
-                        showTopDivider = false
-                    )
-                    YtmFeatureRow(
-                        tokens = tokens,
-                        icon = Icons.Rounded.Lock,
-                        title = "Private on-device session",
-                        subtitle = "Your session stays local with zero tracking or third-party analytics.",
-                        showTopDivider = true
-                    )
-                    YtmFeatureRow(
-                        tokens = tokens,
-                        icon = Icons.Rounded.MusicNote,
-                        title = "Instant library & mixes",
-                        subtitle = "Sync liked tracks, playlists, and personal recommendations.",
-                        showTopDivider = true
-                    )
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        YtmFeatureRow(
+                            tokens = tokens,
+                            icon = Icons.Rounded.Schedule,
+                            title = "Optional anytime",
+                            subtitle = "Skip now and connect later from Settings whenever you want.",
+                            showTopDivider = false
+                        )
+                        YtmFeatureRow(
+                            tokens = tokens,
+                            icon = Icons.Rounded.Lock,
+                            title = "Private on-device session",
+                            subtitle = "Your session stays local with zero tracking or third-party analytics.",
+                            showTopDivider = true
+                        )
+                        YtmFeatureRow(
+                            tokens = tokens,
+                            icon = Icons.Rounded.MusicNote,
+                            title = "Instant library & mixes",
+                            subtitle = "Sync liked tracks, playlists, and personal recommendations.",
+                            showTopDivider = true
+                        )
+                    }
                 }
             }
 

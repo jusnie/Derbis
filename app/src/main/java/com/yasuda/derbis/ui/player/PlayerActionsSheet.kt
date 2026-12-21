@@ -416,7 +416,11 @@ private fun PlayerSheetHeader(
     artworkUrl: String,
     surfaces: PlayerSurfaceTokens
 ) {
-    val artworkShape = MaterialShapes.Cookie9Sided.toShape()
+    val artworkShape = if (PlayerAppleMusicStyle) {
+        RoundedCornerShape(com.yasuda.derbis.ui.theme.AppleMusicDesign.cornerM)
+    } else {
+        MaterialShapes.Cookie9Sided.toShape()
+    }
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,

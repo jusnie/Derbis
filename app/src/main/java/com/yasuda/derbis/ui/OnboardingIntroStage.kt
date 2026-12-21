@@ -155,32 +155,56 @@ internal fun OpticalLiquidGlassSurface(
     val rimBrush = remember(tokens.rimTopLeft, tokens.rimMid, tokens.rimBottomRight) {
         Brush.linearGradient(
             0.00f to tokens.rimTopLeft,
-            0.18f to tokens.rimTopLeft.copy(alpha = 0.42f),
-            0.44f to tokens.rimMid,
-            0.66f to tokens.rimMid,
-            0.86f to tokens.rimBottomRight.copy(alpha = 0.55f),
+            0.14f to tokens.rimTopLeft.copy(alpha = 0.54f),
+            0.38f to tokens.rimMid.copy(alpha = 0.22f),
+            0.62f to tokens.rimMid.copy(alpha = 0.16f),
+            0.84f to tokens.rimBottomRight.copy(alpha = 0.58f),
             1.00f to tokens.rimBottomRight
+        )
+    }
+    val opticalFillBrush = remember(tokens.glassFill, tokens.ink) {
+        Brush.verticalGradient(
+            0.00f to tokens.ink.copy(alpha = 0.13f),
+            0.18f to tokens.glassFill,
+            0.68f to tokens.glassFill.copy(alpha = (tokens.glassFill.alpha * 1.08f).coerceAtMost(0.95f)),
+            1.00f to tokens.ink.copy(alpha = 0.08f)
         )
     }
     Box(
         modifier = modifier
             .clip(shape)
             .background(tokens.glassFill, shape)
+            .background(opticalFillBrush, shape)
             .drawBehind {
-                val radius = (size.maxDimension * 0.42f).coerceAtLeast(1f)
                 if (size.width > 1f && size.height > 1f) {
+                    val cornerRadius = (size.maxDimension * 0.46f).coerceAtLeast(1f)
                     drawCircle(
                         brush = Brush.radialGradient(
-                            colors = listOf(Color.White.copy(alpha = 0.16f), Color.Transparent),
-                            center = Offset(size.width * 0.08f, size.height * 0.12f),
-                            radius = radius
+                            colors = listOf(
+                                Color(0xFFD8F6FF).copy(alpha = 0.18f),
+                                Color.White.copy(alpha = 0.10f),
+                                Color.Transparent
+                            ),
+                            center = Offset(size.width * 0.08f, size.height * 0.06f),
+                            radius = cornerRadius
                         )
                     )
                     drawCircle(
                         brush = Brush.radialGradient(
-                            colors = listOf(Color.White.copy(alpha = 0.14f), Color.Transparent),
-                            center = Offset(size.width * 0.92f, size.height * 0.88f),
-                            radius = radius
+                            colors = listOf(
+                                Color(0xFFFFDCF5).copy(alpha = 0.14f),
+                                Color.White.copy(alpha = 0.09f),
+                                Color.Transparent
+                            ),
+                            center = Offset(size.width * 0.92f, size.height * 0.94f),
+                            radius = cornerRadius
+                        )
+                    )
+                    drawRect(
+                        brush = Brush.verticalGradient(
+                            0.00f to Color.White.copy(alpha = 0.18f),
+                            0.08f to Color.White.copy(alpha = 0.04f),
+                            0.22f to Color.Transparent
                         )
                     )
                 }
@@ -341,188 +365,6 @@ internal fun YoutubeMusicAuthenticIcon(
     }
 }
 
-internal fun collabAvatarVector(icon: CollabAvatarIcon): ImageVector = when (icon) {
-    CollabAvatarIcon.Headphones -> Icons.Rounded.Headphones
-    CollabAvatarIcon.Album -> Icons.Rounded.Album
-    CollabAvatarIcon.Spark -> Icons.Rounded.AutoAwesome
-    CollabAvatarIcon.Star -> Icons.Rounded.Star
-    CollabAvatarIcon.Heart -> Icons.Rounded.Favorite
-    CollabAvatarIcon.MusicNote -> Icons.Rounded.MusicNote
-    CollabAvatarIcon.GraphicEq -> Icons.Rounded.GraphicEq
-    CollabAvatarIcon.Bolt -> Icons.Rounded.Bolt
-    CollabAvatarIcon.Pets -> Icons.Rounded.Pets
-    CollabAvatarIcon.LocalFire -> Icons.Rounded.LocalFireDepartment
-    CollabAvatarIcon.Crown -> Icons.Rounded.EmojiEvents
-    CollabAvatarIcon.Mic -> Icons.Rounded.Mic
-}
-
-@Composable
-internal fun AnimatedDerbisUserIcon(
-    icon: CollabAvatarIcon,
-    tint: Color,
-    size: Dp,
-    active: Boolean,
-    modifier: Modifier = Modifier
-) {
-    val animationsEnabled = LocalAnimationsEnabled.current && active
-    if (!animationsEnabled) {
-        Icon(
-            imageVector = collabAvatarVector(icon),
-            contentDescription = icon.label,
-            tint = tint,
-            modifier = modifier.size(size)
-        )
-        return
-    }
-    val transition = rememberInfiniteTransition(label = "user-icon-${icon.id}")
-    val animModifier = when (icon) {
-        CollabAvatarIcon.Album -> {
-            val angle by transition.animateFloat(
-                initialValue = 0f,
-                targetValue = 360f,
-                animationSpec = infiniteRepeatable(tween(5200, easing = LinearEasing)),
-                label = "vinyl-spin"
-            )
-            Modifier.graphicsLayer { rotationZ = angle }
-        }
-        CollabAvatarIcon.Headphones -> {
-            val bob by transition.animateFloat(
-                initialValue = -1f,
-                targetValue = 1f,
-                animationSpec = infiniteRepeatable(tween(1100, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-                label = "audio-bob"
-            )
-            Modifier.graphicsLayer {
-                translationY = -1.8f * (bob + 1f)
-                rotationZ = 4.5f * bob
-            }
-        }
-        CollabAvatarIcon.Heart -> {
-            val beat by transition.animateFloat(
-                initialValue = 0.96f,
-                targetValue = 1.15f,
-                animationSpec = infiniteRepeatable(tween(720, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-                label = "heart-beat"
-            )
-            Modifier.graphicsLayer {
-                scaleX = beat
-                scaleY = beat
-            }
-        }
-        CollabAvatarIcon.Spark -> {
-            val pulse by transition.animateFloat(
-                initialValue = 0.94f,
-                targetValue = 1.14f,
-                animationSpec = infiniteRepeatable(tween(1300, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-                label = "spark-pulse"
-            )
-            val rot by transition.animateFloat(
-                initialValue = -10f,
-                targetValue = 14f,
-                animationSpec = infiniteRepeatable(tween(1400, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-                label = "spark-rot"
-            )
-            Modifier.graphicsLayer {
-                scaleX = pulse
-                scaleY = pulse
-                rotationZ = rot
-            }
-        }
-        CollabAvatarIcon.Star -> {
-            val tilt by transition.animateFloat(
-                initialValue = -8f,
-                targetValue = 8f,
-                animationSpec = infiniteRepeatable(tween(1500, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-                label = "star-tilt"
-            )
-            Modifier.graphicsLayer { rotationZ = tilt }
-        }
-        CollabAvatarIcon.MusicNote -> {
-            val lift by transition.animateFloat(
-                initialValue = 0f,
-                targetValue = -3.2f,
-                animationSpec = infiniteRepeatable(tween(1150, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-                label = "note-lift"
-            )
-            Modifier.graphicsLayer {
-                translationY = lift
-                rotationZ = lift * 1.4f
-            }
-        }
-        CollabAvatarIcon.GraphicEq -> {
-            val eq by transition.animateFloat(
-                initialValue = 0.86f,
-                targetValue = 1.16f,
-                animationSpec = infiniteRepeatable(tween(640, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-                label = "eq-scale"
-            )
-            Modifier.graphicsLayer { scaleY = eq }
-        }
-        CollabAvatarIcon.Bolt -> {
-            val zip by transition.animateFloat(
-                initialValue = 0.94f,
-                targetValue = 1.12f,
-                animationSpec = infiniteRepeatable(tween(880, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-                label = "bolt-zip"
-            )
-            Modifier.graphicsLayer {
-                scaleX = zip
-                scaleY = zip
-                translationY = (1f - zip) * 8f
-            }
-        }
-        CollabAvatarIcon.Pets -> {
-            val tilt by transition.animateFloat(
-                initialValue = -6f,
-                targetValue = 6f,
-                animationSpec = infiniteRepeatable(tween(1600, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-                label = "cat-tilt"
-            )
-            Modifier.graphicsLayer { rotationZ = tilt }
-        }
-        CollabAvatarIcon.LocalFire -> {
-            val stretch by transition.animateFloat(
-                initialValue = 0.94f,
-                targetValue = 1.10f,
-                animationSpec = infiniteRepeatable(tween(800, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-                label = "flame-flicker"
-            )
-            Modifier.graphicsLayer {
-                scaleY = stretch
-                scaleX = 2f - stretch
-            }
-        }
-        CollabAvatarIcon.Crown -> {
-            val hover by transition.animateFloat(
-                initialValue = 0f,
-                targetValue = -3f,
-                animationSpec = infiniteRepeatable(tween(1300, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-                label = "crown-hover"
-            )
-            Modifier.graphicsLayer { translationY = hover }
-        }
-        CollabAvatarIcon.Mic -> {
-            val breathe by transition.animateFloat(
-                initialValue = 0.96f,
-                targetValue = 1.09f,
-                animationSpec = infiniteRepeatable(tween(1200, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-                label = "mic-breathe"
-            )
-            Modifier.graphicsLayer {
-                scaleX = breathe
-                scaleY = breathe
-            }
-        }
-    }
-    Icon(
-        imageVector = collabAvatarVector(icon),
-        contentDescription = icon.label,
-        tint = tint,
-        modifier = modifier
-            .size(size)
-            .then(animModifier)
-    )
-}
 
 private const val FISHEYE_LENS_AGSL = """
 uniform shader content;
@@ -565,7 +407,7 @@ private data class IntroArtistTile(
 private val GOOGLE_WH_REGEX = Regex("=w\\d+-h\\d+[^/?&]*")
 private val GOOGLE_S_REGEX = Regex("=s\\d+[^/?&]*")
 
-private fun optimizeIntroArtworkUrl540p(url: String): String {
+internal fun optimizeIntroArtworkUrl540p(url: String): String {
     val trimmed = url.trim()
     if (trimmed.isEmpty()) return trimmed
     return when {

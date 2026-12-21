@@ -344,16 +344,6 @@ private fun LiquidGlassArtistHero(
     val portrait = if (useFallbackHero) fallbackHero else fittedHero
     val heroHeight = GlassHeroHeight
     val heroHeightPx = with(density) { heroHeight.toPx() }
-    val anim = rememberInfiniteTransition(label = "glass-ken-burns")
-    val kenBurns by anim.animateFloat(
-        initialValue = 1f,
-        targetValue = 1.07f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(16000, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "kb"
-    )
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -371,7 +361,7 @@ private fun LiquidGlassArtistHero(
                 }
                 .drawWithContent {
                     drawContent()
-                    drawRect(Brush.verticalGradient(0.65f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
+                    drawRect(Brush.verticalGradient(0.62f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
                 }
         ) {
             val staticPortrait: @Composable () -> Unit = {
@@ -385,19 +375,9 @@ private fun LiquidGlassArtistHero(
                         },
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .then(
-                                if (animationsEnabled) {
-                                    Modifier.graphicsLayer {
-                                        scaleX = kenBurns
-                                        scaleY = kenBurns
-                                    }
-                                } else Modifier
-                            )
+                        modifier = Modifier.fillMaxSize()
                     )
                 } else {
-                    // no artwork anywhere: fall back to the accent-deep gradient so the hero still reads
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
@@ -405,7 +385,6 @@ private fun LiquidGlassArtistHero(
                     )
                 }
             }
-            // The static hero should not depend on video handoff/bed opacity state.
             if (motionEnabled && motionArtwork != null) {
                 MotionArtworkLayer(
                     artwork = motionArtwork, enabled = true, pageMode = true,
@@ -416,8 +395,6 @@ private fun LiquidGlassArtistHero(
             } else {
                 staticPortrait()
             }
-            Box(Modifier.fillMaxSize().background(accentDeep.copy(alpha = 0.25f)))
-
         }
         Text(
             text = artistName,
@@ -526,20 +503,21 @@ internal fun LiquidGlassArtistOverlay(
         (heroScroll() / (heroHeightPx - topBarPx).coerceAtLeast(1f)).coerceIn(0f, 1f)
     }
 
-    val fallbackPalette = remember(artist.accentStart, artist.accentEnd, selectedKey) {
-        ArtworkPalette(artist.accentStart, artist.accentEnd)
+    val fallbackPalette = remember(selectedKey) {
+        ArtworkPalette(0xFF15171EL, 0xFF0A0B0FL)
     }
-    val paletteKey = remember(selectedKey) {
-        if (selectedKey.isBlank() || selectedRelease == null) ""
+    val paletteArtUrl = selectedRelease?.thumbnailUrl.orEmpty().ifBlank { artist.thumbnailUrl }
+    val paletteKey = remember(selectedKey, paletteArtUrl) {
+        if (paletteArtUrl.isBlank()) ""
         else ArtworkPaletteCache.key(
-            trackId = "artist-glass:$selectedKey",
-            thumbnailUrl = selectedRelease.thumbnailUrl,
-            largeThumbnailUrl = selectedRelease.thumbnailUrl
+            trackId = "artist-glass:${selectedKey.ifBlank { artist.browseId }}",
+            thumbnailUrl = paletteArtUrl,
+            largeThumbnailUrl = paletteArtUrl
         )
     }
     val releasePalette by rememberArtworkPalette(
         paletteKey = paletteKey,
-        artworkUrl = selectedRelease?.thumbnailUrl.orEmpty(),
+        artworkUrl = paletteArtUrl,
         fallback = fallbackPalette
     )
     val accent = Color(releasePalette.start)
@@ -577,8 +555,6 @@ internal fun LiquidGlassArtistOverlay(
     val followed = (artist.browseId.isNotBlank() && artist.browseId in state.followedArtistKeys) ||
         artist.name.trim().lowercase() in state.followedArtistKeys
     val heroArtwork = rememberNativeArtistPortrait(artist)
-    // Preserve the provider's working URL. Server-side square rewriting can fail
-    // for artist banners; ContentScale.Crop already performs the local hero crop.
     val fittedHero = heroArtwork
     val fallbackHero = artist.thumbnailUrl.takeIf { it != heroArtwork }.orEmpty()
         .ifBlank { artist.bannerUrl.takeIf { it != heroArtwork }.orEmpty() }
@@ -602,19 +578,25 @@ internal fun LiquidGlassArtistOverlay(
                 .fillMaxSize()
                 .background(Color(GlassScreenBackground))
         ) {
-            // Selected release artwork supplies the full-screen color wash.
             androidx.compose.animation.Crossfade(
-                targetState = selectedRelease?.thumbnailUrl.orEmpty(), label = "artist-backdrop",
+                targetState = paletteArtUrl, label = "artist-backdrop",
                 modifier = if (artistBackdrop != null) Modifier.layerBackdrop(artistBackdrop) else Modifier
             ) { artwork ->
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(accentDeep, accent)))) {
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(accentDeep, Color(0xFF0A0B0E))))) {
                     if (artwork.isNotBlank() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) AsyncImage(
                         model = artwork, contentDescription = null,
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize().blur(60.dp)
+                        modifier = Modifier.fillMaxSize().blur(64.dp)
                     )
-                    Box(Modifier.fillMaxSize().background(accent.copy(alpha = 0.45f)))
-                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)))
+                    Box(
+                        Modifier.fillMaxSize().background(
+                            Brush.verticalGradient(
+                                0.00f to accentDeep.copy(alpha = 0.36f),
+                                0.45f to accent.copy(alpha = 0.26f),
+                                1.00f to Color(0xFF07080B).copy(alpha = 0.82f)
+                            )
+                        )
+                    )
                 }
             }
 

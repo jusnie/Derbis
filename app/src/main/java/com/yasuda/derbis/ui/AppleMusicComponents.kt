@@ -24,7 +24,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -89,6 +91,7 @@ internal fun appleMusicViewportWidth(): Dp = LocalConfiguration.current.screenWi
 
 @Composable
 internal fun AppleMusicLargeTitle(title: String, moreLabel: String, onMore: () -> Unit, modifier: Modifier = Modifier) {
+    val collabProfile by com.yasuda.derbis.feature.collab.CollaborativePlaylistStore.profile.collectAsStateWithLifecycle()
     Column(modifier.fillMaxWidth().padding(horizontal = AppleMusicDesign.gutter)) {
         Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -101,11 +104,14 @@ internal fun AppleMusicLargeTitle(title: String, moreLabel: String, onMore: () -
                 contentAlignment = Alignment.Center
             ) {
                 Box(
-                    Modifier.size(34.dp).clip(CircleShape).background(AppleMusicDesign.raised)
-                        .border(0.5.dp, AppleMusicDesign.chromeStroke, CircleShape),
+                    Modifier.size(36.dp).clip(CircleShape).background(AppleMusicDesign.raised)
+                        .border(0.75.dp, AppleMusicDesign.chromeStroke, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Rounded.MoreVert, moreLabel, tint = AppleMusicDesign.label, modifier = Modifier.size(20.dp))
+                    AnimatedDerbisUserIcon(
+                        icon = collabProfile.avatarIcon,
+                        size = 32.dp
+                    )
                 }
             }
         }
@@ -150,7 +156,8 @@ internal fun AppleMusicHeroCarousel(items: List<AppleMusicHeroModel>) {
 
 @Composable
 internal fun AppleMusicHeroCard(hero: AppleMusicHeroModel, modifier: Modifier = Modifier) {
-    Column(modifier.clip(RoundedCornerShape(AppleMusicDesign.cornerL)).clickable(role = Role.Button, onClick = hero.onClick)) {
+    val cardShape = RoundedCornerShape(14.dp)
+    Column(modifier.clip(cardShape).clickable(role = Role.Button, onClick = hero.onClick)) {
         if (hero.heading.isNotBlank()) {
             Text(
                 hero.heading.uppercase(), style = MaterialTheme.typography.labelSmall.copy(lineHeight = 16.sp, letterSpacing = 0.2.sp), color = AppleMusicDesign.secondaryLabel,
@@ -158,42 +165,59 @@ internal fun AppleMusicHeroCard(hero: AppleMusicHeroModel, modifier: Modifier = 
             )
         }
         Text(
-            hero.title, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal),
+            hero.title, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
             color = AppleMusicDesign.label, maxLines = 1, overflow = TextOverflow.Ellipsis
         )
         Text(
-            hero.subtitle, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal),
+            hero.subtitle, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Normal),
             color = AppleMusicDesign.secondaryLabel, maxLines = 1, overflow = TextOverflow.Ellipsis
         )
-        Spacer(Modifier.height(12.dp))
-        Box(
-            Modifier.fillMaxWidth().aspectRatio(AppleMusicDesign.heroAspect)
-                .clip(AppleMusicDesign.artworkShape)
-                .background(hero.backgroundColor ?: AppleMusicDesign.placeholder)
+        Spacer(Modifier.height(10.dp))
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(cardShape)
+                .border(0.5.dp, AppleMusicDesign.artworkStroke, cardShape)
         ) {
-            if (hero.imageUrl.isNotBlank()) {
-                StableRemoteArtwork(hero.imageUrl, hero.title, Modifier.fillMaxSize(), ContentScale.Crop, highRes = true)
-            }
             Box(
-                Modifier.fillMaxSize().background(
-                    Brush.verticalGradient(0f to Color.Transparent, 0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.55f))
-                )
-            )
-            Row(
-                Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(12.dp),
-                verticalAlignment = Alignment.Bottom
+                Modifier.fillMaxWidth().aspectRatio(AppleMusicDesign.heroAspect)
+                    .background(hero.backgroundColor ?: AppleMusicDesign.placeholder)
             ) {
-                Text(
-                    hero.description, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 17.sp),
-                    color = Color.White, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
-                )
-                if (hero.coverUrl.isNotBlank()) {
-                    Spacer(Modifier.width(12.dp))
-                    StableRemoteArtwork(
-                        hero.coverUrl, null,
-                        Modifier.size(58.dp).clip(RoundedCornerShape(AppleMusicDesign.cornerS)),
-                        ContentScale.Crop
+                if (hero.imageUrl.isNotBlank()) {
+                    StableRemoteArtwork(hero.imageUrl, hero.title, Modifier.fillMaxSize(), ContentScale.Fit, highRes = true)
+                }
+            }
+            if (hero.description.isNotBlank() || hero.coverUrl.isNotBlank()) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .background(
+                            Brush.linearGradient(
+                                listOf(
+                                    Color(0xFF343438),
+                                    Color(0xFF1D1D20)
+                                )
+                            )
+                        )
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        hero.description.ifBlank { hero.subtitle },
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 17.sp),
+                        color = Color.White.copy(alpha = 0.88f),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
+                    if (hero.coverUrl.isNotBlank()) {
+                        Spacer(Modifier.width(12.dp))
+                        StableRemoteArtwork(
+                            hero.coverUrl, null,
+                            Modifier.size(44.dp).clip(RoundedCornerShape(AppleMusicDesign.cornerS)),
+                            ContentScale.Crop
+                        )
+                    }
                 }
             }
         }

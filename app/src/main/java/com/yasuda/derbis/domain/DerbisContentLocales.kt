@@ -726,19 +726,19 @@ object DerbisContentLocales {
                 sad = "เพลงไทยเศร้า"
             )
             "fil" -> compact(
-                languageCode = "fil",
-                hl = "fil",
+                languageCode = "en",
+                hl = "en",
                 gl = "PH",
                 chartRegionId = "ph",
                 chartCountry = "ph",
-                quick = "Mabilis na pili",
-                local = "Pilipinas sa orbit mo",
-                energy = "Agarang enerhiya",
-                localMusic = "mga bagong OPM hit 2026",
+                quick = "Quick picks",
+                local = "Philippines in your orbit",
+                energy = "Instant energy",
+                localMusic = "OPM top hits 2026",
                 rap = "Pinoy rap 2026",
-                pop = "P-pop at OPM pop 2026",
-                party = "mga kantang Pinoy para sa party 2026",
-                sad = "mga malungkot na kantang OPM"
+                pop = "P-pop and OPM pop 2026",
+                party = "OPM party songs 2026",
+                sad = "OPM heartbreak songs"
             )
             "he" -> compact(
                 languageCode = "he",

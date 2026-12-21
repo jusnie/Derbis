@@ -134,7 +134,7 @@ internal fun derbisExpressiveCorner(
         animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
         label = label
     )
-    return corner
+    return corner.coerceAtLeast(0.dp)
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -150,7 +150,7 @@ internal fun derbisExpressiveToggleCorner(
         animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
         label = label
     )
-    return corner
+    return corner.coerceAtLeast(0.dp)
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

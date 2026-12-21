@@ -30,6 +30,7 @@ import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.toShape
 import androidx.compose.material.icons.rounded.Whatshot
 import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.MoreHoriz
 import com.yasuda.derbis.ui.components.LocalDerbisAppBackdrop
 import com.yasuda.derbis.ui.components.backdrop.backdrops.layerBackdrop
 import com.yasuda.derbis.ui.components.rememberDerbisAppBackdrop
@@ -9553,6 +9554,33 @@ private fun LyricsOverlay(
                 calibrateMode = false
             }
         )
+    } else if (DerbisIsSpotify && !landscapeLayout) {
+        com.yasuda.derbis.ui.lyrics.SpotifyFullscreenLyrics(
+            state = state,
+            accentStart = accentStart,
+            accentEnd = accentEnd,
+            onSeekToMs = onSeekToMs,
+            onTogglePlay = onTogglePlay,
+            onShareLyrics = { selectedLines ->
+                shareSnapshot = lyricsShareSnapshot(track, selectedLines)
+            },
+            onOpenQueue = onOpenQueue,
+            onOpenOptions = { showLyricsOptions = true },
+            onClose = onClose,
+            lyricsOffsetMs = lyricsOffsetMs,
+            showTranslation = showTranslation,
+            showRomanization = showRomanization,
+            calibrateMode = calibrateMode,
+            onCalibrateLine = { lineStartMs ->
+                track?.id?.let { trackId ->
+                    onSetTrackOffset(
+                        trackId,
+                        calibratedLyricsTrackOffset(state.positionMs, lineStartMs, latencyOffsetMs)
+                    )
+                }
+                calibrateMode = false
+            }
+        )
     } else {
         AppleMusic13FullscreenLyrics(
             state = state,
@@ -9569,6 +9597,7 @@ private fun LyricsOverlay(
             },
             onOpenQueue = onOpenQueue,
             onOpenOptions = { showLyricsOptions = true },
+            onClose = onClose,
             lyricsOffsetMs = lyricsOffsetMs,
             showTranslation = showTranslation,
             showRomanization = showRomanization,
@@ -9820,6 +9849,7 @@ private fun AppleMusic13FullscreenLyrics(
     onShareLyrics: (List<LyricLine>) -> Unit,
     onOpenQueue: () -> Unit,
     onOpenOptions: () -> Unit,
+    onClose: () -> Unit = {},
     lyricsOffsetMs: Long,
     showTranslation: Boolean,
     showRomanization: Boolean,
@@ -9860,7 +9890,7 @@ private fun AppleMusic13FullscreenLyrics(
                 listState = listState,
                 index = activeIndex,
                 animate = state.animationsEnabled,
-                anchorFraction = 0.36f
+                anchorFraction = 0.28f
             )
         }
     }
@@ -9936,7 +9966,8 @@ private fun AppleMusic13FullscreenLyrics(
             AppleMusic13LyricsArtworkBackdrop(
                 track = track,
                 accentStart = accentStart,
-                accentEnd = accentEnd
+                accentEnd = accentEnd,
+                animationsEnabled = state.animationsEnabled
             )
         }
 
@@ -9959,12 +9990,10 @@ private fun AppleMusic13FullscreenLyrics(
                     }
                 )
             } else {
-                // A compact record header keeps the music identifiable while lyrics take the
-                // page rather than being framed as a separate dialog.
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 20.dp, end = 12.dp, top = 14.dp, bottom = 10.dp),
+                        .padding(start = 20.dp, end = 16.dp, top = 12.dp, bottom = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
@@ -9974,8 +10003,8 @@ private fun AppleMusic13FullscreenLyrics(
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
-                                .size(55.dp)
-                                .clip(RoundedCornerShape(4.dp))
+                                .size(46.dp)
+                                .clip(RoundedCornerShape(8.dp))
                         )
                     }
                     Column(Modifier.weight(1f)) {
@@ -9984,15 +10013,15 @@ private fun AppleMusic13FullscreenLyrics(
                             color = Color.White,
                             style = AppleMusic13Typography.titleMedium.copy(
                                 fontFamily = AppleMusic13SfProFallbackFont,
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.ExtraBold
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold
                             ),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = track?.artist.orEmpty(),
-                            color = Color.White.copy(alpha = 0.70f),
+                            color = Color.White.copy(alpha = 0.68f),
                             style = AppleMusic13Typography.bodyMedium.copy(
                                 fontFamily = AppleMusic13SfProFallbackFont,
                                 fontSize = 14.sp,
@@ -10002,22 +10031,59 @@ private fun AppleMusic13FullscreenLyrics(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                    IconButton(
-                        onClick = {
-                            wakeCluster()
-                            track?.let(onToggleFavorite)
-                        },
-                        enabled = track != null
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.16f))
+                            .clickable(enabled = track != null, role = Role.Button) {
+                                wakeCluster()
+                                track?.let(onToggleFavorite)
+                            }
+                            .semantics { contentDescription = strings.favorite },
+                        contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = if (track?.id in state.favoriteIds) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                            contentDescription = strings.favorite,
+                            contentDescription = null,
                             tint = Color.White,
-                            modifier = Modifier.size(24.dp)
+                            modifier = Modifier.size(18.dp)
                         )
                     }
-                    IconButton(onClick = { wakeCluster(); onOpenOptions() }) {
-                        Icon(Icons.Rounded.MoreVert, contentDescription = strings.options, tint = Color.White, modifier = Modifier.size(25.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.16f))
+                            .clickable(role = Role.Button) {
+                                wakeCluster()
+                                onOpenOptions()
+                            }
+                            .semantics { contentDescription = strings.options },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.MoreHoriz,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.16f))
+                            .clickable(role = Role.Button) { onClose() }
+                            .semantics { contentDescription = strings.closeLyrics },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.KeyboardArrowDown,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(20.dp)
+                        )
                     }
                 }
             }
@@ -10056,7 +10122,7 @@ private fun AppleMusic13FullscreenLyrics(
                         start = 24.dp,
                         end = 24.dp,
                         top = if (imageShareSelectionMode) 22.dp else 38.dp,
-                        bottom = lyricClearance
+                        bottom = lyricClearance.coerceAtLeast(0.dp)
                     ),
                     verticalArrangement = Arrangement.spacedBy(if (imageShareSelectionMode) 16.dp else 26.dp)
                 ) {
@@ -10073,21 +10139,31 @@ private fun AppleMusic13FullscreenLyrics(
                             // Image lyric selection is deliberately static: it is a separate share-card
                             // flow, never a second live-lyrics renderer competing with the timed view.
                             val liveLyricActive = !imageShareSelectionMode && index == activeIndex
+                            val distance = if (activeIndex >= 0) kotlin.math.abs(index - activeIndex) else 0
                             val imageShareSelected = imageShareRange?.contains(index) == true && isLyricsShareSelectable(line)
                             val imageSelectionActive = imageShareSelectionMode && imageShareSelected
-                            val lyricLineBlur = if (!imageShareSelectionMode && !liveLyricActive) 2.dp else 0.dp
+                            val lyricLineBlur = when {
+                                imageShareSelectionMode || liveLyricActive || activeIndex < 0 -> 0.dp
+                                distance == 1 -> 1.2.dp
+                                else -> 2.4.dp
+                            }
                             val lineColor by animateColorAsState(
                                 targetValue = when {
                                     imageSelectionActive -> Color(0xFF102026)
                                     liveLyricActive -> Color.White
-                                    else -> Color.White.copy(alpha = 0.52f)
+                                    distance == 1 -> Color.White.copy(alpha = 0.44f)
+                                    else -> Color.White.copy(alpha = 0.28f)
                                 },
-                                animationSpec = tween(if (state.animationsEnabled) 180 else 0),
+                                animationSpec = tween(if (state.animationsEnabled) 220 else 0),
                                 label = "simp-lyrics-line-color"
                             )
                             val lineScale by animateFloatAsState(
-                                targetValue = if (liveLyricActive) 1f else 0.94f,
-                                animationSpec = tween(if (state.animationsEnabled) 180 else 0),
+                                targetValue = when {
+                                    liveLyricActive -> 1f
+                                    distance == 1 -> 0.95f
+                                    else -> 0.92f
+                                },
+                                animationSpec = tween(if (state.animationsEnabled) 220 else 0),
                                 label = "simp-lyrics-line-scale"
                             )
                             Column(
@@ -10098,7 +10174,7 @@ private fun AppleMusic13FullscreenLyrics(
                                         scaleY = lineScale
                                         transformOrigin = TransformOrigin(0f, 0.5f)
                                     }
-                                    .blur(lyricLineBlur)
+                                    .then(if (lyricLineBlur > 0.dp) Modifier.blur(lyricLineBlur) else Modifier)
                                     .clip(RoundedCornerShape(if (imageShareSelectionMode) 14.dp else 16.dp))
                                     .background(
                                         if (imageSelectionActive) Color.White else Color.Transparent
@@ -10291,7 +10367,7 @@ private fun AppleMusic13FullscreenLyrics(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = 32.dp, end = 32.dp, bottom = stripBottom)
+                            .padding(start = 32.dp, end = 32.dp, bottom = stripBottom.coerceAtLeast(0.dp))
                     ) {
                         Column(modifier = Modifier.fillMaxWidth()) {
                             Slider(
@@ -10482,36 +10558,48 @@ private fun AppleMusic13LyricsFloatingButton(
 }
 
 // Kept deliberately below half opacity so high-key album art never washes out white lyrics.
-private const val AppleMusic13LyricsArtworkOpacity = 0.34f
+private const val AppleMusic13LyricsArtworkOpacity = 0.56f
 
 @Composable
 private fun AppleMusic13LyricsArtworkBackdrop(
     track: Track?,
     accentStart: Color,
-    accentEnd: Color
+    accentEnd: Color,
+    animationsEnabled: Boolean = true
 ) {
     val artworkUrl = track?.let { active ->
         active.largeThumbnailUrl.ifBlank { active.thumbnailUrl }
     }.orEmpty()
-    val fallbackTop = remember(accentStart) { lerp(accentStart, Color.Black, 0.62f) }
-    val fallbackBottom = remember(accentEnd) { lerp(accentEnd, Color.Black, 0.88f) }
+    val fallbackTop = remember(accentStart) { lerp(accentStart, Color.Black, 0.42f) }
+    val fallbackBottom = remember(accentEnd) { lerp(accentEnd, Color.Black, 0.72f) }
+    val drift = if (animationsEnabled) {
+        val transition = rememberInfiniteTransition(label = "am-lyrics-mesh")
+        transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 6.2831855f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 16_000, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "am-lyrics-phase"
+        ).value
+    } else {
+        0f
+    }
 
-    // Black first, then the blurred wash: the page has to be self-contained even if a caller
-    // ever hands in a low-alpha accent, so nothing from the screen underneath can bleed in.
-    Box(Modifier.fillMaxSize().background(Color.Black).background(fallbackBottom)) {
-        // The image is deliberately dimmed as one uniform static layer. This preserves legibility
-        // for white active lyrics on very bright album covers without restoring the old dark
-        // gradient bands or introducing a moving/palette-based overlay.
+    Box(Modifier.fillMaxSize().background(fallbackBottom)) {
         SeamlessArtworkImage(
             url = artworkUrl,
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
                     alpha = AppleMusic13LyricsArtworkOpacity
-                    scaleX = 1.08f
-                    scaleY = 1.08f
+                    scaleX = 1.24f
+                    scaleY = 1.24f
+                    translationX = kotlin.math.cos(drift) * 18f
+                    translationY = kotlin.math.sin(drift) * 22f
                 }
-                .blur(22.dp, BlurredEdgeTreatment.Rectangle),
+                .blur(42.dp, BlurredEdgeTreatment.Rectangle),
             contentDescription = null,
             fallback = {
                 Box(
@@ -10521,8 +10609,38 @@ private fun AppleMusic13LyricsArtworkBackdrop(
                 )
             }
         )
-        // The dark fallback stays behind the low-opacity artwork. There is intentionally no
-        // foreground black-gradient band, so the lyric viewport remains an even contrast field.
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            if (size.width <= 0f || size.height <= 0f) return@Canvas
+            val orb1Center = Offset(
+                x = size.width * (0.28f + 0.14f * kotlin.math.cos(drift)),
+                y = size.height * (0.24f + 0.10f * kotlin.math.sin(drift))
+            )
+            val orb2Center = Offset(
+                x = size.width * (0.74f + 0.12f * kotlin.math.sin(drift * 0.85f)),
+                y = size.height * (0.72f + 0.12f * kotlin.math.cos(drift * 0.85f))
+            )
+            drawRect(
+                brush = Brush.radialGradient(
+                    colors = listOf(accentStart.copy(alpha = 0.34f), Color.Transparent),
+                    center = orb1Center,
+                    radius = (size.maxDimension * 0.62f).coerceAtLeast(1f)
+                )
+            )
+            drawRect(
+                brush = Brush.radialGradient(
+                    colors = listOf(accentEnd.copy(alpha = 0.30f), Color.Transparent),
+                    center = orb2Center,
+                    radius = (size.maxDimension * 0.68f).coerceAtLeast(1f)
+                )
+            )
+            drawRect(
+                brush = Brush.verticalGradient(
+                    0f to Color.Black.copy(alpha = 0.28f),
+                    0.45f to Color.Black.copy(alpha = 0.22f),
+                    1f to Color.Black.copy(alpha = 0.46f)
+                )
+            )
+        }
     }
 }
 
@@ -16319,6 +16437,7 @@ private fun StudioPersonalListeningShelfPlaceholder(
 @Composable
 internal fun HomeOrbitAvatar(initial: String, photoPath: String, photoVersion: Long, accountAvatarUrl: String) {
     val context = LocalContext.current
+    val collabProfile by com.yasuda.derbis.feature.collab.CollaborativePlaylistStore.profile.collectAsStateWithLifecycle()
     val photoRequest = remember(context, photoPath, photoVersion, accountAvatarUrl) {
         accountAvatarUrl.takeIf(String::isNotBlank) ?: photoPath.takeIf(String::isNotBlank)?.let { path ->
             ImageRequest.Builder(context)
@@ -16336,20 +16455,17 @@ internal fun HomeOrbitAvatar(initial: String, photoPath: String, photoVersion: L
             .background(
                 Brush.linearGradient(
                     listOf(
-                        DerbisCyan.copy(alpha = 0.32f),
-                        DerbisViolet.copy(alpha = 0.32f)
+                        DerbisCyan.copy(alpha = 0.24f),
+                        DerbisViolet.copy(alpha = 0.24f)
                     )
                 )
             ),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = initial,
-            color = DerbisText,
-            fontSize = 15.sp,
-            lineHeight = DerbisTypeRhythm.lineHeight(15.sp),
-            fontWeight = FontWeight.Bold,
-            maxLines = 1
+        AnimatedDerbisUserIcon(
+            icon = collabProfile.avatarIcon,
+            size = DerbisHomeDesign.OrbitAvatarSize,
+            active = false
         )
         if (photoRequest != null) {
             AsyncImage(
@@ -18279,6 +18395,65 @@ private fun SearchHeader(
             microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
         }
     }
+    if (DerbisIsAppleMusic) {
+        val barBg = if (DerbisActivePalette.isLight) AppleMusicDesign.fill else Color(0xFF1F1F1F)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(46.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(barBg)
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Search,
+                contentDescription = null,
+                tint = AppleMusicDesign.secondaryLabel,
+                modifier = Modifier.size(22.dp)
+            )
+            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                if (query.isEmpty()) {
+                    Text(
+                        text = placeholder,
+                        color = AppleMusicDesign.secondaryLabel,
+                        fontSize = 16.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                BasicTextField(
+                    value = query,
+                    onValueChange = onQuery,
+                    singleLine = true,
+                    textStyle = TextStyle(
+                        color = AppleMusicDesign.label,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Normal
+                    ),
+                    cursorBrush = SolidColor(AppleMusicDesign.accent),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = {
+                        focusManager.clearFocus()
+                        keyboardController?.hide()
+                        onSearch(query)
+                    }),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            if (query.isNotEmpty()) {
+                IconButton(onClick = onClear, modifier = Modifier.size(32.dp)) {
+                    Icon(Icons.Rounded.Close, strings.clear, tint = AppleMusicDesign.secondaryLabel, modifier = Modifier.size(18.dp))
+                }
+            } else {
+                IconButton(onClick = launchVoiceSearch, modifier = Modifier.size(32.dp)) {
+                    Icon(Icons.Rounded.Mic, strings.voice, tint = AppleMusicDesign.secondaryLabel, modifier = Modifier.size(20.dp))
+                }
+            }
+        }
+        return
+    }
     if (DerbisIsYouTubeMusic) {
         YouTubeMusicSearchHeader(
             query = query,
@@ -18377,37 +18552,46 @@ private fun SearchHeader(
         Surface(
             color = if (liquidGlassField) Color.Transparent else fieldContainer,
             border = if (liquidGlassField || DerbisIsSpotify) null else BorderStroke(if (DerbisIsPrism) 1.5.dp else 2.dp, focusRing),
-            shape = fieldShape,
+            shape = if (DerbisIsSpotify) RoundedCornerShape(SpotifyDesign.cornerLarge) else fieldShape,
             modifier = Modifier
                 .weight(1f)
-                .heightIn(min = if (liquidGlassField) 50.dp else 60.dp)
+                .heightIn(min = if (liquidGlassField) 50.dp else if (DerbisIsSpotify) 52.dp else 60.dp)
                 .then(fieldGlassModifier)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 8.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                    .padding(start = if (DerbisIsSpotify) 12.dp else 8.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(if (DerbisIsSpotify) 8.dp else 6.dp)
             ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(40.dp)
-                        .then(
-                            if (liquidGlassField) {
-                                Modifier.obsidianGlassOrb(4.dp)
-                            } else {
-                                Modifier.background(searchBadgeColor, MaterialShapes.Cookie4Sided.toShape())
-                            }
-                        )
-                ) {
+                if (DerbisIsSpotify) {
                     Icon(
                         imageVector = Icons.Rounded.Search,
                         contentDescription = null,
-                        tint = searchIconTint,
+                        tint = SpotifyDesign.searchFieldText,
                         modifier = Modifier.size(22.dp)
                     )
+                } else {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(40.dp)
+                            .then(
+                                if (liquidGlassField) {
+                                    Modifier.obsidianGlassOrb(4.dp)
+                                } else {
+                                    Modifier.background(searchBadgeColor, MaterialShapes.Cookie4Sided.toShape())
+                                }
+                            )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Search,
+                            contentDescription = null,
+                            tint = searchIconTint,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
                 }
 
                 BasicTextField(
@@ -22771,7 +22955,7 @@ private fun SettingsOverlay(
                                     onClick = onOpenMiniPlayerStudio
                                 )
                             }
-                            item {
+                            standaloneItem("app-icon") {
                                 SettingsAppIconSection()
                             }
                             item {
@@ -25479,7 +25663,7 @@ private fun SettingsTile(
 private fun SettingsTileIcon(
     icon: ImageVector,
     accent: Color,
-    shape: Shape = MaterialShapes.Cookie4Sided.toShape(),
+    shape: Shape? = null,
     brandTint: Color? = null
 ) {
     if (DerbisIsLiquidGlass) {
@@ -25495,10 +25679,11 @@ private fun SettingsTileIcon(
         }
         return
     }
+    val resolvedShape = if (SkinChrome.active) SkinChrome.iconShape else (shape ?: MaterialShapes.Cookie4Sided.toShape())
     Box(
         modifier = Modifier
             .size(if (DerbisIsAppleMusic) 30.dp else 44.dp)
-            .clip(if (SkinChrome.active) SkinChrome.iconShape else shape)
+            .clip(resolvedShape)
             .background(if (SkinChrome.active) SkinChrome.iconBackground else accent.copy(alpha = 0.18f)),
         contentAlignment = Alignment.Center
     ) {
@@ -29322,12 +29507,14 @@ private fun PlayerArtworkMorphLayer(
                 } else {
                     anchors.idleBounds(constraints.maxWidth.toFloat())
                 }
-                if (rect == null) {
+                if (rect == null || !rect.width.isFinite() || !rect.height.isFinite() || !rect.left.isFinite() || !rect.top.isFinite() || rect.width <= 0f || rect.height <= 0f) {
                     val placeable = measurable.measure(Constraints.fixed(0, 0))
                     layout(0, 0) { placeable.place(0, 0) }
                 } else {
+                    val w = rect.width.roundToInt().coerceAtLeast(0)
+                    val h = rect.height.roundToInt().coerceAtLeast(0)
                     val placeable = measurable.measure(
-                        Constraints.fixed(rect.width.roundToInt(), rect.height.roundToInt())
+                        Constraints.fixed(w, h)
                     )
                     layout(placeable.width, placeable.height) {
                         placeable.place(rect.left.roundToInt(), rect.top.roundToInt())
@@ -29344,7 +29531,7 @@ private fun PlayerArtworkMorphLayer(
                 val flightAlpha = anchors.flightAlpha()
                 val endCornerPx = if (anchors.targetsStage) 0f else cardCornerPx
                 alpha = flightAlpha
-                shadowElevation = flightShadowPx * fraction * flightAlpha
+                shadowElevation = (flightShadowPx * fraction * flightAlpha).coerceAtLeast(0f)
                 shape = when (anchors.landing) {
                     PlayerMorphLanding.Cookie -> derbisCookieLandingShape(fraction)
                     PlayerMorphLanding.FlowPlaying, PlayerMorphLanding.FlowPaused -> flowLandingShape(
@@ -29353,7 +29540,7 @@ private fun PlayerArtworkMorphLayer(
                         side = size.minDimension,
                         playing = anchors.landing == PlayerMorphLanding.FlowPlaying
                     )
-                    PlayerMorphLanding.Rounded -> RoundedCornerShape(morphCornerRadius(startCornerPx, endCornerPx, fraction))
+                    PlayerMorphLanding.Rounded -> RoundedCornerShape(morphCornerRadius(startCornerPx, endCornerPx, fraction).coerceAtLeast(0f))
                 }
                 clip = true
             }
@@ -31462,7 +31649,9 @@ private fun SettingsSkinSelection(interfaceSettings: DerbisInterfaceSettings, on
 @Composable
 private fun SettingsAppIconSection() {
     val context = LocalContext.current
-    LaunchedEffect(context) { DerbisAppIconManager.initialize(context) }
+    LaunchedEffect(context) {
+        withContext(Dispatchers.IO) { runCatching { DerbisAppIconManager.initialize(context) } }
+    }
     val selected by DerbisAppIconManager.selected.collectAsStateWithLifecycle()
     val pixel = DerbisIsPixel
     val cardShape = if (pixel) RectangleShape else RoundedCornerShape(if (SkinChrome.active) SkinChrome.outerCorner else 22.dp)

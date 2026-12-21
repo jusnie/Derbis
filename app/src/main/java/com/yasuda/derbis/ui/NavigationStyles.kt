@@ -249,9 +249,25 @@ private val NavStaticMotion = NavMotionSpec(snap(), snap(), snap(), snap(), pop 
 @Composable
 internal fun rememberNavColors(style: NavStyle, tuning: NavTuning): NavColors {
     val theme = MaterialTheme.colorScheme
-    if (DerbisSkinManagesLayout) return buildNavColors(theme, style.floating, tuning.copy(
-        colorSource = NavColorSource.Theme, surfaceTone = NavSurfaceTone.Auto
-    ), null)
+    if (DerbisSkinManagesLayout) {
+        val skinColors = buildNavColors(
+            theme,
+            style.floating,
+            tuning.copy(colorSource = NavColorSource.Theme, surfaceTone = NavSurfaceTone.Auto),
+            null
+        )
+        return if (DerbisIsLiquidGlass && !skinColors.isLight) {
+            skinColors.copy(
+                indicator = Color.White.copy(alpha = 0.16f),
+                onIndicator = LiquidGlassInk,
+                inactive = LiquidGlassDim,
+                inactiveText = LiquidGlassDim,
+                rim = Color.White.copy(alpha = 0.24f)
+            )
+        } else {
+            skinColors
+        }
+    }
     val context = LocalContext.current
     val themeLight = DerbisActivePalette.isLight
     val dynamic = remember(tuning.colorSource, themeLight, context) {

@@ -92,16 +92,18 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSkinSwitch(
     accent: Color,
     idle: Color
 ) {
+    if (size.width <= 0f || size.height <= 0f) return
+    val clampedTravel = travel.coerceIn(0f, 1f)
     val stroke = 1.5.dp.toPx()
     val inset = 3.dp.toPx()
     when {
-        DerbisIsLiquidGlass -> drawLiquidGlassSwitch(travel)
-        DerbisIsPixel -> drawPixelSwitch(checked, travel)
+        DerbisIsLiquidGlass -> drawLiquidGlassSwitch(clampedTravel)
+        DerbisIsPixel -> drawPixelSwitch(checked, clampedTravel)
 
-        DerbisIsSpotify -> drawSpotifySwitch(travel)
-        DerbisIsAppleMusic -> drawAppleMusicSwitch(travel)
-        DerbisIsYouTubeMusic -> drawYouTubeMusicSwitch(travel)
-        else -> drawRectangularSwitch(checked, travel, accent, idle, stroke, inset)
+        DerbisIsSpotify -> drawSpotifySwitch(clampedTravel)
+        DerbisIsAppleMusic -> drawAppleMusicSwitch(clampedTravel)
+        DerbisIsYouTubeMusic -> drawYouTubeMusicSwitch(clampedTravel)
+        else -> drawRectangularSwitch(checked, clampedTravel, accent, idle, stroke, inset)
     }
 }
 
@@ -114,7 +116,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawPixelSwitch(che
     drawRect(
         color = if (checked) p.cyan else p.text,
         topLeft = Offset(border / 2f, border / 2f),
-        size = Size(w - border, h - border),
+        size = Size((w - border).coerceAtLeast(0f), (h - border).coerceAtLeast(0f)),
         style = Stroke(width = border)
     )
     val knob = 12.dp.toPx()
@@ -147,7 +149,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawAppleMusicSwitc
         androidx.compose.ui.graphics.lerp(AppleMusicDesign.secondaryFill, AppleMusicSystemGreen, travel),
         cornerRadius = CornerRadius(trackHeight / 2)
     )
-    val radius = trackHeight / 2 - 2.dp.toPx()
+    val radius = (trackHeight / 2 - 2.dp.toPx()).coerceAtLeast(1f)
     val x = trackHeight / 2 + (size.width - trackHeight) * travel
     drawCircle(Color.Black.copy(alpha = 0.10f), radius + 0.6.dp.toPx(), Offset(x, size.height / 2 + 1.dp.toPx()))
     drawCircle(Color.White, radius, Offset(x, size.height / 2))

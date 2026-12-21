@@ -23,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -92,9 +93,13 @@ internal fun SpotifyPlayCircle(playing: Boolean, resolving: Boolean, size: Dp, m
 
 @Composable
 internal fun SpotifyAvatar(name: String, size: Dp, modifier: Modifier = Modifier) {
-    val initial = name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "L"
-    Box(modifier.size(size).clip(CircleShape).background(spotifyBrowseColor(name.ifBlank { "derbis" })), contentAlignment = Alignment.Center) {
-        Text(initial, color = Color.Black, fontWeight = FontWeight.Bold, fontSize = (size.value * 0.44f).sp, maxLines = 1)
+    val collabProfile by com.yasuda.derbis.feature.collab.CollaborativePlaylistStore.profile.collectAsStateWithLifecycle()
+    Box(modifier.size(size).clip(CircleShape), contentAlignment = Alignment.Center) {
+        AnimatedDerbisUserIcon(
+            icon = collabProfile.avatarIcon,
+            size = size,
+            active = false
+        )
     }
 }
 
@@ -213,17 +218,17 @@ private fun SpotifyShortcutPage(page: List<StudioShelfItem>, isPlaying: Boolean,
 @Composable
 private fun SpotifyShortcutTile(item: StudioShelfItem, isPlaying: Boolean, modifier: Modifier) {
     Row(
-        modifier.height(SpotifyDesign.shortcutHeight).clip(SpotifyDesign.coverShape).background(SpotifyDesign.tinted)
+        modifier.height(52.dp).clip(SpotifyDesign.coverShape).background(SpotifyDesign.highlight)
             .derbisPressable(onClick = item.onClick, onLongClick = item.onLongClick, onClickLabel = item.title, role = Role.Button),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(Modifier.size(SpotifyDesign.shortcutHeight).background(SpotifyDesign.placeholder)) {
+        Box(Modifier.size(52.dp).background(SpotifyDesign.placeholder)) {
             if (item.round) Box(Modifier.padding(4.dp).fillMaxSize().clip(CircleShape)) { item.artwork(Modifier.fillMaxSize(), true) }
             else item.artwork(Modifier.fillMaxSize(), false)
         }
         Text(
             item.title, color = if (item.current) SpotifyDesign.greenText else SpotifyDesign.text,
-            style = MaterialTheme.typography.labelLarge, fontSize = 13.sp, lineHeight = 16.sp,
+            style = MaterialTheme.typography.labelLarge, fontSize = 12.5.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold,
             maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
         )
         if (item.current) DerbisPlayingIndicator(playing = isPlaying, color = SpotifyDesign.green, size = 12.dp, modifier = Modifier.padding(end = 10.dp))
@@ -232,7 +237,7 @@ private fun SpotifyShortcutTile(item: StudioShelfItem, isPlaying: Boolean, modif
 
 @Composable
 internal fun SpotifyCarousel(items: List<StudioShelfItem>, isPlaying: Boolean, inset: Dp, modifier: Modifier) {
-    LazyRow(modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = inset), horizontalArrangement = Arrangement.spacedBy(SpotifyDesign.gutter)) {
+    LazyRow(modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = inset), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         itemsIndexed(items, key = { _, item -> item.key }) { _, item -> SpotifyCard(item, isPlaying) }
     }
 }
@@ -243,22 +248,23 @@ internal fun SpotifyCard(item: StudioShelfItem, isPlaying: Boolean, width: Dp = 
         Modifier.width(width).derbisPressable(onClick = item.onClick, onLongClick = item.onLongClick, onClickLabel = item.title, role = Role.Button),
         horizontalAlignment = if (item.round) Alignment.CenterHorizontally else Alignment.Start
     ) {
-        Box(Modifier.size(width).clip(if (item.round) CircleShape else SpotifyDesign.coverShape).background(SpotifyDesign.placeholder)) {
+        Box(Modifier.size(width).clip(if (item.round) CircleShape else RoundedCornerShape(SpotifyDesign.cornerLarge)).background(SpotifyDesign.placeholder)) {
             item.artwork(Modifier.fillMaxSize(), item.round)
             if (item.current) Box(
                 Modifier.align(if (item.round) Alignment.BottomCenter else Alignment.BottomEnd).padding(8.dp).size(32.dp).clip(CircleShape).background(SpotifyDesign.green),
                 contentAlignment = Alignment.Center
             ) { DerbisPlayingIndicator(playing = isPlaying, color = Color.Black, size = 12.dp) }
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(6.dp))
         Text(
             item.title, color = if (item.current) SpotifyDesign.greenText else SpotifyDesign.text,
-            style = MaterialTheme.typography.labelLarge, textAlign = if (item.round) TextAlign.Center else TextAlign.Start,
-            maxLines = if (item.round) 1 else 2, overflow = TextOverflow.Ellipsis
+            fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold,
+            textAlign = if (item.round) TextAlign.Center else TextAlign.Start,
+            maxLines = 1, overflow = TextOverflow.Ellipsis
         )
         if (item.subtitle.isNotBlank() && !item.round) {
             Spacer(Modifier.height(2.dp))
-            Text(item.subtitle, color = SpotifyDesign.subdued, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(item.subtitle, color = SpotifyDesign.subdued, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -269,7 +275,7 @@ internal fun SpotifyTrackCarousel(
     onPlay: (Track) -> Unit, onActions: (Track) -> Unit
 ) {
     val strings = LocalDerbisStrings.current
-    LazyRow(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = SpotifyDesign.gutter), horizontalArrangement = Arrangement.spacedBy(SpotifyDesign.gutter)) {
+    LazyRow(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = SpotifyDesign.gutter), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         itemsIndexed(tracks, key = { index, track -> "$index-${DerbisPersonalOrbit.identityKey(track)}" }) { _, track ->
             val current = track.id == currentId
             Column(
@@ -278,7 +284,7 @@ internal fun SpotifyTrackCarousel(
                     onClickLabel = track.title, onLongClickLabel = strings.songOptions, role = Role.Button
                 )
             ) {
-                Box(Modifier.size(SpotifyDesign.cardSize).clip(SpotifyDesign.coverShape).background(SpotifyDesign.placeholder)) {
+                Box(Modifier.size(SpotifyDesign.cardSize).clip(RoundedCornerShape(SpotifyDesign.cornerLarge)).background(SpotifyDesign.placeholder)) {
                     CoverImage(track, Modifier.fillMaxSize(), highRes = true)
                     if (current) Box(
                         Modifier.align(Alignment.BottomEnd).padding(8.dp).size(32.dp).clip(CircleShape).background(SpotifyDesign.green),
@@ -288,9 +294,9 @@ internal fun SpotifyTrackCarousel(
                         else DerbisPlayingIndicator(playing = playing, color = Color.Black, size = 12.dp)
                     }
                 }
-                Spacer(Modifier.height(8.dp))
-                Text(track.title, color = if (current) SpotifyDesign.greenText else SpotifyDesign.text, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(track.artist, color = SpotifyDesign.subdued, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(6.dp))
+                Text(track.title, color = if (current) SpotifyDesign.greenText else SpotifyDesign.text, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(track.artist, color = SpotifyDesign.subdued, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -336,9 +342,10 @@ internal fun SpotifyBrowseTile(
     title: String, artworkUrl: String, modifier: Modifier, active: Boolean? = null,
     onLongClick: (() -> Unit)? = null, onLongClickLabel: String? = null, onArtworkError: () -> Unit = {}, onClick: () -> Unit
 ) {
+    val tileShape = RoundedCornerShape(SpotifyDesign.cornerLarge)
     Box(
-        modifier.clip(SpotifyDesign.tileShape).background(spotifyBrowseColor(title))
-            .then(if (active == true) Modifier.border(2.dp, Color.White, SpotifyDesign.tileShape) else Modifier)
+        modifier.clip(tileShape).background(spotifyBrowseColor(title))
+            .then(if (active == true) Modifier.border(2.dp, Color.White, tileShape) else Modifier)
             .then(if (active != null) Modifier.semantics { selected = active } else Modifier)
             .derbisPressable(onClick = onClick, onLongClick = onLongClick, onLongClickLabel = onLongClickLabel, onClickLabel = title, role = Role.Button)
     ) {
@@ -347,13 +354,13 @@ internal fun SpotifyBrowseTile(
                 val art = (maxHeight * 0.66f).coerceAtMost(maxWidth * 0.5f)
                 AsyncImage(
                     artworkUrl, contentDescription = null, contentScale = ContentScale.Crop, onError = { onArtworkError() },
-                    modifier = Modifier.align(Alignment.BottomEnd).offset(x = art * 0.18f, y = art * 0.06f).size(art)
+                    modifier = Modifier.align(Alignment.BottomEnd).offset(x = art * 0.24f, y = art * 0.14f).size(art)
                         .graphicsLayer { rotationZ = 25f; shadowElevation = 8f }.clip(RoundedCornerShape(SpotifyDesign.cornerSmall))
                 )
             }
         }
         Text(
-            title, color = Color.White, style = MaterialTheme.typography.titleMedium, fontSize = 16.sp,
+            title, color = Color.White, style = MaterialTheme.typography.titleMedium, fontSize = 16.sp, fontWeight = FontWeight.Bold,
             maxLines = 2, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.align(Alignment.TopStart).fillMaxWidth(0.72f).padding(12.dp)
         )
@@ -369,14 +376,14 @@ internal fun SpotifyNowPlayingBar(
     val strings = LocalDerbisStrings.current
     val surface by rememberSpotifyCoverTone(track, SpotifyDesign::miniSurface)
     Box(
-        modifier.fillMaxWidth().height(SpotifyDesign.miniHeight).clip(SpotifyDesign.tileShape).background(surface)
+        modifier.fillMaxWidth().height(SpotifyDesign.miniHeight).clip(RoundedCornerShape(SpotifyDesign.cornerLarge)).background(surface)
             .derbisPressable(onClick = onOpen, onClickLabel = strings.expandPlayer, role = Role.Button)
     ) {
         Row(Modifier.fillMaxSize().padding(start = 8.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(40.dp).clip(SpotifyDesign.coverShape).background(SpotifyDesign.placeholder)) { CoverImage(track, Modifier.fillMaxSize()) }
+            Box(Modifier.size(42.dp).clip(SpotifyDesign.tileShape).background(SpotifyDesign.placeholder)) { CoverImage(track, Modifier.fillMaxSize()) }
             Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
-                Text(track.title, color = SpotifyDesign.text, style = MaterialTheme.typography.labelLarge, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(track.artist, color = SpotifyDesign.subdued, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(track.title, color = SpotifyDesign.text, style = MaterialTheme.typography.labelLarge, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(track.artist, color = Color(0xFFD0D0D0), style = MaterialTheme.typography.bodySmall, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             IconButton(onClick = onToggle, enabled = !isResolving) {
                 if (isResolving) DerbisLoadingIndicator(color = Color.White, modifier = Modifier.size(20.dp))
@@ -386,7 +393,7 @@ internal fun SpotifyNowPlayingBar(
                 Icon(Icons.Rounded.SkipNext, nextLabel.ifBlank { strings.next }, tint = if (nextEnabled) Color.White else SpotifyDesign.faint)
             }
         }
-        if (progress >= 0f) Box(Modifier.align(Alignment.BottomCenter).padding(horizontal = 8.dp).fillMaxWidth().height(2.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.3f))) {
+        if (progress >= 0f) Box(Modifier.align(Alignment.BottomCenter).padding(horizontal = 8.dp).fillMaxWidth().height(2.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.28f))) {
             Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).fillMaxHeight().background(Color.White))
         }
     }
@@ -501,9 +508,17 @@ internal fun SpotifyBottomTabs(
 ) {
     Column(
         modifier.fillMaxWidth().drawBehind {
-            val reach = SpotifyDesign.dockGap.toPx()
+            val reach = 40.dp.toPx()
             drawRect(
-                Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.72f), Color.Black.copy(alpha = 0.9f)), startY = -reach, endY = size.height),
+                Brush.verticalGradient(
+                    colorStops = arrayOf(
+                        0.0f to Color.Transparent,
+                        0.45f to Color.Black.copy(alpha = 0.85f),
+                        1.0f to Color.Black
+                    ),
+                    startY = -reach,
+                    endY = size.height
+                ),
                 topLeft = Offset(0f, -reach), size = Size(size.width, size.height + reach)
             )
         }
@@ -517,12 +532,12 @@ internal fun SpotifyBottomTabs(
                 ) {
                     Icon(
                         if (active) entry.selectedIcon else entry.unselectedIcon, null,
-                        tint = if (active) SpotifyDesign.text else SpotifyDesign.subdued, modifier = Modifier.size(26.dp)
+                        tint = if (active) Color.White else Color(0xFF9E9E9E), modifier = Modifier.size(24.dp)
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        entry.label, color = if (active) SpotifyDesign.text else SpotifyDesign.subdued,
-                        fontSize = 11.sp, lineHeight = 13.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+                        entry.label, color = if (active) Color.White else Color(0xFF9E9E9E),
+                        fontSize = 11.sp, lineHeight = 13.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                         textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 4.dp)
                     )
                 }

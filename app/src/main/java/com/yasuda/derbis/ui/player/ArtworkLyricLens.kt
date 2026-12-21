@@ -1,12 +1,12 @@
 package com.yasuda.derbis.ui.player
 
+import android.os.Build
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -14,38 +14,47 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yasuda.derbis.domain.LyricLine
-import androidx.compose.foundation.layout.offset
-import androidx.compose.material3.Text
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.drawBehind
-import kotlin.math.hypot
-import kotlin.math.pow
-import android.os.Build
-import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.graphics.graphicsLayer
 import com.yasuda.derbis.ui.GlassLensTier
 import com.yasuda.derbis.ui.LocalDerbisGlassAccessibility
 import com.yasuda.derbis.ui.LocalDerbisGlassTier
@@ -53,23 +62,19 @@ import com.yasuda.derbis.ui.components.LocalDerbisPlayerBackdrop
 import com.yasuda.derbis.ui.components.backdrop.backdrops.LayerBackdrop
 import com.yasuda.derbis.ui.components.backdrop.drawBackdrop
 import com.yasuda.derbis.ui.components.backdrop.effects.droplet
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.pow
+import kotlin.math.roundToInt
+import kotlin.math.sin
+import kotlinx.coroutines.withTimeoutOrNull
 
-private val LensWidth = 236.dp
-private val LensHeight = 272.dp
-private val LensShape = RoundedCornerShape(percent = 50)
+private val LensWidth = 212.dp
+private val LensHeight = 228.dp
+private val LensFallbackShape = RoundedCornerShape(percent = 50)
 private const val HoldRevealDelayMs = 150L
 
-/**
- * The press-and-hold lyrics lens for the full-bleed cover: hold a finger (roughly) still on
- * the artwork and a tall bead of chrome glass wakes underneath it, with the current lyric
- * window rendered large, frosted and out of focus — a hint of the song, not a reading surface.
- * Drag while holding to slide the same blurred window around the stage; release to put the
- * droplet back to sleep.
- *
- * [lines] is the full lyrics document for the current track; [positionProvider] reads the
- * playback clock (word-timed when available). An instrument breaks or an empty document shows
- * a single soft "Instrumental" bead instead.
- */
 @Composable
 internal fun ArtworkLyricLensOverlay(
     center: Offset?,
@@ -79,10 +84,6 @@ internal fun ArtworkLyricLensOverlay(
     accent: Color,
     modifier: Modifier = Modifier
 ) {
-    // The Liquid Glass skin records the deck's own artwork backdrop into an optical
-    // layer; when that recording is live, the droplet refracts the very scene it
-    // covers — magnification, wobbling water boundary, chromatic rim, spring squash.
-    // Everywhere else the chrome bead keeps doing its job over whatever is behind it.
     val backdrop = LocalDerbisPlayerBackdrop.current
     val tier = LocalDerbisGlassTier.current
     val refractionReady = backdrop != null &&
@@ -100,7 +101,7 @@ internal fun ArtworkLyricLensOverlay(
             modifier = modifier
         )
     } else {
-        LegacyArtworkLyricLensOverlay(
+        LiquidChromeDropletLens(
             center = center,
             lines = lines,
             positionProvider = positionProvider,
@@ -111,10 +112,205 @@ internal fun ArtworkLyricLensOverlay(
     }
 }
 
-/** The original chrome-bead lens, kept for surfaces without a recorded backdrop and
- *  for the accessibility tiers that ask for no live refraction. */
+private class LiquidDropletShape(
+    private val time: Float,
+    private val wobbleAmp: Float,
+    private val velX: Float,
+    private val velY: Float
+) : Shape {
+    override fun createOutline(
+        size: Size,
+        layoutDirection: LayoutDirection,
+        density: Density
+    ): Outline {
+        if (size.width <= 0f || size.height <= 0f) {
+            return Outline.Generic(Path())
+        }
+        val cx = size.width * 0.5f
+        val cy = size.height * 0.5f
+        val rx = size.width * 0.475f
+        val ry = size.height * 0.475f
+        val amp = wobbleAmp.coerceIn(0.01f, 0.085f)
+        val steps = 48
+        val vxNorm = (velX / 1400f).coerceIn(-0.45f, 0.45f)
+        val vyNorm = (velY / 1400f).coerceIn(-0.45f, 0.45f)
+
+        val points = Array(steps) { i ->
+            val theta = (i.toFloat() / steps) * (2f * PI.toFloat())
+            val c = cos(theta)
+            val s = sin(theta)
+            val wave1 = sin(2f * theta + time * 3.1f) * 0.46f
+            val wave2 = sin(3f * theta - time * 4.3f) * 0.34f
+            val wave3 = sin(5f * theta + time * 2.5f) * 0.20f
+            val dragLag = (c * vxNorm + s * vyNorm) * 0.055f
+            val radialScale = 1f + amp * (wave1 + wave2 + wave3) - dragLag
+            Offset(
+                x = cx + rx * radialScale * c,
+                y = cy + ry * radialScale * s
+            )
+        }
+
+        val path = Path()
+        for (i in 0 until steps) {
+            val prev = points[(i - 1 + steps) % steps]
+            val curr = points[i]
+            val next = points[(i + 1) % steps]
+            val midPrev = Offset((prev.x + curr.x) * 0.5f, (prev.y + curr.y) * 0.5f)
+            val midNext = Offset((curr.x + next.x) * 0.5f, (curr.y + next.y) * 0.5f)
+            if (i == 0) {
+                path.moveTo(midPrev.x, midPrev.y)
+            }
+            path.quadraticTo(curr.x, curr.y, midNext.x, midNext.y)
+        }
+        path.close()
+        return Outline.Generic(path)
+    }
+}
+
+private class DropletPhysics {
+    val posXState = mutableFloatStateOf(Float.NaN)
+    val posYState = mutableFloatStateOf(Float.NaN)
+    val velXState = mutableFloatStateOf(0f)
+    val velYState = mutableFloatStateOf(0f)
+    val speedState = mutableFloatStateOf(0f)
+    val scaleXState = mutableFloatStateOf(1f)
+    val scaleYState = mutableFloatStateOf(1f)
+    val wobbleState = mutableFloatStateOf(0.85f)
+    val contourWobbleState = mutableFloatStateOf(0.022f)
+
+    private var targetX = Float.NaN
+    private var targetY = Float.NaN
+    private var dirX = 0f
+    private var dirY = 1f
+    private var squash = 0f
+    private var squashVel = 0f
+    private var lastTargetX = Float.NaN
+    private var lastTargetY = 0f
+    private var lastNanos = 0L
+
+    fun onPosition(x: Float, y: Float, nanos: Long, snap: Boolean = false) {
+        targetX = x
+        targetY = y
+        if (snap || posXState.floatValue.isNaN()) {
+            posXState.floatValue = x
+            posYState.floatValue = y
+            velXState.floatValue = 0f
+            velYState.floatValue = 0f
+            squash = 0.14f
+            squashVel = -1.6f
+            lastTargetX = x
+            lastTargetY = y
+            lastNanos = nanos
+            return
+        }
+        val dt = (nanos - lastNanos) / 1_000_000_000f
+        if (dt <= 0.0005f) return
+        val dx = x - lastTargetX
+        val dy = y - lastTargetY
+        val instant = hypot(dx, dy) / dt
+        speedState.floatValue = speedState.floatValue * 0.55f + instant * 0.45f
+        if (instant > 24f) {
+            val inv = 1f / instant
+            var nx = dirX * 0.65f + dx * inv * 0.35f
+            var ny = dirY * 0.65f + dy * inv * 0.35f
+            val n = hypot(nx, ny)
+            if (n > 0.001f) {
+                nx /= n
+                ny /= n
+            }
+            dirX = nx
+            dirY = ny
+        }
+        squashVel += (instant / 620f).coerceAtMost(1.35f) * 2.5f
+        lastTargetX = x
+        lastTargetY = y
+        lastNanos = nanos
+    }
+
+    fun tick(dtSeconds: Float) {
+        val dt = dtSeconds.coerceIn(0f, 0.04f)
+        if (dt <= 0f) return
+
+        if (!targetX.isNaN() && !posXState.floatValue.isNaN()) {
+            val stiffness = 240f
+            val damping = 17.5f
+            val ax = (targetX - posXState.floatValue) * stiffness - velXState.floatValue * damping
+            val ay = (targetY - posYState.floatValue) * stiffness - velYState.floatValue * damping
+            velXState.floatValue += ax * dt
+            velYState.floatValue += ay * dt
+            posXState.floatValue += velXState.floatValue * dt
+            posYState.floatValue += velYState.floatValue * dt
+        }
+
+        val followSpeed = hypot(velXState.floatValue, velYState.floatValue)
+        val decay = 0.88f.pow(dt * 60f)
+        val speed = maxOf(speedState.floatValue * decay, followSpeed)
+        speedState.floatValue = speed
+
+        squashVel += (-squash * 175f - squashVel * 9.8f) * dt
+        squash = (squash + squashVel * dt).coerceIn(-1.45f, 1.45f)
+
+        val stretch = (speed * 0.00018f).coerceAtMost(0.24f)
+        val sx = (1f + stretch * kotlin.math.abs(dirX) - stretch * kotlin.math.abs(dirY) * 0.45f + squash * 0.14f)
+            .coerceIn(0.84f, 1.24f)
+        val sy = (1f + stretch * kotlin.math.abs(dirY) - stretch * kotlin.math.abs(dirX) * 0.45f - squash * 0.14f)
+            .coerceIn(0.84f, 1.24f)
+        scaleXState.floatValue = sx
+        scaleYState.floatValue = sy
+        wobbleState.floatValue = 0.85f + (speed * 0.00085f).coerceAtMost(0.85f)
+        contourWobbleState.floatValue = (0.018f + (speed * 0.000032f) + kotlin.math.abs(squash) * 0.024f)
+            .coerceIn(0.018f, 0.072f)
+    }
+}
+
 @Composable
-private fun LegacyArtworkLyricLensOverlay(
+private fun LocalizedLensLyricsPortal(
+    stageWidth: Dp,
+    stageHeight: Dp,
+    lensLeftPx: Float,
+    lensTopPx: Float,
+    windowLines: List<LyricLine>,
+    positionMs: Long,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .graphicsLayer {
+                scaleX = 1.07f
+                scaleY = 1.07f
+            },
+        contentAlignment = Alignment.TopStart
+    ) {
+        Column(
+            modifier = Modifier
+                .wrapContentSize(align = Alignment.TopStart, unbounded = true)
+                .size(stageWidth, stageHeight)
+                .offset { IntOffset(-lensLeftPx.roundToInt(), -lensTopPx.roundToInt()) }
+                .padding(horizontal = 24.dp, vertical = 22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            windowLines.forEach { line ->
+                val isCurrent = line.startMs <= positionMs && positionMs < line.endMs
+                Text(
+                    text = line.text,
+                    color = Color.White.copy(alpha = if (isCurrent) 0.98f else 0.56f),
+                    fontSize = if (isCurrent) 22.sp else 18.sp,
+                    lineHeight = if (isCurrent) 27.sp else 23.sp,
+                    fontWeight = if (isCurrent) FontWeight.ExtraBold else FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.height(12.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun LiquidChromeDropletLens(
     center: Offset?,
     lines: List<LyricLine>,
     positionProvider: (() -> Long)?,
@@ -124,25 +320,41 @@ private fun LegacyArtworkLyricLensOverlay(
 ) {
     val alpha by animateFloatAsState(
         targetValue = if (center != null) 1f else 0f,
-        animationSpec = tween(durationMillis = 170),
+        animationSpec = tween(durationMillis = 160),
         label = "lyric-lens-alpha"
     )
-    // Keep the last finger position so the droplet fades out where it was released,
-    // not at the stage midpoint.
     var lastCenter by remember { mutableStateOf(Offset(120f, 140f)) }
+    val physics = remember { DropletPhysics() }
+    val timeState = remember { mutableFloatStateOf(0f) }
+
     LaunchedEffect(center) {
-        if (center != null) lastCenter = center
+        if (center != null) {
+            val firstWake = alpha <= 0.05f
+            lastCenter = center
+            physics.onPosition(center.x, center.y, System.nanoTime(), snap = firstWake)
+        }
     }
+
     if (alpha <= 0.012f) {
-        // Nothing to draw yet, but keep the overlay inert and cheap.
         return
     }
 
-    // Follow playback at reading speed: the text is blurred anyway, so 5 Hz is invisible.
+    LaunchedEffect(Unit) {
+        var last = 0L
+        while (true) {
+            withFrameNanos { frame ->
+                val dt = if (last == 0L) 0f else (frame - last) / 1_000_000_000f
+                last = frame
+                physics.tick(dt)
+                timeState.floatValue = frame / 1_000_000_000f
+            }
+        }
+    }
+
     var tick by remember { mutableStateOf(0) }
     LaunchedEffect(Unit) {
         while (true) {
-            kotlinx.coroutines.delay(180)
+            kotlinx.coroutines.delay(140)
             tick += 1
         }
     }
@@ -155,162 +367,120 @@ private fun LegacyArtworkLyricLensOverlay(
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val density = LocalDensity.current
+        val stageWidthDp = maxWidth
+        val stageHeightDp = maxHeight
         val lensW = with(density) { LensWidth.toPx() }
         val lensH = with(density) { LensHeight.toPx() }
         val maxW = constraints.maxWidth.toFloat()
         val maxH = constraints.maxHeight.toFloat()
-        val desired = center ?: lastCenter
-        val cx = desired.x.coerceIn(lensW / 2f + 4f, (maxW - lensW / 2f - 4f).coerceAtLeast(lensW / 2f + 4f))
-        val cy = desired.y.coerceIn(lensH / 2f + 4f, (maxH - lensH / 2f - 4f).coerceAtLeast(lensH / 2f + 4f))
+
+        val rawX = if (physics.posXState.floatValue.isNaN()) (center ?: lastCenter).x else physics.posXState.floatValue
+        val rawY = if (physics.posYState.floatValue.isNaN()) (center ?: lastCenter).y else physics.posYState.floatValue
+        val cx = rawX.coerceIn(lensW / 2f + 4f, (maxW - lensW / 2f - 4f).coerceAtLeast(lensW / 2f + 4f))
+        val cy = rawY.coerceIn(lensH / 2f + 4f, (maxH - lensH / 2f - 4f).coerceAtLeast(lensH / 2f + 4f))
+        val lensLeftPx = cx - lensW / 2f
+        val lensTopPx = cy - lensH / 2f
 
         val windowLines = rememberLyricWindow(activeLines, positionMs)
+        val dropletShape = LiquidDropletShape(
+            time = timeState.floatValue,
+            wobbleAmp = physics.contourWobbleState.floatValue,
+            velX = physics.velXState.floatValue,
+            velY = physics.velYState.floatValue
+        )
 
         Box(
             modifier = Modifier
-                .offset { IntOffset((cx - lensW / 2f).toInt(), (cy - lensH / 2f).toInt()) }
+                .offset { IntOffset(lensLeftPx.roundToInt(), lensTopPx.roundToInt()) }
                 .size(LensWidth, LensHeight)
                 .alpha(alpha)
-                .shadow(elevation = 26.dp, shape = LensShape, clip = false)
-                .clip(LensShape)
+                .graphicsLayer {
+                    scaleX = physics.scaleXState.floatValue
+                    scaleY = physics.scaleYState.floatValue
+                }
+                .shadow(elevation = 24.dp, shape = dropletShape, clip = false)
+                .clip(dropletShape)
         ) {
-            // Chrome film: a dense top light falling off to a cool edge, with the accent
-            // warming the bottom of the bead.
             Box(
                 Modifier
                     .matchParentSize()
                     .background(
                         Brush.verticalGradient(
-                            0f to Color.White.copy(alpha = 0.38f),
-                            0.30f to Color.White.copy(alpha = 0.16f),
-                            0.62f to Color.White.copy(alpha = 0.08f),
-                            1f to accent.copy(alpha = 0.26f)
+                            0f to Color(0xFF0A0B10).copy(alpha = 0.56f),
+                            0.35f to Color(0xFF0D0E15).copy(alpha = 0.44f),
+                            0.72f to Color(0xFF090A10).copy(alpha = 0.52f),
+                            1f to accent.copy(alpha = 0.34f)
                         )
                     )
             )
 
-            // The frosted words under the glass — large, soft and barely legible.
-            Column(
-                modifier = Modifier
-                    .matchParentSize()
-                    .padding(horizontal = 18.dp, vertical = 14.dp)
-                    .blur(7.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                windowLines.forEach { line ->
-                    val isCurrent = line.startMs <= positionMs && positionMs < line.endMs
-                    Text(
-                        text = line.text,
-                        color = Color.White.copy(alpha = if (isCurrent) 0.95f else 0.68f),
-                        fontSize = 20.sp,
-                        lineHeight = 23.sp,
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                        maxLines = 2,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                    )
-                    Spacer(Modifier.height(9.dp))
-                }
-            }
-
-            // Bright rim with a cool inner reflection so the bead reads as standing off the cover.
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .border(
-                        width = 1.5.dp,
-                        brush = Brush.verticalGradient(
-                            0f to Color.White.copy(alpha = 0.62f),
-                            0.38f to Color.White.copy(alpha = 0.08f),
-                            0.76f to accent.copy(alpha = 0.38f),
-                            1f to Color.White.copy(alpha = 0.30f)
-                        ),
-                        shape = LensShape
-                    )
+            LocalizedLensLyricsPortal(
+                stageWidth = stageWidthDp,
+                stageHeight = stageHeightDp,
+                lensLeftPx = lensLeftPx,
+                lensTopPx = lensTopPx,
+                windowLines = windowLines,
+                positionMs = positionMs
             )
-            // Top-left sheen, the specular kick of a water droplet.
+
             Box(
                 Modifier
                     .matchParentSize()
                     .drawBehind {
-                        val sheen = Brush.radialGradient(
-                            colors = listOf(Color.White.copy(alpha = 0.22f), Color.Transparent),
-                            center = Offset(size.width * 0.34f, size.height * 0.22f),
-                            radius = size.width * 0.62f
+                        if (size.width <= 0f || size.height <= 0f) return@drawBehind
+                        val shiftX = (-physics.velXState.floatValue * 0.000045f).coerceIn(-0.08f, 0.08f)
+                        val shiftY = (-physics.velYState.floatValue * 0.000045f).coerceIn(-0.08f, 0.08f)
+                        drawRect(
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    Color.White.copy(alpha = 0.30f),
+                                    Color(0xFFB5ECFF).copy(alpha = 0.10f),
+                                    Color.Transparent
+                                ),
+                                center = Offset(size.width * (0.32f + shiftX), size.height * (0.20f + shiftY)),
+                                radius = (size.width * 0.55f).coerceAtLeast(1f)
+                            )
                         )
-                        drawRect(brush = sheen)
+                        drawRect(
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    Color.Transparent,
+                                    Color.Transparent,
+                                    Color.White.copy(alpha = 0.22f)
+                                ),
+                                center = Offset(size.width * 0.5f, size.height * 0.5f),
+                                radius = (size.maxDimension * 0.54f).coerceAtLeast(1f)
+                            )
+                        )
+                        val ripple = (physics.speedState.floatValue / 1400f).coerceIn(0f, 1f)
+                        if (ripple > 0.05f) {
+                            drawCircle(
+                                color = Color.White.copy(alpha = 0.16f * ripple),
+                                radius = size.minDimension * (0.36f + 0.05f * sin(timeState.floatValue * 8f)),
+                                style = Stroke(width = 1.2.dp.toPx())
+                            )
+                        }
                     }
+            )
+
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .border(
+                        width = 1.6.dp,
+                        brush = Brush.linearGradient(
+                            0f to Color.White.copy(alpha = 0.78f),
+                            0.32f to Color(0xFFA8E8FF).copy(alpha = 0.32f),
+                            0.68f to accent.copy(alpha = 0.44f),
+                            1f to Color.White.copy(alpha = 0.46f)
+                        ),
+                        shape = dropletShape
+                    )
             )
         }
     }
 }
 
-/**
- * Spring state for the droplet, driven by finger motion: [speedState] low-passes the
- * drag velocity, the squash spring kicks on every fast movement and rings back to
- * neutral, and the axis-aligned scales stretch the bead along its travel direction —
- * the same squash-and-stretch the reference's physics loop applies to its lens.
- */
-private class DropletPhysics {
-    val speedState = androidx.compose.runtime.mutableFloatStateOf(0f)
-    val scaleXState = androidx.compose.runtime.mutableFloatStateOf(1f)
-    val scaleYState = androidx.compose.runtime.mutableFloatStateOf(1f)
-    val wobbleState = androidx.compose.runtime.mutableFloatStateOf(0.8f)
-
-    private var dirX = 0f
-    private var dirY = 1f
-    private var squash = 0f
-    private var squashVel = 0f
-    private var lastX = Float.NaN
-    private var lastY = 0f
-    private var lastNanos = 0L
-
-    fun onPosition(x: Float, y: Float, nanos: Long) {
-        if (lastX.isNaN()) {
-            lastX = x; lastY = y; lastNanos = nanos; return
-        }
-        val dt = (nanos - lastNanos) / 1_000_000_000f
-        if (dt <= 0f) return
-        val dx = x - lastX
-        val dy = y - lastY
-        val instant = hypot(dx, dy) / dt
-        speedState.floatValue = speedState.floatValue * 0.62f + instant * 0.38f
-        if (instant > 30f) {
-            val inv = 1f / instant
-            var nx = dirX * 0.7f + dx * inv * 0.3f
-            var ny = dirY * 0.7f + dy * inv * 0.3f
-            val n = hypot(nx, ny)
-            if (n > 0.001f) { nx /= n; ny /= n }
-            dirX = nx; dirY = ny
-        }
-        squashVel += (instant / 750f).coerceAtMost(1.15f) * 2.1f
-        lastX = x; lastY = y; lastNanos = nanos
-    }
-
-    fun tick(dtSeconds: Float) {
-        val decay = 0.86f.pow(dtSeconds * 60f)
-        val speed = speedState.floatValue * decay
-        speedState.floatValue = speed
-        squashVel += (-squash * 160f - squashVel * 11.5f) * dtSeconds
-        squash = (squash + squashVel * dtSeconds).coerceIn(-1.4f, 1.4f)
-        val amt = (speed * 0.00016f).coerceAtMost(0.22f)
-        scaleXState.floatValue = 1f + amt * dirX - amt * dirY * 0.5f + squash * 0.5f
-        scaleYState.floatValue = 1f + amt * dirY - amt * dirX * 0.5f - squash * 0.5f
-        wobbleState.floatValue = 0.75f + (speed * 0.0006f).coerceAtMost(0.6f)
-    }
-}
-
-/**
- * The reference's water lens, ported to the recorded glass backdrop: the droplet
- * magnifies the page underneath (artwork included), its boundary wobbles in
- * silhouette, the rim splits into a chromatic fringe on the full chrome tier, and
- * the whole bead squashes along the finger's travel direction.
- *
- * The backdrop renders itself un-clipped to its interior — the shader outputs
- * transparency outside its wobbling contour, and the surface's ellipse box only
- * crops pixels that are already transparent. The lyrics window sits on top,
- * blurred, with a legibility scrim underneath it drawn by the surface itself.
- */
 @Composable
 private fun RefractionDropletLens(
     backdrop: LayerBackdrop,
@@ -324,15 +494,25 @@ private fun RefractionDropletLens(
     val chromatic = LocalDerbisGlassTier.current == GlassLensTier.Full
     val alpha by animateFloatAsState(
         targetValue = if (center != null) 1f else 0f,
-        animationSpec = tween(durationMillis = 170),
+        animationSpec = tween(durationMillis = 160),
         label = "lens-alpha"
     )
     var lastCenter by remember { mutableStateOf(Offset(120f, 140f)) }
-    LaunchedEffect(center) { if (center != null) lastCenter = center }
-
-    // One frame clock for the wobble and the spring; only runs while composed.
     val physics = remember { DropletPhysics() }
-    val timeState = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    val timeState = remember { mutableFloatStateOf(0f) }
+
+    LaunchedEffect(center) {
+        if (center != null) {
+            val firstWake = alpha <= 0.05f
+            lastCenter = center
+            physics.onPosition(center.x, center.y, System.nanoTime(), snap = firstWake)
+        }
+    }
+
+    if (alpha <= 0.012f) {
+        return
+    }
+
     LaunchedEffect(Unit) {
         var last = 0L
         while (true) {
@@ -344,21 +524,11 @@ private fun RefractionDropletLens(
             }
         }
     }
-    LaunchedEffect(center) {
-        val c = center
-        if (c != null) physics.onPosition(c.x, c.y, System.nanoTime())
-    }
 
-    if (alpha <= 0.012f) {
-        // Nothing to draw yet, but keep the overlay inert and cheap.
-        return
-    }
-
-    // Follow playback at reading speed: the text is blurred anyway, so ~5 Hz is invisible.
     var tick by remember { mutableStateOf(0) }
     LaunchedEffect(Unit) {
         while (true) {
-            kotlinx.coroutines.delay(180)
+            kotlinx.coroutines.delay(140)
             tick += 1
         }
     }
@@ -371,33 +541,46 @@ private fun RefractionDropletLens(
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val density = LocalDensity.current
+        val stageWidthDp = maxWidth
+        val stageHeightDp = maxHeight
         val lensW = with(density) { LensWidth.toPx() }
         val lensH = with(density) { LensHeight.toPx() }
         val maxW = constraints.maxWidth.toFloat()
         val maxH = constraints.maxHeight.toFloat()
-        val desired = center ?: lastCenter
-        val cx = desired.x.coerceIn(lensW / 2f + 4f, (maxW - lensW / 2f - 4f).coerceAtLeast(lensW / 2f + 4f))
-        val cy = desired.y.coerceIn(lensH / 2f + 4f, (maxH - lensH / 2f - 4f).coerceAtLeast(lensH / 2f + 4f))
+
+        val rawX = if (physics.posXState.floatValue.isNaN()) (center ?: lastCenter).x else physics.posXState.floatValue
+        val rawY = if (physics.posYState.floatValue.isNaN()) (center ?: lastCenter).y else physics.posYState.floatValue
+        val cx = rawX.coerceIn(lensW / 2f + 4f, (maxW - lensW / 2f - 4f).coerceAtLeast(lensW / 2f + 4f))
+        val cy = rawY.coerceIn(lensH / 2f + 4f, (maxH - lensH / 2f - 4f).coerceAtLeast(lensH / 2f + 4f))
+        val lensLeftPx = cx - lensW / 2f
+        val lensTopPx = cy - lensH / 2f
 
         val windowLines = rememberLyricWindow(activeLines, positionMs)
+        val dropletShape = LiquidDropletShape(
+            time = timeState.floatValue,
+            wobbleAmp = physics.contourWobbleState.floatValue,
+            velX = physics.velXState.floatValue,
+            velY = physics.velYState.floatValue
+        )
 
         Box(
             modifier = Modifier
-                .offset { IntOffset((cx - lensW / 2f).toInt(), (cy - lensH / 2f).toInt()) }
+                .offset { IntOffset(lensLeftPx.roundToInt(), lensTopPx.roundToInt()) }
                 .size(LensWidth, LensHeight)
                 .alpha(alpha)
                 .graphicsLayer {
                     scaleX = physics.scaleXState.floatValue
                     scaleY = physics.scaleYState.floatValue
                 }
-                .shadow(elevation = 26.dp, shape = LensShape, clip = false)
+                .shadow(elevation = 24.dp, shape = dropletShape, clip = false)
+                .clip(dropletShape)
                 .drawBackdrop(
                     backdrop = backdrop,
-                    shape = { LensShape },
+                    shape = { LensFallbackShape },
                     effects = {
                         droplet(
                             time = timeState.floatValue,
-                            magnification = 1.14f,
+                            magnification = 1.18f,
                             wobble = physics.wobbleState.floatValue,
                             chromaticAberration = chromatic
                         )
@@ -405,13 +588,12 @@ private fun RefractionDropletLens(
                     highlight = null,
                     shadow = null,
                     onDrawSurface = {
-                        // Legibility scrim over the refracted artwork, under the words.
                         drawRect(
                             brush = Brush.verticalGradient(
-                                0f to Color.Black.copy(alpha = 0.30f),
-                                0.34f to Color.Transparent,
-                                0.72f to Color.Transparent,
-                                1f to Color.Black.copy(alpha = 0.34f)
+                                0f to Color.Black.copy(alpha = 0.42f),
+                                0.35f to Color.Black.copy(alpha = 0.28f),
+                                0.72f to Color.Black.copy(alpha = 0.32f),
+                                1f to Color.Black.copy(alpha = 0.48f)
                             ),
                             size = size
                         )
@@ -419,74 +601,68 @@ private fun RefractionDropletLens(
                     backdropScale = 0.5f
                 )
         ) {
-            // The frosted words under the water bead — large, soft, barely legible.
-            Column(
-                modifier = Modifier
-                    .matchParentSize()
-                    .padding(horizontal = 18.dp, vertical = 14.dp)
-                    .blur(7.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                windowLines.forEach { line ->
-                    val isCurrent = line.startMs <= positionMs && positionMs < line.endMs
-                    Text(
-                        text = line.text,
-                        color = Color.White.copy(alpha = if (isCurrent) 0.95f else 0.70f),
-                        fontSize = 20.sp,
-                        lineHeight = 23.sp,
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                        maxLines = 2,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                    )
-                    Spacer(Modifier.height(9.dp))
-                }
-            }
+            LocalizedLensLyricsPortal(
+                stageWidth = stageWidthDp,
+                stageHeight = stageHeightDp,
+                lensLeftPx = lensLeftPx,
+                lensTopPx = lensTopPx,
+                windowLines = windowLines,
+                positionMs = positionMs
+            )
 
-            // Top-left sheen above the words: the specular kick of a water droplet.
-            // The radial circle fades before the ellipse corners, so no hard edges.
             Box(
                 Modifier
                     .matchParentSize()
                     .drawBehind {
+                        if (size.width <= 0f || size.height <= 0f) return@drawBehind
+                        val shiftX = (-physics.velXState.floatValue * 0.000045f).coerceIn(-0.08f, 0.08f)
+                        val shiftY = (-physics.velYState.floatValue * 0.000045f).coerceIn(-0.08f, 0.08f)
                         drawRect(
                             brush = Brush.radialGradient(
-                                colors = listOf(Color.White.copy(alpha = 0.20f), Color.Transparent),
-                                center = Offset(size.width * 0.34f, size.height * 0.22f),
-                                radius = size.width * 0.60f
+                                colors = listOf(
+                                    Color.White.copy(alpha = 0.28f),
+                                    Color(0xFFB5ECFF).copy(alpha = 0.08f),
+                                    Color.Transparent
+                                ),
+                                center = Offset(size.width * (0.32f + shiftX), size.height * (0.20f + shiftY)),
+                                radius = (size.width * 0.56f).coerceAtLeast(1f)
                             )
                         )
                     }
+            )
+
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .border(
+                        width = 1.5.dp,
+                        brush = Brush.linearGradient(
+                            0f to Color.White.copy(alpha = 0.72f),
+                            0.35f to Color(0xFFA8E8FF).copy(alpha = 0.28f),
+                            0.72f to accent.copy(alpha = 0.38f),
+                            1f to Color.White.copy(alpha = 0.40f)
+                        ),
+                        shape = dropletShape
+                    )
             )
         }
     }
 }
 
-/** Pick the ±2 line window around the current playback position. */
 @Composable
 private fun rememberLyricWindow(lines: List<LyricLine>, positionMs: Long): List<LyricLine> {
-    return remember(lines, positionMs / 900L) {
+    return remember(lines, positionMs / 600L) {
         if (lines.isEmpty()) {
-            // No synthetic line here: an absent lyric is an absent lyric, not an "Instrumental" claim.
             emptyList()
         } else {
             val activeIndex = lines.indexOfLast { it.startMs <= positionMs }.let { if (it >= 0) it else 0 }
-            val half = 2
+            val half = 3
             val lower = (activeIndex - half).coerceIn(0, (lines.size - (half * 2 + 1)).coerceAtLeast(0))
             lines.subList(lower, minOf(lines.size, lower + half * 2 + 1)).toList()
         }
     }
 }
 
-/**
- * Detect the press-and-hold on the stage without stealing the swipe gestures layered on top of
- * it. Nothing is consumed until the lens wakes, so a quick swipe still skips tracks; once the
- * lens is showing, the finger is "through the glass" and the stage stops reacting.
- *
- * [onCenter] receives the lens center in this modifier's pixel coordinates, or null when the
- * lens should hide; [onReveal] fires the moment the hold is recognized.
- */
 internal fun Modifier.artworkHoldLens(
     onCenter: (Offset?) -> Unit,
     onReveal: () -> Unit
@@ -495,19 +671,16 @@ internal fun Modifier.artworkHoldLens(
         onCenter(null)
         val down = awaitFirstDown(requireUnconsumed = false)
         val start = down.position
-        onCenter(start)
         val slop = viewConfiguration.touchSlop
 
-        // Phase 1 — a still hold for HoldRevealDelayMs wakes the droplet. The deadline is
-        // absolute so a trembling finger cannot starve the reveal with fresh move events.
         var moved = false
         var releasedEarly = false
         val revealDeadline = System.currentTimeMillis() + HoldRevealDelayMs
         while (true) {
             val remaining = revealDeadline - System.currentTimeMillis()
-            if (remaining <= 0L) break // stillness won — hold achieved
+            if (remaining <= 0L) break
             val event = withTimeoutOrNull(remaining) { awaitPointerEvent() }
-            if (event == null) break // stillness won — hold achieved
+            if (event == null) break
             var allUp = true
             for (change in event.changes) {
                 if (change.pressed) {
@@ -524,9 +697,9 @@ internal fun Modifier.artworkHoldLens(
             onCenter(null)
             return@awaitEachGesture
         }
+        onCenter(start)
         onReveal()
 
-        // Phase 2 — keep the droplet under the finger; swallow the stage's swipe tracking.
         while (true) {
             val event = awaitPointerEvent()
             var anyPressed = false

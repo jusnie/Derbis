@@ -183,18 +183,18 @@ internal fun SpotifyClassicPlayerScene(
 @Composable
 private fun SpotifyClassicHeader(track: Track, onCollapse: () -> Unit, onMore: () -> Unit) {
     val s = LocalDerbisStrings.current
-    Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onCollapse, modifier = Modifier.size(48.dp)) {
-            Icon(Icons.Rounded.KeyboardArrowDown, s.collapsePlayer, tint = Color.White)
+            Icon(Icons.Rounded.KeyboardArrowDown, s.collapsePlayer, tint = Color.White, modifier = Modifier.size(28.dp))
         }
         Column(Modifier.weight(1f).padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(s.playingFrom.uppercase(java.util.Locale.forLanguageTag(s.code)), color = Color.White.copy(alpha = 0.72f),
-                fontSize = 11.sp, fontWeight = FontWeight.Medium, letterSpacing = 1.0.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(track.album.ifBlank { track.artist }, color = Color.White, fontSize = 14.sp,
+            Text(s.playingFrom.uppercase(java.util.Locale.forLanguageTag(s.code)), color = Color(0xFFB3B3B3),
+                fontSize = 9.5.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(track.album.ifBlank { track.artist }, color = Color.White, fontSize = 12.5.sp,
                 fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         IconButton(onClick = onMore, modifier = Modifier.size(48.dp)) {
-            Icon(Icons.Rounded.MoreVert, s.more, tint = Color.White)
+            Icon(Icons.Rounded.MoreVert, s.more, tint = Color.White, modifier = Modifier.size(23.dp))
         }
     }
 }
@@ -206,23 +206,23 @@ private fun SpotifyClassicInfo(
 ) {
     val s = LocalDerbisStrings.current
     Column(modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).heightIn(min = 62.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp).heightIn(min = 62.dp), verticalAlignment = Alignment.CenterVertically) {
             if (canvasThumbnail) {
                 slots.cover(track, 55.dp, 4.dp)
                 Spacer(Modifier.width(10.dp))
             }
             Column(Modifier.weight(1f)) {
-                Text(track.title, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold, color = Color.White,
+                Text(track.title, fontSize = 19.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold, color = Color.White,
                     maxLines = if (state.animationsEnabled) 1 else 2, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.fillMaxWidth().derbisMarquee(enabled = state.animationsEnabled, repeatDelayMillis = 3_200))
-                Spacer(Modifier.height(3.dp))
-                PlayerArtistText(track, Color.White.copy(alpha = 0.75f), TextStyle(fontSize = 13.sp, lineHeight = 19.sp), s.openArtist, onArtist)
+                Spacer(Modifier.height(2.dp))
+                PlayerArtistText(track, Color(0xFFB3B3B3), TextStyle(fontSize = 13.5.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium), s.openArtist, onArtist)
             }
             Spacer(Modifier.width(12.dp))
             val liked = track.id in state.favoriteIds
             IconToggleButton(checked = liked, onCheckedChange = { vm.toggleFavorite(track) }, modifier = Modifier.size(48.dp)) {
-                Icon(if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, s.favoritesPlain,
-                    tint = if (liked) SpotifyDesign.green else Color.White, modifier = Modifier.size(32.dp))
+                Icon(if (liked) Icons.Rounded.CheckCircle else Icons.Rounded.AddCircleOutline, s.favoritesPlain,
+                    tint = if (liked) SpotifyDesign.green else Color.White, modifier = Modifier.size(28.dp))
             }
         }
         Spacer(Modifier.height(12.dp))
@@ -274,10 +274,10 @@ private fun SpotifyClassicLyricsCard(
     var shareSelecting by rememberSaveable(track.id) { mutableStateOf(false) }
     var selected by remember(track.id, state.lyrics) { mutableStateOf(setOf<Int>()) }
     var snapshot by remember(track.id) { mutableStateOf<LyricsShareSnapshot?>(null) }
-    Surface(color = tone, contentColor = Color.White, shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(15.dp)) {
+    Surface(color = tone, contentColor = Color.White, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(18.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(s.lyrics, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text(s.lyrics, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 if (state.lyricsSynced && lines.isNotEmpty()) IconButton(onClick = { showOffset = !showOffset }) {
                     Icon(Icons.Rounded.Timer, s.lyricsCalibrate, tint = Color.White, modifier = Modifier.size(18.dp))
                 }
@@ -296,8 +296,8 @@ private fun SpotifyClassicLyricsCard(
                     IconButton(onClick = { vm.adjustLyricsTrackOffset(track.id, 500L) }) { Icon(Icons.Rounded.Add, s.lyricsOffsetLater, tint = Color.White) }
                 }
             }
-            Spacer(Modifier.height(18.dp))
-            Box(Modifier.fillMaxWidth().height(300.dp)) {
+            Spacer(Modifier.height(14.dp))
+            Box(Modifier.fillMaxWidth().height(280.dp)) {
                 if (lines.isEmpty()) {
                     Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                         if (state.lyricsLoading) CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
@@ -310,12 +310,26 @@ private fun SpotifyClassicLyricsCard(
                     SpotifyClassicLyricsList(state, positionProvider, effectiveOffsetMs) { fraction -> vm.seekTo(fraction) }
                 }
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(14.dp))
             if (lines.isNotEmpty()) {
-                Text(if (state.lyricsSynced) s.lyricsSyncedStatus else s.lyricsUnsyncedStatus,
-                    fontSize = 12.sp, color = Color.White.copy(alpha = 0.8f), textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
-                if (state.lyricsProvider.isNotBlank()) Text(state.lyricsProvider, fontSize = 12.sp,
-                    color = Color.White.copy(alpha = 0.8f), textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(Color.White)
+                            .clickable(role = Role.Button, onClick = vm::openLyrics)
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                    ) {
+                        Text(s.showLyrics, color = Color.Black, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(if (state.lyricsSynced) s.lyricsSyncedStatus else s.lyricsUnsyncedStatus,
+                            fontSize = 11.sp, color = Color.White.copy(alpha = 0.78f), maxLines = 1)
+                        if (state.lyricsProvider.isNotBlank()) Text(state.lyricsProvider, fontSize = 11.sp,
+                            color = Color.White.copy(alpha = 0.78f), maxLines = 1)
+                    }
+                }
             }
         }
     }

@@ -49,35 +49,34 @@ internal fun AppleMusicBottomTabs(
     val ordered = remember(entries) {
         AppleMusicTabOrder.mapNotNull { tab -> entries.firstOrNull { it.tab == tab } } + entries.filter { it.tab !in AppleMusicTabOrder }
     }
-    val pill = CircleShape
+    val barShape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
     Box(
         modifier.fillMaxWidth()
-            .then(if (applySystemInset) Modifier.navigationBarsPadding() else Modifier)
-            .padding(start = AppleMusicDesign.gutter, end = AppleMusicDesign.gutter, bottom = 6.dp),
+            .shadow(16.dp, barShape, ambientColor = Color.Black.copy(alpha = 0.16f), spotColor = Color.Black.copy(alpha = 0.22f))
+            .clip(barShape)
+            .background(AppleMusicDesign.chrome)
+            .border(0.5.dp, AppleMusicDesign.chromeStroke, barShape)
+            .then(if (applySystemInset) Modifier.navigationBarsPadding() else Modifier),
         contentAlignment = Alignment.BottomCenter
     ) {
         Row(
             Modifier.widthIn(max = 630.dp).fillMaxWidth().height(AppleMusicDesign.navHeight)
-                .shadow(18.dp, pill, ambientColor = Color.Black.copy(alpha = 0.10f), spotColor = Color.Black.copy(alpha = 0.14f))
-                .clip(pill)
-                .background(AppleMusicDesign.chrome)
-                .border(0.5.dp, AppleMusicDesign.chromeStroke, pill)
                 .selectableGroup()
-                .padding(horizontal = 12.dp),
+                .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             ordered.forEach { entry ->
                 val active = entry.tab == selected
-                val tint = if (active) AppleMusicDesign.accent else AppleMusicDesign.label
+                val tint = if (active) AppleMusicDesign.accent else AppleMusicDesign.secondaryLabel
                 Column(
-                    Modifier.weight(1f).fillMaxHeight().clip(pill)
+                    Modifier.weight(1f).fillMaxHeight().clip(CircleShape)
                         .selectable(active, role = Role.Tab, onClick = { onSelect(entry, active) }),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
                 ) {
-                    Icon(appleMusicTabIcon(entry.tab, entry.selectedIcon), null, tint = tint, modifier = Modifier.size(AppleMusicDesign.navIcon - 2.dp))
-                    Spacer(Modifier.height(1.dp))
+                    Icon(appleMusicTabIcon(entry.tab, entry.selectedIcon), null, tint = tint, modifier = Modifier.size(AppleMusicDesign.navIcon - 3.dp))
+                    Spacer(Modifier.height(2.dp))
                     Text(
-                        entry.label, color = tint, fontSize = 11.sp, lineHeight = 13.sp,
+                        entry.label, color = tint, fontSize = 10.5.sp, lineHeight = 12.sp,
                         fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
                         style = MaterialTheme.typography.labelSmall,
                         textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis

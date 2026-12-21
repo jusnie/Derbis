@@ -1124,9 +1124,10 @@ internal fun LiquidGlassPlayerScene(
             LgGlassCircleButton(
                 onClick = collapse,
                 contentDescription = strings.collapsePlayer,
-                onClickWithCenter = { pt -> fx.ring(pt.x, pt.y, r0 = 18f, r1 = 52f, Color.White.copy(alpha = 0.5f), width = 2f, durationMs = 480) }
+                size = 38.dp,
+                onClickWithCenter = { pt -> fx.ring(pt.x, pt.y, r0 = 16f, r1 = 44f, Color.White.copy(alpha = 0.5f), width = 2f, durationMs = 480) }
             ) {
-                androidx.compose.foundation.Canvas(modifier = Modifier.size(22.dp)) {
+                androidx.compose.foundation.Canvas(modifier = Modifier.size(18.dp)) {
                     val s = size.width / 24f
                     val path = Path()
                     path.moveTo(5f * s, 9f * s)
@@ -1135,7 +1136,7 @@ internal fun LiquidGlassPlayerScene(
                     drawPath(
                         path,
                         color = Color.White,
-                        style = Stroke(width = 2.2f * s, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
+                        style = Stroke(width = 2.3f * s, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
                     )
                 }
             }
@@ -1164,12 +1165,13 @@ internal fun LiquidGlassPlayerScene(
             LgGlassCircleButton(
                 onClick = { menuOpen = !menuOpen },
                 contentDescription = strings.more,
-                onClickWithCenter = { pt -> fx.ring(pt.x, pt.y, r0 = 18f, r1 = 70f, Color.White.copy(alpha = 0.35f), width = 2f, durationMs = 480) }
+                size = 38.dp,
+                onClickWithCenter = { pt -> fx.ring(pt.x, pt.y, r0 = 16f, r1 = 56f, Color.White.copy(alpha = 0.35f), width = 2f, durationMs = 480) }
             ) {
-                androidx.compose.foundation.Canvas(modifier = Modifier.size(22.dp)) {
+                androidx.compose.foundation.Canvas(modifier = Modifier.size(18.dp)) {
                     val s = size.width / 24f
                     for (x in listOf(5f, 12f, 19f)) {
-                        drawCircle(color = Color.White, radius = 1.8f * s, center = Offset(x * s, 12f * s))
+                        drawCircle(color = Color.White, radius = 1.9f * s, center = Offset(x * s, 12f * s))
                     }
                 }
             }

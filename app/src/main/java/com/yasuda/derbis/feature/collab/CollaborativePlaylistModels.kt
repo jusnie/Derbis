@@ -5,23 +5,32 @@ import androidx.compose.runtime.Immutable
 const val MAX_COLLAB_PLAYLIST_MEMBERS = 8
 const val MAX_COLLAB_ACTIVITY_EVENTS = 40
 
-enum class CollabAvatarIcon(val id: String, val label: String) {
-    Headphones("headphones", "Headphones"),
-    Album("album", "Vinyl"),
-    Spark("spark", "Spark"),
-    Star("star", "Star"),
-    Heart("heart", "Heart"),
-    MusicNote("note", "Note"),
-    GraphicEq("wave", "Wave"),
-    Bolt("bolt", "Bolt"),
-    Pets("pet", "Cat"),
-    LocalFire("flame", "Flame"),
-    Crown("crown", "Crown"),
-    Mic("mic", "Studio");
+enum class CollabAvatarIcon(
+    val id: String,
+    val label: String,
+    val category: String,
+    val legacyId: String
+) {
+    Cat("cat", "Cat", "Pet", "pet"),
+    Puppy("puppy", "Puppy", "Pet", "headphones"),
+    Bunny("bunny", "Bunny", "Pet", "heart"),
+    Fox("fox", "Fox", "Pet", "flame"),
+    Luna("luna", "Luna", "Human", "spark"),
+    Kai("kai", "Kai", "Human", "note"),
+    Nova("nova", "Nova", "Human", "star"),
+    DJ("dj", "DJ", "Human", "album"),
+    Panda("panda", "Panda", "Species", "wave"),
+    Frog("frog", "Frog", "Species", "bolt"),
+    Alien("alien", "Alien", "Species", "crown"),
+    Robot("robot", "Bot", "Species", "mic");
 
     companion object {
-        fun fromId(id: String?): CollabAvatarIcon =
-            entries.firstOrNull { it.id.equals(id?.trim(), ignoreCase = true) } ?: Headphones
+        fun fromId(id: String?): CollabAvatarIcon {
+            val clean = id?.trim().orEmpty()
+            return entries.firstOrNull {
+                it.id.equals(clean, ignoreCase = true) || it.legacyId.equals(clean, ignoreCase = true)
+            } ?: Cat
+        }
     }
 }
 
@@ -29,7 +38,7 @@ enum class CollabAvatarIcon(val id: String, val label: String) {
 data class CollabMember(
     val id: String,
     val name: String,
-    val avatarIcon: CollabAvatarIcon = CollabAvatarIcon.Headphones,
+    val avatarIcon: CollabAvatarIcon = CollabAvatarIcon.Cat,
     val colorHex: Long = 0xFF6366F1,
     val isHost: Boolean = false,
     val isOnline: Boolean = true,
@@ -104,7 +113,7 @@ data class CollaborativePlaylistRoom(
 data class CollabUserProfile(
     val id: String = "local-host",
     val name: String = "You",
-    val avatarIcon: CollabAvatarIcon = CollabAvatarIcon.Headphones,
+    val avatarIcon: CollabAvatarIcon = CollabAvatarIcon.Cat,
     val colorHex: Long = 0xFF7C3AED
 )
 

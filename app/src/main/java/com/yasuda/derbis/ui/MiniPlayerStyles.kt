@@ -1021,7 +1021,7 @@ private fun MiniStyledArtwork(
     animated: Boolean = false
 ) {
     if (DerbisIsSpotify) {
-        Box(modifier.clip(SpotifyDesign.coverShape).background(SpotifyDesign.placeholder)) { CoverImage(track, Modifier.fillMaxSize()) }
+        Box(modifier.clip(SpotifyDesign.tileShape).background(SpotifyDesign.placeholder)) { CoverImage(track, Modifier.fillMaxSize()) }
         return
     }
     if (DerbisIsAppleMusic) {

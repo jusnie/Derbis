@@ -48,7 +48,7 @@ internal object AppleMusicDesign {
     val itemGap = 12.dp
     val sectionGap = 28.dp
     val headerHeight = 44.dp
-    val heroAspect = 1.5f
+    val heroAspect = 16f / 9f
     val heroPeek = 36.dp
     val songRow = 56.dp
     val songArtwork = 48.dp
