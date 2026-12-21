@@ -49,6 +49,9 @@ import com.yasuda.derbis.ui.theme.DerbisCyan
 import com.yasuda.derbis.ui.theme.DerbisMuted
 import com.yasuda.derbis.ui.theme.DerbisText
 import java.util.Locale
+import androidx.compose.ui.graphics.Color
+import com.yasuda.derbis.ui.theme.obsidianCardSurface
+import com.yasuda.derbis.ui.theme.obsidianGlassOrb
 
 private val OutputHeroShape = RoundedCornerShape(28.dp)
 
@@ -88,24 +91,33 @@ internal fun DerbisOutputHub(
             letterSpacing = 0.2.sp,
             modifier = Modifier.padding(start = 6.dp, top = 6.dp)
         )
+        val outputGlass = com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(AudioTonalSurface, OutputHeroShape)
+                .then(
+                    if (outputGlass) {
+                        Modifier.obsidianCardSurface(OutputHeroShape, shadowDp = 12.dp)
+                    } else {
+                        Modifier.background(AudioTonalSurface, OutputHeroShape)
+                    }
+                )
                 .padding(18.dp)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Surface(
-                        modifier = Modifier.size(54.dp),
-                        shape = MaterialShapes.Cookie9Sided.toShape(),
-                        color = DerbisCyan.copy(alpha = 0.2f)
+                        modifier = Modifier
+                            .size(54.dp)
+                            .then(if (outputGlass) Modifier.obsidianGlassOrb(6.dp) else Modifier),
+                        shape = if (outputGlass) CircleShape else MaterialShapes.Cookie9Sided.toShape(),
+                        color = if (outputGlass) Color.Transparent else DerbisCyan.copy(alpha = 0.2f)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = outputRouteIcon(route),
                                 contentDescription = null,
-                                tint = DerbisCyan,
+                                tint = if (outputGlass) Color(0xFFF5F5F7) else DerbisCyan,
                                 modifier = Modifier.size(24.dp)
                             )
                         }

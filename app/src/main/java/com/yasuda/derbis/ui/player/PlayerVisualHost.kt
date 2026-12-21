@@ -31,5 +31,6 @@ internal fun PlayerVisualHost(
             focusY = backdropFocus,
             modifier = Modifier.fillMaxSize()
         )
+        CrossfadeSpotlightBackdropOverlay(modifier = Modifier.fillMaxSize())
     }
 }

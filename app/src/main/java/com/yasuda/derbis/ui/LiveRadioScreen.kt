@@ -116,6 +116,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.foundation.layout.fillMaxHeight
+import com.yasuda.derbis.ui.theme.obsidianScreenBackdrop
 
 @Composable
 internal fun LiveRadioScreen(
@@ -145,7 +146,7 @@ internal fun LiveRadioScreen(
 
     LaunchedEffect(languageCode) { viewModel.activate(languageCode) }
 
-    Box(modifier = Modifier.fillMaxSize().background(DerbisBlack)) {
+    Box(modifier = Modifier.fillMaxSize().background(DerbisBlack).obsidianScreenBackdrop()) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(

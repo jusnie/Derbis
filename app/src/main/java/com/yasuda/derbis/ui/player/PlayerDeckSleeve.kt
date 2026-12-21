@@ -3,6 +3,7 @@ package com.yasuda.derbis.ui.player
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
@@ -161,9 +162,25 @@ private fun SleeveDisc(
 ) {
     val labelShade = label.playerMix(PlayerDarkSurface, SleeveLabelDepth)
     val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
+    val animations = com.yasuda.derbis.ui.LocalAnimationsEnabled.current
+    val spin = if (animations && slide.value > 0.5f) {
+        val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "sleeve-disc-spin")
+        transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                androidx.compose.animation.core.tween(9000, easing = androidx.compose.animation.core.LinearEasing),
+                androidx.compose.animation.core.RepeatMode.Restart
+            ),
+            label = "sleeve-disc-angle"
+        ).value
+    } else {
+        0f
+    }
     Box(
         modifier = modifier.graphicsLayer {
             translationX = direction * (side * lerp(SleeveDiscRest, SleeveDiscOut, slide.value)).toPx()
+            rotationZ = spin
         }
     ) {
         Canvas(modifier = Modifier.matchParentSize()) { drawSleeveVinyl() }
@@ -240,7 +257,8 @@ private fun SleeveHeadline(
                         fontWeight = FontWeight.SemiBold,
                         letterSpacing = 1.2.sp,
                         style = TextStyle(fontFeatureSettings = "tnum"),
-                        maxLines = 1
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }

@@ -43,6 +43,7 @@ import com.yasuda.derbis.ui.theme.DerbisMuted
 import com.yasuda.derbis.ui.theme.DerbisOnAccent
 import com.yasuda.derbis.ui.theme.DerbisPanel
 import com.yasuda.derbis.ui.theme.DerbisText
+import com.yasuda.derbis.ui.theme.obsidianCardSurface
 
 private val DnsModes = listOf(
     DerbisDnsMode.System,
@@ -340,11 +341,19 @@ private fun ValidationErrorsCard(errors: List<DerbisNetworkSettingsError>, strin
 
 @Composable
 private fun NetworkCard(content: @Composable () -> Unit) {
+    val cardShape = RoundedCornerShape(18.dp)
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(DerbisPanel)
+            .then(
+                if (com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass) {
+                    Modifier.obsidianCardSurface(cardShape)
+                } else {
+                    Modifier
+                        .clip(cardShape)
+                        .background(DerbisPanel)
+                }
+            )
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {

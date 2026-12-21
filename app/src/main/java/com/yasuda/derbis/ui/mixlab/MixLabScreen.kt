@@ -104,6 +104,7 @@ import com.yasuda.derbis.viewmodel.MixLabController
 import com.yasuda.derbis.viewmodel.MixLabSession
 import com.yasuda.derbis.viewmodel.MixLabStage
 import kotlin.math.roundToInt
+import com.yasuda.derbis.ui.theme.obsidianScreenBackdrop
 
 @Composable
 internal fun MixLabScreen(
@@ -122,8 +123,8 @@ internal fun MixLabScreen(
     }
 
     Surface(
-        modifier = modifier.fillMaxSize(),
-        color = DerbisBlack
+        modifier = modifier.fillMaxSize().obsidianScreenBackdrop(),
+        color = if (com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass) Color.Transparent else DerbisBlack
     ) {
         Column(
             modifier = Modifier

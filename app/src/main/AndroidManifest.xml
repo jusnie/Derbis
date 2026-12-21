@@ -159,6 +159,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="derbis" android:host="playlist" />
                 <data android:scheme="derbis" android:host="jam" />
+                <data android:scheme="derbis" android:host="collab" />
                 <data android:scheme="derbis" android:host="track" />
                 <data android:scheme="derbis" android:host="play" />
             </intent-filter>

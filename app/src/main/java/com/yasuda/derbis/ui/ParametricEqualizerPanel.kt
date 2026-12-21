@@ -106,6 +106,7 @@ import kotlin.math.abs
 import kotlin.math.log10
 import kotlin.math.pow
 import kotlin.math.roundToInt
+import com.yasuda.derbis.ui.theme.obsidianCardSurface
 
 internal enum class EqualizerEditorMode { GRAPHIC, PARAMETRIC }
 
@@ -176,11 +177,13 @@ internal fun ParametricEqualizerCard(
         actions.onDuplicate(source, name)?.let { created -> editing = ParametricEditorSession.of(created, isNew = false) }
     }
 
+    val eqGlass = com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass
+    val eqShape = RoundedCornerShape(20.dp)
     Surface(
-        color = AudioCardSurface,
-        shape = RoundedCornerShape(20.dp),
-        border = BorderStroke(1.dp, DerbisAdaptiveHairline),
-        modifier = Modifier.fillMaxWidth()
+        color = if (eqGlass) Color.Transparent else AudioCardSurface,
+        shape = eqShape,
+        border = if (eqGlass) null else BorderStroke(1.dp, DerbisAdaptiveHairline),
+        modifier = Modifier.fillMaxWidth().obsidianCardSurface(eqShape)
     ) {
         Column(
             modifier = Modifier.padding(16.dp),

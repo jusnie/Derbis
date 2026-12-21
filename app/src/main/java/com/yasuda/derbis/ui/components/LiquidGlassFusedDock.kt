@@ -153,13 +153,11 @@ private fun FusedDockOrb(
 
 private val OrbEdgeGapDp = 8.dp
 
-/** Only used when the glass engine cannot sample the page (API < 31, opaque materials). */
 private fun fusedOrbFallback(): Color =
     if (DerbisActivePalette.isLight) {
         Color(0xFFFAFAFA).copy(alpha = 0.82f)
     } else {
-        // Taurus: night orb fallback is the white reduced-transparency film, not a dark slab.
-        Color.White.copy(alpha = 0.16f)
+        Color(0xFF07080E).copy(alpha = 0.62f)
     }
 
 /**

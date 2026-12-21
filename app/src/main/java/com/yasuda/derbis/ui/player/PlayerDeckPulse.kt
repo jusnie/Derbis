@@ -430,6 +430,9 @@ private fun NightStage(
                 Modifier
                     .size(side)
                     .graphicsLayer {
+                        shadowElevation = 22.dp.toPx()
+                        ambientShadowColor = sky.copy(alpha = 0.45f)
+                        spotShadowColor = sky.copy(alpha = 0.45f)
                         shape = NightArchShape(nightDome(playProgress.value))
                         clip = true
                     },
@@ -581,6 +584,7 @@ private fun NightCreditsEyebrow(eyebrow: PlayerCreditsEyebrow) {
             style = NightEyebrowStyle,
             textAlign = TextAlign.Center,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .clip(CircleShape)
                 .derbisPressable(onClick = eyebrow.onClick, role = Role.Button)
@@ -674,7 +678,16 @@ private fun NightSpecChip() {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DerbisPlayerDesign.SpaceSm)
     ) {
-        PlayerIcon(Icons.Rounded.GraphicEq, chipFg, Modifier.size(14.dp))
+        val badgeIconRes = audioQualityBadgeDrawableRes(label)
+        if (badgeIconRes != null) {
+            AudioQualityVectorBadgeIcon(
+                drawableRes = badgeIconRes,
+                tint = chipFg,
+                height = 11.dp
+            )
+        } else {
+            PlayerIcon(Icons.Rounded.GraphicEq, chipFg, Modifier.size(14.dp))
+        }
         Text(
             text = label,
             color = chipFg,
@@ -1088,6 +1101,7 @@ private fun NightChip(
                 color = content,
                 style = NightChipLabelStyle,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.clearAndSetSemantics { }
             )
         }

@@ -17,6 +17,10 @@
 package com.yasuda.derbis.ui.theme
 
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -24,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
@@ -32,8 +37,10 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
@@ -41,6 +48,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
@@ -90,11 +98,12 @@ val LiquidGlassInter: androidx.compose.ui.text.font.FontFamily = androidx.compos
     androidx.compose.ui.text.font.Font(R.font.inter_extrabold, androidx.compose.ui.text.font.FontWeight.ExtraBold)
 )
 
-/** `--glass` : linear-gradient(135deg,rgba(255,255,255,.1),rgba(255,255,255,.025)) */
+/** Smoked Obsidian glass body gradient: deep smoked tint with subtle top-left sheen. */
 private val liquidGlassGradient = Brush.linearGradient(
     colorStops = arrayOf(
-        0.0f to Color.White.copy(alpha = 0.10f),
-        1.0f to Color.White.copy(alpha = 0.025f)
+        0.0f to Color(0xFF141620).copy(alpha = 0.56f),
+        0.48f to Color(0xFF090A12).copy(alpha = 0.62f),
+        1.0f to Color(0xFF05060B).copy(alpha = 0.70f)
     )
 )
 
@@ -151,24 +160,18 @@ fun colorMixOnBase(accent: Color, accentFraction: Float, base: Color): Color =
 /* ------------------------------------------------- rim + dispersion */
 
 /**
- * The mandatory final rim (README §2.3) approximated on Compose:
- *
- *   inset 0 0 0 .6px rgba(255,255,255,.4)      → [LAYER_INNER_HAIRLINE]
- *   inset 1.5px 2px 2px -1px rgba(255,255,255,.7) → top-leading sheen stroke
- *   inset -1.5px -2.5px 3px -1px rgba(255,255,255,.4) → bottom-trailing sheen stroke
- *   inset 0 0 30px rgba(255,255,255,.06)       → soft inner glow (edge weighted)
- *   inset 3px 0 7px -3px rgba(0,230,255,.18)   → cyan left edge band
- *   inset -3px 0 7px -3px rgba(255,60,140,.16) → magenta right edge band
+ * Smoked Obsidian specular rim: subtle inner edge glow, razor-sharp 135-degree silver
+ * catchlight, and optional edge dispersion (disabled by default for stealth dark glass).
  */
 fun Modifier.liquidGlassRim(
     shape: Shape,
-    innerGlow: Float = 0.06f,
-    dispersionStart: Float = 0.18f,
-    dispersionEnd: Float = 0.16f,
-    sheenTop: Float = 0.7f,
-    sheenBottom: Float = 0.4f,
-    sheenBottomStroke: Dp = 3.dp,
-    hairline: Float = 0.4f
+    innerGlow: Float = 0.04f,
+    dispersionStart: Float = 0f,
+    dispersionEnd: Float = 0f,
+    sheenTop: Float = 0.52f,
+    sheenBottom: Float = 0.18f,
+    sheenBottomStroke: Dp = 2.dp,
+    hairline: Float = 0.24f
 ): Modifier = composed {
     drawWithContent {
         drawContent()
@@ -179,7 +182,6 @@ fun Modifier.liquidGlassRim(
             is Outline.Generic -> outline.path
         }
         clipRect {
-            // inset 0 0 30px rgba(255,255,255,.06): the panes light up softly at the rim.
             drawRect(
                 brush = Brush.radialGradient(
                     colors = listOf(Color.Transparent, Color.White.copy(alpha = innerGlow)),
@@ -187,64 +189,63 @@ fun Modifier.liquidGlassRim(
                     radius = size.maxDimension * 0.72f
                 )
             )
-            // Edge dispersion: cyan bleeding in from the leading edge, magenta from the trailing edge.
-            val band = 7.dp.toPx()
-            drawRect(
-                brush = Brush.horizontalGradient(
-                    colors = listOf(LiquidGlassDispersionCyan.copy(alpha = dispersionStart), Color.Transparent),
-                    startX = 0f,
-                    endX = band
-                ),
-                size = Size(band, size.height)
-            )
-            drawRect(
-                brush = Brush.horizontalGradient(
-                    colors = listOf(Color.Transparent, LiquidGlassDispersionMagenta.copy(alpha = dispersionEnd)),
-                    startX = size.width - band,
-                    endX = size.width
-                ),
-                topLeft = Offset(size.width - band, 0f),
-                size = Size(band, size.height)
-            )
-            // Top-leading sheen: inset 1.5px 2px 2px -1px rgba(255,255,255,.7)
+            if (dispersionStart > 0f || dispersionEnd > 0f) {
+                val band = 7.dp.toPx()
+                if (dispersionStart > 0f) {
+                    drawRect(
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(LiquidGlassDispersionCyan.copy(alpha = dispersionStart), Color.Transparent),
+                            startX = 0f,
+                            endX = band
+                        ),
+                        size = Size(band, size.height)
+                    )
+                }
+                if (dispersionEnd > 0f) {
+                    drawRect(
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(Color.Transparent, LiquidGlassDispersionMagenta.copy(alpha = dispersionEnd)),
+                            startX = size.width - band,
+                            endX = size.width
+                        ),
+                        topLeft = Offset(size.width - band, 0f),
+                        size = Size(band, size.height)
+                    )
+                }
+            }
             drawPath(
                 path,
-                brush = Brush.verticalGradient(
-                    0f to Color.White.copy(alpha = sheenTop),
-                    0.18f to Color.White.copy(alpha = sheenTop * 0.17f),
-                    0.38f to Color.Transparent
+                brush = Brush.linearGradient(
+                    0.0f to Color.White.copy(alpha = sheenTop),
+                    0.22f to Color.White.copy(alpha = sheenTop * 0.22f),
+                    0.44f to Color.Transparent
                 ),
-                style = Stroke(width = 2.2.dp.toPx())
+                style = Stroke(width = 1.8.dp.toPx())
             )
-            // Bottom-trailing sheen: inset -1.5px -2.5px 3px -1px rgba(255,255,255,.4)
             drawPath(
                 path,
-                brush = Brush.verticalGradient(
-                    1f to Color.White.copy(alpha = sheenBottom),
-                    0.82f to Color.White.copy(alpha = sheenBottom * 0.25f),
-                    0.62f to Color.Transparent
+                brush = Brush.linearGradient(
+                    0.56f to Color.Transparent,
+                    0.80f to Color.White.copy(alpha = sheenBottom * 0.28f),
+                    1.0f to Color.White.copy(alpha = sheenBottom)
                 ),
                 style = Stroke(width = sheenBottomStroke.toPx())
             )
-            // inset 0 0 0 .6px rgba(255,255,255,.4)
             drawPath(path, Color.White.copy(alpha = hairline), style = Stroke(width = 0.6.dp.toPx()))
         }
     }
 }
 
-/**
- * The `.dsp .dr` / `.dsp .dg` rim stack exactly as the reference spells it
- * (hairline .38, glow .07, top sheen .7, bottom sheen .35, cyan .2 / magenta .16).
- */
+/** Smoked Obsidian settings rim stack: clean silver catchlight with zero rainbow fringe. */
 fun Modifier.liquidGlassSettingsRim(shape: Shape): Modifier = liquidGlassRim(
     shape,
-    innerGlow = 0.07f,
-    dispersionStart = 0.20f,
-    dispersionEnd = 0.16f,
-    sheenTop = 0.70f,
-    sheenBottom = 0.35f,
-    sheenBottomStroke = 3.dp,
-    hairline = 0.38f
+    innerGlow = 0.04f,
+    dispersionStart = 0f,
+    dispersionEnd = 0f,
+    sheenTop = 0.50f,
+    sheenBottom = 0.16f,
+    sheenBottomStroke = 2.dp,
+    hairline = 0.22f
 )
 
 /* ------------------------------------------- settings page backdrop */
@@ -400,4 +401,91 @@ fun Modifier.liquidGlassSettingsTile(shape: Shape, accent: Color, a2: Color): Mo
         .background(brush)
         .border(1.5.dp, LiquidGlassSettingsBorder, shape)
         .liquidGlassSettingsRim(shape)
+}
+
+fun Modifier.obsidianGlassOrb(shadowDp: Dp = 10.dp): Modifier = this
+    .shadow(
+        elevation = shadowDp,
+        shape = CircleShape,
+        clip = false,
+        ambientColor = Color.Black.copy(alpha = 0.48f),
+        spotColor = Color.Black.copy(alpha = 0.48f)
+    )
+    .clip(CircleShape)
+    .background(LiquidGlassBrush)
+    .border(1.dp, LiquidGlassRimBorder, CircleShape)
+    .liquidGlassRim(
+        shape = CircleShape,
+        innerGlow = 0.05f,
+        dispersionStart = 0f,
+        dispersionEnd = 0f,
+        sheenTop = 0.56f,
+        sheenBottom = 0.20f,
+        sheenBottomStroke = 2.dp,
+        hairline = 0.26f
+    )
+
+fun Modifier.obsidianFeatheredBottom(fadeStart: Float = 0.62f): Modifier = this
+    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+    .drawWithContent {
+        drawContent()
+        drawRect(
+            brush = Brush.verticalGradient(
+                0f to Color.Black,
+                fadeStart.coerceIn(0.1f, 0.95f) to Color.Black,
+                1f to Color.Transparent
+            ),
+            blendMode = BlendMode.DstIn
+        )
+    }
+
+fun Modifier.obsidianSquish(
+    pressed: Boolean,
+    enabled: Boolean = true,
+    pressedScale: Float = 0.94f
+): Modifier = composed {
+    val scale by animateFloatAsState(
+        targetValue = if (pressed && enabled) pressedScale else 1f,
+        animationSpec = if (enabled) {
+            spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)
+        } else {
+            snap()
+        },
+        label = "obsidian-squish"
+    )
+    this.graphicsLayer {
+        scaleX = scale
+        scaleY = scale
+    }
+}
+
+val ObsidianSheetContainerColor = Color(0xFF0A0B12)
+
+fun Modifier.obsidianScreenBackdrop(): Modifier = composed {
+    if (DerbisIsLiquidGlass) {
+        this.liquidGlassSettingsBackdrop(LiquidGlassAccentFallback, LiquidGlassAccentFallback2, expanded = true)
+    } else {
+        this
+    }
+}
+
+fun Modifier.obsidianSheetSurface(
+    shape: Shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+): Modifier = composed {
+    if (DerbisIsLiquidGlass) {
+        this.liquidGlassSurface(shape, shadowDp = 24.dp, shadowAlpha = 0.56f)
+    } else {
+        this
+    }
+}
+
+fun Modifier.obsidianCardSurface(
+    shape: Shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
+    shadowDp: Dp = 8.dp
+): Modifier = composed {
+    if (DerbisIsLiquidGlass) {
+        this.liquidGlassSurface(shape, shadowDp = shadowDp, shadowAlpha = 0.34f)
+    } else {
+        this
+    }
 }

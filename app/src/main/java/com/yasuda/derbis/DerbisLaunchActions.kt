@@ -47,6 +47,7 @@ object DerbisLaunchActions {
     val pendingRelease = mutableStateOf<ReleaseLaunchRequest?>(null)
     val pendingSharedMedia = mutableStateOf<SharedMediaRequest?>(null)
     val pendingJamCode = mutableStateOf<String?>(null)
+    val pendingCollabCode = mutableStateOf<String?>(null)
 
     fun consumeFrom(intent: Intent?) {
         intent ?: return
@@ -83,6 +84,22 @@ object DerbisLaunchActions {
             ) {
                 uri.path?.removePrefix("/jam/")?.trim()
             } else null
+        }
+        val webCollabCode = dataUri?.let { uri ->
+            if ((uri.host.equals("derbis-web.vercel.app", ignoreCase = true) || uri.host.equals("derbis-web-jusnies-projects.vercel.app", ignoreCase = true)) &&
+                uri.path?.startsWith("/collab/") == true
+            ) {
+                uri.path?.removePrefix("/collab/")?.trim()
+            } else null
+        }
+        val collabLink = dataUri
+            ?.takeIf { it.scheme.equals("derbis", ignoreCase = true) && it.host.equals("collab", ignoreCase = true) }
+            ?.toString()
+        val effectiveCollabCode = collabLink ?: webCollabCode?.let { "derbis://collab/$it" }
+        if (!effectiveCollabCode.isNullOrBlank()) {
+            pendingCollabCode.value = effectiveCollabCode
+            intent.setDataAndType(null, null)
+            return
         }
         val jamLink = dataUri
             ?.takeIf { it.scheme.equals("derbis", ignoreCase = true) && it.host.equals("jam", ignoreCase = true) }

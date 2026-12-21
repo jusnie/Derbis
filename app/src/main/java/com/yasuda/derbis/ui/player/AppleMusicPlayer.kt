@@ -231,13 +231,15 @@ private fun AppleMusicPlayerArtwork(
         animationSpec = if (LocalAnimationsEnabled.current) spring(dampingRatio = 0.78f, stiffness = 420f) else spring(stiffness = 100_000f),
         label = "apple-player-artwork-elevation"
     )
+    val crossfade by PlaybackService.crossfadeProgressFlow.collectAsStateWithLifecycle()
+    val crossfadeDual = crossfade.supportsDualCoverVisual()
     Box(
         Modifier.size(size)
-            .graphicsLayer { alpha = 1f - canvasAlpha() }
+            .graphicsLayer { alpha = if (crossfadeDual) 1f else 1f - canvasAlpha() }
             .shadow(artElevation, RoundedCornerShape(AppleMusic13ArtworkCorner), clip = false,
                 ambientColor = Color.Black.copy(alpha = 0.38f), spotColor = Color.Black.copy(alpha = 0.52f))
     ) {
-        if (showStage) slots.stage(track, Modifier.fillMaxSize(), AppleMusic13ArtworkCorner)
+        if (showStage || crossfadeDual) slots.stage(track, Modifier.fillMaxSize(), AppleMusic13ArtworkCorner)
     }
 }
 
@@ -920,10 +922,19 @@ private fun AppleMusicAudioBadge(modifier: Modifier = Modifier, isCrossfading: B
                         )
                         .padding(horizontal = 7.dp, vertical = 2.dp)
                 ) {
-                    SoundWaveIcon(
-                        tint = badgeFg,
-                        modifier = Modifier.size(13.dp)
-                    )
+                    val badgeIconRes = audioQualityBadgeDrawableRes(currentState)
+                    if (badgeIconRes != null) {
+                        AudioQualityVectorBadgeIcon(
+                            drawableRes = badgeIconRes,
+                            tint = badgeFg,
+                            height = 11.dp
+                        )
+                    } else {
+                        SoundWaveIcon(
+                            tint = badgeFg,
+                            modifier = Modifier.size(13.dp)
+                        )
+                    }
                     Text(
                         currentState,
                         maxLines = 1,

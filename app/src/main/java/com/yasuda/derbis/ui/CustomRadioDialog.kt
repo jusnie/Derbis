@@ -46,6 +46,7 @@ internal fun CustomRadioDialog(
     val shape = if (DerbisSkinManagesLayout) MaterialTheme.shapes.medium else RoundedCornerShape(28.dp)
     AlertDialog(
         onDismissRequest = { if (!saving) onDismiss() },
+        containerColor = if (com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass) com.yasuda.derbis.ui.theme.ObsidianSheetContainerColor else androidx.compose.material3.AlertDialogDefaults.containerColor,
         icon = { Icon(Icons.Rounded.Podcasts, null, Modifier.size(56.dp).background(MaterialTheme.colorScheme.secondaryContainer, shape).padding(12.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer) },
         title = { Text(if (station == null) copy.add else copy.edit) },
         text = {

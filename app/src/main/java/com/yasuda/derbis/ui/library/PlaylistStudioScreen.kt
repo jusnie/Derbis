@@ -109,6 +109,7 @@ import com.yasuda.derbis.viewmodel.PlaylistStudioSaveState
 import com.yasuda.derbis.viewmodel.PlaylistStudioSession
 import com.yasuda.derbis.viewmodel.PlaylistStudioUndoKind
 import kotlinx.coroutines.delay
+import com.yasuda.derbis.ui.theme.obsidianScreenBackdrop
 
 private const val UndoVisibleMs = 5_000L
 private val StudioGutter = 16.dp
@@ -146,6 +147,7 @@ internal fun PlaylistStudioScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(DerbisInk)
+            .obsidianScreenBackdrop()
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val wide = maxWidth.value >= StudioWideBreakpointDp

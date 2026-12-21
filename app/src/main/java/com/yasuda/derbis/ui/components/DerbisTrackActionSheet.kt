@@ -109,6 +109,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import com.yasuda.derbis.ui.theme.DerbisTypeRhythm
+import com.yasuda.derbis.ui.theme.obsidianSheetSurface
 
 private const val TrackActionSheetExitMs = 210
 private const val TrackActionSheetEnterMs = 260
@@ -245,21 +246,23 @@ internal fun DerbisTrackActionSheet(
             enter = sheetEnter,
             exit = sheetExit
         ) {
+            val glass = com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = 620.dp)
                     .offset { IntOffset(0, dragOffset.value.roundToInt()) }
+                    .obsidianSheetSurface(TrackActionSheetShape)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                         onClick = {}
                     ),
-                color = trackActionSheetSurface,
-                border = BorderStroke(1.dp, trackActionSheetBorder),
+                color = if (glass) Color.Transparent else trackActionSheetSurface,
+                border = if (glass) null else BorderStroke(1.dp, trackActionSheetBorder),
                 shape = TrackActionSheetShape,
                 tonalElevation = 0.dp,
-                shadowElevation = 26.dp
+                shadowElevation = if (glass) 0.dp else 26.dp
             ) {
                 Column(
                     modifier = Modifier

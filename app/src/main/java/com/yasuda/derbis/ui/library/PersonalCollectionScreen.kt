@@ -97,6 +97,8 @@ import com.yasuda.derbis.viewmodel.DerbisUiState
 import com.yasuda.derbis.viewmodel.LibraryViewModel
 import com.yasuda.derbis.viewmodel.PersonalCollectionEvent
 import kotlinx.coroutines.flow.Flow
+import androidx.compose.ui.graphics.Color
+import com.yasuda.derbis.ui.theme.obsidianScreenBackdrop
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -143,7 +145,10 @@ internal fun PersonalCollectionScreen(
 
     fun play(list: List<Track>, start: Track) = viewModel.playLocalTracks(list, start)
 
-    Surface(color = DerbisInk, modifier = Modifier.fillMaxSize()) {
+    Surface(
+        color = if (com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass) Color.Transparent else DerbisInk,
+        modifier = Modifier.fillMaxSize().obsidianScreenBackdrop()
+    ) {
         Box(modifier = Modifier.fillMaxSize()) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize().derbisSafeTopPadding(),

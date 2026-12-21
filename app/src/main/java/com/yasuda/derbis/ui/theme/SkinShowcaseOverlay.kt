@@ -25,13 +25,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.activity.compose.BackHandler
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,6 +61,7 @@ import com.yasuda.derbis.ui.i18n.DerbisSkinStrings
 import com.yasuda.derbis.ui.i18n.LocalDerbisStrings
 import com.yasuda.derbis.ui.i18n.homeStudioCopy
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
+import kotlinx.coroutines.launch
 
 /**
  * The Liquid Glass skin showcase — music-home.html `.skp`. A full-screen page: two-blob hero
@@ -71,6 +75,7 @@ internal fun DerbisSkinShowcaseOverlay(
     onApply: (DerbisSkin) -> Unit,
     onClose: () -> Unit
 ) {
+    BackHandler(onBack = onClose)
     val strings = LocalDerbisStrings.current
     val studioCopy = strings.homeStudioCopy
     val code = strings.code
@@ -163,7 +168,8 @@ internal fun DerbisSkinShowcaseOverlay(
                             )
                         )
                     }
-                    .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(36.dp))
+                    .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(36.dp))
+                    .liquidGlassRim(RoundedCornerShape(36.dp), sheenTop = 0.54f, sheenBottom = 0.18f)
                     .pointerInput(Unit) {
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false)
@@ -213,11 +219,13 @@ internal fun DerbisSkinShowcaseOverlay(
                 // .skst — two floating sketches, home behind and player in front, with 3D tilt.
                 val cameraDistance = 10f * density.density
                 Box(
-                    modifier = Modifier.graphicsLayer {
-                        rotationY = tilt.x
-                        rotationX = tilt.y
-                        this.cameraDistance = cameraDistance
-                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .graphicsLayer {
+                            rotationY = tilt.x
+                            rotationX = tilt.y
+                            this.cameraDistance = cameraDistance
+                        },
                     contentAlignment = Alignment.Center
                 ) {
                     SkinPhonePreview(
@@ -264,8 +272,10 @@ internal fun DerbisSkinShowcaseOverlay(
             }
 
             // .skrow + .skdots
-            val listState = rememberLazyListState()
             val skins = DerbisSkin.entries
+            val initialIndex = remember(applied) { skins.indexOf(applied).coerceAtLeast(0) }
+            val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialIndex)
+            val carouselScope = rememberCoroutineScope()
             LazyRow(
                 state = listState,
                 flingBehavior = rememberSnapFlingBehavior(listState),
@@ -287,12 +297,22 @@ internal fun DerbisSkinShowcaseOverlay(
                                 if (isSelected) accent else Color.White.copy(alpha = 0.16f),
                                 RoundedCornerShape(28.dp)
                             )
-                            .clickable(role = Role.RadioButton) { preview = skin }
+                            .clickable(role = Role.RadioButton) {
+                                preview = skin
+                                carouselScope.launch { listState.animateScrollToItem(index) }
+                            }
                             .padding(9.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            SkinPhonePreview(skin, 0.dp, Modifier.fillMaxWidth().height(150.dp))
+                            SkinPhonePreview(
+                                skin,
+                                18.dp,
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(150.dp)
+                                    .clip(RoundedCornerShape(18.dp))
+                            )
                             Text(
                                 skin.displayName(),
                                 color = LiquidGlassInk,
@@ -390,7 +410,13 @@ internal fun DerbisSkinShowcaseOverlay(
             // The reset affordance, only when the applied skin is not Derbis Default.
             if (applied != DerbisSkin.Default) {
                 Spacer(modifier = Modifier.height(4.dp))
-                SkinManagedNotice(resetToDefault)
+                if (isApplied) {
+                    TextButton(onClick = resetToDefault) {
+                        Text(DerbisSkin.Default.displayName(), color = Color.White.copy(alpha = 0.78f))
+                    }
+                } else {
+                    SkinManagedNotice(resetToDefault)
+                }
             }
             Spacer(modifier = Modifier.height(36.dp))
         }

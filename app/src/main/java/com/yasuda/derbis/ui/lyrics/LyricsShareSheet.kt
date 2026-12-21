@@ -184,7 +184,7 @@ internal fun LyricsShareSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = Color(0xFF00313A),
+        containerColor = if (com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass) com.yasuda.derbis.ui.theme.ObsidianSheetContainerColor else Color(0xFF00313A),
         contentColor = Color.White,
         dragHandle = null
     ) {

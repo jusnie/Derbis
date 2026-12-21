@@ -34,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
@@ -122,6 +123,13 @@ internal fun PlayerExpressiveDeck(
                 track,
                 Modifier
                     .size(side)
+                    .shadow(
+                        elevation = 22.dp,
+                        shape = artworkShape,
+                        clip = false,
+                        ambientColor = surfaces.hero.copy(alpha = 0.45f),
+                        spotColor = surfaces.hero.copy(alpha = 0.45f)
+                    )
                     .clip(artworkShape),
                 ExpressiveStageCorner
             )

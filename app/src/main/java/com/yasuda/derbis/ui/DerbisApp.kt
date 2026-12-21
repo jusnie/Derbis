@@ -346,6 +346,8 @@ import com.yasuda.derbis.ui.theme.DerbisIsPixel
 import com.yasuda.derbis.ui.theme.PixelPalette
 import com.yasuda.derbis.ui.theme.PixelDesign
 import com.yasuda.derbis.ui.theme.SkinSelector
+import com.yasuda.derbis.ui.theme.obsidianCardSurface
+import com.yasuda.derbis.ui.theme.obsidianGlassOrb
 import com.yasuda.derbis.ui.i18n.NavStudioText
 import com.yasuda.derbis.ui.i18n.navigationStudioCopy
 import com.yasuda.derbis.ui.i18n.tabBarCopy
@@ -2178,6 +2180,18 @@ fun DerbisApp(
             DerbisLaunchActions.pendingJamCode.value = null
         }
     }
+    val pendingCollabCode by DerbisLaunchActions.pendingCollabCode
+    LaunchedEffect(pendingCollabCode) {
+        pendingCollabCode?.let { code ->
+            com.yasuda.derbis.feature.collab.CollaborativePlaylistStore.init(toastContext)
+            val targetPlaylist = state.openPlaylist ?: state.playlists.firstOrNull()
+            val targetId = targetPlaylist?.id ?: "collab-${com.yasuda.derbis.feature.collab.CollaborativePlaylistSync.normalizeCollabCode(code)}"
+            val targetName = targetPlaylist?.name ?: "Shared Playlist"
+            com.yasuda.derbis.feature.collab.CollaborativePlaylistStore.joinByInviteCode(targetId, targetName, code)
+            viewModel.selectTab(DerbisTab.Library)
+            DerbisLaunchActions.pendingCollabCode.value = null
+        }
+    }
     val pendingArtist by DerbisLaunchActions.pendingArtist
     LaunchedEffect(pendingArtist) {
         pendingArtist?.let { artistName ->
@@ -3120,6 +3134,7 @@ fun DerbisApp(
                         artwork = onboardingArtwork,
                         youtubeMusic = youtubeMusicState,
                         onTasteLanguage = viewModel::loadOnboardingArtwork,
+                        onCountrySelected = viewModel::loadOnboardingArtworkForCountry,
                         onConnectYoutubeMusic = { code ->
                             youtubeMusicViewModel.open(code)
                             youtubeMusicViewModel.beginLogin()
@@ -3129,7 +3144,15 @@ fun DerbisApp(
                         onAppearance = { light ->
                             viewModel.setThemePreset(if (light) DerbisThemes.FROST else DerbisThemes.DERBIS_AURA)
                         },
-                        onDone = viewModel::completeOnboarding
+                        onDone = { name, tastes, languageCode, countryCode, avatarIconId ->
+                            viewModel.completeOnboarding(
+                                name = name,
+                                tasteIds = tastes,
+                                languageCode = languageCode,
+                                countryCode = countryCode,
+                                avatarIconId = avatarIconId
+                            )
+                        }
                     )
                 }
             }
@@ -18311,9 +18334,8 @@ private fun SearchHeader(
         label = "search-field-icon"
     )
     val liquidGlassField = DerbisIsLiquidGlass
-    // Liquid Glass (.sbox): r16 field, no expressive corner morph.
     val fieldCorner = if (liquidGlassField) {
-        16.dp
+        28.dp
     } else {
         derbisExpressiveToggleCorner(
             checked = fieldFocused,
@@ -18326,11 +18348,11 @@ private fun SearchHeader(
     val fieldGlassModifier = if (liquidGlassField) {
         Modifier.derbisGlass(
             shape = fieldShape,
-            baseTint = Color.White,
-            fallbackColor = fieldContainer.copy(alpha = 0.68f),
-            fallbackBorderColor = Color.White.copy(alpha = if (fieldFocused) 0.46f else 0.28f),
+            baseTint = Color(0xFF07080E),
+            fallbackColor = Color(0xFF0A0C14).copy(alpha = 0.72f),
+            fallbackBorderColor = Color.White.copy(alpha = if (fieldFocused) 0.42f else 0.18f),
             intensity = if (fieldFocused) DerbisGlassIntensity.Strong else DerbisGlassIntensity.Standard,
-            artworkTint = DerbisActivePalette.cyan
+            artworkTint = null
         )
     } else {
         Modifier
@@ -18358,7 +18380,7 @@ private fun SearchHeader(
             shape = fieldShape,
             modifier = Modifier
                 .weight(1f)
-                .heightIn(min = if (liquidGlassField) 48.dp else 60.dp)
+                .heightIn(min = if (liquidGlassField) 50.dp else 60.dp)
                 .then(fieldGlassModifier)
         ) {
             Row(
@@ -18372,7 +18394,13 @@ private fun SearchHeader(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .size(40.dp)
-                        .background(searchBadgeColor, MaterialShapes.Cookie4Sided.toShape())
+                        .then(
+                            if (liquidGlassField) {
+                                Modifier.obsidianGlassOrb(4.dp)
+                            } else {
+                                Modifier.background(searchBadgeColor, MaterialShapes.Cookie4Sided.toShape())
+                            }
+                        )
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Search,
@@ -18876,7 +18904,7 @@ private fun SearchQuerySuggestionChip(
             ),
         contentAlignment = Alignment.Center
     ) {
-        val chipShape = RoundedCornerShape(corner)
+        val chipShape = if (DerbisIsLiquidGlass) CircleShape else RoundedCornerShape(corner)
         Row(
             modifier = Modifier
                 .widthIn(max = 280.dp)
@@ -18885,11 +18913,11 @@ private fun SearchQuerySuggestionChip(
                     if (DerbisIsLiquidGlass) {
                         Modifier.derbisGlass(
                             shape = chipShape,
-                            baseTint = Color.White,
-                            fallbackColor = scheme.surfaceContainerHigh.copy(alpha = 0.68f),
-                            fallbackBorderColor = Color.White.copy(alpha = 0.26f),
+                            baseTint = Color(0xFF07080E),
+                            fallbackColor = Color(0xFF0A0C14).copy(alpha = 0.68f),
+                            fallbackBorderColor = Color.White.copy(alpha = 0.18f),
                             intensity = DerbisGlassIntensity.Subtle,
-                            artworkTint = DerbisActivePalette.cyan
+                            artworkTint = null
                         )
                     } else {
                         Modifier.background(scheme.surfaceContainerHigh)
@@ -22307,6 +22335,9 @@ private fun SettingsOverlay(
     val settingsPageStates = rememberSaveableStateHolder()
     var lgToastMessage by remember { mutableStateOf<String?>(null) }
     var skinShowcaseOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(DerbisIsLiquidGlass) {
+        if (!DerbisIsLiquidGlass) skinShowcaseOpen = false
+    }
     val batteryContext = LocalContext.current
     val batteryLifecycleOwner = LocalLifecycleOwner.current
     var batteryCheckToken by remember { mutableStateOf(0) }
@@ -22333,9 +22364,15 @@ private fun SettingsOverlay(
         onDispose { batteryLifecycleOwner.lifecycle.removeObserver(observer) }
     }
     fun navigateSettingsBack() {
-        if (activeCategory != null) activeCategory = null else activeOverview = null
+        if (skinShowcaseOpen && DerbisIsLiquidGlass) {
+            skinShowcaseOpen = false
+        } else if (activeCategory != null) {
+            activeCategory = null
+        } else {
+            activeOverview = null
+        }
     }
-    BackHandler(enabled = backEnabled && (activeCategory != null || activeOverview != null)) {
+    BackHandler(enabled = backEnabled && ((skinShowcaseOpen && DerbisIsLiquidGlass) || activeCategory != null || activeOverview != null)) {
         navigateSettingsBack()
     }
     LaunchedEffect(settingsQuery) {
@@ -22680,6 +22717,9 @@ private fun SettingsOverlay(
                             }
                         }
                         "skins" -> {
+                            item {
+                                SettingsSkinSelection(interfaceSettings, onInterfaceSettings)
+                            }
                             if (DerbisIsLiquidGlass) {
                                 item(key = "skin-showcase", contentType = "skin-showcase") {
                                     SettingsButton(
@@ -22688,10 +22728,6 @@ private fun SettingsOverlay(
                                         subtitle = interfaceSettings.skin.displayName(),
                                         onClick = { skinShowcaseOpen = true }
                                     )
-                                }
-                            } else {
-                                item {
-                                    SettingsSkinSelection(interfaceSettings, onInterfaceSettings)
                                 }
                             }
                         }
@@ -23999,6 +24035,7 @@ private fun SettingsOverlay(
                 com.yasuda.derbis.ui.theme.DerbisSkinShowcaseOverlay(
                     applied = interfaceSettings.skin,
                     onApply = { skin ->
+                        if (skin != DerbisSkin.LiquidGlass) skinShowcaseOpen = false
                         onInterfaceSettings(
                             interfaceSettings.copy(
                                 skin = skin,
@@ -24261,9 +24298,20 @@ private fun DiscordRichPresenceSettingsPanel() {
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 6.dp)
-                    .clip(cardShape)
-                    .background(cardFill)
-                    .border(1.dp, cardBorder, cardShape)
+                    .then(
+                        when {
+                            DerbisIsLiquidGlass -> Modifier.obsidianCardSurface(cardShape)
+                            pixel -> Modifier
+                                .padding(end = PixelDesign.shadowOffset, bottom = PixelDesign.shadowOffset)
+                                .pixelHardShadow()
+                                .background(cardFill, cardShape)
+                                .border(PixelDesign.border, cardBorder, cardShape)
+                            else -> Modifier
+                                .clip(cardShape)
+                                .background(cardFill)
+                                .border(1.dp, cardBorder, cardShape)
+                        }
+                    )
                     .padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -24346,6 +24394,133 @@ private fun DiscordRichPresenceSettingsPanel() {
                         discord.setLyricsEnabled(context, value)
                     }
                 )
+
+                val rpcCardShape = if (pixel) RectangleShape else RoundedCornerShape(18.dp)
+                val rpcSurface = if (pixel) PixelPalette.ink else Color(0xFF111214)
+                val rpcButtonFill = if (pixel) PixelPalette.panel else Color(0xFF2B2D31)
+                val rpcTitleColor = if (pixel) PixelPalette.text else Color(0xFFF2F3F5)
+                val rpcSubColor = if (pixel) PixelPalette.muted else Color(0xFFB5BAC1)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 6.dp)
+                        .then(
+                            if (DerbisIsLiquidGlass) {
+                                Modifier.obsidianCardSurface(rpcCardShape)
+                            } else {
+                                Modifier
+                                    .clip(rpcCardShape)
+                                    .background(rpcSurface)
+                                    .border(1.dp, cardBorder, rpcCardShape)
+                            }
+                        )
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = "LISTENING TO DERBIS",
+                        color = if (pixel) PixelPalette.cyan else Color(0xFF5865F2),
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 0.8.sp
+                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Box(modifier = Modifier.size(62.dp)) {
+                            Box(
+                                modifier = Modifier
+                                    .size(58.dp)
+                                    .clip(if (pixel) RectangleShape else RoundedCornerShape(10.dp))
+                                    .background(if (pixel) PixelPalette.panelSoft else Color(0xFF2B2D31)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = DiscordBrandVector,
+                                    contentDescription = null,
+                                    tint = DiscordBrandColor,
+                                    modifier = Modifier.size(28.dp)
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .size(22.dp)
+                                    .clip(if (pixel) RectangleShape else CircleShape)
+                                    .background(if (pixel) PixelPalette.cyan else Color(0xFF5865F2))
+                                    .border(2.dp, rpcSurface, if (pixel) RectangleShape else CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.MusicNote,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(12.dp)
+                                )
+                            }
+                        }
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = if (lyricsInPresence) "♪ Live synced lyric line" else "Now Playing Track",
+                                color = rpcTitleColor,
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = if (lyricsInPresence) "Artist — Track Title" else "by Artist · Album / Lossless",
+                                color = rpcSubColor,
+                                fontSize = 12.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(4.dp)
+                                    .clip(RoundedCornerShape(50))
+                                    .background(rpcSubColor.copy(alpha = 0.25f))
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth(0.58f)
+                                        .height(4.dp)
+                                        .clip(RoundedCornerShape(50))
+                                        .background(if (pixel) PixelPalette.cyan else Color.White)
+                                )
+                            }
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf("Listen on Derbis", "View Artist").forEach { btnLabel ->
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(if (pixel) RectangleShape else RoundedCornerShape(8.dp))
+                                    .background(rpcButtonFill)
+                                    .padding(vertical = 8.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = btnLabel,
+                                    color = rpcTitleColor,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                }
             }
 
             SettingsButton(
@@ -30514,15 +30689,15 @@ private fun DerbisExploreShortcutTile(
     val pixel = DerbisIsPixel
     val skinned = DerbisSkinManagesLayout
     val iconShape = if (skinned) SkinChrome.iconShape else entry.polygon.toShape()
-    val tileShape = exploreShortcutShape()
+    val tileShape = if (DerbisIsLiquidGlass) RoundedCornerShape(20.dp) else exploreShortcutShape()
     val tileSurface = if (DerbisIsLiquidGlass) {
         Modifier.derbisGlass(
             shape = tileShape,
-            baseTint = entry.container,
-            fallbackColor = DerbisPanel.copy(alpha = 0.72f),
-            fallbackBorderColor = Color.White.copy(alpha = 0.30f),
+            baseTint = Color(0xFF07080E),
+            fallbackColor = Color(0xFF0A0C14).copy(alpha = 0.70f),
+            fallbackBorderColor = Color.White.copy(alpha = 0.18f),
             intensity = DerbisGlassIntensity.Subtle,
-            artworkTint = DerbisActivePalette.cyan
+            artworkTint = null
         )
     } else {
         Modifier.background(if (skinned) DerbisPanel else lerp(colors.surfaceContainerHigh, entry.container, 0.32f))
@@ -30547,14 +30722,21 @@ private fun DerbisExploreShortcutTile(
             modifier = Modifier
                 .size(46.dp)
                 .graphicsLayer { rotationZ = rotation }
-                .clip(iconShape)
-                .background(if (skinned) SkinChrome.iconBackground else entry.container),
+                .then(
+                    if (DerbisIsLiquidGlass) {
+                        Modifier.obsidianGlassOrb(6.dp)
+                    } else {
+                        Modifier
+                            .clip(iconShape)
+                            .background(if (skinned) SkinChrome.iconBackground else entry.container)
+                    }
+                ),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = entry.icon,
                 contentDescription = null,
-                tint = if (skinned) SkinChrome.iconTint else entry.content,
+                tint = if (DerbisIsLiquidGlass) Color(0xFFF5F5F7) else if (skinned) SkinChrome.iconTint else entry.content,
                 modifier = Modifier
                     .size(22.dp)
                     .graphicsLayer { rotationZ = -rotation }

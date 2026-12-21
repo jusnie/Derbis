@@ -6,6 +6,8 @@ data class CrossfadeProgress(
     val fraction: Float = 0f,
     val fromTitle: String = "",
     val toTitle: String = "",
+    val fromArtworkUrl: String = "",
+    val toArtworkUrl: String = "",
     /** Queue identity of the incoming deck after its logical handoff has begun. */
     val toQueueIdentity: String = "",
     /** Position reported from the audible incoming deck, never the outgoing primary deck. */

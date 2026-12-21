@@ -53,6 +53,7 @@ import com.yasuda.derbis.ui.theme.DerbisInk
 import com.yasuda.derbis.ui.theme.DerbisMuted
 import com.yasuda.derbis.ui.theme.DerbisPanel
 import com.yasuda.derbis.ui.theme.DerbisText
+import com.yasuda.derbis.ui.theme.obsidianScreenBackdrop
 
 @Composable
 internal fun DerbisRecognitionOverlay(
@@ -75,7 +76,7 @@ internal fun DerbisRecognitionOverlay(
     val strings = LocalDerbisStrings.current
     val busy = state is RecognitionState.Listening || state is RecognitionState.Identifying
 
-    Box(modifier = Modifier.fillMaxSize().background(DerbisInk)) {
+    Box(modifier = Modifier.fillMaxSize().background(DerbisInk).obsidianScreenBackdrop()) {
         LazyColumn(
             modifier = Modifier.fillMaxSize().derbisSafeTopPadding(),
             contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 140.dp),

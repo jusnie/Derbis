@@ -39,6 +39,7 @@ import android.graphics.Paint
 import android.graphics.RadialGradient
 import android.graphics.Shader
 import androidx.compose.animation.core.Animatable
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -108,11 +109,15 @@ import com.yasuda.derbis.domain.LyricsTranslationState
 import com.yasuda.derbis.domain.RepeatMode
 import com.yasuda.derbis.domain.Track
 import com.yasuda.derbis.ui.KaraokeWordTimedText
+import com.yasuda.derbis.ui.LocalAnimationsEnabled
 import com.yasuda.derbis.ui.MotionArtworkPresentation
 import com.yasuda.derbis.ui.components.formatSeekbarMillis
 import com.yasuda.derbis.ui.lyrics.wordHighlightTimings
 import com.yasuda.derbis.ui.preferredPlayerArtworkUrl
 import com.yasuda.derbis.ui.artwork.SeamlessArtworkImage
+import com.yasuda.derbis.ui.theme.obsidianFeatheredBottom
+import com.yasuda.derbis.ui.theme.obsidianGlassOrb
+import com.yasuda.derbis.ui.theme.obsidianSquish
 import com.yasuda.derbis.ui.theme.AppleMusicDesign
 import com.yasuda.derbis.ui.theme.AppleMusic13SfProFallbackFont
 import com.yasuda.derbis.viewmodel.DerbisUiState
@@ -294,27 +299,21 @@ private fun LgGlassCircleButton(
     onClick: () -> Unit,
     contentDescription: String,
     modifier: Modifier = Modifier,
-    size: Dp = 58.dp,
+    size: Dp = 48.dp,
     selected: Boolean = false,
     onClickWithCenter: ((Offset) -> Unit)? = null,
-    /** Mock mapping: 58dp chrome = .glass-btn (.92); the 44dp footer dock buttons are the reference's bare .ctrl icons (.88).
-     *  NOTE: the SRC pairs these with the dark glass .like/.lbtn/.glass-btn circle; the design owner
-     *  removed the circle chrome — glyphs stay bare, tap target and press scale unchanged. */
     pressScale: Float = 0.92f,
     content: @Composable () -> Unit
 ) {
-    val interaction = androidx.compose.foundation.interaction.MutableInteractionSource()
+    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val pressScale by animateFloatAsState(
-        targetValue = if (pressed) pressScale else 1f,
-        animationSpec = tween(150),
-        label = "lg-chrome-press"
-    )
+    val animations = LocalAnimationsEnabled.current
     var center by remember { mutableStateOf(Offset.Zero) }
     Box(
         modifier = modifier
-            .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
+            .obsidianSquish(pressed = pressed, enabled = animations, pressedScale = pressScale)
             .size(size)
+            .obsidianGlassOrb(shadowDp = if (selected) 14.dp else 10.dp)
             .semantics { this.contentDescription = contentDescription }
             .onGloballyPositioned { coords ->
                 val b = coords.boundsInRoot()
@@ -463,7 +462,7 @@ private object LgBackOutEasing : Easing {
 }
 
 @Composable
-private fun LgPlayPauseGlyph(playing: Boolean, modifier: Modifier = Modifier) {
+private fun LgPlayPauseGlyph(playing: Boolean, modifier: Modifier = Modifier, tint: Color = Color.White) {
     val morph by animateFloatAsState(
         targetValue = if (playing) 0f else 1f,
         animationSpec = tween(durationMillis = 480, easing = LgBackOutEasing),
@@ -481,10 +480,9 @@ private fun LgPlayPauseGlyph(playing: Boolean, modifier: Modifier = Modifier) {
             path.lineTo(v[6], v[7])
             path.close()
         }
-        // The source svg pairs fill:currentColor with a 3.5px round-join stroke.
         withTransform({ scale(size.width / 44f, size.height / 48f, Offset.Zero) }) {
-            drawPath(path, color = Color.White, style = Stroke(width = 3.5f, join = StrokeJoin.Round))
-            drawPath(path, color = Color.White)
+            drawPath(path, color = tint, style = Stroke(width = 3.5f, join = StrokeJoin.Round))
+            drawPath(path, color = tint)
         }
     }
 }
@@ -1015,20 +1013,14 @@ internal fun LiquidGlassPlayerScene(
         val rootSize = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
         val midStage = Offset(rootSize.width / 2f, rootSize.height * 0.62f)
 
-        // #bg — the iOS NowPlayingView .fill backdrop, ported verbatim: black canvas,
-        // sharp artwork full-bleed across the top 66% of the frame (0.94 alpha, blurred and
-        // dimmed to 0.26 in lyrics mode), black veil dipping to 0.04 at .25 and ramping to
-        // solid black by .80. The artzone and lyrics rail float over the art, controls sit
-        // on black — the reference the iOS app ships with.
-        Box(Modifier.fillMaxSize().background(Color.Black).zIndex(0f)) {
+        Box(Modifier.fillMaxSize().background(Color(0xFF050509)).zIndex(0f)) {
             SeamlessArtworkImage(
                 url = preferredPlayerArtworkUrl(track),
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .fillMaxHeight(0.66f)
-                    .graphicsLayer { alpha = if (lyrOn) 0.26f else 0.94f }
-                    .then(if (lyrOn) Modifier.blur(30.dp) else Modifier),
-                contentDescription = track.title,
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = if (lyrOn) 0.28f else 0.52f }
+                    .blur(if (lyrOn) 38.dp else 44.dp),
+                contentDescription = null,
                 fallback = {
                     com.yasuda.derbis.ui.InstantArtworkPlaceholder(
                         modifier = Modifier.fillMaxSize()
@@ -1038,15 +1030,60 @@ internal fun LiquidGlassPlayerScene(
             Box(
                 Modifier.fillMaxSize().background(
                     Brush.verticalGradient(
-                        0.00f to Color.Black.copy(alpha = 0.42f),
-                        0.25f to Color.Black.copy(alpha = if (lyrOn) 0.60f else 0.04f),
-                        0.50f to Color.Black.copy(alpha = if (lyrOn) 0.78f else 0.32f),
-                        0.66f to Color.Black.copy(alpha = 0.92f),
-                        0.80f to Color.Black,
-                        1.00f to Color.Black
+                        0.00f to Color(0xFF050509).copy(alpha = 0.48f),
+                        0.32f to Color(0xFF050509).copy(alpha = if (lyrOn) 0.64f else 0.34f),
+                        0.64f to Color(0xFF050509).copy(alpha = if (lyrOn) 0.80f else 0.72f),
+                        0.86f to Color(0xFF050509).copy(alpha = 0.94f),
+                        1.00f to Color(0xFF050509)
                     )
                 )
             )
+            CrossfadeSpotlightBackdropOverlay(modifier = Modifier.fillMaxSize())
+            if (!lyrOn) {
+                val heroSize = (maxWidth - 44.dp).coerceAtMost(maxHeight * 0.44f).coerceAtLeast(200.dp)
+                val crossfade by com.yasuda.derbis.player.PlaybackService.crossfadeProgressFlow.collectAsStateWithLifecycle()
+                if (state.animationsEnabled && !state.interfaceSettings.liteMode && crossfade.supportsDualCoverVisual()) {
+                    CrossfadeDualCoverStage(
+                        crossfade = crossfade,
+                        cornerRadius = 28.dp,
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .statusBarsPadding()
+                            .padding(top = 74.dp)
+                            .size(heroSize)
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .statusBarsPadding()
+                            .padding(top = 74.dp)
+                            .size(heroSize)
+                            .clip(RoundedCornerShape(28.dp))
+                            .obsidianFeatheredBottom(fadeStart = 0.62f)
+                    ) {
+                        com.yasuda.derbis.ui.MotionArtworkLayer(
+                            artwork = state.motionArtwork,
+                            enabled = state.motionArtworkEnabled && !state.interfaceSettings.liteMode && !lyrOn,
+                            cornerRadius = 28.dp,
+                            presentation = MotionArtworkPresentation.Card,
+                            quality = state.interfaceSettings.canvasQuality,
+                            modifier = Modifier.fillMaxSize()
+                        ) {
+                            SeamlessArtworkImage(
+                                url = preferredPlayerArtworkUrl(track),
+                                modifier = Modifier.fillMaxSize(),
+                                contentDescription = track.title,
+                                fallback = {
+                                    com.yasuda.derbis.ui.InstantArtworkPlaceholder(
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                }
+                            )
+                        }
+                    }
+                }
+            }
         }
 
         // The artzone: invisible gesture surface over the upper stage; press-and-hold wakes the
@@ -1142,40 +1179,61 @@ internal fun LiquidGlassPlayerScene(
         if (lyrOn && lyricsAvailable) {
             Row(
                 modifier = Modifier
-                    .align(Alignment.TopStart)
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
                     .statusBarsPadding()
                     .zIndex(2f)
-                    .padding(start = 28.dp, top = 92.dp, end = 24.dp),
+                    .padding(start = 20.dp, top = 78.dp, end = 20.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                SeamlessArtworkImage(
-                    url = preferredPlayerArtworkUrl(track),
-                    modifier = Modifier
-                        .size(96.dp)
-                        .clip(RoundedCornerShape(10.dp)),
-                    fallback = { com.yasuda.derbis.ui.InstantArtworkPlaceholder(modifier = Modifier.size(96.dp).clip(RoundedCornerShape(10.dp))) }
-                )
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = track.title,
-                        color = Color.White,
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = (-0.3).sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.padding(top = 3.dp)) {
-                        if (track.explicit) LgExplicitBadge(size = 15.dp)
-                        Text(
-                            text = track.artist,
-                            color = LgFg2,
-                            fontSize = 16.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    LgGlassCircleButton(
+                        onClick = { lyrOn = false },
+                        contentDescription = strings.close,
+                        size = 44.dp
+                    ) {
+                        androidx.compose.foundation.Canvas(modifier = Modifier.size(16.dp)) {
+                            val s = size.width / 24f
+                            val path = Path().apply {
+                                moveTo(5f * s, 5f * s); lineTo(19f * s, 19f * s)
+                                moveTo(19f * s, 5f * s); lineTo(5f * s, 19f * s)
+                            }
+                            drawPath(path, color = Color.White, style = Stroke(width = 2.4f * s, cap = StrokeCap.Round))
+                        }
                     }
+                    LgGlassCircleButton(
+                        onClick = { viewModel.setLyricsTranslationEnabled(!translateOn) },
+                        contentDescription = strings.glassTranslateLyrics,
+                        size = 44.dp,
+                        selected = translateOn
+                    ) {
+                        LgTranslateIcon(if (translateOn) LgAccent else Color.White, 22.dp)
+                    }
+                    LgGlassCircleButton(
+                        onClick = {
+                            viewModel.setKaraokeMode(!singOn)
+                            if (!singOn) {
+                                Toast.makeText(context, strings.glassSingAlongNote, Toast.LENGTH_LONG).show()
+                                val pt = centers["lSing"]
+                                if (pt != null) fx.burst(pt.x, pt.y, count = 10, distance = 40f, colors = listOf(Color.White, Color(0xFFFFD166), LgAccent), size = 5f, durationMs = 700)
+                            }
+                        },
+                        contentDescription = strings.glassSingAlong,
+                        size = 44.dp,
+                        selected = singOn,
+                        modifier = Modifier.onGloballyPositioned { centers["lSing"] = it.boundsInRoot().center }
+                    ) {
+                        LgSingIcon(if (singOn) LgAccent else Color.White, 22.dp)
+                    }
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     if (translationFeedback != null) {
                         Text(
                             text = translationFeedback,
@@ -1183,41 +1241,17 @@ internal fun LiquidGlassPlayerScene(
                             fontSize = 11.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(top = 3.dp)
+                            modifier = Modifier.widthIn(max = 120.dp)
                         )
                     }
-                }
-                LgGlassCircleButton(
-                    onClick = {
-                        viewModel.toggleFavorite(track)
-                        val pt = centerOf("lAdd", midStage)
-                        if (!isFavorite) {
-                            val gold = Color(0xFFFFD166)
-                            fx.burst(pt.x, pt.y, count = 14, distance = 52f, colors = listOf(LgAccent, Color.White, gold), size = 7f, durationMs = 750)
-                            fx.ring(pt.x, pt.y, r0 = 20f, r1 = 46f, LgAccent, width = 3f, durationMs = 520)
-                        }
-                    },
-                    contentDescription = strings.favorite,
-                    size = 44.dp,
-                    selected = isFavorite,
-                    modifier = Modifier.onGloballyPositioned { centers["lAdd"] = it.boundsInRoot().center }
-                ) {
-                    val lAddRotation by animateFloatAsState(
-                        targetValue = if (isFavorite) 135f else 0f,
-                        animationSpec = tween(400, easing = com.yasuda.derbis.ui.theme.DerbisMotion.Easings.MockMplay),
-                        label = "lg-ladd-rotate"
+                    SeamlessArtworkImage(
+                        url = preferredPlayerArtworkUrl(track),
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .border(1.dp, Color.White.copy(alpha = 0.20f), RoundedCornerShape(12.dp)),
+                        fallback = { com.yasuda.derbis.ui.InstantArtworkPlaceholder(modifier = Modifier.size(56.dp).clip(RoundedCornerShape(12.dp))) }
                     )
-                    androidx.compose.foundation.Canvas(modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = lAddRotation }) {
-                        val s = size.width / 24f
-                        val path = Path()
-                        path.moveTo(12f * s, 4.5f * s); path.lineTo(12f * s, 19.5f * s)
-                        path.moveTo(4.5f * s, 12f * s); path.lineTo(19.5f * s, 12f * s)
-                        drawPath(
-                            path,
-                            color = if (isFavorite) LgAccent else Color.White,
-                            style = Stroke(width = 2.2f * s, cap = androidx.compose.ui.graphics.StrokeCap.Round)
-                        )
-                    }
                 }
             }
         }
@@ -1235,40 +1269,10 @@ internal fun LiquidGlassPlayerScene(
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .fillMaxWidth()
-                    .padding(top = 205.dp)
-                    .height((maxHeight - 440.dp).coerceAtLeast(160.dp))
+                    .padding(top = 152.dp)
+                    .height((maxHeight - 380.dp).coerceAtLeast(180.dp))
                     .zIndex(2f)
             )
-            // translate / sing floating glass circles (.lbtn)
-            LgGlassCircleButton(
-                onClick = { viewModel.setLyricsTranslationEnabled(!translateOn) },
-                contentDescription = strings.glassTranslateLyrics,
-                size = 58.dp,
-                selected = translateOn,
-                modifier = Modifier.align(Alignment.CenterStart).zIndex(3f).padding(start = 24.dp)
-            ) {
-                LgTranslateIcon(if (translateOn) LgAccent else Color.White, 28.dp)
-            }
-            LgGlassCircleButton(
-                onClick = {
-                    viewModel.setKaraokeMode(!singOn)
-                    if (!singOn) {
-                        Toast.makeText(context, strings.glassSingAlongNote, Toast.LENGTH_LONG).show()
-                        val pt = centers["lSing"]
-                        if (pt != null) fx.burst(pt.x, pt.y, count = 10, distance = 40f, colors = listOf(Color.White, Color(0xFFFFD166), LgAccent), size = 5f, durationMs = 700)
-                    }
-                },
-                contentDescription = strings.glassSingAlong,
-                size = 58.dp,
-                selected = singOn,
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .zIndex(3f)
-                    .padding(end = 24.dp)
-                    .onGloballyPositioned { centers["lSing"] = it.boundsInRoot().center }
-            ) {
-                LgSingIcon(if (singOn) LgAccent else Color.White, 28.dp)
-            }
         }
 
         // ---- bottom cluster (.bottom) ----
@@ -1424,19 +1428,22 @@ internal fun LiquidGlassPlayerScene(
                         }
                     }
                 }
-                // play / pause with true shape morph
+                // play / pause — high-contrast white Obsidian circle with shape morph
                 val playInteraction = lgInteraction()
                 val playPressed by playInteraction.collectIsPressedAsState()
-                val playPressScale by animateFloatAsState(if (playPressed) 0.88f else 1f, tween(150), label = "lg-play-press")
+                val playAnimations = LocalAnimationsEnabled.current
                 Box(
                     modifier = Modifier
-                        .graphicsLayer { scaleX = playPressScale; scaleY = playPressScale }
-                        .size(64.dp)
+                        .obsidianSquish(pressed = playPressed, enabled = playAnimations, pressedScale = 0.90f)
+                        .size(72.dp)
+                        .shadow(16.dp, CircleShape, clip = false, ambientColor = Color.Black.copy(alpha = 0.55f), spotColor = Color.Black.copy(alpha = 0.55f))
+                        .clip(CircleShape)
+                        .background(Color(0xFFF5F5F7))
                         .clickable(interactionSource = playInteraction, indication = null, role = Role.Button) {
                             viewModel.togglePlay()
                             scope.launch {
-                                playPulse.snapTo(0.78f)
-                                playPulse.animateTo(1.08f, tween(110))
+                                playPulse.snapTo(0.84f)
+                                playPulse.animateTo(1.06f, tween(110))
                                 playPulse.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 320f))
                             }
                             val pt = centerOf("play", midStage)
@@ -1448,8 +1455,9 @@ internal fun LiquidGlassPlayerScene(
                 ) {
                     LgPlayPauseGlyph(
                         playing = state.isPlaying,
+                        tint = Color(0xFF07080E),
                         modifier = Modifier
-                            .size(44.dp, 48.dp)
+                            .size(30.dp, 32.dp)
                             .graphicsLayer {
                                 scaleX = playPulse.value
                                 scaleY = playPulse.value
@@ -1497,14 +1505,14 @@ internal fun LiquidGlassPlayerScene(
                 }
             }
 
-            // footer dock (.footer)
+            // footer dock — 4 Obsidian circular glass orbs (Lyrics, Favorite, MixLab/EQ, Queue)
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 LgGlassCircleButton(
-                    pressScale = 0.88f,
+                    pressScale = 0.90f,
                     onClick = {
                         if (!lyricsAvailable) {
                             Toast.makeText(context, strings.lyricsUnavailable, Toast.LENGTH_SHORT).show()
@@ -1517,34 +1525,52 @@ internal fun LiquidGlassPlayerScene(
                         }
                     },
                     contentDescription = strings.lyrics,
-                    size = 44.dp,
+                    size = 50.dp,
                     selected = lyrOn,
                     modifier = Modifier
                         .graphicsLayer { alpha = if (lyricsAvailable) 1f else 0.4f }
                         .onGloballyPositioned { centers["lyrics"] = it.boundsInRoot().center }
                 ) {
-                    LgLyricsIcon(if (lyrOn) LgAccent else Color.White, 24.dp)
+                    LgLyricsIcon(if (lyrOn) LgAccent else Color.White, 22.dp)
                 }
                 LgGlassCircleButton(
-                    pressScale = 0.88f,
+                    pressScale = 0.90f,
+                    onClick = {
+                        viewModel.toggleFavorite(track)
+                        if (!isFavorite) {
+                            val pt = centerOf("dockLike", midStage)
+                            val gold = Color(0xFFFFD166)
+                            fx.burst(pt.x, pt.y, count = 14, distance = 52f, colors = listOf(LgAccent, Color.White, gold), size = 7f, durationMs = 750)
+                            fx.ring(pt.x, pt.y, r0 = 20f, r1 = 46f, LgAccent, width = 3f, durationMs = 520)
+                        }
+                    },
+                    contentDescription = strings.favorite,
+                    size = 50.dp,
+                    selected = isFavorite,
+                    modifier = Modifier.onGloballyPositioned { centers["dockLike"] = it.boundsInRoot().center }
+                ) {
+                    LgCheckIcon(if (isFavorite) LgAccent else Color.White, 20.dp)
+                }
+                LgGlassCircleButton(
+                    pressScale = 0.90f,
                     onClick = {
                         viewModel.openMixLab()
                         val pt = centerOf("output", midStage)
                         fx.waves(pt.x, pt.y + 3f, LgAccent)
                     },
                     contentDescription = strings.mixLab,
-                    size = 44.dp,
+                    size = 50.dp,
                     modifier = Modifier.onGloballyPositioned { centers["output"] = it.boundsInRoot().center }
                 ) {
-                    LgHeadphonesIcon(Color.White, 24.dp)
+                    LgSlidersIcon(Color.White, 22.dp)
                 }
                 LgGlassCircleButton(
-                    pressScale = 0.88f,
+                    pressScale = 0.90f,
                     onClick = { viewModel.openQueue() },
                     contentDescription = strings.queue,
-                    size = 44.dp
+                    size = 50.dp
                 ) {
-                    LgQueueIcon(Color.White, 24.dp)
+                    LgQueueIcon(Color.White, 22.dp)
                 }
             }
         }

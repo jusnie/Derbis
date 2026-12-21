@@ -264,6 +264,7 @@ internal fun PlayerDerbisOneDeck(
         // dark and the ink on it is light. A flat paper ground made every cover look pasted onto a
         // sheet; this is the record the track came from.
         OneBackdrop(track = track)
+        CrossfadeSpotlightBackdropOverlay(modifier = Modifier.fillMaxSize())
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -300,6 +301,9 @@ internal fun PlayerDerbisOneDeck(
                             Modifier
                                 .size(side)
                                 .graphicsLayer {
+                                    shadowElevation = 24.dp.toPx()
+                                    ambientShadowColor = Color.Black.copy(alpha = 0.55f)
+                                    spotShadowColor = Color.Black.copy(alpha = 0.55f)
                                     shape = OneBlobShape
                                     clip = true
                                 },
@@ -764,7 +768,8 @@ private fun OneLyricsStrip(
                 fontSize = 9.5.sp,
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = 1.9.sp,
-                maxLines = 1
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             OneDockRow(actions = dockActions)
         }

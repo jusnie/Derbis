@@ -1,6 +1,7 @@
 package com.yasuda.derbis.ui.player
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -87,6 +89,18 @@ internal fun PlayerPosterDeck(
             slots.gestures(track, Modifier.matchParentSize())
             Box(
                 modifier = Modifier
+                    .fillMaxWidth()
+                    .height(112.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color.Black.copy(alpha = 0.52f),
+                            0.55f to Color.Black.copy(alpha = 0.18f),
+                            1f to Color.Transparent
+                        )
+                    )
+            )
+            Box(
+                modifier = Modifier
                     .derbisSafeTopPadding()
                     .padding(start = gutter, end = gutter, top = DerbisPlayerDesign.SpaceXs)
             ) {
@@ -146,6 +160,19 @@ private fun PosterHeadline(
             horizontalArrangement = Arrangement.spacedBy(DerbisPlayerDesign.SpaceMd)
         ) {
             Column(modifier = Modifier.weight(1f)) {
+                val eyebrow = playerDeckAlbumEyebrow(shown)
+                if (eyebrow.isNotBlank()) {
+                    Text(
+                        text = eyebrow,
+                        color = surfaces.contentFaint,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.6.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(bottom = 3.dp)
+                    )
+                }
                 val titleSize = if (compact) 26.sp else 32.sp
                 Text(
                     text = shown.title,

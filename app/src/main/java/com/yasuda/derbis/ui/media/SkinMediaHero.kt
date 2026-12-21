@@ -241,9 +241,14 @@ internal fun LiquidGlassMediaHero(
         Box(
             Modifier
                 .size(edge)
-                .liquidGlassSurface(RoundedCornerShape(28.dp), shadowDp = 24.dp, shadowAlpha = 0.45f)
+                .liquidGlassSurface(RoundedCornerShape(28.dp), shadowDp = 24.dp, shadowAlpha = 0.50f)
         ) {
-            Box(Modifier.fillMaxSize().clip(RoundedCornerShape(28.dp))) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(28.dp))
+                    .obsidianFeatheredBottom(fadeStart = 0.68f)
+            ) {
                 artwork()
             }
         }

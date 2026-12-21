@@ -52,6 +52,8 @@ internal data class DerbisDiscordPresenceSnapshot(
     val trackId: String = "",
     val title: String = "",
     val artist: String = "",
+    val album: String = "",
+    val qualityBadge: String = "",
     val artistId: String = "",
     val artworkUrl: String = "",
     val artistThumbnailUrl: String = "",
@@ -72,6 +74,8 @@ internal data class DerbisDiscordPresenceSnapshot(
             trackId,
             title,
             artist,
+            album,
+            qualityBadge,
             artistId,
             artworkUrl,
             artistThumbnailUrl,
@@ -147,6 +151,8 @@ internal fun derbisDiscordPresenceSnapshot(
 ): DerbisDiscordPresenceSnapshot {
     val title = track?.title.orEmpty().discordPresenceText()
     val artist = track?.artist.orEmpty().discordPresenceText()
+    val album = track?.album.orEmpty().discordPresenceText()
+    val qualityBadge = resolveDiscordQualityBadge(track)
     val artistId = track?.artistBrowseIds?.firstOrNull().orEmpty()
     val artwork = sequenceOf(track?.largeThumbnailUrl.orEmpty(), track?.thumbnailUrl.orEmpty())
         .map(String::discordExternalArtworkUrl)
@@ -160,9 +166,11 @@ internal fun derbisDiscordPresenceSnapshot(
         trackId = track?.id.orEmpty(),
         title = title,
         artist = artist,
+        album = album,
+        qualityBadge = qualityBadge,
         artistId = artistId,
         artworkUrl = artwork,
-        artistThumbnailUrl = artwork,
+        artistThumbnailUrl = "",
         positionMs = positionMs.coerceAtLeast(0L),
         durationMs = effectiveDuration.coerceAtLeast(0L),
         songUrl = songUrl,
@@ -170,6 +178,17 @@ internal fun derbisDiscordPresenceSnapshot(
         playing = playing && title.isNotBlank(),
         lyricLine = if (playing && title.isNotBlank()) lyricLine.discordPresenceText() else ""
     )
+}
+
+private fun resolveDiscordQualityBadge(track: Track?): String {
+    if (track == null) return ""
+    val src = "${track.source} ${track.playbackManifest?.streams?.firstOrNull { it.selected }?.qualityLabel.orEmpty()}".lowercase()
+    return when {
+        src.contains("atmos") || src.contains("eac3") -> "Dolby Atmos"
+        src.contains("24-bit") || src.contains("hi-res") || src.contains("hires") -> "Hi-Res Lossless"
+        src.contains("flac") || src.contains("alac") || src.contains("wav") || src.contains("lossless") -> "FLAC Lossless"
+        else -> ""
+    }
 }
 
 private fun String.discordPresenceText(): String =

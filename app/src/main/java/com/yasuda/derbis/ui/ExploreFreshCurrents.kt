@@ -191,9 +191,9 @@ private fun RowScope.ExploreFreshScopeSegment(
         val scopeSurface = if (DerbisIsLiquidGlass) {
             Modifier.derbisGlass(
                 shape = shape,
-                baseTint = if (isSelected) colors.primary else Color.White,
-                fallbackColor = container.copy(alpha = 0.70f),
-                fallbackBorderColor = Color.White.copy(alpha = 0.26f),
+                baseTint = if (isSelected) Color(0xFF141620) else Color(0xFF07080E),
+                fallbackColor = Color(0xFF0A0C14).copy(alpha = if (isSelected) 0.80f else 0.66f),
+                fallbackBorderColor = Color.White.copy(alpha = if (isSelected) 0.34f else 0.16f),
                 intensity = if (isSelected) DerbisGlassIntensity.Standard else DerbisGlassIntensity.Subtle
             )
         } else {
@@ -520,9 +520,9 @@ private fun ExploreFreshMomentRow(
     val rowSurface = if (DerbisIsLiquidGlass) {
         Modifier.derbisGlass(
             shape = groupShape,
-            baseTint = if (isCurrent) colors.primary else Color.White,
-            fallbackColor = rowColor,
-            fallbackBorderColor = Color.White.copy(alpha = if (isCurrent) 0.38f else 0.24f),
+            baseTint = if (isCurrent) Color(0xFF141620) else Color(0xFF07080E),
+            fallbackColor = Color(0xFF0A0C14).copy(alpha = if (isCurrent) 0.80f else 0.66f),
+            fallbackBorderColor = Color.White.copy(alpha = if (isCurrent) 0.34f else 0.16f),
             intensity = if (isCurrent) DerbisGlassIntensity.Standard else DerbisGlassIntensity.Subtle
         )
     } else {

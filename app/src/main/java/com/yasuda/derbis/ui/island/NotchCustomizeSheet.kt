@@ -51,6 +51,7 @@ import com.yasuda.derbis.ui.theme.DerbisCyan
 import com.yasuda.derbis.ui.theme.DerbisInk
 import com.yasuda.derbis.ui.theme.DerbisMuted
 import com.yasuda.derbis.ui.theme.DerbisText
+import com.yasuda.derbis.ui.theme.obsidianScreenBackdrop
 
 private val NotchSheetPanel = Color.White.copy(alpha = 0.04f)
 private val NotchSheetLine = Color.White.copy(alpha = 0.10f)
@@ -76,7 +77,12 @@ internal fun NotchCustomizeSheet(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        Surface(color = DerbisInk, modifier = Modifier.fillMaxSize()) {
+        Surface(
+            color = if (com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass) Color.Transparent else DerbisInk,
+            modifier = Modifier
+                .fillMaxSize()
+                .then(if (com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass) Modifier.obsidianScreenBackdrop() else Modifier)
+        ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()

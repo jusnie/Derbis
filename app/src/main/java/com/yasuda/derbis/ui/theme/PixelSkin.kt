@@ -25,14 +25,11 @@ import com.yasuda.derbis.domain.*
  * assume black.
  */
 
-/** Blush paper. The ground every screen sits on. */
-private val PixelPaper = Color(0xFFFFEDF1)
+private val PixelPaper = Color(0xFFFFF0F6)
 
-/** Deep plum. Text, and the one colour that must never be washed out. */
-private val PixelInkDeep = Color(0xFF5B2338)
+private val PixelInkDeep = Color(0xFF4A1230)
 
-/** Rose that carries the accent role: 6.9:1 on paper, 4.6:1 on the deepest surface. */
-private val PixelRose = Color(0xFF9E1B44)
+private val PixelRose = Color(0xFFE8257A)
 
 internal val PixelPalette = DerbisThemes.cosmic.copy(
     id = "pixel",
@@ -41,20 +38,18 @@ internal val PixelPalette = DerbisThemes.cosmic.copy(
     isLight = true,
     followsCover = false,
     followsMood = false,
-    // A light palette keeps the light-palette convention: `black` is the deeper surface and
-    // `ink` the lightest one, because both are used as backgrounds (DerbisBlack / DerbisInk).
     black = PixelPaper,
-    ink = Color(0xFFFFF8F6),
-    panel = Color(0xFFFFD9E2),
-    panelSoft = Color(0xFFFFC9D6),
+    ink = Color(0xFFFFFAFC),
+    panel = Color(0xFFFFD6E8),
+    panelSoft = Color(0xFFFFC2DE),
     cyan = PixelRose,
-    blue = Color(0xFFB03060),
-    violet = Color(0xFFC2245E),
-    pink = Color(0xFFFF5C8A),
-    orange = Color(0xFFE08A2E),
+    blue = Color(0xFFD9468F),
+    violet = Color(0xFFEC4899),
+    pink = Color(0xFFFF66A8),
+    orange = Color(0xFFF48FB1),
     text = PixelInkDeep,
-    muted = Color(0xFF7E3B57),
-    outline = Color(0xFFA84765)
+    muted = Color(0xFF8A3B62),
+    outline = Color(0xFFC94884)
 )
 
 val DerbisIsPixel: Boolean get() = DerbisActivePalette.id == PixelPalette.id
@@ -96,20 +91,20 @@ internal val PixelTypography = derbisTypographyFor(DerbisFontPreset.System).let 
 }
 
 internal object PixelDesign {
-    /** No corner radius anywhere: the pixel edge is the whole idea. */
     val artworkCorner = 0.dp
     val cardCorner = 0.dp
     val panelCorner = 0.dp
     val controlCorner = 0.dp
 
-    /** The border every pixel surface draws instead of a shadow. */
     val border = 2.dp
-
-    /** The hard offset shadow that replaces elevation: offset, never blurred. */
     val shadowOffset = 3.dp
 
-    /** The deepest surface tone, for the one place a sketch needs a fourth step. */
-    val variant = Color(0xFFFFB8C9)
+    val variant = Color(0xFFFFB3D4)
+    val shadowTint = Color(0xFFF48FB8)
+    val bevelHighlight = Color(0xFFFFFFFF)
+    val mintBadge = Color(0xFF14B8A6)
+    val cottonCandy = Color(0xFFFF85B8)
+    val vinylBody = Color(0xFF4A1230)
 }
 
 internal fun pixelMiniSettings(saved: DerbisMiniPlayerStudioSettings): DerbisMiniPlayerStudioSettings {

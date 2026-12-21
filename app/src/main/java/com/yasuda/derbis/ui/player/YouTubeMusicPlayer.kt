@@ -62,15 +62,26 @@ internal fun YouTubeMusicPlayerScene(
     BoxWithConstraints(modifier.fillMaxSize().background(Brush.verticalGradient(0f to field, 0.6f to field, 1f to deep))) {
         val landscape = maxWidth > maxHeight
         val immersive = !landscape && canvas?.immersive == true
-        val canvasAlpha by animateFloatAsState(if (immersive) 1f else 0f, label = "ytm-player-canvas-alpha")
+        val animations = com.yasuda.derbis.ui.LocalAnimationsEnabled.current
+        val canvasAlpha by animateFloatAsState(
+            targetValue = if (immersive) 1f else 0f,
+            animationSpec = if (animations) androidx.compose.animation.core.tween(320) else androidx.compose.animation.core.snap(),
+            label = "ytm-player-canvas-alpha"
+        )
         if (canvas != null && canvasAlpha > 0f) {
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = canvasAlpha }) {
                 AppleMusicCanvasBackdrop(track, canvas, playing)
             }
         }
         val artwork: @Composable (Dp) -> Unit = { size ->
-            Box(Modifier.size(size).graphicsLayer { alpha = 1f - canvasAlpha }) {
-                if (!immersive) slots.stage(track, Modifier.fillMaxSize(), YouTubeMusicDesign.playerArtworkCorner)
+            Box(Modifier.size(size)) {
+                if (immersive) {
+                    slots.gestures(track, Modifier.fillMaxSize())
+                } else {
+                    Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - canvasAlpha }) {
+                        slots.stage(track, Modifier.fillMaxSize(), YouTubeMusicDesign.playerArtworkCorner)
+                    }
+                }
             }
         }
         if (landscape) {

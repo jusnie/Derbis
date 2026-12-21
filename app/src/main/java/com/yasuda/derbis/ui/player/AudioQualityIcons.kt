@@ -1,0 +1,145 @@
+package com.yasuda.derbis.ui.player
+
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.common.Player
+import com.yasuda.derbis.R
+import com.yasuda.derbis.player.PlaybackService
+import com.yasuda.derbis.ui.theme.LocalAnimationsEnabled
+
+@DrawableRes
+internal fun audioQualityBadgeDrawableRes(label: String): Int? {
+    val normalized = label.lowercase()
+    return when {
+        normalized.contains("atmos") || normalized.contains("dolby") -> R.drawable.ic_audio_dolby_atmos
+        normalized.contains("hi-res") || normalized.contains("hires") ||
+            normalized.contains("hi-fi") || normalized.contains("max") -> R.drawable.ic_audio_hires
+        normalized.contains("lossless") || normalized.contains("flac") ||
+            normalized.contains("alac") || normalized.contains("wav") -> R.drawable.ic_audio_lossless
+        else -> null
+    }
+}
+
+@Composable
+private fun rememberAudioBadgeIsPlaying(): State<Boolean> {
+    val player by PlaybackService.activePlayerFlow.collectAsStateWithLifecycle()
+    val playing = remember { mutableStateOf(false) }
+    DisposableEffect(player) {
+        val current = player
+        if (current == null) {
+            playing.value = false
+            onDispose { }
+        } else {
+            val listener = object : Player.Listener {
+                override fun onIsPlayingChanged(isPlaying: Boolean) {
+                    playing.value = isPlaying
+                }
+            }
+            playing.value = current.isPlaying
+            current.addListener(listener)
+            onDispose { current.removeListener(listener) }
+        }
+    }
+    return playing
+}
+
+@Composable
+internal fun AudioQualityVectorBadgeIcon(
+    @DrawableRes drawableRes: Int,
+    tint: Color,
+    height: Dp = 12.dp,
+    isPlaying: Boolean? = null,
+    modifier: Modifier = Modifier
+) {
+    val observedPlaying by rememberAudioBadgeIsPlaying()
+    val active = (isPlaying ?: observedPlaying) && LocalAnimationsEnabled.current
+    val motionModifier = if (active) {
+        val transition = rememberInfiniteTransition(label = "audio-quality-badge-motion")
+        when (drawableRes) {
+            R.drawable.ic_audio_dolby_atmos -> {
+                val pulse by transition.animateFloat(
+                    initialValue = 0f,
+                    targetValue = 1f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(durationMillis = 1600, easing = FastOutSlowInEasing),
+                        repeatMode = RepeatMode.Reverse
+                    ),
+                    label = "dolby-atmos-pulse"
+                )
+                Modifier.graphicsLayer {
+                    scaleX = 0.93f + 0.14f * pulse
+                    scaleY = 0.95f + 0.10f * pulse
+                    alpha = 0.74f + 0.26f * pulse
+                }
+            }
+
+            R.drawable.ic_audio_lossless -> {
+                val wave by transition.animateFloat(
+                    initialValue = 0f,
+                    targetValue = 1f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(durationMillis = 1250, easing = FastOutSlowInEasing),
+                        repeatMode = RepeatMode.Reverse
+                    ),
+                    label = "lossless-wave-pulse"
+                )
+                Modifier.graphicsLayer {
+                    scaleY = 0.82f + 0.32f * wave
+                    translationX = (-0.9f + 1.8f * wave) * density
+                    alpha = 0.78f + 0.22f * wave
+                }
+            }
+
+            else -> {
+                val resonance by transition.animateFloat(
+                    initialValue = 0f,
+                    targetValue = 1f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(durationMillis = 1100, easing = FastOutSlowInEasing),
+                        repeatMode = RepeatMode.Reverse
+                    ),
+                    label = "hires-resonance-pulse"
+                )
+                Modifier.graphicsLayer {
+                    val scale = 0.90f + 0.20f * resonance
+                    scaleX = scale
+                    scaleY = scale
+                    alpha = 0.72f + 0.28f * resonance
+                }
+            }
+        }
+    } else {
+        Modifier
+    }
+
+    Icon(
+        painter = painterResource(id = drawableRes),
+        contentDescription = null,
+        tint = tint,
+        modifier = modifier
+            .height(height)
+            .width(height * 1.5f)
+            .then(motionModifier)
+    )
+}

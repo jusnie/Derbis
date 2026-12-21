@@ -10,6 +10,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -511,6 +512,7 @@ private fun VinylStage(
                         alpha = heroOverlayAlpha
                         this.cameraDistance = cameraDistance
                     }
+                    .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(corner))
             ) {
                 slots.stage(track, Modifier.size(side), corner)
             }
@@ -950,7 +952,8 @@ private fun VinylLyricsStrip(
                 fontSize = 9.5.sp,
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = 1.9.sp,
-                maxLines = 1
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             VinylDockRow(actions = dockActions)
         }

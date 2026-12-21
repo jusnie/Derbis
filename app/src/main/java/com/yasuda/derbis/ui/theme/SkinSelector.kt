@@ -443,7 +443,7 @@ private fun skinPreviewPalette(skin: DerbisSkin): DerbisPalette = when (skin) {
 
 private fun skinPreviewArtBrush(skin: DerbisSkin, palette: DerbisPalette): Brush = when (skin) {
     DerbisSkin.Pixel -> Brush.linearGradient(listOf(palette.panelSoft, palette.panel))
-    DerbisSkin.LiquidGlass -> Brush.linearGradient(listOf(palette.panelSoft, palette.blue.copy(alpha = 0.72f)))
+    DerbisSkin.LiquidGlass -> Brush.linearGradient(listOf(Color(0xFF141620), Color(0xFF07080E)))
     DerbisSkin.Default -> Brush.linearGradient(listOf(palette.cyan, palette.violet))
 
     DerbisSkin.SpotifyStyle -> Brush.linearGradient(listOf(palette.panelSoft, palette.panel))

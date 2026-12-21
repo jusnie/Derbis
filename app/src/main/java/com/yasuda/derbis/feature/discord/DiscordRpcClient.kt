@@ -223,29 +223,32 @@ object DiscordRpcClient {
 
         val activities = JSONArray()
         if (presence.playing && presence.title.isNotBlank()) {
-            // Lyrics mode keeps the track visible on line two while line one carries the
-            // current lyric, mirroring how desktop lyric-presence clients lay it out.
             val lyricLine = presence.lyricLine
             val hasLyrics = lyricLine.isNotBlank()
-            val detailsText = if (hasLyrics) lyricLine else presence.title
+            val artistClean = presence.artist.ifBlank { "Unknown Artist" }
+            val detailsText = if (hasLyrics) "♪ $lyricLine".activityText() else presence.title
             val stateText = if (hasLyrics) {
                 presence.artistTitleLine.ifBlank { "Derbis" }.activityText()
             } else {
-                presence.artist.ifBlank { "Unknown Artist" }
+                "by $artistClean".activityText()
             }
+            val largeTooltip = listOf(
+                presence.album.takeIf { it.isNotBlank() && !it.equals(presence.title, ignoreCase = true) }.orEmpty(),
+                presence.qualityBadge
+            ).filter(String::isNotBlank).joinToString(" · ").ifBlank { presence.title }.activityText()
+            val smallTooltip = listOf("Derbis", presence.qualityBadge)
+                .filter(String::isNotBlank)
+                .joinToString(" · ")
+                .activityText()
+
             val activity = JSONObject().apply {
-                put("name", ACTIVITY_NAME)
-                put("type", 2) // 2 = Listening to
+                put("name", "Derbis")
+                put("type", 2)
                 put("details", detailsText)
                 put("state", stateText)
                 put("application_id", DEFAULT_APP_ID)
-                if (hasLyrics) {
-                    // 0 = NAME, 1 = STATE, 2 = DETAILS. Showing DETAILS puts the lyric line
-                    // in the member-list status text, so friends see it without expanding.
-                    put("status_display_type", 2)
-                }
+                put("status_display_type", 2)
 
-                // 1. Working Progress Bar (Requires both start and end timestamps)
                 if (presence.durationMs > 0L) {
                     val now = System.currentTimeMillis()
                     val startMs = (now - presence.positionMs.coerceAtLeast(0L)).coerceAtLeast(0L)
@@ -256,26 +259,19 @@ object DiscordRpcClient {
                     })
                 }
 
-                // 2. Song Cover and Artist Icon (Dual-Asset)
                 val assets = JSONObject().apply {
                     if (presence.artworkUrl.isNotBlank()) {
                         put("large_image", presence.artworkUrl)
-                        put("large_text", presence.title)
+                        put("large_text", largeTooltip)
                     } else {
                         put("large_image", DERBIS_LOGO_URL)
                         put("large_text", ACTIVITY_NAME)
                     }
-                    if (presence.artistThumbnailUrl.isNotBlank()) {
-                        put("small_image", presence.artistThumbnailUrl)
-                        put("small_text", presence.artist.ifBlank { "Derbis Artist" })
-                    } else {
-                        put("small_image", DERBIS_LOGO_URL)
-                        put("small_text", ACTIVITY_NAME)
-                    }
+                    put("small_image", DERBIS_LOGO_URL)
+                    put("small_text", smallTooltip)
                 }
                 put("assets", assets)
 
-                // 3. Clickable Song and Artist Buttons
                 val songLink = presence.songUrl.ifBlank {
                     if (presence.trackId.isNotBlank()) "https://derbis-web.vercel.app/t/${presence.trackId}"
                     else "https://derbis-web.vercel.app"
@@ -286,8 +282,8 @@ object DiscordRpcClient {
                 }
 
                 val buttonsArray = JSONArray().apply {
-                    put("Play on Derbis")
-                    put("Artist Profile")
+                    put("Listen on Derbis")
+                    put("View Artist")
                 }
                 val buttonUrls = JSONArray().apply {
                     put(songLink)

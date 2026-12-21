@@ -19,6 +19,57 @@ data class DerbisContentLocale(
 
 object DerbisContentLocales {
 
+    @Volatile
+    private var preferredCountryCode: String = ""
+
+    fun preferredCountry(): String = preferredCountryCode
+
+    fun setPreferredCountry(countryCode: String) {
+        preferredCountryCode = countryCode.trim().uppercase(java.util.Locale.ROOT).take(2)
+    }
+
+    fun languageCodeForCountry(countryCode: String): String = when (countryCode.trim().uppercase(java.util.Locale.ROOT)) {
+        "PH" -> "fil"
+        "JP" -> "ja"
+        "KR" -> "ko"
+        "ID" -> "id"
+        "IT" -> "it"
+        "ES", "MX", "AR", "CO", "CL", "PE" -> "es"
+        "FR", "BE" -> "fr"
+        "DE", "AT", "CH" -> "de"
+        "PT", "BR" -> "pt"
+        "IN" -> "hi"
+        "TH" -> "th"
+        "VN" -> "vi"
+        "MY" -> "ms"
+        "NL" -> "nl"
+        "PL" -> "pl"
+        "RO" -> "ro"
+        "GR" -> "el"
+        "SE" -> "sv"
+        "DK" -> "da"
+        "CZ" -> "cs"
+        "UA" -> "uk"
+        "RU" -> "ru"
+        "TR" -> "tr"
+        "SA", "EG", "AE" -> "ar"
+        "CN" -> "zh"
+        "TW", "HK" -> "zh-Hant"
+        "IL" -> "he"
+        "HU" -> "hu"
+        "BG" -> "bg"
+        "FI" -> "fi"
+        "NO" -> "nb"
+        "BD" -> "bn"
+        "KZ" -> "kk"
+        "RS" -> "sr"
+        "AL" -> "sq"
+        "HR" -> "hr"
+        "SK" -> "sk"
+        "IR" -> "fa"
+        else -> "en"
+    }
+
     fun quickSearches(code: String): List<String> {
         return when (forLanguage(code).languageCode) {
             "it" -> listOf("Sfera Ebbasta", "Lazza", "Geolier", "Marracash", "top hits Italia", "rap italiano", "night drive", "gym bass")
@@ -211,6 +262,23 @@ object DerbisContentLocales {
     }
 
     fun forLanguage(code: String): DerbisContentLocale {
+        val countryOverride = preferredCountryCode
+        val base = forLanguageInternal(
+            if (countryOverride.length == 2) languageCodeForCountry(countryOverride) else code
+        )
+        return if (countryOverride.length == 2) {
+            val lower = countryOverride.lowercase(java.util.Locale.ROOT)
+            base.copy(
+                gl = countryOverride,
+                chartRegionId = lower,
+                chartCountry = lower
+            )
+        } else {
+            base
+        }
+    }
+
+    private fun forLanguageInternal(code: String): DerbisContentLocale {
         return when (DerbisLanguageCatalog.normalize(code)) {
             "it" -> locale(
                 languageCode = "it",

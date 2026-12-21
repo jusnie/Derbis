@@ -130,6 +130,7 @@ internal fun PlayerFrostDeck(
     val accent = if (glow.alpha > 0f) glow.copy(alpha = 1f) else surfaces.hero
     Box(modifier = modifier.background(FrostGround)) {
         FrostBackdrop(accent = accent)
+        CrossfadeSpotlightBackdropOverlay(modifier = Modifier.fillMaxSize())
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -164,6 +165,16 @@ internal fun PlayerFrostDeck(
                                 clip = false,
                                 ambientColor = accent.copy(alpha = 0.6f),
                                 spotColor = accent.copy(alpha = 0.6f)
+                            )
+                            .border(
+                                width = 1.dp,
+                                brush = Brush.linearGradient(
+                                    listOf(
+                                        Color.White.copy(alpha = 0.28f),
+                                        Color.White.copy(alpha = 0.06f)
+                                    )
+                                ),
+                                shape = RoundedCornerShape(FrostCoverCorner)
                             ),
                         FrostCoverCorner
                     )
@@ -651,7 +662,8 @@ private fun FrostLyricsStrip(
                 fontSize = 9.5.sp,
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = 1.9.sp,
-                maxLines = 1
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             FrostDockRow(actions = dockActions)
         }

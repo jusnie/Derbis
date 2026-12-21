@@ -973,7 +973,16 @@ private fun DerbisNowPlayingContent(
             ) {
                 val heroSize = minOf(maxWidth, maxHeight, artworkCap)
                 if (heroSize > 0.dp) {
-                    mediaHeroBlock(activeTrack, heroSize, stageCorner)
+                    val crossfade by com.yasuda.derbis.player.PlaybackService.crossfadeProgressFlow.collectAsStateWithLifecycle()
+                    if (!state.isVideoMode && animated && crossfade.supportsDualCoverVisual()) {
+                        CrossfadeDualCoverStage(
+                            crossfade = crossfade,
+                            cornerRadius = stageCorner ?: DerbisPlayerShapes.artworkCorner(heroSize),
+                            modifier = Modifier.size(heroSize)
+                        )
+                    } else {
+                        mediaHeroBlock(activeTrack, heroSize, stageCorner)
+                    }
                 }
             }
         }
@@ -1334,9 +1343,36 @@ private fun DerbisNowPlayingContent(
                 {}
             }
         )
+        val canvasImmersiveEligible = motionEnabled &&
+            state.motionArtwork != null &&
+            state.isPlaying &&
+            !liveRadio &&
+            !lyricsFlip.lyricsSettled &&
+            !showActions &&
+            !showTrackStoryShare &&
+            !showTechnicalAudioInfo &&
+            !showTrackCredits &&
+            !showAudioRouteCenter &&
+            !showDeck &&
+            !showArtistPicker &&
+            !state.showLyrics &&
+            !state.showQueue
+        val canvasImmersive = rememberCanvasImmersiveState(
+            canvasPlaying = canvasImmersiveEligible,
+            trackKey = track?.id.orEmpty(),
+            animated = animated
+        )
+        CanvasImmersiveFullScreenLayer(
+            artwork = state.motionArtwork,
+            quality = state.interfaceSettings.canvasQuality,
+            alpha = canvasImmersive.canvasOverlayAlpha,
+            modifier = Modifier.fillMaxSize()
+        )
         val deckModifier = rootModifier
             .widthIn(max = detailMaxWidth)
             .align(Alignment.TopCenter)
+            .canvasImmersiveTouchObserver(canvasImmersive)
+            .graphicsLayer { alpha = canvasImmersive.chromeAlpha }
 
         // The active line is derived, not remembered against the clock: reading the clock
         // position as a remember key recomputed this binary search on every frame and recomposed
@@ -1381,6 +1417,17 @@ private fun DerbisNowPlayingContent(
                     playerArtistHits.getOrNull(artistIndex)?.let(viewModel::openArtist)
                         ?: viewModel.openArtist(track, artistIndex)
                 },
+                modifier = deckModifier
+            )
+        } else if (DerbisIsLiquidGlass && track != null && !state.isVideoMode && !liveRadio && maxWidth <= maxHeight) {
+            LiquidGlassPlayerScene(
+                track = track,
+                state = state,
+                viewModel = viewModel,
+                collapse = collapseActions.collapse,
+                activeLyric = currentLyricLine ?: state.activeLyric,
+                lyricPositionMs = appleMusicLyricsClock.positionMs,
+                lyricPositionProvider = { appleMusicLyricsClock.positionMs },
                 modifier = deckModifier
             )
         } else if (sceneArmWanted && track != null && (!state.isVideoMode || appleMusicPlayer) && !liveRadio && (playerPane != DerbisPlayerPane.SideBySide || appleMusicPlayer)) {

@@ -2533,10 +2533,14 @@ class PlaybackService : MediaLibraryService() {
             }
             handoffCommitted = true
             consumePreparedQueueNextInternal(target.id.ifBlank { resolved.id })
+            val fromArtworkUrl = current.largeThumbnailUrl.ifBlank { current.thumbnailUrl }
+            val toArtworkUrl = handedOff.largeThumbnailUrl.ifBlank { handedOff.thumbnailUrl }
             _crossfadeProgressFlow.value = CrossfadeProgress(
                 active = true,
                 fromTitle = current.title,
                 toTitle = handedOff.title,
+                fromArtworkUrl = fromArtworkUrl,
+                toArtworkUrl = toArtworkUrl,
                 toQueueIdentity = targetIdentity,
                 incomingPositionMs = secondary.currentPosition.coerceAtLeast(0L),
                 incomingBufferedPositionMs = secondary.bufferedPosition.coerceAtLeast(0L)
@@ -2547,6 +2551,8 @@ class PlaybackService : MediaLibraryService() {
                     fraction = fraction,
                     fromTitle = current.title,
                     toTitle = handedOff.title,
+                    fromArtworkUrl = fromArtworkUrl,
+                    toArtworkUrl = toArtworkUrl,
                     toQueueIdentity = targetIdentity,
                     incomingPositionMs = secondary.currentPosition.coerceAtLeast(0L),
                     incomingBufferedPositionMs = secondary.bufferedPosition.coerceAtLeast(0L)

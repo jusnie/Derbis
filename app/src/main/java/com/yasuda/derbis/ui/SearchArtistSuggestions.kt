@@ -148,11 +148,11 @@ private fun SearchArtistRow(
     val rowSurface = if (DerbisIsLiquidGlass) {
         Modifier.derbisGlass(
             shape = rowShape,
-            baseTint = Color.White,
-            fallbackColor = DerbisPanel.copy(alpha = 0.70f),
-            fallbackBorderColor = Color.White.copy(alpha = 0.28f),
+            baseTint = Color(0xFF07080E),
+            fallbackColor = Color(0xFF0A0C14).copy(alpha = 0.72f),
+            fallbackBorderColor = Color.White.copy(alpha = 0.18f),
             intensity = DerbisGlassIntensity.Subtle,
-            artworkTint = DerbisActivePalette.cyan
+            artworkTint = null
         )
     } else {
         Modifier.background(

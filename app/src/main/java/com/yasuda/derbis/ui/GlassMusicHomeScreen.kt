@@ -96,7 +96,10 @@ import com.yasuda.derbis.ui.i18n.LocalDerbisStrings
 import com.yasuda.derbis.viewmodel.HomeRenderSnapshot
 import com.yasuda.derbis.viewmodel.HomeViewModel
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
+import com.yasuda.derbis.ui.theme.obsidianFeatheredBottom
+import com.yasuda.derbis.ui.theme.obsidianGlassOrb
 import androidx.compose.ui.text.AnnotatedString
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
@@ -306,7 +309,10 @@ private fun GlassHomeHeader(
     onSettings: () -> Unit
 ) {
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
             Box(
                 modifier = Modifier
                     .size(44.dp)
@@ -316,13 +322,22 @@ private fun GlassHomeHeader(
                 com.yasuda.derbis.ui.components.DerbisVectorLogo(size = 40.dp, tint = GlassInk)
             }
             Spacer(Modifier.weight(1f))
-            // music-home.html `#gear` is `.round`: press = scale(.95) over .4s cubic-bezier(.25,1.6,.45,1)
             Box(
                 modifier = Modifier
                     .size(46.dp)
-                    .liquidGlassSurface(CircleShape, 6.dp, 0.22f)
+                    .obsidianGlassOrb(8.dp)
+                    .semantics { contentDescription = "Search" }
+                    .derbisPressable(onClick = onSearch, pressedScale = 0.94f, pressSpec = DerbisMotion.mockPress400, role = androidx.compose.ui.semantics.Role.Button),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Rounded.Search, contentDescription = null, tint = GlassInk, modifier = Modifier.size(22.dp))
+            }
+            Box(
+                modifier = Modifier
+                    .size(46.dp)
+                    .obsidianGlassOrb(8.dp)
                     .semantics { contentDescription = "Settings" }
-                    .derbisPressable(onClick = onSettings, pressedScale = 0.95f, pressSpec = DerbisMotion.mockPress400, role = androidx.compose.ui.semantics.Role.Button),
+                    .derbisPressable(onClick = onSettings, pressedScale = 0.94f, pressSpec = DerbisMotion.mockPress400, role = androidx.compose.ui.semantics.Role.Button),
                 contentAlignment = Alignment.Center
             ) {
                 com.yasuda.derbis.ui.liquidglass.LgSettingsHubGlyph("system", GlassInk, 24.dp)
@@ -548,7 +563,10 @@ private fun GlassAlbumRail(
                 GlassArtwork(
                     url = album.thumbnailUrl,
                     contentDescription = album.title,
-                    modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(1f)
+                        .obsidianFeatheredBottom(fadeStart = 0.72f),
                     corner = 14.dp
                 )
                 Spacer(Modifier.height(10.dp))

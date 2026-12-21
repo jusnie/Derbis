@@ -143,11 +143,11 @@ fun Modifier.derbisConnectedRowSurface(
     if (LocalDerbisLiquidGlassEnabled.current && DerbisIsLiquidGlass) {
         this.derbisGlass(
             shape = shape,
-            baseTint = if (selected) DerbisActivePalette.cyan else fill,
-            fallbackColor = fill,
-            fallbackBorderColor = style.borderFor(selected),
+            baseTint = if (selected) Color(0xFF141620) else Color(0xFF07080E),
+            fallbackColor = Color(0xFF0A0C14).copy(alpha = if (selected) 0.78f else 0.66f),
+            fallbackBorderColor = Color.White.copy(alpha = if (selected) 0.34f else 0.16f),
             intensity = if (selected) DerbisGlassIntensity.Standard else DerbisGlassIntensity.Subtle,
-            artworkTint = DerbisActivePalette.cyan,
+            artworkTint = null,
             borderWidth = if (bordered) style.borderWidth else 0.dp
         )
     } else {
@@ -168,11 +168,11 @@ fun Modifier.derbisConnectedSurface(
     if (LocalDerbisLiquidGlassEnabled.current && DerbisIsLiquidGlass) {
         this.derbisGlass(
             shape = shape,
-            baseTint = if (selected) DerbisActivePalette.cyan else fill,
-            fallbackColor = fill,
-            fallbackBorderColor = style.borderFor(selected),
+            baseTint = if (selected) Color(0xFF141620) else Color(0xFF07080E),
+            fallbackColor = Color(0xFF0A0C14).copy(alpha = if (selected) 0.78f else 0.66f),
+            fallbackBorderColor = Color.White.copy(alpha = if (selected) 0.34f else 0.16f),
             intensity = if (selected) DerbisGlassIntensity.Standard else DerbisGlassIntensity.Subtle,
-            artworkTint = DerbisActivePalette.cyan,
+            artworkTint = null,
             borderWidth = if (bordered) style.borderWidth else 0.dp
         )
     } else {

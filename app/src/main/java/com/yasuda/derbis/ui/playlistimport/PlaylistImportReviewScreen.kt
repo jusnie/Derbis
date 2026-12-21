@@ -90,6 +90,8 @@ import com.yasuda.derbis.viewmodel.PlaylistImportController
 import com.yasuda.derbis.viewmodel.PlaylistImportStep
 import com.yasuda.derbis.viewmodel.PlaylistImportUiState
 import kotlin.math.abs
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.yasuda.derbis.ui.theme.obsidianSheetSurface
 
 private const val WIDE_LAYOUT_DP = 840
 
@@ -240,7 +242,11 @@ private fun ReviewBottomBar(
     modifier: Modifier
 ) {
     val strings = com.yasuda.derbis.ui.i18n.LocalDerbisStrings.current
-    Surface(color = DerbisInk.copy(alpha = 0.97f), modifier = modifier.fillMaxWidth()) {
+    val reviewGlass = com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass
+    Surface(
+        color = if (reviewGlass) Color.Transparent else DerbisInk.copy(alpha = 0.97f),
+        modifier = modifier.fillMaxWidth().obsidianSheetSurface(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+    ) {
         Column(
             modifier = Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)

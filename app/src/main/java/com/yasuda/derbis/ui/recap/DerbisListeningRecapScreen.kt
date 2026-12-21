@@ -106,6 +106,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
 import java.time.format.TextStyle as DayTextStyle
+import com.yasuda.derbis.ui.theme.obsidianScreenBackdrop
 
 private val RecapPeriods = listOf(
     ListeningRecapPeriod.Days7,
@@ -161,6 +162,8 @@ fun DerbisListeningRecapOverlay(
                     Modifier
                         .background(PixelPalette.black)
                         .pixelPaperGrid()
+                } else if (com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass) {
+                    Modifier.obsidianScreenBackdrop()
                 } else {
                     Modifier.background(bgGradient)
                 }

@@ -66,7 +66,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yasuda.derbis.domain.DerbisBackgroundMode
 import com.yasuda.derbis.domain.DerbisInterfaceSettings
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.runtime.rememberCoroutineScope
@@ -95,40 +97,51 @@ internal fun GlassBackgroundSettingsSection(
     val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
-            val target = File(context.filesDir, "glass_background.jpg")
-            val ok = runCatching {
-                // Saved custom background: downscaled to max 1080px on the longest side,
-                // JPEG quality 0.82 → filesDir/glass_background.jpg (internal storage only).
-                val resolver = context.contentResolver
-                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-                    ?: error("Cannot read the picked file")
-                check(bounds.outWidth > 0 && bounds.outHeight > 0) { "Not a decodable image" }
-                var sample = 1
-                while (bounds.outWidth / (sample * 2) >= 1080 && bounds.outHeight / (sample * 2) >= 1080) {
-                    sample *= 2
+            val savedPath = withContext(Dispatchers.IO) {
+                val target = File(context.filesDir, "glass_background_${System.currentTimeMillis()}.jpg")
+                val ok = runCatching {
+                    val resolver = context.contentResolver
+                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+                        ?: error("Cannot read the picked file")
+                    check(bounds.outWidth > 0 && bounds.outHeight > 0) { "Not a decodable image" }
+                    var sample = 1
+                    while (bounds.outWidth / (sample * 2) >= 1080 && bounds.outHeight / (sample * 2) >= 1080) {
+                        sample *= 2
+                    }
+                    val decodeOptions = BitmapFactory.Options().apply { inSampleSize = sample }
+                    val decoded = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, decodeOptions) }
+                        ?: error("Cannot read the picked file")
+                    val longest = maxOf(decoded.width, decoded.height)
+                    var scaled: Bitmap? = null
+                    try {
+                        scaled = if (longest > 1080) {
+                            val factor = 1080f / longest
+                            val width = (decoded.width * factor).toInt().coerceAtLeast(1)
+                            val height = (decoded.height * factor).toInt().coerceAtLeast(1)
+                            Bitmap.createScaledBitmap(decoded, width, height, true)
+                        } else {
+                            decoded
+                        }
+                        java.io.FileOutputStream(target).use { output ->
+                            check(scaled.compress(Bitmap.CompressFormat.JPEG, 82, output)) { "Failed to write background JPEG" }
+                        }
+                    } finally {
+                        if (scaled != null && scaled !== decoded) scaled.recycle()
+                        decoded.recycle()
+                    }
+                    context.filesDir.listFiles { file ->
+                        file.name.startsWith("glass_background") && file.name.endsWith(".jpg") && file != target
+                    }?.forEach { old -> runCatching { old.delete() } }
+                }.isSuccess
+                if (ok) target.absolutePath else {
+                    runCatching { target.delete() }
+                    null
                 }
-                val decodeOptions = BitmapFactory.Options().apply { inSampleSize = sample }
-                val decoded = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, decodeOptions) }
-                    ?: error("Cannot read the picked file")
-                val longest = maxOf(decoded.width, decoded.height)
-                val scaled = if (longest > 1080) {
-                    val factor = 1080f / longest
-                    val width = (decoded.width * factor).toInt().coerceAtLeast(1)
-                    val height = (decoded.height * factor).toInt().coerceAtLeast(1)
-                    Bitmap.createScaledBitmap(decoded, width, height, true)
-                } else {
-                    decoded
-                }
-                java.io.FileOutputStream(target).use { output ->
-                    scaled.compress(Bitmap.CompressFormat.JPEG, 82, output)
-                }
-                if (scaled !== decoded) scaled.recycle()
-                decoded.recycle()
-            }.isSuccess
-            if (ok) {
+            }
+            if (savedPath != null) {
                 importFailed = false
-                onSettings(settings.copy(glassBackgroundMode = DerbisBackgroundMode.CustomImage, glassBackgroundImage = target.absolutePath))
+                onSettings(settings.copy(glassBackgroundMode = DerbisBackgroundMode.CustomImage, glassBackgroundImage = savedPath))
             } else {
                 importFailed = true
             }
@@ -259,7 +272,8 @@ internal fun GlassBackgroundSettingsSection(
                         primary = false,
                         enabled = settings.glassBackgroundImage.isNotBlank()
                     ) {
-                        runCatching { File(settings.glassBackgroundImage).delete() }
+                        val toDelete = settings.glassBackgroundImage
+                        scope.launch(Dispatchers.IO) { runCatching { File(toDelete).delete() } }
                         onSettings(settings.copy(glassBackgroundImage = "", glassBackgroundMode = DerbisBackgroundMode.Glow))
                     }
                 }

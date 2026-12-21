@@ -195,7 +195,7 @@ fun TrackStoryShareSheet(
             topStart = DerbisPlayerDesign.DockTrayCorner,
             topEnd = DerbisPlayerDesign.DockTrayCorner
         ),
-        containerColor = SheetBackground,
+        containerColor = if (com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass) com.yasuda.derbis.ui.theme.ObsidianSheetContainerColor else SheetBackground,
         dragHandle = null
     ) {
         Column(

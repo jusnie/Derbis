@@ -120,6 +120,8 @@ import com.yasuda.derbis.viewmodel.DiscoveryViewModel
 import kotlin.math.absoluteValue
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.yasuda.derbis.ui.theme.obsidianCardSurface
+import com.yasuda.derbis.ui.theme.obsidianScreenBackdrop
 
 private enum class DiscoveryBackdrop { Wash, Burst, Flat, Paper, Bleed, Tonal }
 
@@ -224,7 +226,13 @@ internal fun DiscoveryScreen(
     Box(
         Modifier
             .fillMaxSize()
-            .background(homeCanvasColor(DerbisIsLight))
+            .then(
+                if (com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass) {
+                    Modifier.obsidianScreenBackdrop()
+                } else {
+                    Modifier.background(homeCanvasColor(DerbisIsLight))
+                }
+            )
             .pointerInput(Unit) {}
     ) {
         DiscoveryBackdropLayer(look, ui.deck.current, animationsEnabled)
@@ -489,9 +497,16 @@ private fun DiscoveryCardFace(
     Column(
         modifier
             .fillMaxWidth()
-            .clip(look.cardShape)
-            .background(container)
-            .border(1.dp, scheme.outlineVariant.copy(alpha = if (look.backdrop == DiscoveryBackdrop.Paper) 0.7f else 0.35f), look.cardShape)
+            .then(
+                if (com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass) {
+                    Modifier.obsidianCardSurface(look.cardShape)
+                } else {
+                    Modifier
+                        .clip(look.cardShape)
+                        .background(container)
+                        .border(1.dp, scheme.outlineVariant.copy(alpha = if (look.backdrop == DiscoveryBackdrop.Paper) 0.7f else 0.35f), look.cardShape)
+                }
+            )
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {

@@ -57,6 +57,7 @@ import com.yasuda.derbis.ui.theme.DerbisInk
 import com.yasuda.derbis.ui.theme.DerbisMuted
 import com.yasuda.derbis.ui.theme.DerbisPlayerDesign
 import com.yasuda.derbis.ui.theme.DerbisText
+import com.yasuda.derbis.ui.theme.obsidianScreenBackdrop
 
 private val DnaPeriods = listOf(
     ListeningDnaPeriod.Week,
@@ -87,6 +88,7 @@ internal fun DerbisYourSoundOverlay(
         modifier = Modifier
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(DerbisInk, DerbisBlack)))
+            .obsidianScreenBackdrop()
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize().derbisSafeTopPadding(),

@@ -90,6 +90,7 @@ import com.yasuda.derbis.viewmodel.PlaylistImportActivity
 import com.yasuda.derbis.viewmodel.PlaylistImportController
 import com.yasuda.derbis.viewmodel.PlaylistImportStep
 import com.yasuda.derbis.viewmodel.PlaylistImportUiState
+import com.yasuda.derbis.ui.theme.obsidianCardSurface
 
 internal val ImportShape = RoundedCornerShape(20.dp)
 internal val ImportRowShape = RoundedCornerShape(14.dp)
@@ -586,7 +587,12 @@ private fun ImportSummaryScreen(state: PlaylistImportUiState, copy: PlaylistImpo
                 )
             }
             Text(summary.playlistName, color = DerbisMuted, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Surface(color = DerbisPanel.copy(alpha = 0.7f), shape = ImportShape) {
+            val importGlass = com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass
+            Surface(
+                color = if (importGlass) Color.Transparent else DerbisPanel.copy(alpha = 0.7f),
+                shape = ImportShape,
+                modifier = Modifier.obsidianCardSurface(ImportShape)
+            ) {
                 Column(modifier = Modifier.padding(16.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SummaryLine(copy.format("summaryImported", "count" to summary.imported), DerbisText)
                     if (summary.mergedRepeats > 0) SummaryLine(copy.format("mergedNote", "count" to summary.mergedRepeats), DerbisMuted)

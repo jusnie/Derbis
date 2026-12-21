@@ -87,6 +87,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import com.yasuda.derbis.ui.theme.obsidianSheetSurface
 
 @Immutable
 internal data class PlayerSheetAction(
@@ -225,9 +226,16 @@ internal fun PlayerSheetFrame(
                     .widthIn(max = 620.dp)
                     .fillMaxWidth()
                     .offset { IntOffset(0, (if (isDragging) dragY else settleAnim.value).roundToInt()) }
-                    .clip(SheetShape)
-                    .background(playerSheetColor(surfaces, PlayerAppleMusicStyle))
-                    .border(DerbisPlayerDesign.Hairline, playerSheetOutline(surfaces), SheetShape)
+                    .then(
+                        if (com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass) {
+                            Modifier.obsidianSheetSurface(SheetShape)
+                        } else {
+                            Modifier
+                                .clip(SheetShape)
+                                .background(playerSheetColor(surfaces, PlayerAppleMusicStyle))
+                                .border(DerbisPlayerDesign.Hairline, playerSheetOutline(surfaces), SheetShape)
+                        }
+                    )
                     .pointerInput(Unit) { detectTapGestures { } }
                     .navigationBarsPadding()
             ) {

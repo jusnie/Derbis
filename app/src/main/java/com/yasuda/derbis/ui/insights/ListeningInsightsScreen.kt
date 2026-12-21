@@ -118,6 +118,12 @@ import com.yasuda.derbis.ui.components.derbisPressable
 import com.yasuda.derbis.ui.i18n.DerbisStrings
 import com.yasuda.derbis.ui.i18n.LocalDerbisStrings
 import com.yasuda.derbis.ui.theme.DerbisBlack
+import com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass
+import com.yasuda.derbis.ui.theme.LiquidGlassDim
+import com.yasuda.derbis.ui.theme.LiquidGlassInk
+import com.yasuda.derbis.ui.theme.liquidGlassSettingsBackdrop
+import com.yasuda.derbis.ui.theme.liquidGlassSurface
+import com.yasuda.derbis.ui.theme.obsidianGlassOrb
 import com.yasuda.derbis.ui.theme.DerbisCyan
 import com.yasuda.derbis.ui.theme.DerbisGlassBorder
 import com.yasuda.derbis.ui.theme.DerbisInk
@@ -182,7 +188,13 @@ internal fun ListeningInsightsScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(DerbisInk, DerbisBlack)))
+            .then(
+                if (DerbisIsLiquidGlass) {
+                    Modifier.liquidGlassSettingsBackdrop(accent, Color(0xFF2E1065), expanded = true)
+                } else {
+                    Modifier.background(Brush.verticalGradient(listOf(DerbisInk, DerbisBlack)))
+                }
+            )
     ) {
         LazyColumn(
             state = listState,
@@ -457,8 +469,21 @@ private fun InsightsHeader(
             )
             Text(strings.listeningInsightsSubtitle, color = DerbisMuted, fontSize = 11.5.sp, fontWeight = FontWeight.Medium)
         }
-        IconButton(onClick = onOpenRecap) {
-            Icon(Icons.Rounded.History, contentDescription = strings.openRecap, tint = DerbisMuted)
+        if (DerbisIsLiquidGlass) {
+            Box(
+                modifier = Modifier
+                    .padding(end = 6.dp)
+                    .size(46.dp)
+                    .obsidianGlassOrb(8.dp)
+                    .derbisPressable(onClick = onOpenRecap, pressedScale = 0.94f, role = Role.Button, onClickLabel = strings.openRecap),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Rounded.History, contentDescription = strings.openRecap, tint = LiquidGlassInk)
+            }
+        } else {
+            IconButton(onClick = onOpenRecap) {
+                Icon(Icons.Rounded.History, contentDescription = strings.openRecap, tint = DerbisMuted)
+            }
         }
     }
 }
@@ -499,6 +524,7 @@ private fun RowScope.InsightsPeriodSegment(
     onClick: () -> Unit
 ) {
     val scheme = MaterialTheme.colorScheme
+    val glass = DerbisIsLiquidGlass
     val outer = InsightsSegmentHeight / 2
     val inner = derbisExpressiveToggleCorner(
         checked = active,
@@ -520,8 +546,17 @@ private fun RowScope.InsightsPeriodSegment(
         modifier = Modifier
             .weight(1f)
             .height(InsightsSegmentHeight)
-            .clip(shape)
-            .background(container)
+            .then(
+                if (glass) {
+                    if (active) {
+                        Modifier.clip(shape).background(Color(0xFFF5F5F7))
+                    } else {
+                        Modifier.liquidGlassSurface(shape, shadowDp = 4.dp, shadowAlpha = 0.24f)
+                    }
+                } else {
+                    Modifier.clip(shape).background(container)
+                }
+            )
             .derbisPressable(
                 onClick = onClick,
                 pressedScale = DerbisPressScale.Control,
@@ -533,7 +568,7 @@ private fun RowScope.InsightsPeriodSegment(
     ) {
         Text(
             label,
-            color = if (active) Color(0xFF07080C) else scheme.onSurfaceVariant,
+            color = if (active) Color(0xFF07080C) else if (glass) LiquidGlassDim else scheme.onSurfaceVariant,
             fontSize = 11.5.sp,
             fontWeight = if (active) FontWeight.Black else FontWeight.SemiBold,
             letterSpacing = 0.4.sp,
@@ -557,17 +592,25 @@ private fun InsightsHero(
     val fontScale = LocalDensity.current.fontScale
     val heroHeight = (244f + ((fontScale - 1f).coerceAtLeast(0f) * 72f)).dp
     val isAllTime = snapshot.period == ListeningInsightsPeriod.AllTime
+    val heroShape = RoundedCornerShape(32.dp)
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp, vertical = 14.dp)
             .height(heroHeight)
-            .clip(RoundedCornerShape(32.dp))
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(accent.copy(alpha = 0.38f), DerbisViolet.copy(alpha = 0.16f), MaterialTheme.colorScheme.surfaceContainer)
-                )
+            .then(
+                if (DerbisIsLiquidGlass) {
+                    Modifier.liquidGlassSurface(heroShape, shadowDp = 16.dp, shadowAlpha = 0.48f)
+                } else {
+                    Modifier
+                        .clip(heroShape)
+                        .background(
+                            Brush.linearGradient(
+                                colors = listOf(accent.copy(alpha = 0.38f), DerbisViolet.copy(alpha = 0.16f), MaterialTheme.colorScheme.surfaceContainer)
+                            )
+                        )
+                }
             )
     ) {
         artwork.forEachIndexed { index, url ->
@@ -845,16 +888,23 @@ private fun InsightsMetricTile(
     shape: Shape,
     modifier: Modifier = Modifier
 ) {
+    val glass = DerbisIsLiquidGlass
+    val ink = if (glass) LiquidGlassInk else content
     Column(
         modifier = modifier
-            .clip(shape)
-            .background(container)
+            .then(
+                if (glass) {
+                    Modifier.liquidGlassSurface(shape, shadowDp = 8.dp, shadowAlpha = 0.34f)
+                } else {
+                    Modifier.clip(shape).background(container)
+                }
+            )
             .padding(horizontal = 18.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         Text(
             value,
-            color = content,
+            color = ink,
             fontSize = 32.sp,
             lineHeight = 34.sp,
             fontWeight = FontWeight.Black,
@@ -864,7 +914,7 @@ private fun InsightsMetricTile(
         )
         Text(
             label,
-            color = content.copy(alpha = 0.78f),
+            color = if (glass) LiquidGlassDim else content.copy(alpha = 0.78f),
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,

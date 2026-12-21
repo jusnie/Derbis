@@ -360,6 +360,15 @@ class DerbisPreferences internal constructor(private val store: DerbisPreference
         write { it[KEY_LANGUAGE_CODE] = DerbisLanguageCatalog.normalize(code) }
     }
 
+    fun contentCountry(): String = read {
+        it[KEY_CONTENT_COUNTRY].orEmpty().trim().uppercase(java.util.Locale.ROOT)
+    }
+
+    fun setContentCountry(countryCode: String) {
+        val normalized = countryCode.trim().uppercase(java.util.Locale.ROOT)
+        write { it[KEY_CONTENT_COUNTRY] = normalized }
+    }
+
     fun animationsEnabled(): Boolean = read { it[KEY_ANIMATIONS] ?: true }
 
     fun setAnimationsEnabled(value: Boolean) {
@@ -1464,6 +1473,7 @@ class DerbisPreferences internal constructor(private val store: DerbisPreference
         val KEY_HIGH_QUALITY_ALTERNATIVE_AUDIO = stringPreferencesKey("high_quality_alternative_audio")
         val KEY_USER_NAME = stringPreferencesKey("user_name")
         val KEY_LANGUAGE_CODE = stringPreferencesKey("language_code")
+        val KEY_CONTENT_COUNTRY = stringPreferencesKey("content_country")
         val KEY_RECENT_SEARCHES = stringPreferencesKey("recent_searches")
         val KEY_HOME_SECTIONS = stringPreferencesKey("home_sections")
         val KEY_CHART_TRACKS = stringPreferencesKey("chart_tracks")

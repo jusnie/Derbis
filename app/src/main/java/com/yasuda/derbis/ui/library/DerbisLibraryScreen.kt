@@ -1673,6 +1673,8 @@ internal fun DerbisPlaylistDetailScreen(
             .joinToString(" · ")
     }
 
+    var collabSheetOpen by remember(playlist.id) { mutableStateOf(false) }
+
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
@@ -1767,6 +1769,13 @@ internal fun DerbisPlaylistDetailScreen(
                                 modifier = Modifier.fillMaxSize()
                             )
                         }
+                    )
+                }
+                item(key = "playlist-detail-collab") {
+                    CollaborativePlaylistDetailStrip(
+                        playlist = playlist,
+                        onOpenSheet = { collabSheetOpen = true },
+                        modifier = Modifier.padding(start = gutter, end = gutter, bottom = 10.dp)
                     )
                 }
                 if (playlist.tags.isNotEmpty()) {
@@ -2011,6 +2020,18 @@ internal fun DerbisPlaylistDetailScreen(
                     .padding(14.dp)
             )
         }
+        CollaborativeActivityBanner(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = topBarHeight)
+        )
+    }
+
+    if (collabSheetOpen) {
+        CollaborativePlaylistSheet(
+            playlist = playlist,
+            onDismiss = { collabSheetOpen = false }
+        )
     }
 
     changeMatchTrack?.let { target ->

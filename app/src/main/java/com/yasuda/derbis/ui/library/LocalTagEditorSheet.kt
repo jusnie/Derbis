@@ -103,7 +103,12 @@ internal fun LocalTagEditorSheet(
 
     ModalBottomSheet(
         onDismissRequest = { if (!saving) onDismiss() },
-        sheetState = sheetState
+        sheetState = sheetState,
+        containerColor = if (com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass) {
+            com.yasuda.derbis.ui.theme.ObsidianSheetContainerColor
+        } else {
+            androidx.compose.material3.BottomSheetDefaults.ContainerColor
+        }
     ) {
         Column(
             modifier = Modifier

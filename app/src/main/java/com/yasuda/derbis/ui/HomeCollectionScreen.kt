@@ -73,6 +73,7 @@ import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.toShape
 import androidx.compose.ui.graphics.Shape
 import com.yasuda.derbis.ui.components.derbisGroupedListShape
+import com.yasuda.derbis.ui.theme.obsidianScreenBackdrop
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -141,7 +142,13 @@ internal fun HomeCollectionScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(homeCanvasColor(DerbisIsLight))
+            .then(
+                if (com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass) {
+                    Modifier.obsidianScreenBackdrop()
+                } else {
+                    Modifier.background(homeCanvasColor(DerbisIsLight))
+                }
+            )
             .pointerInput(Unit) {}
     ) {
         Box(

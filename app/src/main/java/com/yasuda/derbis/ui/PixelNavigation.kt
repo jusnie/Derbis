@@ -56,7 +56,7 @@ internal fun PixelBottomTabs(tuning: NavTuning, selected: DerbisTab, onSelect: (
         ) {
             entries.forEach { entry ->
                 val active = entry.tab == selected
-                val tint = if (active) p.text else p.muted
+                val tint = if (active) p.cyan else p.muted
                 Column(
                     modifier = Modifier
                         .weight(1f)
@@ -77,7 +77,7 @@ internal fun PixelBottomTabs(tuning: NavTuning, selected: DerbisTab, onSelect: (
                     Box(
                         Modifier
                             .fillMaxWidth()
-                            .height(3.dp)
+                            .height(4.dp)
                             .background(if (active) p.cyan else Color.Transparent)
                     )
                     Column(

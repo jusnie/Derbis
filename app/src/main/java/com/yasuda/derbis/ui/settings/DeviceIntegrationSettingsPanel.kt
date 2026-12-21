@@ -44,6 +44,7 @@ import com.yasuda.derbis.ui.theme.DerbisPanel
 import com.yasuda.derbis.ui.theme.DerbisText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.yasuda.derbis.ui.theme.obsidianCardSurface
 
 internal enum class DeviceIntegrationStatus {
     ACTIVE,
@@ -128,11 +129,19 @@ internal fun DeviceIntegrationSettingsPanel() {
     val rows = remember(detected, notificationsEnabled, copy) {
         deviceIntegrationRows(detected, notificationsEnabled, copy)
     }
+    val cardShape = RoundedCornerShape(18.dp)
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(DerbisPanel)
+            .then(
+                if (com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass) {
+                    Modifier.obsidianCardSurface(cardShape)
+                } else {
+                    Modifier
+                        .clip(cardShape)
+                        .background(DerbisPanel)
+                }
+            )
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {

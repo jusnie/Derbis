@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
@@ -25,6 +26,7 @@ import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -98,6 +100,8 @@ internal fun SpotifyClassicPlayerScene(
         val artworkGap = if (measuredInfoPx > 0 && !geometry.wide) {
             ((viewportHeight - 64.dp - geometry.artworkDp.dp - infoHeight - 30.dp) / 2).coerceIn(30.dp, 72.dp)
         } else geometry.artworkGapDp.dp
+        val crossfade by com.yasuda.derbis.player.PlaybackService.crossfadeProgressFlow.collectAsStateWithLifecycle()
+        val crossfadeDual = crossfade.supportsDualCoverVisual()
         if (immersiveCanvas) {
             MotionArtworkLayer(
                 artwork = canvas?.artwork, enabled = canvas?.enabled == true,
@@ -109,8 +113,8 @@ internal fun SpotifyClassicPlayerScene(
                 SeamlessArtworkImage(url = preferredPlayerArtworkUrl(track), modifier = Modifier.fillMaxSize(), fallback = { InstantArtworkPlaceholder(Modifier.fillMaxSize()) })
             }
         }
-        Column(
-            Modifier.fillMaxSize().verticalScroll(pageScroll).drawWithCache {
+        Box(
+            Modifier.fillMaxSize().drawWithCache {
                 val field = Brush.linearGradient(listOf(tone, SpotifyDesign.base), Offset.Zero, Offset(size.width, viewportPx))
                 val fade = Brush.verticalGradient(listOf(Color.Transparent, SpotifyDesign.base), endY = viewportPx * 0.95f)
                 onDrawBehind {
@@ -118,7 +122,11 @@ internal fun SpotifyClassicPlayerScene(
                     if (!immersiveCanvas) drawRect(field, size = area)
                     drawRect(fade, size = area)
                 }
-            }.derbisSafeTopPadding().navigationBarsPadding()
+            }
+        )
+        CrossfadeSpotlightBackdropOverlay(modifier = Modifier.fillMaxSize())
+        Column(
+            Modifier.fillMaxSize().verticalScroll(pageScroll).derbisSafeTopPadding().navigationBarsPadding()
         ) {
             Column(Modifier.fillMaxWidth().heightIn(min = (viewportHeight - 24.dp).coerceAtLeast(0.dp))) {
                 SpotifyClassicHeader(track, onCollapse, onMore)
@@ -135,9 +143,14 @@ internal fun SpotifyClassicPlayerScene(
                 } else {
                     Spacer(Modifier.height(artworkGap))
                     Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
-                        // The shared stage preserves Canvas, artwork gestures and image loading.
-                        if (immersiveCanvas) slots.gestures(track, Modifier.size(geometry.artworkDp.dp))
-                        else slots.stage(track, Modifier.size(geometry.artworkDp.dp), 4.dp)
+                        if (immersiveCanvas && !crossfadeDual) slots.gestures(track, Modifier.size(geometry.artworkDp.dp))
+                        else slots.stage(
+                            track,
+                            Modifier
+                                .size(geometry.artworkDp.dp)
+                                .shadow(18.dp, RoundedCornerShape(8.dp), clip = false),
+                            8.dp
+                        )
                     }
                     Box(Modifier.fillMaxWidth().height(artworkGap).padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
                         val line by remember(state.lyrics, state.lyricsSynced, positionProvider) {
@@ -158,7 +171,6 @@ internal fun SpotifyClassicPlayerScene(
             Column(Modifier.widthIn(max = 720.dp).fillMaxWidth().align(Alignment.CenterHorizontally).padding(horizontal = 20.dp)) {
                 SpotifyClassicLyricsCard(track, state, viewModel, tone, positionProvider, effectiveOffsetMs)
                 Spacer(Modifier.height(16.dp))
-                // Keep every existing Derbis-only action: same callbacks, lightweight Classic icons.
                 SpotifyClassicRetainedActions(track, slots)
                 slots.engagement(track)
                 Spacer(Modifier.height(24.dp))
@@ -176,9 +188,9 @@ private fun SpotifyClassicHeader(track: Track, onCollapse: () -> Unit, onMore: (
             Icon(Icons.Rounded.KeyboardArrowDown, s.collapsePlayer, tint = Color.White)
         }
         Column(Modifier.weight(1f).padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(s.playingFrom.uppercase(java.util.Locale.forLanguageTag(s.code)), color = Color.White,
-                fontSize = 13.sp, fontWeight = FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(track.album.ifBlank { track.artist }, color = Color.White, fontSize = 16.sp,
+            Text(s.playingFrom.uppercase(java.util.Locale.forLanguageTag(s.code)), color = Color.White.copy(alpha = 0.72f),
+                fontSize = 11.sp, fontWeight = FontWeight.Medium, letterSpacing = 1.0.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(track.album.ifBlank { track.artist }, color = Color.White, fontSize = 14.sp,
                 fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         IconButton(onClick = onMore, modifier = Modifier.size(48.dp)) {

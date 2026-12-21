@@ -89,6 +89,7 @@ import com.yasuda.derbis.ui.theme.LiquidGlassInk
 import com.yasuda.derbis.ui.theme.LiquidGlassInter
 import com.yasuda.derbis.ui.theme.LiquidGlassOnAccent
 import com.yasuda.derbis.ui.theme.LiquidGlassOnAccentFill
+import com.yasuda.derbis.ui.theme.liquidGlassSurface
 
 internal val LibraryRowShape = DerbisCardDesign.EditorialShape
 internal val LibraryArtworkShape = DerbisCardDesign.ThumbShape
@@ -818,15 +819,17 @@ internal fun PlaylistTrackRowLiquidGlass(
 ) {
     val strings = LocalDerbisStrings.current
     var menuExpanded by remember { mutableStateOf(false) }
+    val rowShape = RoundedCornerShape(16.dp)
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 1.dp)
+            .padding(vertical = 3.dp)
             .heightIn(min = DerbisCardDesign.RowHeight)
+            .liquidGlassSurface(rowShape, shadowDp = 4.dp, shadowAlpha = 0.28f)
             .then(
                 when {
                     selected -> Modifier.background(LiquidGlassOnAccentFill)
-                    isCurrent -> Modifier.background(LiquidGlassOnAccent.copy(alpha = 0.08f))
+                    isCurrent -> Modifier.background(Color.White.copy(alpha = 0.08f))
                     else -> Modifier
                 }
             )
@@ -839,7 +842,7 @@ internal fun PlaylistTrackRowLiquidGlass(
                 onLongClickLabel = strings.selectTrack,
                 onLongClick = onLongClick
             )
-            .padding(start = 16.dp, end = 4.dp, top = 9.dp, bottom = 9.dp),
+            .padding(start = 14.dp, end = 6.dp, top = 9.dp, bottom = 9.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(contentAlignment = Alignment.Center) {

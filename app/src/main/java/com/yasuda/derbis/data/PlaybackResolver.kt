@@ -1331,6 +1331,15 @@ class PlaybackResolver private constructor(private val context: Context) {
         val errors = Collections.synchronizedList(mutableListOf<String>())
 
         if (!preferMp4Audio && !isVideoMode) {
+            val bridged = com.yasuda.derbis.data.pluginbridge.DerbisPluginBridge.resolveForTrack(
+                context = context,
+                track = track,
+                allowAtmos = atmosAllowed()
+            )
+            if (bridged != null) {
+                store(track, bridged, false, audioQuality, false, expectedGeneration)
+                return@withContext bridged
+            }
             val resolved = resolveAudioByCompatibilityPolicy(track, audioQuality, errors, expectedGeneration)
             if (resolved != null) return@withContext resolved
 

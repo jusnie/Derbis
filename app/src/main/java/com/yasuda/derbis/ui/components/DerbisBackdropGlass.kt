@@ -75,20 +75,27 @@ val LocalDerbisPlayerBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null 
 fun isBackdropGlassSupported(sdkInt: Int = Build.VERSION.SDK_INT): Boolean =
     sdkInt >= Build.VERSION_CODES.S
 
-/** Apple-matched defaults, fixed rather than exposed as sliders. */
-private const val VIBRANCY = 1f
-private const val BLUR_RADIUS_DP = 16f
-private const val LENS_HEIGHT = 0.5f
-private const val LENS_AMOUNT = 0.5f
-private const val LENS_MAX_DP = 48f
+/** Smoked Obsidian glass defaults: deep dark-tinted stealth glass, crisp 8dp blur, clean rim lens, zero rainbow fringe. */
+private const val VIBRANCY_SATURATION = 1.30f
+private const val LENS_BLUR_RADIUS_DP = 8f
+private const val FROST_BLUR_RADIUS_DP = 12f
+private const val LENS_HEIGHT_DP = 14f
+private const val LENS_AMOUNT_DP = 28f
+private const val PLAYER_CIRCLE_BLUR_DP = 8f
+private const val PLAYER_CIRCLE_LENS_HEIGHT_DP = 8f
+private const val PLAYER_CIRCLE_LENS_AMOUNT_DP = 16f
 
 /**
- * Fraction of the surface resolution the backdrop is recorded and processed at.
- *
- * A third is nine times fewer pixels through the colour matrix, the blur and the lens
- * shader on as many as six surfaces at once, and the blur hides the upscale.
+ * Fraction of the surface resolution the backdrop is recorded and processed at on Full tier.
+ * Higher resolution keeps refracted edges crisp through the convex lens instead of smearing.
  */
-const val DERBIS_GLASS_RESOLUTION_SCALE = 0.33f
+const val DERBIS_GLASS_RESOLUTION_SCALE = 0.66f
+
+private fun backdropScaleForTier(tier: GlassLensTier): Float = when (tier) {
+    GlassLensTier.Full -> DERBIS_GLASS_RESOLUTION_SCALE
+    GlassLensTier.Balanced -> 0.45f
+    GlassLensTier.Efficient -> 0.25f
+}
 
 /**
  * Records the page into [LocalDerbisAppBackdrop]. Only drawn when the glass skin is
@@ -113,9 +120,9 @@ fun rememberDerbisAppBackdrop(enabled: Boolean, background: Color): LayerBackdro
 }
 
 /**
- * Renders this composable as a Liquid Glass surface sampling
- * [LocalDerbisAppBackdrop]: vibrancy, blur, lens refraction, a rim highlight, a soft
- * shadow and a theme-adaptive tint on top.
+ * Renders this composable as a Smoked Obsidian Liquid Glass surface sampling
+ * [LocalDerbisAppBackdrop]: restrained vibrancy, crisp optical blur, clean convex lens
+ * refraction without rainbow fringe, a razor-sharp silver specular rim, and deep smoked tint.
  *
  * Returns the receiver unchanged when no backdrop is available, so callers keep
  * their own opaque fallback for unsupported devices and for the low-transparency
@@ -135,151 +142,179 @@ fun Modifier.derbisBackdropGlass(
         ?.takeUnless { DerbisGlassSafety.disabled }
         ?: return this
     val density = LocalDensity.current
-    // The cheap tier is what a low-RAM device and the battery saver get now that they no
-    // longer lose the material outright: no refraction, and a coarser recording.
     val tier = LocalDerbisGlassTier.current
     val accessibility = LocalDerbisGlassAccessibility.current
-    val scale = if (tier == GlassLensTier.Efficient) 0.25f else DERBIS_GLASS_RESOLUTION_SCALE
-    val blurPx = with(density) { BLUR_RADIUS_DP.dp.toPx() } * scale
-    val lensHeightPx = with(density) { (LENS_HEIGHT * LENS_MAX_DP).dp.toPx() } * scale
-    val lensAmountPx = with(density) { (LENS_AMOUNT * LENS_MAX_DP).dp.toPx() } * scale
-    // Same rule the other glass pipeline uses: a lens is an optical allowance, and the
-    // "reduce motion and effects" and high-contrast requests outrank it.
+    val scale = backdropScaleForTier(tier)
     val showLens = lensEnabled &&
         tier != GlassLensTier.Efficient &&
         !accessibility.increasedContrast &&
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+    val blurDp = if (showLens) LENS_BLUR_RADIUS_DP else FROST_BLUR_RADIUS_DP
+    val blurPx = with(density) { blurDp.dp.toPx() } * scale
+    val lensHeightPx = with(density) { LENS_HEIGHT_DP.dp.toPx() } * scale
+    val lensAmountPx = with(density) { LENS_AMOUNT_DP.dp.toPx() } * scale
     val surfaceTint = tint.takeIf { it.alpha > 0f }
+    val isLight = com.yasuda.derbis.ui.theme.DerbisActivePalette.isLight
 
     val prominentRim = lensEnabled
-    val sheen = Brush.verticalGradient(
-        0f to Color.White.copy(alpha = if (prominentRim) 0.62f else 0.44f),
-        0.42f to Color.White.copy(alpha = 0.06f),
-        1f to Color.White.copy(alpha = if (prominentRim) 0.22f else 0.14f)
+    val sheen = Brush.linearGradient(
+        colorStops = arrayOf(
+            0.0f to Color.White.copy(alpha = if (prominentRim) 0.54f else 0.36f),
+            0.24f to Color.White.copy(alpha = if (prominentRim) 0.14f else 0.09f),
+            0.64f to Color.White.copy(alpha = 0.04f),
+            1.0f to Color.White.copy(alpha = if (prominentRim) 0.18f else 0.12f)
+        )
     )
     val glow = bloom?.takeIf { it.alpha > 0f }
     return drawBackdrop(
         backdrop = backdrop,
         shape = { shape },
         effects = {
-            colorControls(saturation = 1f + 0.75f * VIBRANCY)
+            colorControls(saturation = VIBRANCY_SATURATION)
             blur(blurPx)
             if (showLens) {
                 lens(
                     refractionHeight = lensHeightPx,
                     refractionAmount = lensAmountPx,
                     depthEffect = true,
-                    // iOS draws the dispersion fringes only on the full tier; the balanced
-                    // tier keeps the lens but not the colour split.
-                    chromaticAberration = tier == GlassLensTier.Full
+                    chromaticAberration = false
                 )
             }
         },
         highlight = { Highlight.Default },
         shadow = {
-            // iOS light drops black@0.10 under every tier; night drops 0.46 for chrome and
-            // 0.30 for content. DerbisGlassTier cannot express radius, so shadow strength
-            // follows the same prominentRim / lensEnabled signals the surface already uses.
-            val isLight = com.yasuda.derbis.ui.theme.DerbisActivePalette.isLight
-            val radius = if (prominentRim) 16.dp else 8.dp
-            val offset = DpOffset(0.dp, if (prominentRim) 8.dp else 4.dp)
+            val radius = if (prominentRim) 20.dp else 12.dp
+            val offset = DpOffset(0.dp, if (prominentRim) 10.dp else 5.dp)
             val strength = when {
-                isLight -> 0.10f
-                prominentRim -> 0.46f
-                else -> 0.30f
+                isLight -> 0.12f
+                prominentRim -> 0.62f
+                else -> 0.42f
             }
             Shadow(radius = radius, offset = offset, color = Color.Black.copy(alpha = strength))
         },
-        onDrawSurface = if (surfaceTint == null && glow == null) {
-            null
-        } else {
-            {
-                if (surfaceTint != null) drawRect(color = surfaceTint, size = size)
-                // Bloom: a soft artwork-accent wash over the blurred sample, under the
-                // content. This is the iOS bloom: the light that makes the panel read as
-                // lit from behind rather than merely frosted.
-                if (glow != null) {
-                    drawRect(
-                        brush = Brush.radialGradient(
-                            colors = listOf(
-                                glow.copy(alpha = 0.34f),
-                                glow.copy(alpha = 0.12f),
-                                Color.Transparent
-                            ),
-                            center = Offset(size.width * 0.5f, size.height * 0.18f),
-                            radius = size.maxDimension * 0.82f
-                        ),
-                        size = size
-                    )
-                }
-                // Sheen: the short light a ceiling throws across the upper third of a pane.
-                // The rim catches the edge; this is the body of the pane picking it up.
+        onDrawSurface = {
+            if (!isLight) {
                 drawRect(
-                    brush = Brush.verticalGradient(
-                        0f to Color.White.copy(alpha = if (prominentRim) 0.16f else 0.10f),
-                        0.26f to Color.White.copy(alpha = 0.03f),
-                        0.52f to Color.Transparent
+                    brush = Brush.linearGradient(
+                        colorStops = arrayOf(
+                            0.0f to Color(0xFF0A0C14).copy(alpha = if (prominentRim) 0.46f else 0.52f),
+                            0.55f to Color(0xFF07080E).copy(alpha = if (prominentRim) 0.54f else 0.60f),
+                            1.0f to Color(0xFF05060B).copy(alpha = if (prominentRim) 0.64f else 0.68f)
+                        )
                     ),
                     size = size
                 )
             }
+            if (surfaceTint != null) drawRect(color = surfaceTint, size = size)
+            if (glow != null) {
+                drawRect(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            glow.copy(alpha = 0.14f),
+                            glow.copy(alpha = 0.05f),
+                            Color.Transparent
+                        ),
+                        center = Offset(size.width * 0.5f, size.height * 0.16f),
+                        radius = size.maxDimension * 0.78f
+                    ),
+                    size = size
+                )
+            }
+            drawRect(
+                brush = Brush.linearGradient(
+                    colorStops = arrayOf(
+                        0.0f to Color.White.copy(alpha = if (prominentRim) 0.10f else 0.07f),
+                        0.28f to Color.White.copy(alpha = 0.02f),
+                        0.54f to Color.Transparent
+                    )
+                ),
+                size = size
+            )
         },
         backdropScale = scale
     ).then(
-        // Specular rim: a one-pixel edge light along the top of the material, drawn above
-        // everything else on the surface, the same way the iOS rim catches the top edge.
         Modifier.border(1.dp, sheen, shape)
     )
 }
 
 /**
- * White blur glass for the player's icon buttons — the reference's `.glass-btn`:
- * backdrop-filter:blur(14px) saturate(160%), 28% white film, hairline @ .5, soft top highlight.
- * Samples the *player's* recorded backdrop ([LocalDerbisPlayerBackdrop]), not the page, so the
- * frost refracts the cover and the melt, never the app chrome behind the deck.
- *
- * Availability gate mirrors the other glass surfaces: API 31+, non-Efficient tier, glass engine
- * enabled. When unavailable the caller gets a translucent white circle WITHOUT blur — the
- * approximation, deliberately not silent.
+ * Smoked Obsidian refractive glass for the player's icon buttons: crisp 8dp blur, subtle
+ * convex lens on API 33+ without rainbow fringe, dark smoked tint, and sharp silver rim.
  */
 @Composable
 fun Modifier.derbisPlayerFrostCircle(): Modifier {
+    val obsidian = com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass
     val backdrop = LocalDerbisPlayerBackdrop.current
         ?.takeUnless { DerbisGlassSafety.disabled }
     if (backdrop == null) {
         return this
             .clip(CircleShape)
-            .background(Color.White.copy(alpha = 0.28f))
-            .border(1.dp, Color.White.copy(alpha = 0.5f), CircleShape)
+            .background(if (obsidian) Color(0xFF07080E).copy(alpha = 0.62f) else Color.White.copy(alpha = 0.28f))
+            .border(1.dp, Color.White.copy(alpha = if (obsidian) 0.34f else 0.50f), CircleShape)
     }
     val density = LocalDensity.current
     val tier = LocalDerbisGlassTier.current
-    val scale = if (tier == GlassLensTier.Efficient) 0.25f else DERBIS_GLASS_RESOLUTION_SCALE
-    val blurPx = with(density) { 14.dp.toPx() } * scale
+    val accessibility = LocalDerbisGlassAccessibility.current
+    val scale = if (obsidian) backdropScaleForTier(tier) else if (tier == GlassLensTier.Efficient) 0.25f else DERBIS_GLASS_RESOLUTION_SCALE
+    val blurPx = with(density) { (if (obsidian) PLAYER_CIRCLE_BLUR_DP else 14f).dp.toPx() } * scale
+    val showLens = obsidian &&
+        tier != GlassLensTier.Efficient &&
+        !accessibility.increasedContrast &&
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+    val lensHeightPx = with(density) { PLAYER_CIRCLE_LENS_HEIGHT_DP.dp.toPx() } * scale
+    val lensAmountPx = with(density) { PLAYER_CIRCLE_LENS_AMOUNT_DP.dp.toPx() } * scale
+    val rim = Brush.linearGradient(
+        colorStops = arrayOf(
+            0.0f to Color.White.copy(alpha = 0.54f),
+            0.35f to Color.White.copy(alpha = 0.14f),
+            1.0f to Color.White.copy(alpha = 0.22f)
+        )
+    )
     return drawBackdrop(
         backdrop = backdrop,
         shape = { CircleShape },
         effects = {
-            // mock: saturate(160%) + blur(14px), no lens
-            colorControls(saturation = 1.6f)
+            colorControls(saturation = if (obsidian) VIBRANCY_SATURATION else 1.6f)
             blur(blurPx)
+            if (showLens) {
+                lens(
+                    refractionHeight = lensHeightPx,
+                    refractionAmount = lensAmountPx,
+                    depthEffect = true,
+                    chromaticAberration = false
+                )
+            }
         },
-        highlight = null,
+        highlight = if (obsidian) ({ Highlight.Default }) else null,
         shadow = null,
         onDrawSurface = {
-            // 28% white film …
-            drawRect(Color.White.copy(alpha = 0.28f))
-            // … and the mock's inset top highlight (inset 0 1px 1px rgba(255,255,255,.6))
-            drawRect(
-                Brush.verticalGradient(
-                    0f to Color.White.copy(alpha = 0.55f),
-                    0.3f to Color.White.copy(alpha = 0.12f),
-                    0.62f to Color.Transparent
+            if (obsidian) {
+                drawRect(Color(0xFF07080E).copy(alpha = 0.48f))
+                drawRect(
+                    Brush.linearGradient(
+                        colorStops = arrayOf(
+                            0.0f to Color.White.copy(alpha = 0.16f),
+                            0.36f to Color.White.copy(alpha = 0.04f),
+                            0.68f to Color.Transparent
+                        )
+                    )
                 )
-            )
+            } else {
+                drawRect(Color.White.copy(alpha = 0.28f))
+                drawRect(
+                    Brush.verticalGradient(
+                        0f to Color.White.copy(alpha = 0.55f),
+                        0.3f to Color.White.copy(alpha = 0.12f),
+                        0.62f to Color.Transparent
+                    )
+                )
+            }
         },
         backdropScale = scale
-    ).then(Modifier.border(1.dp, Color.White.copy(alpha = 0.5f), CircleShape))
+    ).then(
+        if (obsidian) Modifier.border(1.dp, rim, CircleShape)
+        else Modifier.border(1.dp, Color.White.copy(alpha = 0.5f), CircleShape)
+    )
 }
 
 /**
@@ -484,12 +519,7 @@ fun Modifier.derbisLightweightGlass(
 /** The tint a glass surface is filled with when the caller does not supply one. */
 internal fun defaultGlassSurfaceTint(isLight: Boolean): Color =
     if (isLight) {
-        // Taurus parity: the light film is a dense white over the field (the iOS default at
-        // 50 transparency is min(0.96, 0.56 + 0.34) = 0.90), not a faint wash.
-        Color.White.copy(alpha = 0.90f)
+        Color.White.copy(alpha = 0.72f)
     } else {
-        // Taurus parity: night chrome is a white film over the blurred page, not a dark slab —
-        // matches the iOS surface film (white@0.065) with the reduced-transparency lift
-        // (white@0.16) so the rim always reads.
-        Color.White.copy(alpha = 0.16f)
+        Color(0xFF07080E).copy(alpha = 0.14f)
     }

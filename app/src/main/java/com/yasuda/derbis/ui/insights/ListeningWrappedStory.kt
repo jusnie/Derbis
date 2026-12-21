@@ -123,7 +123,10 @@ import com.yasuda.derbis.domain.wrappedPersonaProfile
 import com.yasuda.derbis.ui.LocalAnimationsEnabled
 import com.yasuda.derbis.ui.i18n.DerbisStrings
 import com.yasuda.derbis.ui.i18n.LocalDerbisStrings
+import com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass
 import com.yasuda.derbis.ui.theme.DerbisViolet
+import com.yasuda.derbis.ui.theme.liquidGlassSurface
+import com.yasuda.derbis.ui.theme.obsidianGlassOrb
 import timber.log.Timber
 import java.text.NumberFormat
 import java.time.LocalDate
@@ -263,15 +266,23 @@ private fun wrappedReplayLabel(year: Int, runningYear: Boolean): String =
 @Composable
 private fun WrappedTagContent(text: String, icon: @Composable () -> Unit) {
     val pixel = com.yasuda.derbis.ui.theme.DerbisIsPixel
+    val glass = DerbisIsLiquidGlass
     val tagShape = if (pixel) androidx.compose.ui.graphics.RectangleShape else CircleShape
     Row(
         modifier = Modifier
-            .clip(tagShape)
-            .background(if (pixel) com.yasuda.derbis.ui.theme.PixelPalette.ink else Color.White.copy(alpha = 0.12f))
-            .border(
-                if (pixel) com.yasuda.derbis.ui.theme.PixelDesign.border else 1.dp,
-                if (pixel) com.yasuda.derbis.ui.theme.PixelPalette.outline else Color.White.copy(alpha = 0.18f),
-                tagShape
+            .then(
+                if (glass) {
+                    Modifier.liquidGlassSurface(tagShape, shadowDp = 6.dp, shadowAlpha = 0.34f)
+                } else {
+                    Modifier
+                        .clip(tagShape)
+                        .background(if (pixel) com.yasuda.derbis.ui.theme.PixelPalette.ink else Color.White.copy(alpha = 0.12f))
+                        .border(
+                            if (pixel) com.yasuda.derbis.ui.theme.PixelDesign.border else 1.dp,
+                            if (pixel) com.yasuda.derbis.ui.theme.PixelPalette.outline else Color.White.copy(alpha = 0.18f),
+                            tagShape
+                        )
+                }
             )
             .padding(horizontal = 14.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -622,15 +633,22 @@ private fun WrappedCircleButton(
         Box(
             modifier = Modifier
                 .size(36.dp)
-                .clip(buttonShape)
-                .background(
-                    if (pixel) com.yasuda.derbis.ui.theme.PixelPalette.ink
-                    else Color.White.copy(alpha = if (enabled) 0.12f else 0.06f)
-                )
-                .border(
-                    if (pixel) com.yasuda.derbis.ui.theme.PixelDesign.border else 1.dp,
-                    if (pixel) com.yasuda.derbis.ui.theme.PixelPalette.outline else Color.White.copy(alpha = 0.18f),
-                    buttonShape
+                .then(
+                    if (DerbisIsLiquidGlass) {
+                        Modifier.obsidianGlassOrb(6.dp)
+                    } else {
+                        Modifier
+                            .clip(buttonShape)
+                            .background(
+                                if (pixel) com.yasuda.derbis.ui.theme.PixelPalette.ink
+                                else Color.White.copy(alpha = if (enabled) 0.12f else 0.06f)
+                            )
+                            .border(
+                                if (pixel) com.yasuda.derbis.ui.theme.PixelDesign.border else 1.dp,
+                                if (pixel) com.yasuda.derbis.ui.theme.PixelPalette.outline else Color.White.copy(alpha = 0.18f),
+                                buttonShape
+                            )
+                    }
                 ),
             contentAlignment = Alignment.Center
         ) {
@@ -1630,13 +1648,22 @@ private fun WrappedHourChart(buckets: List<Long>, peak: Int, accent: Color) {
 @Composable
 private fun WrappedStatTiles(stats: List<Pair<String, String>>) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val glass = DerbisIsLiquidGlass
+        val tileShape = RoundedCornerShape(20.dp)
         stats.forEach { (value, label) ->
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(Color.White.copy(alpha = 0.08f))
-                    .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(20.dp))
+                    .then(
+                        if (glass) {
+                            Modifier.liquidGlassSurface(tileShape, shadowDp = 8.dp, shadowAlpha = 0.36f)
+                        } else {
+                            Modifier
+                                .clip(tileShape)
+                                .background(Color.White.copy(alpha = 0.08f))
+                                .border(1.dp, Color.White.copy(alpha = 0.12f), tileShape)
+                        }
+                    )
                     .padding(horizontal = 14.dp, vertical = 16.dp)
             ) {
                 Text(text = value, color = WrappedInk, fontSize = 24.sp, fontWeight = FontWeight.Black, maxLines = 1)

@@ -109,6 +109,7 @@ internal fun AppleMusicCanvasBackdrop(track: Track, canvas: AppleMusicCanvas, pl
                     }
             )
         }
+        CrossfadeSpotlightBackdropOverlay(modifier = Modifier.fillMaxSize())
     }
 }
 

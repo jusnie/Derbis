@@ -2,10 +2,17 @@ package com.yasuda.derbis.ui.player
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -76,6 +83,9 @@ import com.yasuda.derbis.ui.theme.DerbisIsPixel
 import com.yasuda.derbis.ui.theme.DerbisViolet
 import com.yasuda.derbis.ui.theme.PixelDesign
 import com.yasuda.derbis.ui.theme.PixelPalette
+import com.yasuda.derbis.ui.theme.PixelifyFont
+import androidx.compose.ui.geometry.Offset
+import kotlin.math.sin
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -345,15 +355,14 @@ private fun FlowStage(
     ) {
         val side = minOf(maxWidth, maxHeight, artworkCap)
         if (pixel) {
-            slots.stage(
-                track,
-                Modifier
-                    .size(side)
-                    .padding(end = 4.dp, bottom = 4.dp)
-                    .pixelHardShadow(offset = 4.dp, color = PixelPalette.outline)
-                    .background(PixelPalette.ink, RectangleShape)
-                    .border(PixelDesign.border, PixelPalette.outline, RectangleShape),
-                PixelDesign.artworkCorner
+            KawaiiPinkPixelStage(
+                track = track,
+                slots = slots,
+                isPlaying = playProgress.value > 0.5f,
+                animated = animated,
+                maxWidth = maxWidth,
+                maxHeight = maxHeight,
+                artworkCap = artworkCap
             )
         } else {
             slots.stage(
@@ -767,6 +776,156 @@ private fun FlowActionRow(
                 glyph = DerbisPlayerDesign.TransportModeGlyph,
                 onClick = onRepeat
             )
+        }
+    }
+}
+
+@Composable
+private fun KawaiiPinkPixelStage(
+    track: Track,
+    slots: PlayerDeckSlots,
+    isPlaying: Boolean,
+    animated: Boolean,
+    maxWidth: Dp,
+    maxHeight: Dp,
+    artworkCap: Dp
+) {
+    val p = PixelPalette
+    val activeMotion = isPlaying && animated
+    val phase = if (activeMotion) {
+        val transition = rememberInfiniteTransition(label = "kawaii-pixel-stage")
+        transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 6.2831855f,
+            animationSpec = infiniteRepeatable(tween(2400, easing = LinearEasing), RepeatMode.Restart),
+            label = "kawaii-pixel-phase"
+        ).value
+    } else {
+        0f
+    }
+    val vinylSpin = if (activeMotion) {
+        val transition = rememberInfiniteTransition(label = "kawaii-pixel-vinyl")
+        transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(tween(8000, easing = LinearEasing), RepeatMode.Restart),
+            label = "kawaii-pixel-spin"
+        ).value
+    } else {
+        0f
+    }
+
+    val coverSide = minOf(maxWidth - 44.dp, maxHeight - 72.dp, artworkCap).coerceAtLeast(140.dp)
+    val vinylPeek = (coverSide * 0.24f).coerceAtMost(56.dp)
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .pixelHardShadow(offset = 2.dp, color = PixelDesign.shadowTint)
+                .background(p.ink, RectangleShape)
+                .border(PixelDesign.border, p.outline, RectangleShape)
+                .padding(horizontal = 10.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(7.dp)
+                    .background(if (isPlaying) PixelDesign.mintBadge else p.muted, RectangleShape)
+            )
+            Text(
+                text = if (isPlaying) "♥ NOW PLAYING" else "♡ PAUSED",
+                color = if (isPlaying) p.cyan else p.muted,
+                fontFamily = PixelifyFont,
+                fontWeight = FontWeight.Bold,
+                fontSize = 11.sp,
+                letterSpacing = 1.2.sp
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .width(coverSide + vinylPeek)
+                .height(coverSide),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            Canvas(
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .size(coverSide * 0.90f)
+                    .graphicsLayer { rotationZ = vinylSpin }
+            ) {
+                val r = size.minDimension / 2f
+                val c = Offset(size.width / 2f, size.height / 2f)
+                drawCircle(color = PixelDesign.vinylBody, radius = r, center = c)
+                drawCircle(
+                    color = PixelDesign.cottonCandy.copy(alpha = 0.28f),
+                    radius = r * 0.80f,
+                    center = c,
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx())
+                )
+                drawCircle(
+                    color = PixelDesign.cottonCandy.copy(alpha = 0.22f),
+                    radius = r * 0.62f,
+                    center = c,
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx())
+                )
+                drawCircle(color = PixelDesign.cottonCandy, radius = r * 0.34f, center = c)
+                drawCircle(color = p.ink, radius = r * 0.11f, center = c)
+            }
+
+            slots.stage(
+                track,
+                Modifier
+                    .size(coverSide)
+                    .padding(end = 4.dp, bottom = 4.dp)
+                    .pixelHardShadow(offset = 4.dp, color = PixelDesign.shadowTint)
+                    .background(p.ink, RectangleShape)
+                    .border(PixelDesign.border, p.outline, RectangleShape),
+                PixelDesign.artworkCorner
+            )
+        }
+
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(32.dp)
+                .padding(horizontal = 4.dp)
+        ) {
+            val cols = 20
+            val rows = 6
+            val gapX = 3.dp.toPx()
+            val gapY = 2.dp.toPx()
+            val cellW = ((size.width - gapX * (cols - 1)) / cols).coerceAtLeast(2f)
+            val cellH = ((size.height - gapY * (rows - 1)) / rows).coerceAtLeast(2f)
+            for (col in 0 until cols) {
+                val wave = if (isPlaying) {
+                    val v1 = sin(phase * 1.5f + col * 0.55f)
+                    val v2 = sin(phase * 2.3f - col * 0.35f)
+                    (((v1 + v2) * 0.25f) + 0.55f).coerceIn(0.15f, 1f)
+                } else {
+                    0.18f
+                }
+                val litRows = (wave * rows).toInt().coerceIn(1, rows)
+                for (row in 0 until rows) {
+                    val fromBottom = rows - 1 - row
+                    val isLit = fromBottom < litRows
+                    val color = when {
+                        !isLit -> p.panel.copy(alpha = 0.55f)
+                        fromBottom >= rows - 1 -> PixelDesign.mintBadge
+                        fromBottom >= rows - 3 -> PixelDesign.cottonCandy
+                        else -> p.cyan
+                    }
+                    drawRect(
+                        color = color,
+                        topLeft = Offset(col * (cellW + gapX), row * (cellH + gapY)),
+                        size = Size(cellW, cellH)
+                    )
+                }
+            }
         }
     }
 }

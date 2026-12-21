@@ -122,7 +122,7 @@ internal fun TrackCreditsSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        containerColor = if (com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass) com.yasuda.derbis.ui.theme.ObsidianSheetContainerColor else MaterialTheme.colorScheme.surfaceContainerLow,
         contentColor = MaterialTheme.colorScheme.onSurface
     ) {
         Column(

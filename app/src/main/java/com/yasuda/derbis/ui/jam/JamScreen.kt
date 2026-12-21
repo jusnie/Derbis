@@ -86,6 +86,7 @@ import com.yasuda.derbis.ui.components.ModernCopyLinkVector
 import com.yasuda.derbis.ui.components.ModernShareSparkleVector
 import com.yasuda.derbis.ui.i18n.DerbisStrings
 import com.yasuda.derbis.ui.i18n.LocalDerbisStrings
+import com.yasuda.derbis.ui.theme.obsidianCardSurface
 import coil3.compose.AsyncImage
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.draw.clip
@@ -135,20 +136,22 @@ internal fun DerbisJamOverlay(
         jamContributions(session?.queue.orEmpty(), participants)
     }
 
+    val jamTokens = rememberJamSkinTokens()
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
                     listOf(
-                        MaterialTheme.colorScheme.surfaceContainerLow,
-                        MaterialTheme.colorScheme.background,
-                        MaterialTheme.colorScheme.background
+                        jamTokens.bgTop,
+                        jamTokens.bgBottom,
+                        jamTokens.bgBottom
                     )
                 )
             )
     ) {
-        JamAmbientBackdrop()
+        JamAmbientBackdrop(jamTokens)
         LazyColumn(
             modifier = Modifier.fillMaxSize().derbisSafeTopPadding(),
             contentPadding = PaddingValues(
@@ -232,13 +235,7 @@ internal fun DerbisJamOverlay(
                         OutlinedTextField(
                             value = joinCode,
                             onValueChange = { entered ->
-                                joinCode = buildString {
-                                    entered.forEach { character ->
-                                        character.uppercaseChar()
-                                            .takeIf { it in 'A'..'Z' }
-                                            ?.let(::append)
-                                    }
-                                }.take(JamSessionCode.ENCODED_LENGTH)
+                                joinCode = extractJamJoinCode(entered)
                             },
                             singleLine = true,
                             label = { Text(strings.jamCodeHint) },
@@ -368,7 +365,8 @@ internal fun DerbisJamOverlay(
 }
 
 @Composable
-private fun JamAmbientBackdrop() {
+private fun JamAmbientBackdrop(tokens: JamSkinTokens) {
+    if (!tokens.showOrganicBlobs) return
     Box(modifier = Modifier.fillMaxSize()) {
         Box(
             modifier = Modifier
@@ -376,7 +374,7 @@ private fun JamAmbientBackdrop() {
                 .offset(x = 64.dp, y = 72.dp)
                 .size(210.dp)
                 .background(
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
+                    tokens.accent.copy(alpha = 0.08f),
                     MaterialShapes.Cookie9Sided.toShape()
                 )
                 .clearAndSetSemantics { }
@@ -397,6 +395,7 @@ private fun JamAmbientBackdrop() {
 
 @Composable
 private fun JamHeader(title: String, subtitle: String, onClose: () -> Unit) {
+    val tokens = rememberJamSkinTokens()
     Column(
         modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -408,16 +407,16 @@ private fun JamHeader(title: String, subtitle: String, onClose: () -> Unit) {
         ) {
             DerbisBackButton(onClick = onClose, contentDescription = LocalDerbisStrings.current.back, size = 52.dp)
             Surface(
-                color = Color.White.copy(alpha = 0.08f),
-                shape = CircleShape,
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
+                color = tokens.badgeBg,
+                shape = tokens.badgeShape,
+                border = BorderStroke(if (com.yasuda.derbis.ui.theme.DerbisIsPixel) 2.dp else 1.dp, tokens.border),
                 modifier = Modifier.size(54.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         ModernListenTogetherVector,
                         contentDescription = "Listen Together",
-                        tint = Color.White,
+                        tint = tokens.accent,
                         modifier = Modifier.size(26.dp)
                     )
                 }
@@ -844,24 +843,179 @@ private fun JamBadge(label: String, icon: ImageVector? = null) {
     }
 }
 
+private data class JamSkinTokens(
+    val bgTop: Color,
+    val bgBottom: Color,
+    val cardBg: Color,
+    val badgeBg: Color,
+    val border: Color,
+    val accent: Color,
+    val title: Color,
+    val muted: Color,
+    val cardShape: androidx.compose.ui.graphics.Shape,
+    val badgeShape: androidx.compose.ui.graphics.Shape,
+    val showOrganicBlobs: Boolean,
+    val useObsidianCard: Boolean = false
+)
+
+@Composable
+private fun rememberJamSkinTokens(): JamSkinTokens {
+    val scheme = MaterialTheme.colorScheme
+    return when {
+        com.yasuda.derbis.ui.theme.DerbisIsPixel -> JamSkinTokens(
+            bgTop = com.yasuda.derbis.ui.theme.PixelPalette.background,
+            bgBottom = com.yasuda.derbis.ui.theme.PixelPalette.background,
+            cardBg = com.yasuda.derbis.ui.theme.PixelPalette.panel,
+            badgeBg = com.yasuda.derbis.ui.theme.PixelPalette.panel,
+            border = com.yasuda.derbis.ui.theme.PixelPalette.outline,
+            accent = com.yasuda.derbis.ui.theme.PixelPalette.accent,
+            title = com.yasuda.derbis.ui.theme.PixelPalette.text,
+            muted = com.yasuda.derbis.ui.theme.PixelPalette.muted,
+            cardShape = androidx.compose.ui.graphics.RectangleShape,
+            badgeShape = androidx.compose.ui.graphics.RectangleShape,
+            showOrganicBlobs = false
+        )
+        com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass -> JamSkinTokens(
+            bgTop = Color(0xFF0A0C14),
+            bgBottom = Color(0xFF05060B),
+            cardBg = Color(0xFF0A0C14).copy(alpha = 0.78f),
+            badgeBg = Color.White.copy(alpha = 0.08f),
+            border = Color.White.copy(alpha = 0.14f),
+            accent = Color.White,
+            title = Color.White,
+            muted = Color.White.copy(alpha = 0.64f),
+            cardShape = RoundedCornerShape(22.dp),
+            badgeShape = CircleShape,
+            showOrganicBlobs = false,
+            useObsidianCard = true
+        )
+        com.yasuda.derbis.ui.theme.DerbisIsSpotify -> JamSkinTokens(
+            bgTop = Color(0xFF181818),
+            bgBottom = Color(0xFF121212),
+            cardBg = Color(0xFF1E1E1E),
+            badgeBg = Color(0xFF1DB954).copy(alpha = 0.16f),
+            border = Color.White.copy(alpha = 0.10f),
+            accent = Color(0xFF1DB954),
+            title = Color.White,
+            muted = Color(0xFFB3B3B3),
+            cardShape = RoundedCornerShape(12.dp),
+            badgeShape = CircleShape,
+            showOrganicBlobs = false
+        )
+        com.yasuda.derbis.ui.theme.DerbisIsAppleMusic -> JamSkinTokens(
+            bgTop = Color(0xFF1C1C1E),
+            bgBottom = Color(0xFF000000),
+            cardBg = Color.White.copy(alpha = 0.08f),
+            badgeBg = Color(0xFFFA243C).copy(alpha = 0.16f),
+            border = Color.White.copy(alpha = 0.14f),
+            accent = Color(0xFFFA243C),
+            title = Color.White,
+            muted = Color.White.copy(alpha = 0.66f),
+            cardShape = RoundedCornerShape(18.dp),
+            badgeShape = CircleShape,
+            showOrganicBlobs = false
+        )
+        com.yasuda.derbis.ui.theme.DerbisIsTidal -> JamSkinTokens(
+            bgTop = Color(0xFF0A0A0A),
+            bgBottom = Color(0xFF000000),
+            cardBg = Color(0xFF111111),
+            badgeBg = Color(0xFF00E5FF).copy(alpha = 0.14f),
+            border = Color.White.copy(alpha = 0.18f),
+            accent = Color(0xFF00E5FF),
+            title = Color.White,
+            muted = Color(0xFF9E9E9E),
+            cardShape = RoundedCornerShape(10.dp),
+            badgeShape = RoundedCornerShape(8.dp),
+            showOrganicBlobs = false
+        )
+        com.yasuda.derbis.ui.theme.DerbisIsYouTubeMusic -> JamSkinTokens(
+            bgTop = Color(0xFF181818),
+            bgBottom = Color(0xFF030303),
+            cardBg = Color(0xFF1F1F1F),
+            badgeBg = Color(0xFFFF0033).copy(alpha = 0.16f),
+            border = Color.White.copy(alpha = 0.12f),
+            accent = Color(0xFFFF0033),
+            title = Color.White,
+            muted = Color(0xFFAAAAAA),
+            cardShape = RoundedCornerShape(14.dp),
+            badgeShape = CircleShape,
+            showOrganicBlobs = false
+        )
+        else -> JamSkinTokens(
+            bgTop = scheme.surfaceContainerLow,
+            bgBottom = scheme.background,
+            cardBg = scheme.surfaceContainerLow,
+            badgeBg = scheme.primaryContainer.copy(alpha = 0.55f),
+            border = scheme.outlineVariant.copy(alpha = 0.6f),
+            accent = scheme.primary,
+            title = scheme.onSurface,
+            muted = scheme.onSurfaceVariant,
+            cardShape = MaterialTheme.shapes.extraLarge,
+            badgeShape = CircleShape,
+            showOrganicBlobs = true
+        )
+    }
+}
+
+private fun extractJamJoinCode(raw: String): String {
+    val trimmed = raw.trim()
+    val candidate = when {
+        trimmed.contains("derbis://jam/", ignoreCase = true) ->
+            trimmed.substringAfter("derbis://jam/").substringBefore(' ').substringBefore('\n')
+        trimmed.contains("/jam/", ignoreCase = true) ->
+            trimmed.substringAfter("/jam/").substringBefore(' ').substringBefore('\n')
+        trimmed.contains("Session Code:", ignoreCase = true) ->
+            trimmed.substringAfter("Session Code:").trim().substringBefore('\n')
+        else -> trimmed
+    }
+    return buildString {
+        candidate.forEach { character ->
+            character.uppercaseChar()
+                .takeIf { it in 'A'..'Z' }
+                ?.let(::append)
+        }
+    }.take(JamSessionCode.ENCODED_LENGTH)
+}
+
 @Composable
 private fun JamCard(content: @Composable () -> Unit) {
-    ElevatedCard(
-        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        shape = MaterialTheme.shapes.extraLarge,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+    val tokens = rememberJamSkinTokens()
+    if (tokens.useObsidianCard) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .obsidianCardSurface(cornerRadius = 22.dp)
         ) {
-            content()
+            Column(
+                modifier = Modifier.padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                content()
+            }
+        }
+    } else {
+        Surface(
+            color = tokens.cardBg,
+            shape = tokens.cardShape,
+            border = BorderStroke(
+                width = if (com.yasuda.derbis.ui.theme.DerbisIsPixel) 2.dp else 1.dp,
+                color = tokens.border
+            ),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                content()
+            }
         }
     }
 }
 
 @Composable
 private fun JamCardTitle(text: String) {
+    val tokens = rememberJamSkinTokens()
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -870,13 +1024,17 @@ private fun JamCardTitle(text: String) {
             modifier = Modifier
                 .size(14.dp)
                 .background(
-                    MaterialTheme.colorScheme.primary,
-                    MaterialShapes.Cookie6Sided.toShape()
+                    tokens.accent,
+                    if (com.yasuda.derbis.ui.theme.DerbisIsPixel) {
+                        androidx.compose.ui.graphics.RectangleShape
+                    } else {
+                        MaterialShapes.Cookie6Sided.toShape()
+                    }
                 )
         )
         Text(
             text,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = tokens.title,
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold
         )
@@ -885,9 +1043,10 @@ private fun JamCardTitle(text: String) {
 
 @Composable
 private fun JamSectionLabel(text: String) {
+    val tokens = rememberJamSkinTokens()
     Text(
         text,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = tokens.muted,
         style = MaterialTheme.typography.labelLarge,
         fontWeight = FontWeight.SemiBold,
         modifier = Modifier.padding(top = 8.dp, start = 4.dp)
@@ -896,14 +1055,16 @@ private fun JamSectionLabel(text: String) {
 
 @Composable
 private fun JamEmptyRow(text: String) {
+    val tokens = rememberJamSkinTokens()
     Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = MaterialTheme.shapes.large,
+        color = tokens.cardBg,
+        shape = tokens.cardShape,
+        border = BorderStroke(1.dp, tokens.border),
         modifier = Modifier.fillMaxWidth()
     ) {
         Text(
             text,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = tokens.muted,
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.padding(20.dp)
         )

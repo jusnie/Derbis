@@ -66,6 +66,9 @@ import com.yasuda.derbis.ui.i18n.LocalDerbisStrings
 import com.yasuda.derbis.ui.theme.DerbisMuted
 import com.yasuda.derbis.ui.theme.DerbisPink
 import com.yasuda.derbis.ui.theme.DerbisText
+import com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass
+import com.yasuda.derbis.ui.theme.LiquidGlassDim
+import com.yasuda.derbis.ui.theme.liquidGlassSurface
 import java.time.ZoneId
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
@@ -102,7 +105,15 @@ internal fun ListeningReceiptSheet(
         )
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = if (DerbisIsLiquidGlass) {
+            com.yasuda.derbis.ui.theme.ObsidianSheetContainerColor
+        } else {
+            androidx.compose.material3.BottomSheetDefaults.ContainerColor
+        }
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -423,15 +434,28 @@ private fun ReceiptStyleChip(
     mutedColor: Color,
     onClick: () -> Unit
 ) {
+    val glass = DerbisIsLiquidGlass
+    val chipShape = RoundedCornerShape(if (selected) 14.dp else 50.dp)
     Surface(
-        color = if (selected) accent.copy(alpha = 0.18f) else mutedColor.copy(alpha = 0.10f),
-        border = BorderStroke(
+        color = if (glass) Color.Transparent else if (selected) accent.copy(alpha = 0.18f) else mutedColor.copy(alpha = 0.10f),
+        border = if (glass) null else BorderStroke(
             width = if (selected) 1.5.dp else 1.dp,
             color = if (selected) accent else mutedColor.copy(alpha = 0.32f)
         ),
-        shape = RoundedCornerShape(if (selected) 14.dp else 50.dp),
+        shape = chipShape,
         modifier = Modifier
             .heightIn(min = 48.dp)
+            .then(
+                if (glass) {
+                    if (selected) {
+                        Modifier.clip(chipShape).background(Color(0xFFF5F5F7))
+                    } else {
+                        Modifier.liquidGlassSurface(chipShape, shadowDp = 4.dp, shadowAlpha = 0.24f)
+                    }
+                } else {
+                    Modifier
+                }
+            )
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
     ) {
         Row(
@@ -442,7 +466,7 @@ private fun ReceiptStyleChip(
         ) {
             Text(
                 text = label,
-                color = if (selected) textColor else mutedColor,
+                color = if (glass && selected) Color(0xFF07080E) else if (glass) LiquidGlassDim else if (selected) textColor else mutedColor,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Black
             )

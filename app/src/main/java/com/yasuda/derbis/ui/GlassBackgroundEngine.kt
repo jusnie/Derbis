@@ -80,11 +80,10 @@ internal fun resolveGlassAccents(settings: DerbisInterfaceSettings, fallbackAcce
  */
 @Composable
 private fun rememberBackgroundDrift(durationMillis: Int, motion: Boolean): Float {
+    if (!motion) return 0f
     val transition = rememberInfiniteTransition(label = "glass-background-image-drift")
-    // Motion off: the range collapses to 0f..0f, so the image never drifts from base.
-    val driftTarget = if (motion) 1f else 0f
     val value by transition.animateFloat(
-        0f, driftTarget,
+        0f, 1f,
         infiniteRepeatable(tween(durationMillis, easing = LiquidGlassEaseInOut), RepeatMode.Reverse),
         label = "drift"
     )
@@ -108,6 +107,7 @@ internal fun GlassBackgroundEngine(
     val intensity = (settings.glassBackgroundIntensity.coerceIn(20, 100) / 100f)
     // iOS parity (GlassBackgroundView.veil): (100 - brightness)/100 * 0.85 (default 72 → 0.238)
     val veil = (100 - settings.glassBackgroundBrightness.coerceIn(15, 100)) / 100f * 0.85f
+    val effectiveMotion = settings.glassBackgroundMotion && LocalAnimationsEnabled.current
 
     Box(modifier = modifier.fillMaxSize().background(Color.Black)) {
         when (settings.glassBackgroundMode) {
@@ -115,18 +115,20 @@ internal fun GlassBackgroundEngine(
             DerbisBackgroundMode.Animated -> AnimatedLayer(
                 accents = accents,
                 intensity = intensity,
-                motion = settings.glassBackgroundMotion
+                motion = effectiveMotion
             )
             DerbisBackgroundMode.ArtworkBlur -> ArtworkBlurLayer(
                 settings = settings,
                 accents = accents,
                 intensity = intensity,
-                artworkUrl = artworkUrl
+                artworkUrl = artworkUrl,
+                motion = effectiveMotion
             )
             DerbisBackgroundMode.CustomImage -> CustomImageLayer(
                 settings = settings,
                 accents = accents,
-                intensity = intensity
+                intensity = intensity,
+                motion = effectiveMotion
             )
         }
         if (veil > 0.01f) {
@@ -255,13 +257,14 @@ private fun ArtworkBlurLayer(
     settings: DerbisInterfaceSettings,
     accents: GlassAccentPair,
     intensity: Float,
-    artworkUrl: String?
+    artworkUrl: String?,
+    motion: Boolean
 ) {
     val blurDp = settings.glassBackgroundBlur.dpClamp()
     val context = LocalContext.current
     // body[data-bg=blur] .blur { opacity: var(--int) }; .blur canvas drifts on
     // `dr1` (16s ease-in-out alternate): scale(1.35) -> scale(1.6) + translate(±4%,±3%) rotate(6deg).
-    val drift = rememberBackgroundDrift(16000, settings.glassBackgroundMotion)
+    val drift = rememberBackgroundDrift(16000, motion)
     Box(Modifier.fillMaxSize().clipToBounds()) {
         if (!artworkUrl.isNullOrBlank()) {
             val request = androidx.compose.runtime.remember(artworkUrl) {
@@ -319,7 +322,8 @@ private fun ArtworkBlurLayer(
 private fun CustomImageLayer(
     settings: DerbisInterfaceSettings,
     accents: GlassAccentPair,
-    intensity: Float
+    intensity: Float,
+    motion: Boolean
 ) {
     val blurDp = settings.glassBackgroundBlur.dpClamp()
     val path = settings.glassBackgroundImage
@@ -341,7 +345,7 @@ private fun CustomImageLayer(
         }
     }
     // .img drifts on `dr2` (20s ease-in-out alternate): scale(1.15) -> scale(1.32) + translate(±2%,±1.5%).
-    val drift = rememberBackgroundDrift(20000, settings.glassBackgroundMotion)
+    val drift = rememberBackgroundDrift(20000, motion)
     Box(Modifier.fillMaxSize().clipToBounds()) {
         val bitmap = image
         if (bitmap != null) {

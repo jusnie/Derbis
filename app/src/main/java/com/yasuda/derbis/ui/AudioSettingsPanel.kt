@@ -162,6 +162,7 @@ import com.yasuda.derbis.ui.theme.LocalDerbisHaptics
 import com.yasuda.derbis.ui.theme.DerbisHapticAction
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import com.yasuda.derbis.ui.theme.obsidianSheetSurface
 
 private val PanelShape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
 private val CardShape = RoundedCornerShape(28.dp)
@@ -257,11 +258,12 @@ internal fun AudioSettingsPanel(
         contentAlignment = Alignment.BottomCenter
     ) {
         Surface(
-            color = AudioPanelSurface,
+            color = if (com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass) Color.Transparent else AudioPanelSurface,
             shape = PanelShape,
             modifier = Modifier
                 .fillMaxWidth()
                 .fillMaxHeight(0.94f)
+                .obsidianSheetSurface(PanelShape)
                 .navigationBarsPadding()
                 .clickable(interactionSource = blocker, indication = null) {}
         ) {
@@ -333,6 +335,9 @@ internal fun AudioSettingsPanel(
                         enabled = dolbyAtmosSupported,
                         onCheckedChange = onDolbyAtmos
                     )
+                }
+                item {
+                    PluginBridgeSettingsSection()
                 }
                 item {
                     AlternativeAudioCard(

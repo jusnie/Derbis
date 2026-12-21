@@ -39,7 +39,7 @@ import com.yasuda.derbis.ui.theme.PixelifyFont
 
 internal fun Modifier.pixelHardShadow(
     offset: Dp = PixelDesign.shadowOffset,
-    color: androidx.compose.ui.graphics.Color = PixelPalette.outline
+    color: androidx.compose.ui.graphics.Color = PixelDesign.shadowTint
 ): Modifier = drawBehind {
     val px = offset.toPx()
     drawRect(
@@ -50,8 +50,8 @@ internal fun Modifier.pixelHardShadow(
 }
 
 internal fun Modifier.pixelPaperGrid(): Modifier = drawBehind {
-    val step = 8.dp.toPx()
-    val line = PixelPalette.outline.copy(alpha = 0.07f)
+    val step = 10.dp.toPx()
+    val line = PixelPalette.cyan.copy(alpha = 0.065f)
     var x = 0f
     while (x < size.width) {
         drawLine(line, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1f)
@@ -64,6 +64,22 @@ internal fun Modifier.pixelPaperGrid(): Modifier = drawBehind {
     }
 }
 
+internal fun Modifier.pixelKawaiiBevel(): Modifier = drawBehind {
+    val stroke = 2.dp.toPx()
+    drawLine(
+        color = PixelDesign.bevelHighlight.copy(alpha = 0.90f),
+        start = Offset(stroke, stroke),
+        end = Offset(size.width - stroke, stroke),
+        strokeWidth = stroke
+    )
+    drawLine(
+        color = PixelDesign.bevelHighlight.copy(alpha = 0.90f),
+        start = Offset(stroke, stroke),
+        end = Offset(stroke, size.height - stroke),
+        strokeWidth = stroke
+    )
+}
+
 @Composable
 private fun PixelSquareIconButton(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
@@ -74,13 +90,16 @@ private fun PixelSquareIconButton(
     Box(
         modifier = Modifier
             .size(40.dp)
+            .padding(end = 2.dp, bottom = 2.dp)
+            .pixelHardShadow(offset = 2.dp, color = PixelDesign.shadowTint)
             .background(p.ink, RectangleShape)
+            .pixelKawaiiBevel()
             .border(PixelDesign.border, p.outline, RectangleShape)
             .derbisPressable(onClick = onClick, onClickLabel = contentDesc, role = Role.Button)
             .semantics { contentDescription = contentDesc },
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, contentDescription = null, tint = p.text, modifier = Modifier.size(18.dp))
+        Icon(icon, contentDescription = null, tint = p.cyan, modifier = Modifier.size(18.dp))
     }
 }
 
@@ -98,7 +117,6 @@ internal fun PixelHomeHeader(
     val strings = LocalDerbisStrings.current
     val p = PixelPalette
     Column(Modifier.fillMaxWidth().background(p.black).pixelPaperGrid()) {
-        // Pixel top app bar — band fill (#FFD9E2), 2dp plum/rose bottom rule, 21x28 pixelated Derbis mark, square icon plates.
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -109,7 +127,7 @@ internal fun PixelHomeHeader(
         ) {
             PixelDerbisLogoMark(size = 24.dp, contentDescription = null)
             Text(
-                text = "DERBIS",
+                text = "♥ DERBIS",
                 color = p.text,
                 fontFamily = PixelifyFont,
                 fontWeight = FontWeight.Bold,

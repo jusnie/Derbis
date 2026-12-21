@@ -106,7 +106,7 @@ internal fun ChartMarketSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = DerbisPanel,
+        containerColor = if (com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass) com.yasuda.derbis.ui.theme.ObsidianSheetContainerColor else DerbisPanel,
         contentColor = DerbisText
     ) {
         Column(

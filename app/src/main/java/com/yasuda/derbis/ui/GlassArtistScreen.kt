@@ -131,6 +131,10 @@ import com.yasuda.derbis.ui.components.DerbisPlayPauseGlyph
 import com.yasuda.derbis.ui.components.DerbisPlayingIndicator
 import com.yasuda.derbis.ui.components.rememberDerbisAppBackdrop
 import com.yasuda.derbis.ui.components.backdrop.backdrops.layerBackdrop
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import com.yasuda.derbis.ui.theme.obsidianGlassOrb
+import com.yasuda.derbis.ui.theme.obsidianSquish
 import com.yasuda.derbis.ui.i18n.artistAiTitle
 import com.yasuda.derbis.ui.i18n.artistAiUnavailable
 import com.yasuda.derbis.ui.i18n.artistAiOpen
@@ -303,11 +307,15 @@ private fun GlassCircleButton(
     contentDescription: String,
     content: @Composable () -> Unit
 ) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val animations = LocalAnimationsEnabled.current
     Box(
         modifier = Modifier
+            .obsidianSquish(pressed = pressed, enabled = animations, pressedScale = 0.92f)
             .size(48.dp)
-            .artistWhiteGlass()
-            .clickable(role = Role.Button, onClick = onClick)
+            .obsidianGlassOrb(10.dp)
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
             .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center
     ) {

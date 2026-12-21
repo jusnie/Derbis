@@ -68,6 +68,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import com.yasuda.derbis.viewmodel.DerbisMixStudioController
 import com.yasuda.derbis.viewmodel.DerbisMixStudioSession
+import com.yasuda.derbis.ui.theme.obsidianCardSurface
 
 private val MixInk = Color.Black
 private val MixPanel = Color(0xFF121212)
@@ -208,7 +209,14 @@ private fun MixTransitionCard(
     val preset = setting?.preset ?: DerbisMixTransitionPreset.Auto
     val durationSeconds = (setting?.durationMs ?: 6_000L) / 1_000L
     val beatSyncEnabled = setting?.beatSyncEnabled == true
-    Surface(color = MixPanel, shape = RoundedCornerShape(20.dp), border = androidx.compose.foundation.BorderStroke(1.dp, MixLine)) {
+    val mixGlass = com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass
+    val mixCardShape = RoundedCornerShape(20.dp)
+    Surface(
+        color = if (mixGlass) Color.Transparent else MixPanel,
+        shape = mixCardShape,
+        border = if (mixGlass) null else androidx.compose.foundation.BorderStroke(1.dp, MixLine),
+        modifier = Modifier.obsidianCardSurface(mixCardShape)
+    ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("TRANSITION ${index.toString().padStart(2, '0')}", color = MixMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             MixTrackLabel("OUT", outgoing)

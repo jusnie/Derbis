@@ -57,6 +57,10 @@ internal fun LibraryPlaylistShelf(
                 ) {
                     Box {
                         LibraryArtwork(playlist.coverUrl, playlist.name, Modifier.fillMaxWidth().aspectRatio(1f), DerbisCardDesign.ArtworkShape, selected = false)
+                        CollaborativePlaylistShelfBadge(
+                            playlistId = playlist.id,
+                            modifier = Modifier.align(Alignment.TopStart).padding(8.dp)
+                        )
                         DerbisExpressiveIconButton(
                             onClick = { onPlay(playlist) },
                             enabled = playlist.tracks.isNotEmpty(),

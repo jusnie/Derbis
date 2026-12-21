@@ -1148,9 +1148,14 @@ class DerbisViewModel(application: Application) : AndroidViewModel(application) 
     private val startupSmartProfile = smartMusicProfileStore.load()
     private val startupSettings = preferences.snapshot()
     private val startupExploreDiscovery = preferences.loadExploreDiscovery(startupSettings.languageCode)
+    private val startupContentCountry = preferences.contentCountry().also { country ->
+        if (country.length == 2) {
+            com.yasuda.derbis.domain.DerbisContentLocales.setPreferredCountry(country)
+        }
+    }
     private val startupChartRegion = ChartsCatalog.startupRegion(
-        storedRegionId = preferences.chartRegionId(),
-        deviceCountry = Locale.getDefault().country,
+        storedRegionId = preferences.chartRegionId().ifBlank { startupContentCountry.lowercase(Locale.ROOT) },
+        deviceCountry = startupContentCountry.ifBlank { Locale.getDefault().country },
         languageCode = startupSettings.languageCode
     )
     private val vaultRuntimeState = preferences.vaultRuntimeState()
@@ -4034,6 +4039,14 @@ class DerbisViewModel(application: Application) : AndroidViewModel(application) 
     fun addToPlaylist(playlistId: String, track: Track) {
         viewModelScope.launch {
             playlistStore.addTrack(playlistId, track.copy(streamUrl = ""))
+            val plName = playlistStore.load(playlistId)?.name ?: "Playlist"
+            com.yasuda.derbis.feature.collab.CollaborativePlaylistStore.init(getApplication())
+            com.yasuda.derbis.feature.collab.CollaborativePlaylistStore.notifyTrackAdded(
+                playlistId = playlistId,
+                playlistName = plName,
+                trackTitle = track.title,
+                trackArtist = track.artist
+            )
             loadPlaylists()
             refreshOpenPlaylist(playlistId)
         }
@@ -4054,6 +4067,16 @@ class DerbisViewModel(application: Application) : AndroidViewModel(application) 
                 }
                 return@launch
             }
+            val plName = playlistStore.load(playlistId)?.name ?: "Playlist"
+            val first = cleanTracks.first()
+            val label = if (cleanTracks.size == 1) first.title else "${first.title} +${cleanTracks.size - 1} more"
+            com.yasuda.derbis.feature.collab.CollaborativePlaylistStore.init(getApplication())
+            com.yasuda.derbis.feature.collab.CollaborativePlaylistStore.notifyTrackAdded(
+                playlistId = playlistId,
+                playlistName = plName,
+                trackTitle = label,
+                trackArtist = first.artist
+            )
             loadPlaylists()
             refreshOpenPlaylist(playlistId)
             _state.update {
@@ -4159,6 +4182,13 @@ class DerbisViewModel(application: Application) : AndroidViewModel(application) 
             if (pl.tracks.isEmpty()) return@launch
             val plan = mixStudioStore.load(playlistId)
             val start = startTrackId?.let { id -> pl.tracks.firstOrNull { it.id == id } } ?: pl.tracks.first()
+            com.yasuda.derbis.feature.collab.CollaborativePlaylistStore.init(getApplication())
+            com.yasuda.derbis.feature.collab.CollaborativePlaylistStore.notifyPlaybackStarted(
+                playlistId = playlistId,
+                playlistName = pl.name,
+                trackTitle = start.title,
+                trackArtist = start.artist
+            )
             playFrom(
                 pl.tracks,
                 start,
@@ -5170,17 +5200,53 @@ class DerbisViewModel(application: Application) : AndroidViewModel(application) 
         _state.update { it.copy(youtubeMusicIntroPending = false) }
     }
 
-    fun completeOnboarding(name: String, tasteIds: Set<String>, languageCode: String) {
+    fun loadOnboardingArtworkForCountry(countryCode: String) {
+        val normalizedCountry = countryCode.trim().uppercase(Locale.ROOT).take(2)
+        if (normalizedCountry.length == 2) {
+            com.yasuda.derbis.domain.DerbisContentLocales.setPreferredCountry(normalizedCountry)
+            loadOnboardingArtwork(com.yasuda.derbis.domain.DerbisContentLocales.languageCodeForCountry(normalizedCountry))
+        }
+    }
+
+    fun completeOnboarding(
+        name: String,
+        tasteIds: Set<String>,
+        languageCode: String,
+        countryCode: String = "",
+        avatarIconId: String = com.yasuda.derbis.feature.collab.CollabAvatarIcon.Headphones.id
+    ) {
         onboardingArtworkJob?.cancel()
         onboardingArtworkJob = null
         onboardingArtworkLanguage = null
         _onboardingArtwork.value = emptyMap()
+        val normalizedCountry = countryCode.trim().uppercase(Locale.ROOT).take(2)
         val normalizedLanguage = DerbisLanguageCatalog.normalize(languageCode)
         preferences.setLanguageCode(normalizedLanguage)
-        preferences.setUserName(name.trim())
+        val trimmedName = name.trim()
+        preferences.setUserName(trimmedName)
+        if (normalizedCountry.length == 2) {
+            preferences.setContentCountry(normalizedCountry)
+            com.yasuda.derbis.domain.DerbisContentLocales.setPreferredCountry(normalizedCountry)
+            val matchedChartRegion = ChartsCatalog.regions.firstOrNull {
+                it.country.equals(normalizedCountry, ignoreCase = true) ||
+                    it.id.equals(normalizedCountry, ignoreCase = true)
+            }
+            if (matchedChartRegion != null) {
+                preferences.setChartRegionId(matchedChartRegion.id)
+                _state.update { it.copy(selectedChartId = matchedChartRegion.id) }
+            }
+        }
+        runCatching {
+            val existingColor = com.yasuda.derbis.feature.collab.CollaborativePlaylistStore.profile.value.colorHex
+            com.yasuda.derbis.feature.collab.CollaborativePlaylistStore.updateProfile(
+                name = trimmedName.ifBlank { "Listener" },
+                avatarIcon = com.yasuda.derbis.feature.collab.CollabAvatarIcon.fromId(avatarIconId),
+                colorHex = existingColor
+            )
+        }
         preferences.setOnboarded(tasteIds)
         preferences.setYoutubeMusicIntroSeen()
-        _state.update { it.copy(showOnboarding = false, youtubeMusicIntroPending = false, userName = name.trim()) }
+        _state.update { it.copy(showOnboarding = false, youtubeMusicIntroPending = false, userName = trimmedName) }
         applyLanguageContent(normalizedLanguage, refreshRemote = true)
     }
 
