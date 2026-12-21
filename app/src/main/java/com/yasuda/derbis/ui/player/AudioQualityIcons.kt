@@ -26,7 +26,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import com.yasuda.derbis.R
 import com.yasuda.derbis.player.PlaybackService
-import com.yasuda.derbis.ui.theme.LocalAnimationsEnabled
+import com.yasuda.derbis.ui.LocalAnimationsEnabled
 
 @DrawableRes
 internal fun audioQualityBadgeDrawableRes(label: String): Int? {

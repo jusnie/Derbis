@@ -3,7 +3,7 @@ package com.yasuda.derbis.ui.player
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.RepeatMode as AnimRepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -797,7 +797,7 @@ private fun KawaiiPinkPixelStage(
         transition.animateFloat(
             initialValue = 0f,
             targetValue = 6.2831855f,
-            animationSpec = infiniteRepeatable(tween(2400, easing = LinearEasing), RepeatMode.Restart),
+            animationSpec = infiniteRepeatable(tween(2400, easing = LinearEasing), AnimRepeatMode.Restart),
             label = "kawaii-pixel-phase"
         ).value
     } else {
@@ -808,7 +808,7 @@ private fun KawaiiPinkPixelStage(
         transition.animateFloat(
             initialValue = 0f,
             targetValue = 360f,
-            animationSpec = infiniteRepeatable(tween(8000, easing = LinearEasing), RepeatMode.Restart),
+            animationSpec = infiniteRepeatable(tween(8000, easing = LinearEasing), AnimRepeatMode.Restart),
             label = "kawaii-pixel-spin"
         ).value
     } else {

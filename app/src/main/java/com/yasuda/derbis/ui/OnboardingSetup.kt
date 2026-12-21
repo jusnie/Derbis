@@ -26,6 +26,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -108,8 +109,10 @@ import com.yasuda.derbis.domain.Taste
 import com.yasuda.derbis.feature.collab.CollabAvatarIcon
 import com.yasuda.derbis.ui.components.derbisPressable
 import com.yasuda.derbis.ui.i18n.DerbisStrings
+import com.yasuda.derbis.ui.i18n.YoutubeMusicCopy
 import com.yasuda.derbis.ui.i18n.youtubeMusicCopy
 import com.yasuda.derbis.ui.youtubemusic.YoutubeMusicLoginScreen
+import com.yasuda.derbis.viewmodel.youtubemusic.YoutubeMusicAccountError
 import com.yasuda.derbis.viewmodel.youtubemusic.YoutubeMusicAccountUiState
 import java.util.Locale
 
@@ -183,8 +186,10 @@ internal fun OnboardingOverlay(
     }
     val tastes = remember(countryLanguageCode) { moodEngine.tastesForLanguage(countryLanguageCode) }
     val strings = DerbisStrings.forCode(deviceLanguageCode)
+    val ytmCopy = youtubeMusicCopy(deviceLanguageCode)
     val youtubeMusicAccount = youtubeMusic.active
-    val youtubeMusicError = youtubeMusic.error?.takeIf { youtubeMusicAccount == null && !youtubeMusic.restoring }
+    val youtubeMusicErrorText = youtubeMusic.error?.toOnboardingErrorText(ytmCopy)
+    val youtubeMusicError = youtubeMusicErrorText?.takeIf { youtubeMusicAccount == null && !youtubeMusic.restoring }
 
     LaunchedEffect(selectedCountryCode) {
         onCountrySelected(selectedCountryCode)
@@ -323,15 +328,23 @@ internal fun OnboardingOverlay(
 
             if (youtubeMusic.showLogin) {
                 YoutubeMusicLoginScreen(
-                    copy = youtubeMusicCopy(deviceLanguageCode),
+                    copy = ytmCopy,
                     checking = youtubeMusic.checkingLogin,
-                    error = youtubeMusic.error,
+                    error = youtubeMusicErrorText,
                     onCookie = onYoutubeMusicCookie,
                     onClose = onCancelYoutubeMusicLogin
                 )
             }
         }
     }
+}
+
+private fun YoutubeMusicAccountError.toOnboardingErrorText(copy: YoutubeMusicCopy): String = when (this) {
+    YoutubeMusicAccountError.Network -> copy.networkError
+    YoutubeMusicAccountError.SignIn -> copy.signInError
+    YoutubeMusicAccountError.Protocol -> copy.protocolError
+    YoutubeMusicAccountError.Storage -> copy.storageError
+    YoutubeMusicAccountError.Limit -> copy.limitError
 }
 
 @Composable
@@ -664,7 +677,7 @@ private fun OnboardingCountryStep(
                                 color = if (active) tokens.pillInvBg else tokens.cardBorder,
                                 shape = CircleShape
                             )
-                            .derbisPressable { activeRegion = region }
+                            .derbisPressable(onClick = { activeRegion = region })
                             .padding(horizontal = 14.dp, vertical = 7.dp)
                     ) {
                         Text(
@@ -1381,7 +1394,7 @@ private fun OnboardingProfileStep(
                                         color = if (isSel) tokens.pillInvBg else tokens.cardBorder,
                                         shape = RoundedCornerShape(18.dp)
                                     )
-                                    .derbisPressable { onSelectIcon(ic) },
+                                    .derbisPressable(onClick = { onSelectIcon(ic) }),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center
                             ) {
@@ -1576,7 +1589,7 @@ private fun OnboardingTasteStep(
                                 color = if (isSelected) tokens.ink else tokens.cardBorder,
                                 shape = RoundedCornerShape(22.dp)
                             )
-                            .derbisPressable { onToggle(taste.id) }
+                            .derbisPressable(onClick = { onToggle(taste.id) })
                     ) {
                         if (!artUrl.isNullOrBlank()) {
                             AsyncImage(

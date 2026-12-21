@@ -863,12 +863,12 @@ private fun rememberJamSkinTokens(): JamSkinTokens {
     val scheme = MaterialTheme.colorScheme
     return when {
         com.yasuda.derbis.ui.theme.DerbisIsPixel -> JamSkinTokens(
-            bgTop = com.yasuda.derbis.ui.theme.PixelPalette.background,
-            bgBottom = com.yasuda.derbis.ui.theme.PixelPalette.background,
+            bgTop = com.yasuda.derbis.ui.theme.PixelPalette.black,
+            bgBottom = com.yasuda.derbis.ui.theme.PixelPalette.black,
             cardBg = com.yasuda.derbis.ui.theme.PixelPalette.panel,
             badgeBg = com.yasuda.derbis.ui.theme.PixelPalette.panel,
             border = com.yasuda.derbis.ui.theme.PixelPalette.outline,
-            accent = com.yasuda.derbis.ui.theme.PixelPalette.accent,
+            accent = com.yasuda.derbis.ui.theme.PixelPalette.pink,
             title = com.yasuda.derbis.ui.theme.PixelPalette.text,
             muted = com.yasuda.derbis.ui.theme.PixelPalette.muted,
             cardShape = androidx.compose.ui.graphics.RectangleShape,
@@ -984,7 +984,7 @@ private fun JamCard(content: @Composable () -> Unit) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .obsidianCardSurface(cornerRadius = 22.dp)
+                .obsidianCardSurface(shape = RoundedCornerShape(22.dp))
         ) {
             Column(
                 modifier = Modifier.padding(20.dp),

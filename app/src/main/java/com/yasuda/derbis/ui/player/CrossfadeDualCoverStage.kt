@@ -35,8 +35,8 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.yasuda.derbis.player.CrossfadeProgress
 import com.yasuda.derbis.player.PlaybackService
+import com.yasuda.derbis.ui.LocalAnimationsEnabled
 import com.yasuda.derbis.ui.theme.DerbisIsPixel
-import com.yasuda.derbis.ui.theme.LocalAnimationsEnabled
 import kotlin.math.PI
 import kotlin.math.pow
 import kotlin.math.sin

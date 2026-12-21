@@ -1040,7 +1040,7 @@ internal fun LiquidGlassPlayerScene(
             )
             CrossfadeSpotlightBackdropOverlay(modifier = Modifier.fillMaxSize())
             if (!lyrOn) {
-                val heroSize = (maxWidth - 44.dp).coerceAtMost(maxHeight * 0.44f).coerceAtLeast(200.dp)
+                val heroSize = (this@BoxWithConstraints.maxWidth - 44.dp).coerceAtMost(this@BoxWithConstraints.maxHeight * 0.44f).coerceAtLeast(200.dp)
                 val crossfade by com.yasuda.derbis.player.PlaybackService.crossfadeProgressFlow.collectAsStateWithLifecycle()
                 if (state.animationsEnabled && !state.interfaceSettings.liteMode && crossfade.supportsDualCoverVisual()) {
                     CrossfadeDualCoverStage(

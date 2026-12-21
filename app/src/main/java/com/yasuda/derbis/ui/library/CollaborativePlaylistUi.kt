@@ -104,7 +104,7 @@ import com.yasuda.derbis.ui.theme.DerbisIsPixel
 import com.yasuda.derbis.ui.theme.DerbisIsSpotify
 import com.yasuda.derbis.ui.theme.DerbisIsTidal
 import com.yasuda.derbis.ui.theme.DerbisIsYouTubeMusic
-import com.yasuda.derbis.ui.theme.LocalAnimationsEnabled
+import com.yasuda.derbis.ui.LocalAnimationsEnabled
 import com.yasuda.derbis.ui.theme.PixelPalette
 import com.yasuda.derbis.ui.theme.obsidianCardSurface
 import kotlinx.coroutines.delay
@@ -129,9 +129,9 @@ internal fun rememberCollabSkinTokens(): CollabSkinTokens {
     return when {
         DerbisIsPixel -> CollabSkinTokens(
             cardBg = PixelPalette.panel,
-            sheetBg = PixelPalette.background,
+            sheetBg = PixelPalette.black,
             border = PixelPalette.outline,
-            accent = PixelPalette.accent,
+            accent = PixelPalette.pink,
             liveDot = Color(0xFF14B8A6),
             title = PixelPalette.text,
             muted = PixelPalette.muted,
@@ -375,7 +375,7 @@ internal fun CollaborativePlaylistDetailStrip(
         .fillMaxWidth()
         .then(
             if (tokens.useObsidianSurface) {
-                Modifier.obsidianCardSurface(cornerRadius = 18.dp)
+                Modifier.obsidianCardSurface(shape = RoundedCornerShape(18.dp))
             } else {
                 Modifier
                     .clip(tokens.cardShape)
