@@ -217,18 +217,20 @@ internal fun OnboardingOverlay(
                 .fillMaxSize()
                 .background(tokens.bg)
                 .drawBehind {
-                    val sheenColor = if (lightProgress > 0.5f) {
-                        Color.White.copy(alpha = 0.85f * lightProgress)
-                    } else {
-                        Color.White.copy(alpha = 0.09f * (1f - lightProgress))
-                    }
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(sheenColor, Color.Transparent),
-                            center = Offset(size.width * 0.24f, size.height * 0.08f),
-                            radius = size.maxDimension * 0.48f
+                    if (size.width > 1f && size.height > 1f) {
+                        val sheenColor = if (lightProgress > 0.5f) {
+                            Color.White.copy(alpha = 0.85f * lightProgress)
+                        } else {
+                            Color.White.copy(alpha = 0.09f * (1f - lightProgress))
+                        }
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(sheenColor, Color.Transparent),
+                                center = Offset(size.width * 0.24f, size.height * 0.08f),
+                                radius = (size.maxDimension * 0.48f).coerceAtLeast(1f)
+                            )
                         )
-                    )
+                    }
                 }
         ) {
             AnimatedContent(

@@ -206,7 +206,7 @@ fun Modifier.derbisBackdropGlass(
                 )
             }
             if (surfaceTint != null) drawRect(color = surfaceTint, size = size)
-            if (glow != null) {
+            if (glow != null && size.maxDimension > 1f) {
                 drawRect(
                     brush = Brush.radialGradient(
                         colors = listOf(
@@ -215,7 +215,7 @@ fun Modifier.derbisBackdropGlass(
                             Color.Transparent
                         ),
                         center = Offset(size.width * 0.5f, size.height * 0.16f),
-                        radius = size.maxDimension * 0.78f
+                        radius = (size.maxDimension * 0.78f).coerceAtLeast(1f)
                     ),
                     size = size
                 )
@@ -404,42 +404,41 @@ fun Modifier.derbisLightweightGlass(
         .drawWithContent {
             // Base: the near-black pane the field is lit on top of.
             drawRect(base)
-            // Field: two radial blooms, top-leading and bottom-trailing — the same sides the
-            // iOS field blooms from.
-            drawRect(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        accent.copy(alpha = 0.20f),
-                        accent.copy(alpha = 0.05f),
-                        Color.Transparent
-                    ),
-                    center = Offset(0f, 0f),
-                    radius = size.maxDimension * 0.92f
-                )
-            )
-            drawRect(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        secondary.copy(alpha = 0.17f),
-                        secondary.copy(alpha = 0.05f),
-                        Color.Transparent
-                    ),
-                    center = Offset(size.width * 1.08f, size.height * 1.12f),
-                    radius = size.maxDimension * 0.86f
-                )
-            )
-            if (rim) {
-                // Chrome-tier bloom: the third light from the lower-leading corner.
+            if (size.maxDimension > 1f) {
                 drawRect(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            secondary.copy(alpha = 0.11f),
+                            accent.copy(alpha = 0.20f),
+                            accent.copy(alpha = 0.05f),
                             Color.Transparent
                         ),
-                        center = Offset(0f, size.height * 1.1f),
-                        radius = size.maxDimension * 0.7f
+                        center = Offset(0f, 0f),
+                        radius = (size.maxDimension * 0.92f).coerceAtLeast(1f)
                     )
                 )
+                drawRect(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            secondary.copy(alpha = 0.17f),
+                            secondary.copy(alpha = 0.05f),
+                            Color.Transparent
+                        ),
+                        center = Offset(size.width * 1.08f, size.height * 1.12f),
+                        radius = (size.maxDimension * 0.86f).coerceAtLeast(1f)
+                    )
+                )
+                if (rim) {
+                    drawRect(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                secondary.copy(alpha = 0.11f),
+                                Color.Transparent
+                            ),
+                            center = Offset(0f, size.height * 1.1f),
+                            radius = (size.maxDimension * 0.7f).coerceAtLeast(1f)
+                        )
+                    )
+                }
             }
             // Film: the caller's tint sits over the field and under the content.
             drawRect(fill)

@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -65,6 +66,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -161,20 +163,23 @@ internal fun OpticalLiquidGlassSurface(
             .clip(shape)
             .background(tokens.glassFill, shape)
             .drawBehind {
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(Color.White.copy(alpha = 0.16f), Color.Transparent),
-                        center = Offset(size.width * 0.08f, size.height * 0.12f),
-                        radius = size.maxDimension * 0.42f
+                val radius = (size.maxDimension * 0.42f).coerceAtLeast(1f)
+                if (size.width > 1f && size.height > 1f) {
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(Color.White.copy(alpha = 0.16f), Color.Transparent),
+                            center = Offset(size.width * 0.08f, size.height * 0.12f),
+                            radius = radius
+                        )
                     )
-                )
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(Color.White.copy(alpha = 0.14f), Color.Transparent),
-                        center = Offset(size.width * 0.92f, size.height * 0.88f),
-                        radius = size.maxDimension * 0.42f
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(Color.White.copy(alpha = 0.14f), Color.Transparent),
+                            center = Offset(size.width * 0.92f, size.height * 0.88f),
+                            radius = radius
+                        )
                     )
-                )
+                }
             }
             .border(rimWidth, rimBrush, shape),
         content = content
@@ -304,12 +309,13 @@ internal fun YoutubeMusicAuthenticIcon(
     ) {
         Canvas(modifier = Modifier.size(size * 0.68f)) {
             val r = this.size.minDimension / 2f
+            if (r <= 0.5f) return@Canvas
             val center = Offset(this.size.width / 2f, this.size.height / 2f)
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(Color(0xFFFF294D), Color(0xFFFF0033), Color(0xFFCC0022)),
                     center = Offset(center.x * 0.82f, center.y * 0.72f),
-                    radius = r * 1.35f
+                    radius = (r * 1.35f).coerceAtLeast(1f)
                 ),
                 radius = r,
                 center = center
@@ -848,45 +854,63 @@ private fun OnboardingFisheyeArtistWall(
         }
     }
 
-    BoxWithConstraints(
-        modifier = modifier.graphicsLayer {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && shader != null && size.width > 1f && size.height > 1f) {
-                shader.setFloatUniform("resolution", size.width, size.height)
-                shader.setFloatUniform("strength", 0.62f)
-                renderEffect = RenderEffect.createRuntimeShaderEffect(shader, "content").asComposeRenderEffect()
+    BoxWithConstraints(modifier = modifier.clipToBounds()) {
+        val density = LocalDensity.current
+        val widthPx = with(density) { maxWidth.toPx() }
+        val heightPx = with(density) { maxHeight.toPx() }
+        val cachedRenderEffect = remember(shader, widthPx, heightPx) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && shader != null && widthPx > 1f && heightPx > 1f) {
+                runCatching {
+                    shader.setFloatUniform("resolution", widthPx, heightPx)
+                    shader.setFloatUniform("strength", 0.62f)
+                    RenderEffect.createRuntimeShaderEffect(shader, "content").asComposeRenderEffect()
+                }.getOrNull()
+            } else {
+                null
             }
         }
-    ) {
-        val density = LocalDensity.current
+
         val rowCount = rows.size.coerceAtLeast(1)
         val tileSizeDp = maxHeight / rowCount
         val tileSizePx = with(density) { tileSizeDp.toPx() }
         val infinite = rememberInfiniteTransition(label = "intro-artist-wall")
 
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    if (cachedRenderEffect != null) {
+                        renderEffect = cachedRenderEffect
+                    }
+                }
+        ) {
             rows.forEachIndexed { rowIndex, rowTiles ->
                 val durationMs = 26_000 + (rowIndex % 3) * 5_500
-                val progress by if (animated) {
+                val progress = if (animated) {
                     infinite.animateFloat(
                         initialValue = 0f,
                         targetValue = 1f,
                         animationSpec = infiniteRepeatable(tween(durationMs, easing = LinearEasing)),
                         label = "intro-row-$rowIndex"
-                    )
+                    ).value
                 } else {
-                    remember { mutableStateOf(0f) }
+                    0f
                 }
                 val stripWidthPx = tileSizePx * rowTiles.size
                 val dir = if (rowIndex % 2 == 0) -1f else 1f
                 val offsetPx = if (dir < 0f) -progress * stripWidthPx else (progress - 1f) * stripWidthPx
+                val doubledWidthDp = tileSizeDp * (rowTiles.size * 2)
 
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(tileSizeDp)
+                        .clipToBounds(),
+                    contentAlignment = Alignment.CenterStart
                 ) {
                     Row(
                         modifier = Modifier
+                            .requiredWidth(doubledWidthDp)
                             .fillMaxHeight()
                             .graphicsLayer { translationX = offsetPx }
                     ) {
