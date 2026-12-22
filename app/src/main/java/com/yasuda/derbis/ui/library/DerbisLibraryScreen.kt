@@ -791,7 +791,7 @@ internal fun DerbisLibraryScreen(
                     onValueChange = { query = it },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                     singleLine = true,
-                    shape = if (DerbisIsPixel) RoundedCornerShape(PixelDesign.controlCorner) else CircleShape,
+                    shape = if (DerbisIsPixel) RoundedCornerShape(PixelDesign.controlCorner) else if (com.yasuda.derbis.ui.theme.DerbisIsDefaultSkin) com.yasuda.derbis.ui.theme.DefaultSkinDesign.coverShape else CircleShape,
                     textStyle = MaterialTheme.typography.bodyMedium.copy(
                         color = colors.onSurface,
                         fontWeight = FontWeight.Medium

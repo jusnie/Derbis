@@ -31978,9 +31978,9 @@ private fun artistPlayContent(fallback: Color): Color = when {
 }
 
 private fun artistBiographyBackground(accentBrush: Brush): Modifier =
-    Modifier.clip(if (DerbisSkinManagesLayout) RoundedCornerShape(SkinChrome.outerCorner) else ArtistBiographyShape)
+    Modifier.clip(if (DerbisSkinManagesLayout) RoundedCornerShape(SkinChrome.outerCorner) else if (DerbisIsDefaultSkin) DefaultSkinDesign.coverShape else ArtistBiographyShape)
         .background(DerbisPanel)
-        .then(if (DerbisSkinManagesLayout) Modifier else Modifier.background(accentBrush))
+        .then(if (DerbisSkinManagesLayout || DerbisIsDefaultSkin) Modifier else Modifier.background(accentBrush))
 
 /* ============================== Queue (mock) primitives ============================== */
 

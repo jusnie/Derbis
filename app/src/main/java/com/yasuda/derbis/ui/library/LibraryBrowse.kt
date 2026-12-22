@@ -524,7 +524,7 @@ private fun LibraryCoverFan(covers: List<String>) {
     }
 }
 
-internal val LibrarySpotlightShape: Shape = RoundedCornerShape(
+internal val LibrarySpotlightShape: Shape get() = RoundedCornerShape(
     topStart = DerbisGroupedOuterCorner,
     topEnd = DerbisGroupedOuterCorner,
     bottomStart = DerbisGroupedInnerCorner,

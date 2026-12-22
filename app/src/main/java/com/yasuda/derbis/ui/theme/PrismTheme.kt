@@ -280,7 +280,7 @@ private fun defaultMiniSettings(saved: DerbisMiniPlayerStudioSettings): DerbisMi
         background = MiniBackground.Solid,
         motion = MiniMotion.Normal,
         controls = saved.activeTuning().controls,
-        showClose = saved.activeTuning().showClose
+        showClose = false
     )
     return saved.copy(style = MiniPlayerStyle.Floating, tunings = saved.tunings + (MiniPlayerStyle.Floating to tuning))
 }

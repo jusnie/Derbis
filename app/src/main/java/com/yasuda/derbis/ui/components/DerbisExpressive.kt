@@ -1,5 +1,7 @@
 package com.yasuda.derbis.ui.components
 
+import com.yasuda.derbis.ui.theme.DefaultSkinDesign
+import com.yasuda.derbis.ui.theme.DerbisIsDefaultSkin
 import com.yasuda.derbis.ui.theme.DerbisIsPixel
 import com.yasuda.derbis.ui.theme.DerbisIsPrism
 import com.yasuda.derbis.ui.theme.PrismDesign
@@ -49,7 +51,7 @@ internal fun DerbisBackButton(
     contentDescription: String,
     modifier: Modifier = Modifier,
     size: Dp = DerbisBackButtonSize,
-    colors: IconButtonColors = IconButtonDefaults.filledTonalIconButtonColors()
+    colors: IconButtonColors = derbisBackButtonColors()
 ) {
     if (DerbisIsPixel) {
         val p = PixelPalette
@@ -86,6 +88,16 @@ internal fun DerbisBackButton(
             modifier = if (DerbisIsAppleMusic) Modifier.padding(start = 6.dp) else Modifier
         )
     }
+}
+
+@Composable
+private fun derbisBackButtonColors(): IconButtonColors {
+    if (!DerbisIsDefaultSkin) return IconButtonDefaults.filledTonalIconButtonColors()
+    val scheme = MaterialTheme.colorScheme
+    return IconButtonDefaults.filledTonalIconButtonColors(
+        containerColor = scheme.surface.copy(alpha = 0.45f),
+        contentColor = scheme.onSurface
+    )
 }
 
 private val DerbisBackButtonSize = 48.dp
@@ -169,8 +181,8 @@ internal fun DerbisWavyProgress(
     )
 }
 
-internal val DerbisGroupedOuterCorner: Dp get() = if (DerbisIsPrism) PrismDesign.surfaceCorner else if (DerbisIsPixel) PixelDesign.panelCorner else 24.dp
-internal val DerbisGroupedInnerCorner: Dp get() = if (DerbisIsPrism) PrismDesign.controlCorner.coerceAtMost(6.dp) else if (DerbisIsPixel) 0.dp else 6.dp
+internal val DerbisGroupedOuterCorner: Dp get() = if (DerbisIsPrism) PrismDesign.surfaceCorner else if (DerbisIsPixel) PixelDesign.panelCorner else if (DerbisIsDefaultSkin) DefaultSkinDesign.corner else 24.dp
+internal val DerbisGroupedInnerCorner: Dp get() = if (DerbisIsPrism) PrismDesign.controlCorner.coerceAtMost(6.dp) else if (DerbisIsPixel) 0.dp else if (DerbisIsDefaultSkin) DefaultSkinDesign.corner else 6.dp
 
 internal fun derbisGroupedListShape(index: Int, count: Int): Shape {
     val first = index == 0

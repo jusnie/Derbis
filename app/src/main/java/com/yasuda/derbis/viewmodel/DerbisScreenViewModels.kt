@@ -645,6 +645,8 @@ private fun DerbisUiState.withFrozenHomeContent(previous: DerbisUiState): Derbis
         tracks = previous.tracks.ifEmpty { tracks },
         recentSearches = previous.recentSearches,
         recentListens = previous.recentListens,
+        mostPlayedTracks = previous.mostPlayedTracks,
+        followedArtists = previous.followedArtists,
         favorites = previous.favorites,
         charts = keepWhen(keepCharts, previous.charts, charts),
         homeSections = keepWhen(keepSections, previous.homeSections, homeSections),

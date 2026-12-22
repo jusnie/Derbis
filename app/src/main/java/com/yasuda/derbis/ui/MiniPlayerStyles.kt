@@ -41,6 +41,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -1431,7 +1432,7 @@ private fun MiniStyledPlayButton(
     val baseCore = if (style == MiniPlayerStyle.UltraCompact) 34.dp else 40.dp
     val core = baseCore * (tuning.controlScale / 100f)
     val ring = tuning.progress == MiniProgressStyle.Ring
-    val outer = if (ring) core + 16.dp else core
+    val outer = if (!ring) core else if (DerbisIsDefaultSkin) core + 2.dp else core + 16.dp
     val pixel = DerbisIsPixel
     val morphShape = rememberDerbisPlayMorphShape(playing = isPlaying, animated = animated)
     val coreShape = if (pixel) RectangleShape else if (style == MiniPlayerStyle.SuperExpressive) morphShape else CircleShape
@@ -1519,7 +1520,7 @@ private fun MiniPlayCore(
                     playing = isPlaying,
                     color = glyph,
                     contentDescription = description,
-                    modifier = Modifier.size(if (buttons == MiniButtonStyle.Plain) size * 0.68f else size * 0.5f)
+                    modifier = Modifier.size(if (buttons == MiniButtonStyle.Plain && !DerbisIsDefaultSkin) size * 0.68f else size * 0.5f)
                 )
             }
         }
@@ -1559,6 +1560,7 @@ private fun MiniPlayRing(
     val ringTrack = palette.content.copy(alpha = 0.14f)
     val ringStroke = with(LocalDensity.current) { Stroke(width = StyledMiniRingStroke.toPx(), cap = StrokeCap.Round) }
     when {
+        DerbisIsDefaultSkin -> DefaultMiniRing(ringColor, ringTrack, size, isResolving, if (liveRadio) FullRingProgress else progress)
         isResolving -> CircularWavyProgressIndicator(
             modifier = Modifier.size(size),
             color = ringColor,
@@ -1574,6 +1576,21 @@ private fun MiniPlayRing(
             stroke = ringStroke,
             trackStroke = ringStroke,
             amplitude = { if (isPlaying && animated && !liveRadio) 1f else 0f }
+        )
+    }
+}
+
+@Composable
+internal fun DefaultMiniRing(color: Color, track: Color, size: Dp, loading: Boolean, progress: () -> Float) {
+    if (loading) {
+        CircularProgressIndicator(Modifier.size(size), color = color, trackColor = track, strokeWidth = StyledMiniRingStroke)
+    } else {
+        CircularProgressIndicator(
+            progress = progress,
+            modifier = Modifier.size(size),
+            color = color,
+            trackColor = track,
+            strokeWidth = StyledMiniRingStroke
         )
     }
 }
