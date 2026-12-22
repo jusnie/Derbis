@@ -10,9 +10,10 @@ adb shell wm size 1080x2340
 adb shell wm density 420
 adb shell settings put system font_scale 1.0
 adb install -r app/build/outputs/apk/debug/app-debug.apk
-for skin in default default-home default-media glass apple; do
+for skin in default default-home default-media app-home app-library app-album app-artist app-lyrics glass apple; do
   adb shell am force-stop "$package"
   adb logcat -c
+  adb shell pm grant "$package" android.permission.POST_NOTIFICATIONS || true
   adb shell am start -W -n "$package/com.yasuda.derbis.ui.PlayerAuditActivity" --ez visualAudit true --es skin "$skin"
   status=loading
   for attempt in $(seq 1 70); do
@@ -32,6 +33,14 @@ for skin in default default-home default-media glass apple; do
     echo "::error::Native player did not become ready ($skin): $status"
     exit 1
   fi
+  if [[ "$skin" == app-* || "$skin" == default-home ]]; then
+    for page in 2 3; do
+      adb shell input swipe 540 1700 540 500 600
+      sleep 3
+      timeout 15s adb exec-out screencap -p > "audit-output/player-audit/$skin-player-$page.png"
+    done
+  fi
+  [[ "$skin" == app-* || "$skin" == default-home ]] && continue
   timeout 20s adb shell uiautomator dump /sdcard/player-window.xml >/dev/null
   timeout 5s adb exec-out cat /sdcard/player-window.xml > "audit-output/player-audit/$skin-window.xml"
   python3 - "$skin" <<'PY'

@@ -45,7 +45,7 @@ class PlayerAuditActivity : ComponentActivity() {
         status.writeText("loading")
         val requested = intent.getStringExtra("skin").orEmpty()
         val skin = when (requested) {
-            "default", "default-home", "default-media" -> DerbisSkin.Default
+            "default", "default-home", "default-media", "app-home", "app-library", "app-album", "app-artist", "app-lyrics" -> DerbisSkin.Default
             "spotify" -> DerbisSkin.SpotifyStyle
             "apple" -> DerbisSkin.AppleMusicStyle
             else -> DerbisSkin.LiquidGlass
@@ -92,6 +92,26 @@ class PlayerAuditActivity : ComponentActivity() {
                         "Artwork: ${preferredPlayerArtworkUrl(track)}\nPosition: fixed 1000ms; playback paused.\n" +
                         "Lyrics unavailable in this catalog-only capture; no synthetic lyric supplied.\n"
                 )
+                if (requested.startsWith("app-")) {
+                    root.completeOnboarding("Audit", emptySet(), "en")
+                    root.setInterfaceSettings(root.state.value.interfaceSettings.copy(skin = skin))
+                    detail.tracks.take(8).filterNot { it.id in root.state.value.favoriteIds }.forEach(root::toggleFavorite)
+                    root.playFrom(detail.tracks, track)
+                    setContent { DerbisTheme(animationsEnabled = true) { DerbisApp(viewModel = root) } }
+                    kotlinx.coroutines.delay(4_000)
+                    when (requested) {
+                        "app-library" -> root.selectTab(com.yasuda.derbis.domain.DerbisTab.Library)
+                        "app-album" -> root.openAlbum(album)
+                        "app-artist" -> root.openArtistByName(track.artist)
+                        "app-lyrics" -> {
+                            root.openPlayerScreen()
+                            root.openLyrics()
+                        }
+                    }
+                    kotlinx.coroutines.delay(8_000)
+                    status.writeText("ready")
+                    return@launch
+                }
                 if (requested == "default-home" || requested == "default-media") {
                     setContent {
                         DerbisTheme(animationsEnabled = false) {
