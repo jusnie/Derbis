@@ -78,7 +78,7 @@ internal fun SymfoniumSkinHomeContent(
     val outlineColor = Color(0xFF52545C).copy(alpha = 0.45f)
     val cardRadius = 8.dp
 
-    val quickTracks = (data.personalTracks + data.quickPicks).distinctBy { it.id }
+    val quickTracks: List<Track> = (data.personalTracks + data.quickPicks?.tracks.orEmpty()).distinctBy { it.id }
 
     PullToRefreshBox(
         isRefreshing = homeRefreshing,
