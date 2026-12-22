@@ -10297,7 +10297,7 @@ private fun AppleMusic13FullscreenLyrics(
                         top = if (imageShareSelectionMode) 22.dp else 38.dp,
                         bottom = lyricClearance.coerceAtLeast(0.dp)
                     ),
-                    verticalArrangement = Arrangement.spacedBy(if (imageShareSelectionMode) 16.dp else if (DerbisIsDefaultSkin) 5.dp else 26.dp)
+                        verticalArrangement = Arrangement.spacedBy(if (imageShareSelectionMode) 16.dp else if (DerbisIsDefaultSkin) 21.dp else 26.dp)
                 ) {
                     if (lyrics.isEmpty()) {
                         item {
