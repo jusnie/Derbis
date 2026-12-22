@@ -1969,7 +1969,7 @@ struct SettingsView: View {
 
     private func swatchColor(for skin: DerbisSkin) -> Color {
         switch skin {
-        case .derbisDefault: return Color(hex: 0xA8CAFF)
+        case .derbisDefault: return Color(hex: 0xFA2E47)
         case .pixelUI: return Color(hex: 0x9E1B44)
         case .spotify: return Color(hex: 0x1DB954)
         case .youtubeMusic: return Color(hex: 0xFF0033)

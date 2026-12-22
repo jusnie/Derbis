@@ -361,7 +361,7 @@ enum DerbisSkin: String, Codable, CaseIterable, Identifiable, Sendable {
 
     var caption: String {
         switch self {
-        case .derbisDefault: return "Tidal Buzz obsidian black, soft-blue accents & crisp editorial cards"
+        case .derbisDefault: return "OLED black, #FA2E47 coral-crimson accents, 8pt cards & Flat Design player"
         case .pixelUI: return "Blush graph paper, plum ink, 0pt corners & hard pixel shadows"
         case .spotify: return "Charcoal dark cards, vibrant Spotify green & classic deck"
         case .youtubeMusic: return "Pure black stage, crisp white pill controls & YTM cards"

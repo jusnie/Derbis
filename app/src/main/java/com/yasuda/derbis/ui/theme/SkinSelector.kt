@@ -327,7 +327,7 @@ private fun DrawScope.previewPlayButton(skin: DerbisSkin, palette: DerbisPalette
     val glyphColor = when (skin) {
         DerbisSkin.Pixel -> palette.cyan
         DerbisSkin.LiquidGlass -> Color.White
-        DerbisSkin.Default -> palette.black
+        DerbisSkin.Default -> Color.White
 
         DerbisSkin.SpotifyStyle -> Color.Black
         DerbisSkin.AppleMusicStyle -> palette.text
@@ -444,7 +444,7 @@ private fun skinPreviewPalette(skin: DerbisSkin): DerbisPalette = when (skin) {
 private fun skinPreviewArtBrush(skin: DerbisSkin, palette: DerbisPalette): Brush = when (skin) {
     DerbisSkin.Pixel -> Brush.linearGradient(listOf(palette.panelSoft, palette.panel))
     DerbisSkin.LiquidGlass -> Brush.linearGradient(listOf(Color(0xFF141620), Color(0xFF07080E)))
-    DerbisSkin.Default -> Brush.linearGradient(listOf(palette.cyan, palette.violet))
+    DerbisSkin.Default -> Brush.linearGradient(listOf(Color(0xFFFA2E47), Color(0xFF1A1A1E)))
 
     DerbisSkin.SpotifyStyle -> Brush.linearGradient(listOf(palette.panelSoft, palette.panel))
     DerbisSkin.AppleMusicStyle -> Brush.linearGradient(listOf(Color(0xFF377AFF), Color(0xFF0D1424)))
@@ -455,7 +455,7 @@ private fun skinPreviewArtBrush(skin: DerbisSkin, palette: DerbisPalette): Brush
 private fun DrawScope.drawSkinPreviewWash(skin: DerbisSkin, palette: DerbisPalette, frame: CornerRadius) {
     when (skin) {
         DerbisSkin.LiquidGlass -> drawRoundRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.16f), palette.black), endY = size.height * 0.6f), cornerRadius = frame)
-        DerbisSkin.Default -> drawRoundRect(Brush.verticalGradient(listOf(palette.violet.copy(alpha = 0.28f), palette.black), endY = size.height * 0.7f), cornerRadius = frame)
+        DerbisSkin.Default -> drawRoundRect(Brush.verticalGradient(listOf(Color(0xFFFA2E47).copy(alpha = 0.22f), Color.Black), endY = size.height * 0.65f), cornerRadius = frame)
         DerbisSkin.AppleMusicStyle -> drawRoundRect(Brush.verticalGradient(listOf(Color(0xFF377AFF).copy(alpha = 0.26f), Color.Black), endY = size.height * 0.65f), cornerRadius = frame)
         DerbisSkin.Pixel, DerbisSkin.SpotifyStyle, DerbisSkin.TidalStyle, DerbisSkin.YouTubeMusicStyle -> Unit
     }

@@ -30,9 +30,9 @@ struct DerbisDeckArtworkStage: View {
     }
 
     private var flowLeafStage: some View {
-        let isDefaultBuzz = theme.skin == .derbisDefault
-        let leafRBig = isDefaultBuzz ? 6 : min(52, side * 0.17)
-        let leafRSmall = isDefaultBuzz ? 6 : min(20, side * 0.065)
+        let isDefaultFlat = theme.skin == .derbisDefault
+        let leafRBig = isDefaultFlat ? 12 : min(52, side * 0.17)
+        let leafRSmall = isDefaultFlat ? 12 : min(20, side * 0.065)
         let leaf = AsymmetricLeafShape(
             topLeading: leafRBig,
             bottomLeading: leafRSmall,
@@ -41,16 +41,18 @@ struct DerbisDeckArtworkStage: View {
         )
 
         return ZStack {
-            leaf
-                .fill(
-                    LinearGradient(
-                        colors: [accent.opacity(0.28), theme.secondaryAccent.opacity(0.20)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
+            if !isDefaultFlat {
+                leaf
+                    .fill(
+                        LinearGradient(
+                            colors: [accent.opacity(0.28), theme.secondaryAccent.opacity(0.20)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
                     )
-                )
-                .frame(width: side + 8, height: side + 8)
-                .blur(radius: isPlaying ? 12 : 5)
+                    .frame(width: side + 8, height: side + 8)
+                    .blur(radius: isPlaying ? 12 : 5)
+            }
 
             ZStack {
                 AsyncImage(url: track.displayArtworkURL) { phase in
@@ -76,22 +78,26 @@ struct DerbisDeckArtworkStage: View {
             }
             .clipShape(leaf)
             .overlay(
-                leaf.stroke(
-                    LinearGradient(
-                        colors: [
-                            Color.white.opacity(0.32),
-                            accent.opacity(0.45),
-                            theme.secondaryAccent.opacity(0.28)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 1.3
-                )
+                Group {
+                    if !isDefaultFlat {
+                        leaf.stroke(
+                            LinearGradient(
+                                colors: [
+                                    Color.white.opacity(0.32),
+                                    accent.opacity(0.45),
+                                    theme.secondaryAccent.opacity(0.28)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: 1.3
+                        )
+                    }
+                }
             )
-            .shadow(color: Color.black.opacity(0.46), radius: isPlaying ? 22 : 12, x: 0, y: 10)
-            .scaleEffect(isPlaying ? 1.0 : 0.94)
-            .animation(.spring(response: 0.42, dampingFraction: 0.78), value: isPlaying)
+            .shadow(color: Color.black.opacity(isDefaultFlat ? 0.52 : 0.46), radius: isDefaultFlat ? 24 : (isPlaying ? 22 : 12), x: 0, y: isDefaultFlat ? 12 : 10)
+            .scaleEffect(isDefaultFlat ? 1.0 : (isPlaying ? 1.0 : 0.94))
+            .animation(isDefaultFlat ? nil : .spring(response: 0.42, dampingFraction: 0.78), value: isPlaying)
         }
     }
 

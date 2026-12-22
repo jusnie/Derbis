@@ -235,16 +235,55 @@ internal fun prismNavSettings(saved: DerbisNavigationStudioSettings): DerbisNavi
     return saved.copy(style = style, tunings = saved.tunings + (style to tuning))
 }
 
+private fun defaultMiniSettings(saved: DerbisMiniPlayerStudioSettings): DerbisMiniPlayerStudioSettings {
+    if (saved != DerbisMiniPlayerStudioSettings()) return saved
+    val tuning = DerbisMiniPlayerStudioSettings.spec(MiniPlayerStyle.Floating).defaults.copy(
+        cornerDp = 20,
+        heightDp = 60,
+        insetDp = 20,
+        artworkDp = 42,
+        shadow = 0,
+        glow = 0,
+        artworkShape = MiniArtworkShape.Rounded,
+        progress = MiniProgressStyle.Line,
+        buttons = MiniButtonStyle.Plain,
+        colorMode = MiniColorMode.Theme,
+        background = MiniBackground.Solid,
+        motion = MiniMotion.Normal,
+        controls = saved.activeTuning().controls,
+        showClose = saved.activeTuning().showClose
+    )
+    return saved.copy(style = MiniPlayerStyle.Floating, tunings = saved.tunings + (MiniPlayerStyle.Floating to tuning))
+}
+
+private fun defaultNavSettings(saved: DerbisNavigationStudioSettings): DerbisNavigationStudioSettings {
+    if (saved != DerbisNavigationStudioSettings()) return saved
+    val tuning = saved.tuningFor(NavStyle.FloatingDock).copy(
+        cornerDp = 20,
+        heightDp = 60,
+        paddingDp = 14,
+        indicator = NavIndicator.None,
+        background = NavBackground.Solid,
+        colorSource = NavColorSource.Theme,
+        surfaceTone = NavSurfaceTone.Auto,
+        motion = NavMotion.Minimal,
+        opacity = 96,
+        inactiveAlpha = 72,
+        labels = NavLabelMode.Always
+    )
+    return saved.copy(style = NavStyle.FloatingDock, tunings = saved.tunings + (NavStyle.FloatingDock to tuning))
+}
+
 internal fun skinNavigationSettings(saved: DerbisNavigationStudioSettings): DerbisNavigationStudioSettings = when {
     DerbisIsPixel -> pixelNavSettings(saved)
     DerbisIsPrism -> prismNavSettings(saved)
-    else -> saved
+    else -> defaultNavSettings(saved)
 }
 
 internal fun skinMiniSettings(saved: DerbisMiniPlayerStudioSettings): DerbisMiniPlayerStudioSettings {
     return when {
         DerbisIsPixel -> pixelMiniSettings(saved)
         DerbisIsPrism -> prismMiniSettings(saved)
-        else -> saved
+        else -> defaultMiniSettings(saved)
     }
 }

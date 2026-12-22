@@ -550,7 +550,7 @@ final class ThemeManager: ObservableObject {
 
     var background: Color {
         switch skin {
-        case .derbisDefault: return Color(hex: 0x080808)
+        case .derbisDefault: return Color(hex: 0x000000)
         case .pixelUI: return Color(hex: 0xFFEDF1)
         case .spotify: return Color(hex: 0x121212)
         case .youtubeMusic: return Color(hex: 0x030303)
@@ -563,7 +563,7 @@ final class ThemeManager: ObservableObject {
 
     var inkSurface: Color {
         switch skin {
-        case .derbisDefault: return Color(hex: 0x0E0E11)
+        case .derbisDefault: return Color(hex: 0x141218)
         case .pixelUI: return Color(hex: 0xFFF8F6)
         case .spotify: return Color(hex: 0x181818)
         case .youtubeMusic: return Color(hex: 0x0D0D0D)
@@ -576,7 +576,7 @@ final class ThemeManager: ObservableObject {
 
     var surface: Color {
         switch skin {
-        case .derbisDefault: return Color(hex: 0x141418)
+        case .derbisDefault: return Color(hex: 0x1A1A1E)
         case .pixelUI: return Color(hex: 0xFFF8F6)
         case .spotify: return Color(hex: 0x1E1E1E)
         case .youtubeMusic: return Color(hex: 0x181818)
@@ -589,7 +589,7 @@ final class ThemeManager: ObservableObject {
 
     var elevatedSurface: Color {
         switch skin {
-        case .derbisDefault: return Color(hex: 0x1E1E24)
+        case .derbisDefault: return Color(hex: 0x24242A)
         case .pixelUI: return Color(hex: 0xFFD9E2)
         case .spotify: return Color(hex: 0x282828)
         case .youtubeMusic: return Color(hex: 0x242424)
@@ -603,7 +603,7 @@ final class ThemeManager: ObservableObject {
     var primaryText: Color {
         switch skin {
         case .pixelUI: return Color(hex: 0x5B2338)
-        case .derbisDefault: return Color(hex: 0xF5F5F7)
+        case .derbisDefault: return Color(hex: 0xFFFFFF)
 
         default: return Color.white
         }
@@ -611,7 +611,7 @@ final class ThemeManager: ObservableObject {
 
     var secondaryText: Color {
         switch skin {
-        case .derbisDefault: return Color(hex: 0x9E9EA8)
+        case .derbisDefault: return Color(hex: 0xBABDBD)
         case .pixelUI: return Color(hex: 0x7E3B57)
         case .spotify: return Color(hex: 0xB3B3B3)
         case .youtubeMusic: return Color(hex: 0xAAAAAA)
@@ -627,7 +627,7 @@ final class ThemeManager: ObservableObject {
             return dynamic
         }
         switch skin {
-        case .derbisDefault: return Color(hex: 0xA8CAFF)
+        case .derbisDefault: return Color(hex: 0xFA2E47)
         case .pixelUI: return Color(hex: 0x9E1B44)
         case .spotify: return Color(hex: 0x1DB954)
         case .youtubeMusic: return Color(hex: 0xFF0033)
@@ -640,7 +640,7 @@ final class ThemeManager: ObservableObject {
 
     var secondaryAccent: Color {
         switch skin {
-        case .derbisDefault: return Color(hex: 0x94B3FF)
+        case .derbisDefault: return Color(hex: 0xFFFFFF)
         case .pixelUI: return Color(hex: 0xC93B6B)
         case .spotify: return Color(hex: 0x1ED760)
         case .youtubeMusic: return Color(hex: 0xFFFFFF)
@@ -653,7 +653,7 @@ final class ThemeManager: ObservableObject {
 
     var tertiaryAccent: Color {
         switch skin {
-        case .derbisDefault: return Color(hex: 0xFFF16B)
+        case .derbisDefault: return Color(hex: 0xFA2E47)
         case .pixelUI: return Color(hex: 0x5B2338)
         case .spotify: return Color(hex: 0x1DB954)
         case .youtubeMusic: return Color(hex: 0xFF4E45)
@@ -666,7 +666,7 @@ final class ThemeManager: ObservableObject {
 
     var onAccentText: Color {
         switch skin {
-        case .lateNight, .derbisDefault, .tidal, .spotify:
+        case .lateNight, .tidal, .spotify:
             return Color(hex: 0x060709)
         default:
             return Color.white
@@ -675,7 +675,7 @@ final class ThemeManager: ObservableObject {
 
     var border: Color {
         switch skin {
-        case .derbisDefault: return Color.white.opacity(0.08)
+        case .derbisDefault: return Color(hex: 0x52545C, opacity: 0.45)
         case .pixelUI: return Color(hex: 0x5B2338)
         case .spotify: return Color.white.opacity(0.08)
         case .youtubeMusic: return Color.white.opacity(0.10)
@@ -689,7 +689,7 @@ final class ThemeManager: ObservableObject {
     var cardRadius: CGFloat {
         switch skin {
         case .pixelUI: return 0
-        case .derbisDefault: return 10
+        case .derbisDefault: return 8
         case .spotify: return 10
         case .youtubeMusic: return 12
         case .tidal: return 8
@@ -702,7 +702,7 @@ final class ThemeManager: ObservableObject {
     var artworkRadius: CGFloat {
         switch skin {
         case .pixelUI: return 0
-        case .derbisDefault: return 6
+        case .derbisDefault: return 8
         case .spotify: return 6
         case .youtubeMusic: return 8
         case .tidal: return 4
@@ -715,7 +715,7 @@ final class ThemeManager: ObservableObject {
     var playerArtworkRadius: CGFloat {
         switch skin {
         case .pixelUI: return 0
-        case .derbisDefault: return 6
+        case .derbisDefault: return 12
         case .spotify: return 8
         case .youtubeMusic: return 12
         case .tidal: return 4
@@ -948,29 +948,7 @@ struct PixelGraphPaperBackground: View {
                 .allowsHitTesting(false)
 
             case .derbisDefault:
-                ZStack {
-                    RadialGradient(
-                        colors: [
-                            Color(hex: 0xA8CAFF, opacity: 0.12),
-                            Color(hex: 0x94B3FF, opacity: 0.06),
-                            .clear
-                        ],
-                        center: .topLeading,
-                        startRadius: 12,
-                        endRadius: 360
-                    )
-                    RadialGradient(
-                        colors: [
-                            (player.currentTrack != nil ? player.ambientPrimary.opacity(0.18) : Color(hex: 0xFFF16B, opacity: 0.05)),
-                            .clear
-                        ],
-                        center: .topTrailing,
-                        startRadius: 20,
-                        endRadius: 320
-                    )
-                }
-                .ignoresSafeArea()
-                .allowsHitTesting(false)
+                EmptyView()
 
             case .liquidGlass:
                 if theme.ambientGlassBackdropEnabled {
@@ -1013,16 +991,8 @@ struct DerbisSurfaceCardModifier: ViewModifier {
                         .fill(fill)
                         .overlay(
                             shape.strokeBorder(
-                                LinearGradient(
-                                    colors: [
-                                        Color(hex: 0x2997FF, opacity: elevated ? 0.26 : 0.14),
-                                        Color.white.opacity(0.06),
-                                        Color(hex: 0x818CF8, opacity: elevated ? 0.18 : 0.08)
-                                    ],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                ),
-                                lineWidth: 0.9
+                                Color(hex: 0x52545C, opacity: elevated ? 0.55 : 0.35),
+                                lineWidth: 0.8
                             )
                         )
                 )

@@ -211,18 +211,30 @@ internal fun PlayerFlowDeck(
         label = "player-flow-play"
     )
     val pixel = DerbisIsPixel
+    val defaultFlat = !pixel && !com.yasuda.derbis.ui.theme.DerbisIsPrism
     val floor = when {
         pixel -> Color.Transparent
         surfaces.amoled -> Color.Black
+        defaultFlat -> glow.playerMix(Color.Black, 0.72f)
         else -> glow.playerMix(PlayerDarkSurface, FlowFloorDepth)
     }
     Column(
         modifier = modifier
             .then(
-                if (pixel) {
-                    Modifier
-                } else {
-                    Modifier.drawBehind {
+                when {
+                    pixel -> Modifier
+                    defaultFlat -> Modifier.drawBehind {
+                        drawRect(
+                            Brush.verticalGradient(
+                                0f to glow.playerMix(Color.Black, 0.40f).copy(alpha = 0.60f),
+                                0.55f to glow.playerMix(Color.Black, 0.60f).copy(alpha = 0.78f),
+                                1f to floor,
+                                startY = 0f,
+                                endY = size.height
+                            )
+                        )
+                    }
+                    else -> Modifier.drawBehind {
                         drawRect(
                             Brush.verticalGradient(
                                 FlowFloorStart to Color.Transparent,
@@ -256,7 +268,7 @@ internal fun PlayerFlowDeck(
             modifier = Modifier
                 .fillMaxWidth()
                 .then(if (scrollable) Modifier.height(FlowScrollingStage) else Modifier.weight(1f))
-                .padding(vertical = metrics.stagePadding)
+                .padding(top = if (defaultFlat) 0.dp else metrics.stagePadding, bottom = if (defaultFlat) 20.dp else metrics.stagePadding)
         )
         FlowHeadline(
             track = track,
@@ -271,7 +283,7 @@ internal fun PlayerFlowDeck(
         )
         Spacer(Modifier.height(metrics.headlineGap))
         slots.engagement(track)
-        slots.progress(PlayerProgressStyle.Expressive)
+        slots.progress(if (defaultFlat) PlayerProgressStyle.Classic else PlayerProgressStyle.Expressive)
         Spacer(Modifier.height(metrics.progressGap))
         FlowTransport(
             isPlaying = isPlaying,
@@ -319,11 +331,12 @@ private fun FlowStage(
         label = "player-flow-press"
     )
     val pixel = DerbisIsPixel
+    val defaultFlat = !pixel && !com.yasuda.derbis.ui.theme.DerbisIsPrism
     val lightScale = if (amoled) FlowLightAmoledFactor else 1f
     BoxWithConstraints(
         modifier = modifier
             .then(
-                if (pixel) {
+                if (pixel || defaultFlat) {
                     Modifier
                 } else {
                     Modifier.drawBehind {
@@ -365,27 +378,21 @@ private fun FlowStage(
                 artworkCap = artworkCap
             )
         } else {
-            val defaultBuzz = !com.yasuda.derbis.ui.theme.DerbisIsPixel &&
-                !com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass &&
-                !com.yasuda.derbis.ui.theme.DerbisIsSpotify &&
-                !com.yasuda.derbis.ui.theme.DerbisIsAppleMusic &&
-                !com.yasuda.derbis.ui.theme.DerbisIsYouTubeMusic &&
-                !com.yasuda.derbis.ui.theme.DerbisIsTidal
             slots.stage(
                 track,
                 Modifier
                     .size(side)
                     .graphicsLayer {
                         val progress = playProgress.value
-                        scaleX = pressScale.value
-                        scaleY = pressScale.value
-                        shape = if (defaultBuzz) RoundedCornerShape(6.dp) else flowCoverShape(progress)
+                        scaleX = if (defaultFlat) 1f else pressScale.value
+                        scaleY = if (defaultFlat) 1f else pressScale.value
+                        shape = if (defaultFlat) RoundedCornerShape(12.dp) else flowCoverShape(progress)
                         clip = true
-                        shadowElevation = FlowCoverShadow.toPx() * lerp(0.45f, 1f, progress)
-                        ambientShadowColor = glow
-                        spotShadowColor = glow
+                        shadowElevation = if (defaultFlat) 24.dp.toPx() else FlowCoverShadow.toPx() * lerp(0.45f, 1f, progress)
+                        ambientShadowColor = if (defaultFlat) Color.Black else glow
+                        spotShadowColor = if (defaultFlat) Color.Black else glow
                     },
-                if (defaultBuzz) 6.dp else FlowStageCorner
+                if (defaultFlat) 12.dp else FlowStageCorner
             )
         }
         slots.gestures(track, Modifier.matchParentSize())
@@ -609,8 +616,10 @@ private fun FlowPlayButton(
     val press = flowPressProgress(interaction, animated)
     val pixel = DerbisIsPixel
     val liquidGlass = DerbisIsLiquidGlass
+    val defaultFlat = !pixel && !com.yasuda.derbis.ui.theme.DerbisIsPrism
     val playSquircle = RoundedCornerShape(size / 2f + (18.dp - size / 2f) * playProgress.value)
     val label = if (isPlaying) labels.pause else labels.play
+    val glyphColor = if (defaultFlat) Color.White else content
     Box(
         modifier = Modifier
             .then(if (liquidGlass) Modifier.width(size + 8.dp).height(size) else Modifier.size(size))
@@ -630,6 +639,9 @@ private fun FlowPlayButton(
                         )
                         .clip(playSquircle)
                         .background(Brush.linearGradient(listOf(container, container.playerMix(DerbisViolet, 0.42f))))
+
+                    defaultFlat -> Modifier.clip(RoundedCornerShape(percent = 50))
+
                     else -> Modifier
                         .graphicsLayer {
                             val progress = playProgress.value
@@ -656,12 +668,12 @@ private fun FlowPlayButton(
         contentAlignment = Alignment.Center
     ) {
         if (isResolving) {
-            DerbisLoadingIndicator(color = content, modifier = Modifier.size(size * 0.46f))
+            DerbisLoadingIndicator(color = glyphColor, modifier = Modifier.size(size * 0.46f))
         } else {
             DerbisPlayPauseGlyph(
                 playing = isPlaying,
-                color = content,
-                modifier = Modifier.size(size * 0.4f),
+                color = glyphColor,
+                modifier = Modifier.size(if (defaultFlat) size * 0.54f else size * 0.4f),
                 animateMorph = animated
             )
         }
@@ -681,6 +693,7 @@ private fun FlowSideButton(
 ) {
     val pixel = DerbisIsPixel
     val liquidGlass = DerbisIsLiquidGlass
+    val defaultFlat = !pixel && !com.yasuda.derbis.ui.theme.DerbisIsPrism
     val haptics = LocalDerbisHaptics.current
     val interaction = remember { MutableInteractionSource() }
     val press = flowPressProgress(interaction, animated)
@@ -698,6 +711,9 @@ private fun FlowSideButton(
                     liquidGlass -> Modifier
                         .clip(capsule)
                         .background(container, capsule)
+
+                    defaultFlat -> Modifier.clip(capsule)
+
                     else -> Modifier
                         .graphicsLayer {
                             val pressed = press.value
@@ -723,7 +739,7 @@ private fun FlowSideButton(
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center
     ) {
-        PlayerIcon(icon, content, Modifier.size(size * 0.44f))
+        PlayerIcon(icon, content, Modifier.size(if (defaultFlat) size * 0.56f else size * 0.44f))
     }
 }
 
