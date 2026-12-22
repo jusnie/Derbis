@@ -12622,7 +12622,7 @@ private fun StudioHomeScreen(
         addTargetState = addTargetState
     )
     val isDefaultSymfonium = !DerbisIsPixel && !DerbisIsPrism
-    if (DerbisIsAppleMusic || DerbisIsYouTubeMusic || DerbisIsTidal || isDefaultSymfonium) {
+    if (DerbisIsAppleMusic || DerbisIsYouTubeMusic || DerbisIsTidal || (isDefaultSymfonium && !offlineHomeVisible)) {
         val skinHomeData = with(homeContext) {
                 AppleMusicHomeData(
                     selectedChartId = state.selectedChartId,
