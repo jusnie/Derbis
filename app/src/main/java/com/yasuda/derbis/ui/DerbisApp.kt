@@ -22978,7 +22978,7 @@ private fun SettingsOverlay(
                                                             .clip(RoundedCornerShape(12.dp))
                                                             .border(
                                                                 width = if (isSelected) 2.dp else 1.dp,
-                                                                color = if (isSelected) DerbisCyan else DerbisOutline.copy(alpha = 0.45f),
+                                                                color = if (isSelected) DerbisCyan else DerbisActivePalette.outline.copy(alpha = 0.45f),
                                                                 shape = RoundedCornerShape(12.dp)
                                                             )
                                                     ) {
