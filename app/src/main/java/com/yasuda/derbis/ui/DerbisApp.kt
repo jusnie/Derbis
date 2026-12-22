@@ -10561,20 +10561,11 @@ private fun AppleMusic13FullscreenLyrics(
                                     dragProgress = null
                                 },
                                 enabled = state.durationMs > 0L,
-                                thumb = {
-                                    Box(Modifier.size(14.dp).background(lyricsSeekThumb, CircleShape))
-                                },
-                                track = {
-                                    Box(
-                                        modifier = Modifier.fillMaxWidth().height(5.dp)
-                                            .background(Color.White.copy(alpha = 0.22f), CircleShape)
-                                    ) {
-                                        Box(
-                                            Modifier.fillMaxWidth(shownProgress).height(5.dp)
-                                                .background(lyricsSeekActive, CircleShape)
-                                        )
-                                    }
-                                },
+                                colors = SliderDefaults.colors(
+                                    thumbColor = lyricsSeekThumb,
+                                    activeTrackColor = lyricsSeekActive,
+                                    inactiveTrackColor = lyricsSeekInactive
+                                ),
                                 modifier = Modifier.fillMaxWidth().height(24.dp)
                             )
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -10617,45 +10608,38 @@ private fun AppleMusic13FullscreenLyrics(
                         .padding(horizontal = 20.dp)
                         .padding(top = 6.dp, bottom = 14.dp)
                 ) {
-                    Slider(
-                        value = shownProgress,
-                        onValueChange = {
-                            dragProgress = it
-                            wakeCluster()
-                        },
-                        onValueChangeFinished = {
-                            dragProgress?.let { onSeekToMs((state.durationMs * it).toLong()) }
-                            dragProgress = null
-                            wakeCluster()
-                        },
-                        enabled = state.durationMs > 0L,
-                        thumb = {
-                            Box(Modifier.size(15.dp).background(lyricsSeekThumb, CircleShape))
-                        },
-                        track = {
-                            Box(
-                                modifier = Modifier.fillMaxWidth().height(5.dp)
-                                    .background(Color.White.copy(alpha = 0.22f), CircleShape)
-                            ) {
-                                Box(
-                                    Modifier.fillMaxWidth(shownProgress).height(5.dp)
-                                        .background(lyricsSeekActive, CircleShape)
-                                )
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth().height(28.dp)
-                    )
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(
-                            text = formatSeekbarMillis(shownPosition),
-                            color = Color.White.copy(alpha = 0.78f),
-                            style = AppleMusic13Typography.labelMedium.copy(fontFamily = AppleMusic13SfProFallbackFont)
+                    if (!DerbisIsDefaultSkin) {
+                        Slider(
+                            value = shownProgress,
+                            onValueChange = {
+                                dragProgress = it
+                                wakeCluster()
+                            },
+                            onValueChangeFinished = {
+                                dragProgress?.let { onSeekToMs((state.durationMs * it).toLong()) }
+                                dragProgress = null
+                                wakeCluster()
+                            },
+                            enabled = state.durationMs > 0L,
+                            colors = SliderDefaults.colors(
+                                thumbColor = lyricsSeekThumb,
+                                activeTrackColor = lyricsSeekActive,
+                                inactiveTrackColor = lyricsSeekInactive
+                            ),
+                            modifier = Modifier.fillMaxWidth().height(28.dp)
                         )
-                        Text(
-                            text = if (state.durationMs > 0L) "-" + formatSeekbarMillis((state.durationMs - shownPosition).coerceAtLeast(0L)) else "--:--",
-                            color = Color.White.copy(alpha = 0.78f),
-                            style = AppleMusic13Typography.labelMedium.copy(fontFamily = AppleMusic13SfProFallbackFont)
-                        )
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(
+                                text = formatSeekbarMillis(shownPosition),
+                                color = Color.White.copy(alpha = 0.78f),
+                                style = AppleMusic13Typography.labelMedium.copy(fontFamily = AppleMusic13SfProFallbackFont)
+                            )
+                            Text(
+                                text = if (state.durationMs > 0L) "-" + formatSeekbarMillis((state.durationMs - shownPosition).coerceAtLeast(0L)) else "--:--",
+                                color = Color.White.copy(alpha = 0.78f),
+                                style = AppleMusic13Typography.labelMedium.copy(fontFamily = AppleMusic13SfProFallbackFont)
+                            )
+                        }
                     }
                     Row(
                         modifier = Modifier
