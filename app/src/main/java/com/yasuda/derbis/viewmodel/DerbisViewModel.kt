@@ -5024,7 +5024,7 @@ class DerbisViewModel(application: Application) : AndroidViewModel(application) 
 
     fun setDolbyAtmosEnabled(value: Boolean) {
         updateAudioSettings(_state.value.audioSettings.copy(dolbyAtmosEnabled = value))
-        playbackResolver.invalidateAudioQualitySelection()
+        resolver.invalidateAudioQualitySelection()
     }
 
     fun setGaplessEnabled(value: Boolean) {
