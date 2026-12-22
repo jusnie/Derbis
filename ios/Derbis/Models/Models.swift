@@ -368,7 +368,7 @@ enum DerbisSkin: String, Codable, CaseIterable, Identifiable, Sendable {
         case .tidal: return "Editorial matte black, electric cyan Hi-Res badges & studio typography"
         case .lateNight: return "Pure OLED black with warm low-glare amber"
         case .liquidGlass: return "Optical glass lenses, floating dock & cover-sampled aura"
-        case .appleMusic13: return "Optional crimson accent, inline lyrics & classic dark cards"
+        case .appleMusic13: return "Apple Music 3.0 OLED black, #377AFF Ink accent, full-bleed cover reflection & floating pill"
         }
     }
 

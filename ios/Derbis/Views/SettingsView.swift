@@ -1976,7 +1976,7 @@ struct SettingsView: View {
         case .tidal: return Color(hex: 0x00FFFF)
         case .lateNight: return Color(hex: 0xF59E0B)
         case .liquidGlass: return Color(hex: 0x38BDF8)
-        case .appleMusic13: return Color(hex: 0xFC3C44)
+        case .appleMusic13: return Color(hex: 0x377AFF)
         }
     }
 }

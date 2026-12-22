@@ -435,7 +435,7 @@ private fun skinPreviewPalette(skin: DerbisSkin): DerbisPalette = when (skin) {
     DerbisSkin.LiquidGlass -> prismPalette()
 
     DerbisSkin.SpotifyStyle -> spotifyPalette()
-    DerbisSkin.AppleMusicStyle -> appleMusicPalette()
+    DerbisSkin.AppleMusicStyle -> appleMusicPalette(systemDark = true)
     DerbisSkin.TidalStyle -> tidalPalette()
     DerbisSkin.YouTubeMusicStyle -> youTubeMusicPalette()
     DerbisSkin.Default -> DerbisThemes.cosmic
@@ -447,7 +447,7 @@ private fun skinPreviewArtBrush(skin: DerbisSkin, palette: DerbisPalette): Brush
     DerbisSkin.Default -> Brush.linearGradient(listOf(palette.cyan, palette.violet))
 
     DerbisSkin.SpotifyStyle -> Brush.linearGradient(listOf(palette.panelSoft, palette.panel))
-    DerbisSkin.AppleMusicStyle -> Brush.linearGradient(listOf(palette.cyan, palette.panelSoft))
+    DerbisSkin.AppleMusicStyle -> Brush.linearGradient(listOf(Color(0xFF377AFF), Color(0xFF0D1424)))
     DerbisSkin.TidalStyle -> Brush.linearGradient(listOf(TidalDesign.black, palette.panelSoft))
     DerbisSkin.YouTubeMusicStyle -> Brush.linearGradient(listOf(Color(0xFF7B1F3A), palette.panelSoft))
 }
@@ -456,6 +456,7 @@ private fun DrawScope.drawSkinPreviewWash(skin: DerbisSkin, palette: DerbisPalet
     when (skin) {
         DerbisSkin.LiquidGlass -> drawRoundRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.16f), palette.black), endY = size.height * 0.6f), cornerRadius = frame)
         DerbisSkin.Default -> drawRoundRect(Brush.verticalGradient(listOf(palette.violet.copy(alpha = 0.28f), palette.black), endY = size.height * 0.7f), cornerRadius = frame)
-        DerbisSkin.Pixel, DerbisSkin.SpotifyStyle, DerbisSkin.AppleMusicStyle, DerbisSkin.TidalStyle, DerbisSkin.YouTubeMusicStyle -> Unit
+        DerbisSkin.AppleMusicStyle -> drawRoundRect(Brush.verticalGradient(listOf(Color(0xFF377AFF).copy(alpha = 0.26f), Color.Black), endY = size.height * 0.65f), cornerRadius = frame)
+        DerbisSkin.Pixel, DerbisSkin.SpotifyStyle, DerbisSkin.TidalStyle, DerbisSkin.YouTubeMusicStyle -> Unit
     }
 }

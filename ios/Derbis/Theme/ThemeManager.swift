@@ -570,7 +570,7 @@ final class ThemeManager: ObservableObject {
         case .tidal: return Color(hex: 0x0C0C0E)
         case .lateNight: return Color(hex: 0x08080B)
         case .liquidGlass: return Color(hex: 0x080A10)
-        case .appleMusic13: return Color(hex: 0x111113)
+        case .appleMusic13: return Color(hex: 0x000000)
         }
     }
 
@@ -583,7 +583,7 @@ final class ThemeManager: ObservableObject {
         case .tidal: return Color(hex: 0x161618)
         case .lateNight: return Color(hex: 0x0E0E12)
         case .liquidGlass: return Color.white.opacity(0.065)
-        case .appleMusic13: return Color(hex: 0x1C1C1E)
+        case .appleMusic13: return Color(hex: 0x000000)
         }
     }
 
@@ -596,7 +596,7 @@ final class ThemeManager: ObservableObject {
         case .tidal: return Color(hex: 0x222226)
         case .lateNight: return Color(hex: 0x17171E)
         case .liquidGlass: return Color.white.opacity(0.115)
-        case .appleMusic13: return Color(hex: 0x2C2C2E)
+        case .appleMusic13: return Color(hex: 0x141218)
         }
     }
 
@@ -618,7 +618,7 @@ final class ThemeManager: ObservableObject {
         case .tidal: return Color(hex: 0x94949E)
         case .lateNight: return Color(hex: 0x9E9890)
         case .liquidGlass: return Color.white.opacity(0.66)
-        case .appleMusic13: return Color.white.opacity(0.62)
+        case .appleMusic13: return Color.white.opacity(0.70)
         }
     }
 
@@ -634,7 +634,7 @@ final class ThemeManager: ObservableObject {
         case .tidal: return Color(hex: 0x00FFFF)
         case .lateNight: return Color(hex: 0xF59E0B)
         case .liquidGlass: return Color(hex: 0x38BDF8)
-        case .appleMusic13: return Color(hex: 0xFC3C44)
+        case .appleMusic13: return Color(hex: 0x377AFF)
         }
     }
 
@@ -647,7 +647,7 @@ final class ThemeManager: ObservableObject {
         case .tidal: return Color(hex: 0x38BDF8)
         case .lateNight: return Color(hex: 0xFB923C)
         case .liquidGlass: return Color(hex: 0x818CF8)
-        case .appleMusic13: return Color(hex: 0xFA2D48)
+        case .appleMusic13: return Color(hex: 0x699BFF)
         }
     }
 
@@ -660,7 +660,7 @@ final class ThemeManager: ObservableObject {
         case .tidal: return Color(hex: 0xFFD432)
         case .lateNight: return Color(hex: 0xFBBF24)
         case .liquidGlass: return Color(hex: 0xF472B6)
-        case .appleMusic13: return Color(hex: 0xFF6482)
+        case .appleMusic13: return Color(hex: 0x377AFF)
         }
     }
 
@@ -682,7 +682,7 @@ final class ThemeManager: ObservableObject {
         case .tidal: return Color.white.opacity(0.09)
         case .lateNight: return Color(hex: 0xF59E0B).opacity(0.18)
         case .liquidGlass: return Color.white.opacity(0.15)
-        case .appleMusic13: return Color.white.opacity(0.10)
+        case .appleMusic13: return Color.white.opacity(0.14)
         }
     }
 
@@ -695,7 +695,7 @@ final class ThemeManager: ObservableObject {
         case .tidal: return 8
         case .lateNight: return 14
         case .liquidGlass: return 20
-        case .appleMusic13: return 14
+        case .appleMusic13: return 8
         }
     }
 
@@ -708,7 +708,7 @@ final class ThemeManager: ObservableObject {
         case .tidal: return 4
         case .lateNight: return 8
         case .liquidGlass: return 12
-        case .appleMusic13: return 10
+        case .appleMusic13: return 4
         }
     }
 
@@ -721,7 +721,7 @@ final class ThemeManager: ObservableObject {
         case .tidal: return 4
         case .lateNight: return 16
         case .liquidGlass: return 24
-        case .appleMusic13: return 20
+        case .appleMusic13: return 0
         }
     }
 

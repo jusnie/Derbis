@@ -28,55 +28,55 @@ val DerbisIsAppleMusic: Boolean get() = DerbisActivePalette.id == AppleMusicPale
 internal object AppleMusicDesign {
     private val light: Boolean get() = DerbisActivePalette.isLight
 
-    val accent: Color get() = if (light) Color(0xFFFA233B) else Color(0xFFFC3C44)
+    val accent: Color get() = Color(0xFF377AFF)
     val background: Color get() = if (light) Color.White else Color.Black
-    val groupedBackground: Color get() = if (light) Color(0xFFF2F2F7) else Color(0xFF1C1C1E)
-    val raised: Color get() = if (light) Color(0xFFF2F2F7) else Color(0xFF2C2C2E)
+    val groupedBackground: Color get() = if (light) Color(0xFFFEF7FF) else Color.Black
+    val raised: Color get() = if (light) Color(0xFFF5EFF7) else Color(0xFF141218)
     val label: Color get() = if (light) Color.Black else Color.White
-    val secondaryLabel: Color get() = if (light) Color(0x993C3C43) else Color(0x99EBEBF5)
-    val tertiaryLabel: Color get() = if (light) Color(0x4D3C3C43) else Color(0x4DEBEBF5)
-    val separator: Color get() = if (light) Color(0x4A3C3C43) else Color(0xFF38383A)
-    val opaqueSeparator: Color get() = if (light) Color(0xFFC6C6C8) else Color(0xFF38383A)
-    val fill: Color get() = if (light) Color(0x1F767680) else Color(0x3D767680)
-    val secondaryFill: Color get() = if (light) Color(0x29787880) else Color(0x52787880)
-    val chrome: Color get() = if (light) Color(0xF2F5F5F7) else Color(0xF2262628)
-    val chromeStroke: Color get() = if (light) Color(0x1A000000) else Color(0x33FFFFFF)
-    val artworkStroke: Color get() = if (light) Color(0x1A000000) else Color(0x1AFFFFFF)
-    val placeholder: Color get() = if (light) Color(0xFFE5E5EA) else Color(0xFF2C2C2E)
+    val secondaryLabel: Color get() = if (light) Color(0xBF000000) else Color(0xB3FFFFFF)
+    val tertiaryLabel: Color get() = if (light) Color(0x66000000) else Color(0x66FFFFFF)
+    val separator: Color get() = if (light) Color(0xFFB3B3B3) else Color(0x26FFFFFF)
+    val opaqueSeparator: Color get() = if (light) Color(0xFFB3B3B3) else Color(0xFF2C2C32)
+    val fill: Color get() = if (light) Color(0x14000000) else Color(0x26FFFFFF)
+    val secondaryFill: Color get() = if (light) Color(0x1F000000) else Color(0x33FFFFFF)
+    val chrome: Color get() = if (light) Color(0xA6FFFFFF) else Color(0x59000000)
+    val chromeStroke: Color get() = if (light) Color(0x26000000) else Color(0x2EFFFFFF)
+    val artworkStroke: Color get() = if (light) Color(0x1A000000) else Color(0x14FFFFFF)
+    val placeholder: Color get() = if (light) Color(0xFFE7E0EC) else Color(0xFF141218)
 
-    val gutter = 20.dp
+    val gutter = 16.dp
     val itemGap = 12.dp
-    val sectionGap = 28.dp
+    val sectionGap = 24.dp
     val headerHeight = 44.dp
     val heroAspect = 16f / 9f
     val heroPeek = 36.dp
     val songRow = 56.dp
     val songArtwork = 48.dp
     val listRow = 48.dp
-    val navHeight = 62.dp
-    val navIcon = 30.dp
+    val navHeight = 56.dp
+    val navIcon = 26.dp
     val miniHeight = 48.dp
     val categoryTileAspect = 1.777f
     val pillHeight = 44.dp
     val collectionArtworkInset = 72.dp
     val artistHeroAspect = 1.15f
-    val playerArtworkInset = 24.dp
-    val playerMetadataInset = 32.dp
-    val playerSeekbarInset = 32.dp
+    val playerArtworkInset = 0.dp
+    val playerMetadataInset = 24.dp
+    val playerSeekbarInset = 24.dp
     val playerTransportGap = 40.dp
     val playerSkipIcon = 40.dp
     val playerPlayIcon = 38.dp
     val playerControlPadding = 11.dp
-    val playerActionIcon = 28.dp
-    val playerActionPadding = 16.dp
-    val playerActionBottom = 14.dp
+    val playerActionIcon = 26.dp
+    val playerActionPadding = 14.dp
+    val playerActionBottom = 12.dp
 
-    val cornerS = 5.dp
-    val cornerM = 7.dp
-    val cornerL = 10.dp
+    val cornerS = 4.dp
+    val cornerM = 4.dp
+    val cornerL = 8.dp
     val cornerXl = 14.dp
 
-    val artworkShape: Shape = RoundedCornerShape(cornerL)
+    val artworkShape: Shape = RoundedCornerShape(cornerM)
     val thumbShape: Shape = RoundedCornerShape(cornerS)
     val pillShape: Shape = CircleShape
 
@@ -104,8 +104,8 @@ internal object AppleMusicVibrant {
 }
 
 private val AppleMusicShapeScale = Shapes(
-    extraSmall = RoundedCornerShape(5.dp), small = RoundedCornerShape(7.dp),
-    medium = RoundedCornerShape(10.dp), large = RoundedCornerShape(14.dp),
+    extraSmall = RoundedCornerShape(4.dp), small = RoundedCornerShape(4.dp),
+    medium = RoundedCornerShape(8.dp), large = RoundedCornerShape(14.dp),
     extraLarge = RoundedCornerShape(24.dp)
 )
 
@@ -121,7 +121,7 @@ internal val AppleMusicTypography: Typography = typographyForFamily(AppleMusicFo
         displaySmall = base.displaySmall.sf(28.sp, FontWeight.Bold, 34.sp, (-0.5).sp),
         headlineLarge = base.headlineLarge.sf(34.sp, FontWeight.Bold, 41.sp, (-0.6).sp),
         headlineMedium = base.headlineMedium.sf(28.sp, FontWeight.Bold, 34.sp, (-0.5).sp),
-        headlineSmall = base.headlineSmall.sf(22.sp, FontWeight.Bold, 28.sp, (-0.4).sp),
+        headlineSmall = base.headlineSmall.sf(22.sp, FontWeight.SemiBold, 28.sp, (-0.4).sp),
         titleLarge = base.titleLarge.sf(20.sp, FontWeight.SemiBold, 25.sp, (-0.3).sp),
         titleMedium = base.titleMedium.sf(17.sp, FontWeight.SemiBold, 22.sp, (-0.3).sp),
         titleSmall = base.titleSmall.sf(15.sp, FontWeight.SemiBold, 20.sp, (-0.2).sp),
@@ -134,11 +134,6 @@ internal val AppleMusicTypography: Typography = typographyForFamily(AppleMusicFo
     )
 }
 
-/**
- * The Apple Music 13 player and its lyrics use a denser, higher-contrast SF Pro-style hierarchy.
- * This intentionally remains separate from [AppleMusicTypography] so the broader Apple Music skin
- * retains its existing type scale and weight.
- */
 internal val AppleMusic13Typography: Typography = typographyForFamily(AppleMusic13SfProFallbackFont).let { base ->
     base.copy(
         displayLarge = base.displayLarge.sf(34.sp, FontWeight.ExtraBold, 41.sp, (-0.7).sp),
@@ -159,25 +154,25 @@ internal val AppleMusic13Typography: Typography = typographyForFamily(AppleMusic
     )
 }
 
-internal fun appleMusicPalette(systemDark: Boolean = false): DerbisPalette {
+internal fun appleMusicPalette(systemDark: Boolean = true): DerbisPalette {
     val light = !systemDark
     fun tone(day: Long, night: Long) = Color(if (light) day else night)
-    val accent = tone(0xFFFA233B, 0xFFFC3C44)
+    val accent = Color(0xFF377AFF)
     return DerbisThemes.cosmic.copy(
-        id = AppleMusicPaletteId, label = "Apple Music Style", emoji = "♪", isLight = light,
+        id = AppleMusicPaletteId, label = "Apple Music 3.0", emoji = "♪", isLight = light,
         followsCover = false, followsMood = false,
         black = tone(0xFFFFFFFF, 0xFF000000),
-        ink = tone(0xFFFFFFFF, 0xFF1C1C1E),
-        panel = tone(0xFFF2F2F7, 0xFF1C1C1E),
-        panelSoft = tone(0xFFE5E5EA, 0xFF2C2C2E),
+        ink = tone(0xFFFEF7FF, 0xFF000000),
+        panel = tone(0xFFFFFFFF, 0xFF141218),
+        panelSoft = tone(0xFFE7E0EC, 0xFF1E1C24),
         cyan = accent,
         blue = accent,
         violet = accent,
         pink = accent,
         orange = accent,
         text = tone(0xFF000000, 0xFFFFFFFF),
-        muted = tone(0xFF8A8A8E, 0xFF8D8D93),
-        outline = tone(0xFFC6C6C8, 0xFF38383A)
+        muted = tone(0xBF000000, 0xB3FFFFFF),
+        outline = tone(0xFFB3B3B3, 0x33FFFFFF)
     )
 }
 
@@ -185,12 +180,12 @@ internal fun appleMusicColorScheme(palette: DerbisPalette): ColorScheme {
     val light = palette.isLight
     val accent = palette.cyan
     val label = palette.text
-    val secondary = if (light) Color(0xFF8A8A8E) else Color(0xFF8D8D93)
+    val secondary = if (light) Color(0xFF000000) else Color(0xFFFFFFFF)
     val grouped = palette.panel
     val raised = palette.panelSoft
     return if (light) lightColorScheme(
         primary = accent, onPrimary = Color.White,
-        primaryContainer = Color(0xFFFFE3E6), onPrimaryContainer = Color(0xFF5C0010),
+        primaryContainer = Color.Black, onPrimaryContainer = Color.White,
         secondary = secondary, onSecondary = Color.White,
         secondaryContainer = grouped, onSecondaryContainer = label,
         tertiary = accent, onTertiary = Color.White,
