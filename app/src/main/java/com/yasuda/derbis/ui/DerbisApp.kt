@@ -10538,9 +10538,6 @@ private fun AppleMusic13FullscreenLyrics(
                     targetValue = if (fullscreen) 2.dp else 22.dp,
                     label = "lyrics-progress-bottom"
                 )
-                val lyricsSeekThumb = if (DerbisIsDefaultSkin) accentStart else Color.White
-                val lyricsSeekActive = if (DerbisIsDefaultSkin) accentStart else Color.White
-                val lyricsSeekInactive = if (DerbisIsDefaultSkin) accentStart.copy(alpha = 0.30f) else Color.White.copy(alpha = 0.30f)
                 androidx.compose.animation.AnimatedVisibility(
                     visible = (!showCluster || fullscreen) && !imageShareSelectionMode && !DerbisIsDefaultSkin,
                     enter = fadeIn(),
@@ -10562,9 +10559,9 @@ private fun AppleMusic13FullscreenLyrics(
                                 },
                                 enabled = state.durationMs > 0L,
                                 colors = SliderDefaults.colors(
-                                    thumbColor = lyricsSeekThumb,
-                                    activeTrackColor = lyricsSeekActive,
-                                    inactiveTrackColor = lyricsSeekInactive
+                                    thumbColor = if (DerbisIsDefaultSkin) accentStart else Color.White,
+                                    activeTrackColor = if (DerbisIsDefaultSkin) accentStart else Color.White,
+                                    inactiveTrackColor = if (DerbisIsDefaultSkin) accentStart.copy(alpha = 0.30f) else Color.White.copy(alpha = 0.30f)
                                 ),
                                 modifier = Modifier.fillMaxWidth().height(24.dp)
                             )
@@ -10622,9 +10619,9 @@ private fun AppleMusic13FullscreenLyrics(
                             },
                             enabled = state.durationMs > 0L,
                             colors = SliderDefaults.colors(
-                                thumbColor = lyricsSeekThumb,
-                                activeTrackColor = lyricsSeekActive,
-                                inactiveTrackColor = lyricsSeekInactive
+                                thumbColor = Color.White,
+                                activeTrackColor = Color.White,
+                                inactiveTrackColor = Color.White.copy(alpha = 0.30f)
                             ),
                             modifier = Modifier.fillMaxWidth().height(28.dp)
                         )

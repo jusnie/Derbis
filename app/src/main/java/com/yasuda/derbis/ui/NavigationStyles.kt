@@ -514,6 +514,7 @@ private fun Modifier.navBackground(
         )
     }
 }
+}
 
 private fun Modifier.navLiquidGlass(
     colors: NavColors,
