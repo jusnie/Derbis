@@ -321,7 +321,8 @@ struct HomeView: View {
                 HStack(spacing: 10) {
                     if !quickItems.isEmpty {
                         Button {
-                            player.play(track: quickItems.shuffled().first ?? quickItems[0], queue: quickItems.shuffled())
+                            let shuffled = quickItems.shuffled()
+                            player.play(track: shuffled.first ?? quickItems[0], in: shuffled)
                         } label: {
                             Label("Shuffle", systemImage: "shuffle")
                                 .font(theme.font(size: 13, weight: .semibold))
@@ -337,7 +338,7 @@ struct HomeView: View {
                         .buttonStyle(.plain)
 
                         Button {
-                            player.play(track: quickItems[0], queue: quickItems)
+                            player.play(track: quickItems[0], in: quickItems)
                         } label: {
                             Label("Play All", systemImage: "play.fill")
                                 .font(theme.font(size: 13, weight: .semibold))
@@ -359,7 +360,7 @@ struct HomeView: View {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                     ForEach(quickItems) { track in
                         Button {
-                            player.play(track: track, queue: quickItems)
+                            player.play(track: track, in: quickItems)
                         } label: {
                             HStack(spacing: 8) {
                                 TrackArtworkView(url: track.displayArtworkURL, size: 52, cornerRadius: theme.cardRadius)
