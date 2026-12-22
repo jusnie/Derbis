@@ -136,7 +136,9 @@ fun Modifier.derbisBackdropGlass(
     tint: Color = Color.Transparent,
     lensEnabled: Boolean = true,
     /** Optional accent used for the artwork bloom under the content (defaults off for callers without artwork). */
-    bloom: Color? = null
+    bloom: Color? = null,
+    /** Multiplier on the optical blur radius — bars and docks ask for a softer, smoother frost. */
+    blurRadiusScale: Float = 1f
 ): Modifier {
     val backdrop = LocalDerbisAppBackdrop.current
         ?.takeUnless { DerbisGlassSafety.disabled }
@@ -150,7 +152,7 @@ fun Modifier.derbisBackdropGlass(
         !accessibility.increasedContrast &&
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
     val blurDp = if (showLens) LENS_BLUR_RADIUS_DP else FROST_BLUR_RADIUS_DP
-    val blurPx = with(density) { blurDp.dp.toPx() } * scale
+    val blurPx = with(density) { blurDp.dp.toPx() } * scale * blurRadiusScale
     val lensHeightPx = with(density) { LENS_HEIGHT_DP.dp.toPx() } * scale
     val lensAmountPx = with(density) { LENS_AMOUNT_DP.dp.toPx() } * scale
     val surfaceTint = tint.takeIf { it.alpha > 0f }
@@ -330,11 +332,18 @@ fun Modifier.derbisChromeGlass(
     fallback: Modifier,
     /** Artwork accent for the bloom wash, when the caller has it. Bars and docks pass the
      *  dominant artwork colour; panels pass null and draw their own bloom. */
-    bloom: Color? = null
+    bloom: Color? = null,
+    /** Multiplier on the optical blur radius — bars and docks ask for a softer, smoother frost. */
+    blurRadiusScale: Float = 1f
 ): Modifier = composed {
     val backdropShape = shape as? CornerBasedShape
     if (backdropShape != null && LocalDerbisAppBackdrop.current != null) {
-        this.derbisBackdropGlass(shape = backdropShape, tint = tint, bloom = bloom)
+        this.derbisBackdropGlass(
+            shape = backdropShape,
+            tint = tint,
+            bloom = bloom,
+            blurRadiusScale = blurRadiusScale
+        )
     } else {
         this.then(fallback)
     }

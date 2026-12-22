@@ -2303,19 +2303,22 @@ fun DerbisApp(
         heavyBlur = visualCapabilities.heavyBlur,
         reduceMotion = !effectiveAnimationsEnabled
     )
-    // Liquid Glass records the page into a backdrop layer that every glass surface samples.
-    // Only the Liquid Glass skin pays for it; other skins draw their own opaque materials.
-    // The glass has no options any more: the Liquid Glass skin always renders it. Low RAM and
-    // the battery saver drop it to the cheap tier (no lens, coarser sampling) instead of
-    // removing it, because "the skin is liquid glass and nothing is glass" was the bug.
+    // Liquid Glass records the page into a backdrop layer that every glass surface samples,
+    // and the Default skin's bottom navigation is smooth blur glass that samples the same
+    // layer. Recording is paid for those two skins only; other skins draw their own opaque
+    // materials. The glass has no options any more: the Liquid Glass skin always renders it.
+    // Low RAM and the battery saver drop it to the cheap tier (no lens, coarser sampling)
+    // instead of removing it, because "the skin is liquid glass and nothing is glass" was
+    // the bug.
     //
-    // Equipping the skin flips the whole tree to glass in a single recomposition — the single
-    // heaviest frame the app ever issues. Let the tree settle for two frames first (skin on,
-    // engine still off) so the recording layer and the sampled chrome start from a settled
-    // frame instead of from the equip frame itself.
+    // Equipping a glass skin flips the whole tree to glass in a single recomposition — the
+    // single heaviest frame the app ever issues. Let the tree settle for two frames first
+    // (skin on, engine still off) so the recording layer and the sampled chrome start from a
+    // settled frame instead of from the equip frame itself.
+    val backdropWanted = DerbisIsLiquidGlass || DerbisIsDefaultSkin
     var glassArmed by remember { mutableStateOf(false) }
-    LaunchedEffect(DerbisIsLiquidGlass) {
-        if (!DerbisIsLiquidGlass) {
+    LaunchedEffect(backdropWanted) {
+        if (!backdropWanted) {
             glassArmed = false
             return@LaunchedEffect
         }
@@ -2326,13 +2329,13 @@ fun DerbisApp(
     }
     val appBackdrop = rememberDerbisAppBackdrop(
         enabled = glassArmed &&
-            DerbisIsLiquidGlass &&
+            backdropWanted &&
             !glassMaterialIsOpaque &&
             rememberLiquidGlassEngineAllowed(
                 explicitlyReduced = state.interfaceSettings.visualPerformance ==
                     DerbisVisualPerformance.Smooth
             ),
-        background = DerbisBlack
+        background = if (DerbisIsLiquidGlass) DerbisBlack else MaterialTheme.colorScheme.background
     )
     CompositionLocalProvider(
         LocalDerbisAppBackdrop provides appBackdrop,

@@ -485,7 +485,7 @@ internal fun StyledDockSurface(
     Column(
         modifier = modifier
             .clip(shape)
-            .navBackground(tuning.background, colors, tuning.opacity)
+            .navBackground(tuning.background, colors, tuning.opacity, shape)
             .drawBehind {
                 if (wash.alpha > 0f) drawRect(Brush.verticalGradient(0f to wash, 0.5f to Color.Transparent))
             }
@@ -498,9 +498,12 @@ private fun Modifier.navBackground(
     background: NavBackground,
     colors: NavColors,
     opacity: Int,
+    shape: Shape = RectangleShape,
 ): Modifier {
-    // The Default skin's bottom navigation is a frosted glass bar per the ported style
+    // The Default skin's bottom navigation is a smooth blur glass bar per the ported style
     // (navigation.background.effect = blur with an automatic tint and grain), not a solid slab.
+    // The real bar shape matters: chrome glass only samples the recorded page backdrop when
+    // it is handed a cornered shape, and a rounded rectangle gives the frost soft corners.
     val resolved = if (DerbisIsDefaultSkin && background == NavBackground.Solid) NavBackground.Translucent else background
     return when (resolved) {
     NavBackground.Solid -> background(colors.surface)
@@ -508,9 +511,10 @@ private fun Modifier.navBackground(
     NavBackground.Translucent -> {
         val fallback = colors.surface.copy(alpha = maxOf(opacity / 100f, 0.92f))
         derbisChromeGlass(
-            shape = RectangleShape,
+            shape = shape,
             tint = defaultGlassSurfaceTint(colors.isLight),
-            fallback = Modifier.derbisLightweightGlass(RectangleShape, fallback, rim = true)
+            fallback = Modifier.derbisLightweightGlass(shape, fallback, rim = true),
+            blurRadiusScale = if (DerbisIsDefaultSkin) 1.5f else 1f
         )
     }
 }
@@ -541,7 +545,7 @@ private fun Modifier.navCapsule(
     spotColor = Color.Black.copy(alpha = 0.32f)
 )
     .clip(shape)
-    .navBackground(background, colors, opacity)
+    .navBackground(background, colors, opacity, shape)
     .border(DerbisPlayerDesign.Hairline, colors.rim, shape)
 
 private fun navLabelRoom(mode: NavLabelMode): Dp = when (mode) {
@@ -600,7 +604,7 @@ private fun navDockSurface(
     style == NavStyle.LiquidGlass -> Modifier.navLiquidGlass(colors, opacity, shape, depth)
     style == NavStyle.ConnectedDock -> Modifier
         .dockLinkedClip((6f + 10f * depth).dp, colors.rim) { connectedNavShape(outer, link) }
-        .navBackground(background, colors, opacity)
+        .navBackground(background, colors, opacity, connectedNavShape(outer, link))
     style.floating -> Modifier.navCapsule(colors, background, opacity, shape, depth)
     else -> Modifier
 }
@@ -864,7 +868,7 @@ private fun SplitDockRow(
     val capsuleSurface = remember(colors, tuning.background, tuning.opacity, depth, outer, detach) {
         Modifier
             .dockLinkedClip((6f + 12f * depth).dp, colors.rim) { splitCapsuleShape(outer, detach.value) }
-            .navBackground(tuning.background, colors, tuning.opacity)
+            .navBackground(tuning.background, colors, tuning.opacity, splitCapsuleShape(outer, detach.value))
     }
     Row(
         modifier = Modifier
@@ -950,7 +954,7 @@ private fun SplitSearchOrb(
     val surface = remember(colors, tuning.background, tuning.opacity, depth, detach) {
         Modifier
             .dockLinkedClip((6f + 12f * depth).dp, colors.rim) { splitOrbShape(detach.value) }
-            .navBackground(tuning.background, colors, tuning.opacity)
+            .navBackground(tuning.background, colors, tuning.opacity, splitOrbShape(detach.value))
     }
     val (orbGlyphMotion, orbFireGlyphMotion) = rememberTabIconMotion(entry.iconId)
     val orbAppear = rememberTabIconAppear()
