@@ -17,7 +17,7 @@ jobs:
       group: player-ui-audit-bounded-${{ github.ref }}
       cancel-in-progress: true
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -38,7 +38,8 @@ jobs:
         run: |
           chmod +x gradlew
           set +e
-          ./gradlew :app:assembleDebug \
+          timeout --signal=INT 35m ./gradlew :app:assembleDebug \
+            -Dorg.gradle.jvmargs='-Xmx8g -Dfile.encoding=UTF-8 -XX:+UseParallelGC' -Pkotlin.daemon.jvmargs=-Xmx5g \
             --no-daemon --stacktrace --console=plain -PderbisUpdateTrack=test -PderbisVisualAudit=true -PderbisPlayerVisualAudit=true 2>&1 | tee audit-build.log
           status=${PIPESTATUS[0]}
           if [[ "$status" -ne 0 ]]; then
@@ -49,6 +50,8 @@ jobs:
           for i, line in enumerate(lines):
               if line.startswith('e: ') or 'What went wrong' in line or 'Could not' in line:
                   selected.append('\n'.join(lines[i:i+7]))
+          if not selected:
+              selected = ['\n'.join(lines[-25:])]
           for line in selected[:8]:
               line = line.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
               print('::error::' + line[:5000])
