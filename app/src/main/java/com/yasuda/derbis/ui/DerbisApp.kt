@@ -12548,7 +12548,8 @@ private fun StudioHomeScreen(
         stableSpotlightIdState = stableSpotlightIdState,
         addTargetState = addTargetState
     )
-    if (DerbisIsAppleMusic || DerbisIsYouTubeMusic) {
+    val isDefaultSymfonium = !DerbisIsPixel && !DerbisIsPrism
+    if (DerbisIsAppleMusic || DerbisIsYouTubeMusic || DerbisIsTidal || isDefaultSymfonium) {
         val skinHomeData = with(homeContext) {
                 AppleMusicHomeData(
                     selectedChartId = state.selectedChartId,
@@ -12596,10 +12597,22 @@ private fun StudioHomeScreen(
                 homePullState = homePullState,
                 onPullRefresh = onPullRefresh
             )
-        } else {
+        } else if (DerbisIsAppleMusic) {
             AppleMusicHomeContent(
                 data = skinHomeData,
                 actions = skinHomeActions,
+                homeListState = homeListState,
+                homeBottomInset = homeBottomInset,
+                homeRefreshing = homeRefreshing,
+                homePullState = homePullState,
+                onPullRefresh = onPullRefresh
+            )
+        } else {
+            SymfoniumSkinHomeContent(
+                isTidal = DerbisIsTidal,
+                data = skinHomeData,
+                actions = skinHomeActions,
+                onOpenSearch = homeContext.viewModel::openSearch,
                 homeListState = homeListState,
                 homeBottomInset = homeBottomInset,
                 homeRefreshing = homeRefreshing,

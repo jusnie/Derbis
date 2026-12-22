@@ -75,6 +75,44 @@ internal fun derbisColorScheme(palette: DerbisPalette): ColorScheme {
     )
     if (palette.id == AppleMusicPaletteId) return appleMusicColorScheme(palette)
     if (palette.id == YouTubeMusicPaletteId) return youTubeMusicColorScheme(palette)
+    if (palette.id == DerbisThemes.COSMIC) return darkColorScheme(
+        primary = Color(0xFFFA2E47), onPrimary = Color.White,
+        primaryContainer = Color(0xFF2B1218), onPrimaryContainer = Color(0xFFFFD9DE),
+        secondary = Color.White, onSecondary = Color.Black,
+        secondaryContainer = Color(0xFF1A1A1E), onSecondaryContainer = Color.White,
+        tertiary = Color(0xFFFA2E47), onTertiary = Color.White,
+        tertiaryContainer = Color(0xFF24242A), onTertiaryContainer = Color.White,
+        background = Color(0xFF000000), onBackground = Color.White,
+        surface = Color(0xFF000000), onSurface = Color.White,
+        surfaceVariant = Color(0xFF1A1A1E), onSurfaceVariant = Color(0xFFBABDBD),
+        surfaceTint = Color.Transparent,
+        inverseSurface = Color.White, inverseOnSurface = Color.Black, inversePrimary = Color(0xFFFA2E47),
+        error = Color(0xFFFF3B30), onError = Color.White,
+        outline = Color(0xFF52545C), outlineVariant = Color(0xFF2C2C32),
+        surfaceDim = Color(0xFF000000), surfaceBright = Color(0xFF24242A),
+        surfaceContainerLowest = Color(0xFF000000), surfaceContainerLow = Color(0xFF141218),
+        surfaceContainer = Color(0xFF1A1A1E), surfaceContainerHigh = Color(0xFF24242A),
+        surfaceContainerHighest = Color(0xFF2C2C34)
+    )
+    if (palette.id == TidalPaletteId) return darkColorScheme(
+        primary = Color.White, onPrimary = Color.Black,
+        primaryContainer = Color(0xFF2E2E2E), onPrimaryContainer = Color(0xFFFA2E3D),
+        secondary = Color.White, onSecondary = Color.Black,
+        secondaryContainer = Color(0xFF1C1C1C), onSecondaryContainer = Color.White,
+        tertiary = Color(0xFFFA2E3D), onTertiary = Color.White,
+        tertiaryContainer = Color(0xFF1C1C1C), onTertiaryContainer = Color.White,
+        background = Color(0xFF000000), onBackground = Color.White,
+        surface = Color(0xFF000000), onSurface = Color.White,
+        surfaceVariant = Color(0xFF2E2E2E), onSurfaceVariant = Color(0xFFBABDBD),
+        surfaceTint = Color.Transparent,
+        inverseSurface = Color(0xFFE6E6E6), inverseOnSurface = Color(0xFF2E2E2E), inversePrimary = Color.Black,
+        error = Color(0xFFFF0000), onError = Color.White,
+        outline = Color(0xFF52545C), outlineVariant = Color(0xFF2E2E2E),
+        surfaceDim = Color(0xFF000000), surfaceBright = Color(0xFF3A3A3C),
+        surfaceContainerLowest = Color(0xFF000000), surfaceContainerLow = Color(0xFF121212),
+        surfaceContainer = Color(0xFF1C1C1C), surfaceContainerHigh = Color(0xFF2E2E2E),
+        surfaceContainerHighest = Color(0xFF3A3A3C)
+    )
     // Pixel is a light palette, so it takes the generic light branch below rather than a
     // fixed scheme of its own: the branch already derives readable accents and containers from
     // isLight, which is exactly what a rose-on-paper skin needs.

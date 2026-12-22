@@ -172,10 +172,10 @@ internal fun youTubeMusicColorScheme(palette: DerbisPalette): ColorScheme = dark
     inverseSurface = Color.White, inverseOnSurface = Color.Black, inversePrimary = Color.Black,
     error = YouTubeMusicDesign.trendDown, onError = Color.Black,
     outline = palette.outline, outlineVariant = YouTubeMusicDesign.surfaceRaised,
-    surfaceDim = palette.black, surfaceBright = YouTubeMusicDesign.surfaceHigh,
-    surfaceContainerLowest = palette.black, surfaceContainerLow = Color(0xFF0F0F0F),
-    surfaceContainer = YouTubeMusicDesign.surface, surfaceContainerHigh = YouTubeMusicDesign.surfaceRaised,
-    surfaceContainerHighest = YouTubeMusicDesign.surfaceHigh
+    surfaceDim = YouTubeMusicDesign.surfaceDim, surfaceBright = YouTubeMusicDesign.surfaceHigh,
+    surfaceContainerLowest = Color.Black, surfaceContainerLow = Color.Black,
+    surfaceContainer = Color.Black, surfaceContainerHigh = Color.Black,
+    surfaceContainerHighest = Color.Black
 )
 
 @Composable

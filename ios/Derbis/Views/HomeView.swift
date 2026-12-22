@@ -38,11 +38,13 @@ struct HomeView: View {
                             spotifyQuickPickGrid
                         } else if theme.skin == .appleMusic13 {
                             appleMusicHeroSection
+                        } else if theme.skin == .derbisDefault || theme.skin == .tidal {
+                            symfoniumQuickHeaderSection
                         } else {
                             soundtrackHeroCard
                         }
 
-                        if theme.skin != .spotify && !speedDialTracks.isEmpty {
+                        if theme.skin != .spotify && theme.skin != .tidal && !speedDialTracks.isEmpty {
                             speedDialSection
                         }
 
@@ -303,6 +305,77 @@ struct HomeView: View {
                                 .padding(.horizontal, 14)
                                 .padding(.vertical, 8)
                                 .derbisGlassCapsule(prominent: active)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+        }
+    }
+
+    private var symfoniumQuickHeaderSection: some View {
+        let isTidal = theme.skin == .tidal
+        let quickItems = Array(speedDialTracks.prefix(6))
+        return VStack(alignment: .leading, spacing: 12) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 10) {
+                    if !quickItems.isEmpty {
+                        Button {
+                            player.play(track: quickItems.shuffled().first ?? quickItems[0], queue: quickItems.shuffled())
+                        } label: {
+                            Label("Shuffle", systemImage: "shuffle")
+                                .font(theme.font(size: 13, weight: .semibold))
+                                .foregroundColor(theme.primaryText)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 9)
+                                .background(theme.surface, in: RoundedRectangle(cornerRadius: theme.cardRadius, style: .continuous))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: theme.cardRadius, style: .continuous)
+                                        .stroke(theme.border, lineWidth: 0.8)
+                                )
+                        }
+                        .buttonStyle(.plain)
+
+                        Button {
+                            player.play(track: quickItems[0], queue: quickItems)
+                        } label: {
+                            Label("Play All", systemImage: "play.fill")
+                                .font(theme.font(size: 13, weight: .semibold))
+                                .foregroundColor(theme.primaryText)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 9)
+                                .background(theme.surface, in: RoundedRectangle(cornerRadius: theme.cardRadius, style: .continuous))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: theme.cardRadius, style: .continuous)
+                                        .stroke(theme.border, lineWidth: 0.8)
+                                )
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+
+            if isTidal && quickItems.count >= 4 {
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                    ForEach(quickItems) { track in
+                        Button {
+                            player.play(track: track, queue: quickItems)
+                        } label: {
+                            HStack(spacing: 8) {
+                                TrackArtworkView(url: track.displayArtworkURL, size: 52, cornerRadius: theme.cardRadius)
+                                Text(track.title)
+                                    .font(theme.font(size: 12.5, weight: .semibold))
+                                    .foregroundColor(player.currentTrack?.id == track.id ? theme.accent : theme.primaryText)
+                                    .lineLimit(2)
+                                    .multilineTextAlignment(.leading)
+                                Spacer(minLength: 4)
+                            }
+                            .frame(height: 52)
+                            .background(theme.surface, in: RoundedRectangle(cornerRadius: theme.cardRadius, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: theme.cardRadius, style: .continuous)
+                                    .stroke(theme.border, lineWidth: 0.8)
+                            )
                         }
                         .buttonStyle(.plain)
                     }
