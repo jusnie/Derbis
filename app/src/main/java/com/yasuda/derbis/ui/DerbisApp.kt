@@ -14268,17 +14268,6 @@ private fun HomeStudioHost(
                 onPullRefresh = onPullRefresh,
                 onTrackActions = onTrackActions
             )
-        } else if (homeStudio.usesClassicOriginalHome() && !DerbisSkinManagesLayout) {
-            HomeScreen(
-                viewModel = viewModel,
-                renderSnapshot = renderSnapshot,
-                homeListState = homeListState,
-                deferredSectionsRevealed = deferredSectionsRevealed,
-                accountAvatarUrl = accountAvatarUrl,
-                youtubeMusicHome = youtubeMusicHome,
-                onPullRefresh = onPullRefresh,
-                onTrackActions = onTrackActions
-            )
         } else {
             StudioHomeScreen(
                 viewModel = viewModel,
