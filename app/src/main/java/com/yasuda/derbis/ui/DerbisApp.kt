@@ -10542,7 +10542,7 @@ private fun AppleMusic13FullscreenLyrics(
                 val lyricsSeekActive = if (DerbisIsDefaultSkin) accentStart else Color.White
                 val lyricsSeekInactive = if (DerbisIsDefaultSkin) accentStart.copy(alpha = 0.30f) else Color.White.copy(alpha = 0.30f)
                 androidx.compose.animation.AnimatedVisibility(
-                    visible = (!showCluster || fullscreen) && !imageShareSelectionMode,
+                    visible = (!showCluster || fullscreen) && !imageShareSelectionMode && !DerbisIsDefaultSkin,
                     enter = fadeIn(),
                     exit = fadeOut(),
                     modifier = Modifier.align(Alignment.BottomCenter)
