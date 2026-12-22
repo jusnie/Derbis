@@ -298,7 +298,7 @@ fun defaultPluginBridgeLibrary(): List<PluginBridgeSource> = listOf(
 object DerbisPluginBridge {
     private const val PREFS_NAME = "derbis_plugin_bridge"
     private const val KEY_ENABLED = "bridge_enabled"
-    private const val KEY_PLUGINS = "bridge_plugins_v1"
+    private const val KEY_PLUGINS = "bridge_plugins_v2"
     private const val MAX_RESPONSE_BYTES = 262_144L
     private const val BRIDGE_TOTAL_TIMEOUT_MS = 4_500L
     private const val PER_PLUGIN_TIMEOUT_MS = 3_200L
