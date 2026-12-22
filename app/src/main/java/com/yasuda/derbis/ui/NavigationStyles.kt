@@ -498,7 +498,11 @@ private fun Modifier.navBackground(
     background: NavBackground,
     colors: NavColors,
     opacity: Int,
-): Modifier = when (background) {
+): Modifier {
+    // The Default skin's bottom navigation is a frosted glass bar per the ported style
+    // (navigation.background.effect = blur with an automatic tint and grain), not a solid slab.
+    val resolved = if (DerbisIsDefaultSkin && background == NavBackground.Solid) NavBackground.Translucent else background
+    return when (resolved) {
     NavBackground.Solid -> background(colors.surface)
     NavBackground.Gradient -> background(Brush.verticalGradient(listOf(colors.raised, colors.surface)))
     NavBackground.Translucent -> {
