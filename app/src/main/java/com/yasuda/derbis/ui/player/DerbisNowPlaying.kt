@@ -201,14 +201,13 @@ private val HeaderButtonMinimumWidth = 40.dp
 private val HeaderCenterMinimumWidth = 112.dp
 private const val DefaultBackdropFocus = 0.34f
 // UI identity only: stream provenance remains available in technical diagnostics.
-internal const val PlayerMetadataSourceLabel = "DERBIS MUSIC METADATA"
+internal const val PlayerMetadataSourceLabel = ""
 
 /** Adds the active video resolution only when the player has a concrete selected quality. */
 internal fun playerMetadataSourceLabel(activeQualityLabel: String?): String {
     val quality = activeQualityLabel?.trim().orEmpty()
-    // The compact source line uses only the resolution number: “360p” becomes “360”.
     val resolution = quality.substringBefore('p').trim()
-    return if (resolution.isBlank()) PlayerMetadataSourceLabel else "$PlayerMetadataSourceLabel • $resolution"
+    return if (resolution.isBlank()) "" else resolution
 }
 
 @Composable

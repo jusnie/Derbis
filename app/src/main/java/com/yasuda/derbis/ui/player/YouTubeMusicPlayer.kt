@@ -193,7 +193,7 @@ private fun YouTubeMusicPlayerTabs(dockActions: List<PlayerDockAction>, modifier
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
-            .background(Color.White.copy(alpha = 0.08f))
+            .background(YouTubeMusicDesign.surfaceDim)
             .then(
                 if (swipeTarget != null) {
                     Modifier.pointerInput(swipeTarget.key) {
@@ -237,7 +237,7 @@ private fun YouTubeMusicPlayerTabs(dockActions: List<PlayerDockAction>, modifier
                     contentAlignment = Alignment.Center
                 ) {
                     if (action.busy) {
-                        DerbisLoadingIndicator(color = YouTubeMusicDesign.textSecondary, modifier = Modifier.size(18.dp))
+                        CircularProgressIndicator(color = YouTubeMusicDesign.textSecondary, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
                     } else {
                         Text(
                             label.uppercase(locale), style = MaterialTheme.typography.labelMedium,
@@ -272,7 +272,7 @@ internal fun YouTubeMusicTransport(
                 .semantics { contentDescription = if (playing) labels.pause else labels.play },
             contentAlignment = Alignment.Center
         ) {
-            if (resolving) DerbisLoadingIndicator(color = Color.Black, modifier = Modifier.size(30.dp))
+            if (resolving) CircularProgressIndicator(color = Color.Black, strokeWidth = 2.5.dp, modifier = Modifier.size(28.dp))
             else Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, tint = Color.Black, modifier = Modifier.size(38.dp))
         }
         YouTubeMusicSkipButton(Icons.Rounded.SkipNext, labels.next, onNext)
