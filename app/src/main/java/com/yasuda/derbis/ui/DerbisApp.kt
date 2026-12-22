@@ -10542,7 +10542,7 @@ private fun AppleMusic13FullscreenLyrics(
                 val lyricsSeekActive = if (DerbisIsDefaultSkin) accentStart else Color.White
                 val lyricsSeekInactive = if (DerbisIsDefaultSkin) accentStart.copy(alpha = 0.30f) else Color.White.copy(alpha = 0.30f)
                 androidx.compose.animation.AnimatedVisibility(
-                    visible = (!showCluster || fullscreen) && !imageShareSelectionMode && !DerbisIsDefaultSkin,
+                    visible = (!showCluster || fullscreen) && !imageShareSelectionMode,
                     enter = fadeIn(),
                     exit = fadeOut(),
                     modifier = Modifier.align(Alignment.BottomCenter)
@@ -10561,11 +10561,20 @@ private fun AppleMusic13FullscreenLyrics(
                                     dragProgress = null
                                 },
                                 enabled = state.durationMs > 0L,
-                                colors = SliderDefaults.colors(
-                                    thumbColor = lyricsSeekThumb,
-                                    activeTrackColor = lyricsSeekActive,
-                                    inactiveTrackColor = lyricsSeekInactive
-                                ),
+                                thumb = {
+                                    Box(Modifier.size(14.dp).background(lyricsSeekThumb, CircleShape))
+                                },
+                                track = {
+                                    Box(
+                                        modifier = Modifier.fillMaxWidth().height(5.dp)
+                                            .background(Color.White.copy(alpha = 0.22f), CircleShape)
+                                    ) {
+                                        Box(
+                                            Modifier.fillMaxWidth(shownProgress).height(5.dp)
+                                                .background(lyricsSeekActive, CircleShape)
+                                        )
+                                    }
+                                },
                                 modifier = Modifier.fillMaxWidth().height(24.dp)
                             )
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -10626,7 +10635,7 @@ private fun AppleMusic13FullscreenLyrics(
                         track = {
                             Box(
                                 modifier = Modifier.fillMaxWidth().height(5.dp)
-                                    .background(lyricsSeekInactive, CircleShape)
+                                    .background(Color.White.copy(alpha = 0.22f), CircleShape)
                             ) {
                                 Box(
                                     Modifier.fillMaxWidth(shownProgress).height(5.dp)
