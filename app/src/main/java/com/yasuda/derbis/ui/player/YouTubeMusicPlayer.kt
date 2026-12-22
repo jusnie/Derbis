@@ -63,8 +63,18 @@ internal fun YouTubeMusicPlayerScene(
     canvas: AppleMusicCanvas? = null
 ) {
     val field by rememberSpotifyCoverTone(track, YouTubeMusicDesign::playerField)
-    val deep by rememberSpotifyCoverTone(track, YouTubeMusicDesign::playerFieldDeep)
-    BoxWithConstraints(modifier.fillMaxSize().background(Brush.verticalGradient(0f to field, 0.58f to field, 1f to deep))) {
+    BoxWithConstraints(
+        modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    0f to field,
+                    0.45f to field.copy(alpha = 0.85f),
+                    0.75f to Color.Black.copy(alpha = 0.92f),
+                    1f to Color.Black
+                )
+            )
+    ) {
         val landscape = maxWidth > maxHeight
         val immersive = !landscape && canvas?.immersive == true
         val animations = com.yasuda.derbis.ui.LocalAnimationsEnabled.current
@@ -85,7 +95,7 @@ internal fun YouTubeMusicPlayerScene(
         }
         CrossfadeSpotlightBackdropOverlay(modifier = Modifier.fillMaxSize())
         val artwork: @Composable (Dp) -> Unit = { size ->
-            val corner = 12.dp
+            val corner = YouTubeMusicDesign.playerArtworkCorner
             Box(
                 Modifier
                     .size(size)
@@ -158,6 +168,7 @@ private fun YouTubeMusicLandscapeDeck(
             ) {
                 Box(Modifier.padding(horizontal = 4.dp)) { slots.header() }
                 metadata()
+                PlayerLiveQualityBadge()
                 slots.engagement(track)
                 slots.progress(PlayerProgressStyle.Classic)
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { transport() }

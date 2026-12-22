@@ -242,17 +242,22 @@ internal fun skinMiniPlayerCorner(tuning: MiniPlayerTuning): Dp =
 internal fun prismNavSettings(saved: DerbisNavigationStudioSettings): DerbisNavigationStudioSettings {
     val liquidGlass = DerbisActivePalette.id == PrismPaletteId
     val tidal = DerbisIsTidal
-    val style = if (liquidGlass) NavStyle.LiquidGlass else NavStyle.FloatingDock
+    val ytm = DerbisIsYouTubeMusic
+    val style = when {
+        liquidGlass -> NavStyle.LiquidGlass
+        ytm -> NavStyle.YtMusic
+        else -> NavStyle.FloatingDock
+    }
     val tuning = saved.activeTuning().copy(
-        cornerDp = if (liquidGlass) 32 else if (tidal) 24 else 24,
-        heightDp = if (tidal) 60 else 64,
-        paddingDp = if (tidal) 25 else saved.activeTuning().paddingDp,
-        indicator = if (liquidGlass) NavIndicator.Floating else NavIndicator.Pill,
+        cornerDp = if (liquidGlass) 32 else if (ytm) 0 else 24,
+        heightDp = if (ytm) 56 else if (tidal) 60 else 64,
+        paddingDp = if (ytm) 0 else if (tidal) 25 else saved.activeTuning().paddingDp,
+        indicator = if (liquidGlass) NavIndicator.Floating else if (ytm) NavIndicator.None else NavIndicator.Pill,
         background = if (liquidGlass) NavBackground.Translucent else NavBackground.Solid,
         colorSource = NavColorSource.Theme,
         surfaceTone = NavSurfaceTone.Auto,
         motion = if (liquidGlass) NavMotion.Spring else NavMotion.Minimal,
-        opacity = if (liquidGlass) 72 else 96,
+        opacity = if (liquidGlass) 72 else 100,
         inactiveAlpha = 100,
         labels = NavLabelMode.Always
     )

@@ -553,7 +553,7 @@ final class ThemeManager: ObservableObject {
         case .derbisDefault: return Color(hex: 0x000000)
         case .pixelUI: return Color(hex: 0xFFEDF1)
         case .spotify: return Color(hex: 0x121212)
-        case .youtubeMusic: return Color(hex: 0x030303)
+        case .youtubeMusic: return Color(hex: 0x000000)
         case .tidal: return Color(hex: 0x000000)
         case .lateNight: return Color(hex: 0x000000)
         case .liquidGlass: return Color(hex: 0x020306)
@@ -566,7 +566,7 @@ final class ThemeManager: ObservableObject {
         case .derbisDefault: return Color(hex: 0x141218)
         case .pixelUI: return Color(hex: 0xFFF8F6)
         case .spotify: return Color(hex: 0x181818)
-        case .youtubeMusic: return Color(hex: 0x0D0D0D)
+        case .youtubeMusic: return Color(hex: 0x141218)
         case .tidal: return Color(hex: 0x121212)
         case .lateNight: return Color(hex: 0x08080B)
         case .liquidGlass: return Color(hex: 0x080A10)
@@ -579,7 +579,7 @@ final class ThemeManager: ObservableObject {
         case .derbisDefault: return Color(hex: 0x1A1A1E)
         case .pixelUI: return Color(hex: 0xFFF8F6)
         case .spotify: return Color(hex: 0x1E1E1E)
-        case .youtubeMusic: return Color(hex: 0x181818)
+        case .youtubeMusic: return Color(hex: 0x000000)
         case .tidal: return Color(hex: 0x1C1C1C)
         case .lateNight: return Color(hex: 0x0E0E12)
         case .liquidGlass: return Color.white.opacity(0.065)
@@ -592,7 +592,7 @@ final class ThemeManager: ObservableObject {
         case .derbisDefault: return Color(hex: 0x24242A)
         case .pixelUI: return Color(hex: 0xFFD9E2)
         case .spotify: return Color(hex: 0x282828)
-        case .youtubeMusic: return Color(hex: 0x242424)
+        case .youtubeMusic: return Color(hex: 0x1C1A20)
         case .tidal: return Color(hex: 0x2E2E2E)
         case .lateNight: return Color(hex: 0x17171E)
         case .liquidGlass: return Color.white.opacity(0.115)
@@ -614,7 +614,7 @@ final class ThemeManager: ObservableObject {
         case .derbisDefault: return Color(hex: 0xBABDBD)
         case .pixelUI: return Color(hex: 0x7E3B57)
         case .spotify: return Color(hex: 0xB3B3B3)
-        case .youtubeMusic: return Color(hex: 0xAAAAAA)
+        case .youtubeMusic: return Color(hex: 0xBABDBD)
         case .tidal: return Color(hex: 0xBABDBD)
         case .lateNight: return Color(hex: 0x9E9890)
         case .liquidGlass: return Color.white.opacity(0.66)
@@ -630,7 +630,7 @@ final class ThemeManager: ObservableObject {
         case .derbisDefault: return Color(hex: 0xFA2E47)
         case .pixelUI: return Color(hex: 0x9E1B44)
         case .spotify: return Color(hex: 0x1DB954)
-        case .youtubeMusic: return Color(hex: 0xFF0033)
+        case .youtubeMusic: return Color(hex: 0xFFFFFF)
         case .tidal: return Color(hex: 0xFFFFFF)
         case .lateNight: return Color(hex: 0xF59E0B)
         case .liquidGlass: return Color(hex: 0x38BDF8)
@@ -656,7 +656,7 @@ final class ThemeManager: ObservableObject {
         case .derbisDefault: return Color(hex: 0xFA2E47)
         case .pixelUI: return Color(hex: 0x5B2338)
         case .spotify: return Color(hex: 0x1DB954)
-        case .youtubeMusic: return Color(hex: 0xFF4E45)
+        case .youtubeMusic: return Color(hex: 0xFF0033)
         case .tidal: return Color(hex: 0xFA2E3D)
         case .lateNight: return Color(hex: 0xFBBF24)
         case .liquidGlass: return Color(hex: 0xF472B6)
@@ -666,7 +666,7 @@ final class ThemeManager: ObservableObject {
 
     var onAccentText: Color {
         switch skin {
-        case .lateNight, .tidal, .spotify:
+        case .lateNight, .tidal, .spotify, .youtubeMusic:
             return Color(hex: 0x060709)
         default:
             return Color.white
@@ -678,7 +678,7 @@ final class ThemeManager: ObservableObject {
         case .derbisDefault: return Color(hex: 0x52545C, opacity: 0.45)
         case .pixelUI: return Color(hex: 0x5B2338)
         case .spotify: return Color.white.opacity(0.08)
-        case .youtubeMusic: return Color.white.opacity(0.10)
+        case .youtubeMusic: return Color(hex: 0x49454F, opacity: 0.65)
         case .tidal: return Color(hex: 0x52545C, opacity: 0.45)
         case .lateNight: return Color(hex: 0xF59E0B).opacity(0.18)
         case .liquidGlass: return Color.white.opacity(0.15)
@@ -691,7 +691,7 @@ final class ThemeManager: ObservableObject {
         case .pixelUI: return 0
         case .derbisDefault: return 8
         case .spotify: return 10
-        case .youtubeMusic: return 12
+        case .youtubeMusic: return 4
         case .tidal: return 8
         case .lateNight: return 14
         case .liquidGlass: return 20
@@ -704,7 +704,7 @@ final class ThemeManager: ObservableObject {
         case .pixelUI: return 0
         case .derbisDefault: return 8
         case .spotify: return 6
-        case .youtubeMusic: return 8
+        case .youtubeMusic: return 4
         case .tidal: return 8
         case .lateNight: return 8
         case .liquidGlass: return 12
@@ -717,7 +717,7 @@ final class ThemeManager: ObservableObject {
         case .pixelUI: return 0
         case .derbisDefault: return 12
         case .spotify: return 8
-        case .youtubeMusic: return 12
+        case .youtubeMusic: return 8
         case .tidal: return 8
         case .lateNight: return 16
         case .liquidGlass: return 24

@@ -364,7 +364,7 @@ enum DerbisSkin: String, Codable, CaseIterable, Identifiable, Sendable {
         case .derbisDefault: return "OLED black, #FA2E47 coral-crimson accents, 8pt cards & Flat Design player"
         case .pixelUI: return "Blush graph paper, plum ink, 0pt corners & hard pixel shadows"
         case .spotify: return "Charcoal dark cards, vibrant Spotify green & classic deck"
-        case .youtubeMusic: return "Pure black stage, crisp white pill controls & YTM cards"
+        case .youtubeMusic: return "YouTube Music 1.0 OLED black, crisp white monochrome, 4pt corners & docked mini player"
         case .tidal: return "TIDAL 4.2 OLED black, pure white monochrome, 8pt cards & floating pill mini player"
         case .lateNight: return "Pure OLED black with warm low-glare amber"
         case .liquidGlass: return "Optical glass lenses, floating dock & cover-sampled aura"
