@@ -16,8 +16,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import com.yasuda.derbis.data.YoutubeMusicRepository
+import com.yasuda.derbis.domain.AlbumHit
 import com.yasuda.derbis.domain.DerbisSkin
 import com.yasuda.derbis.domain.PlayerVisualMode
+import com.yasuda.derbis.domain.ReleaseType
+import com.yasuda.derbis.domain.Track
 import com.yasuda.derbis.ui.player.DerbisNowPlaying
 import com.yasuda.derbis.ui.player.PlayerCollapseActions
 import com.yasuda.derbis.ui.player.rememberPlayerMorphAnchors
@@ -28,7 +31,10 @@ import com.yasuda.derbis.viewmodel.DerbisViewModel
 import com.yasuda.derbis.viewmodel.PlayerViewModel
 import java.io.File
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.json.JSONArray
+import org.json.JSONObject
 
 class PlayerAuditActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -59,14 +65,13 @@ class PlayerAuditActivity : ComponentActivity() {
                     renderSpotifyFixture(root, player, status)
                     return@launch
                 }
-                val music = YoutubeMusicRepository(applicationContext)
-                val album = music.searchAlbumsPage("1989 (Taylor's Version) Taylor Swift", languageCode = "en").items.firstOrNull {
-                    it.title.contains("1989") && it.artist.contains("Taylor Swift", ignoreCase = true)
-                } ?: error("Live Taylor Swift album unavailable")
-                val detail = music.albumDetail(album, "en")
-                val track = detail.tracks.firstOrNull {
+                val cachedFixture = loadCachedAuditFixture()
+                val (album, albumTracks) = cachedFixture
+                    ?: fetchAuditFixture()?.also { saveCachedAuditFixture(it) }
+                    ?: error("Live Taylor Swift album unavailable after retries")
+                val track = albumTracks.firstOrNull {
                     it.title.contains("Blank Space", ignoreCase = true)
-                } ?: error("Blank Space absent from live album")
+                } ?: error("Blank Space absent from audit album")
                 require(preferredPlayerArtworkUrl(track).isNotBlank()) { "No live artwork" }
                 require(track.durationMs > 0) { "No live track duration" }
                 val initial = root.state.value
@@ -90,13 +95,14 @@ class PlayerAuditActivity : ComponentActivity() {
                     "Production DerbisNowPlaying direct-host render; not playback E2E.\n" +
                         "Skin: $skin\nTrack: ${track.title}\nArtist: ${track.artist}\nAlbum: ${track.album}\n" +
                         "Artwork: ${preferredPlayerArtworkUrl(track)}\nPosition: fixed 1000ms; playback paused.\n" +
-                        "Lyrics unavailable in this catalog-only capture; no synthetic lyric supplied.\n"
+                        "Lyrics unavailable in this catalog-only capture; no synthetic lyric supplied.\n" +
+                        "Fixture: ${if (cachedFixture != null) "device cache" else "live fetch"}\n"
                 )
                 if (requested.startsWith("app-")) {
                     root.completeOnboarding("Audit", emptySet(), "en")
                     root.setInterfaceSettings(root.state.value.interfaceSettings.copy(skin = skin))
-                    detail.tracks.take(8).filterNot { it.id in root.state.value.favoriteIds }.forEach(root::toggleFavorite)
-                    root.playFrom(detail.tracks, track)
+                    albumTracks.take(8).filterNot { it.id in root.state.value.favoriteIds }.forEach(root::toggleFavorite)
+                    root.playFrom(albumTracks, track)
                     setContent { DerbisTheme(animationsEnabled = true) { DerbisApp(viewModel = root) } }
                     kotlinx.coroutines.delay(4_000)
                     when (requested) {
@@ -115,7 +121,7 @@ class PlayerAuditActivity : ComponentActivity() {
                 if (requested == "default-home" || requested == "default-media") {
                     setContent {
                         DerbisTheme(animationsEnabled = false) {
-                            if (requested == "default-home") DefaultHomeFixture(detail.tracks) else DefaultMediaFixture(track, detail.tracks.size)
+                            if (requested == "default-home") DefaultHomeFixture(albumTracks) else DefaultMediaFixture(track, albumTracks.size)
                         }
                     }
                     status.writeText("ready")
@@ -194,7 +200,90 @@ class PlayerAuditActivity : ComponentActivity() {
         status.writeText("ready")
     }
 
+    private fun auditFixtureFile() = File(getExternalFilesDir(null), "player-audit-fixture.json")
+
+    private fun loadCachedAuditFixture(): Pair<AlbumHit, List<Track>>? = runCatching {
+        val json = JSONObject(auditFixtureFile().readText())
+        val album = json.getJSONObject("album").toAuditAlbumHit()
+        val tracks = json.getJSONArray("tracks").toAuditTrackList()
+        album to tracks
+    }.getOrNull()
+
+    private fun saveCachedAuditFixture(fixture: Pair<AlbumHit, List<Track>>) {
+        runCatching {
+            val json = JSONObject()
+            json.put("album", fixture.first.toAuditJson())
+            json.put("tracks", JSONArray(fixture.second.map { it.toAuditJson() }))
+            auditFixtureFile().writeText(json.toString())
+        }
+    }
+
+    /** One live catalog fetch with backoff; the audit loop caches its result so later skin
+     *  captures reuse it instead of re-querying the catalog (which gets throttled). */
+    private suspend fun fetchAuditFixture(): Pair<AlbumHit, List<Track>>? {
+        val music = YoutubeMusicRepository(applicationContext)
+        repeat(3) { attempt ->
+            try {
+                val album = music.searchAlbumsPage("1989 (Taylor's Version) Taylor Swift", languageCode = "en").items.firstOrNull {
+                    it.title.contains("1989") && it.artist.contains("Taylor Swift", ignoreCase = true)
+                } ?: error("Live Taylor Swift album unavailable")
+                val detail = music.albumDetail(album, "en")
+                val track = detail.tracks.firstOrNull {
+                    it.title.contains("Blank Space", ignoreCase = true)
+                } ?: error("Blank Space absent from live album")
+                require(preferredPlayerArtworkUrl(track).isNotBlank()) { "No live artwork" }
+                require(track.durationMs > 0) { "No live track duration" }
+                return album to detail.tracks
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                if (attempt == 2) return null
+                delay(if (attempt == 0) 10_000L else 25_000L)
+            }
+        }
+        return null
+    }
+
 }
+
+private fun AlbumHit.toAuditJson(): JSONObject = JSONObject().apply {
+    put("title", title); put("artist", artist); put("year", year); put("thumbnailUrl", thumbnailUrl); put("query", query)
+    put("browseId", browseId); put("artistBrowseId", artistBrowseId); put("audioPlaylistId", audioPlaylistId)
+    put("explicit", explicit); put("releaseDate", releaseDate); put("upc", upc); put("canonicalUrl", canonicalUrl)
+    put("metadataProvider", metadataProvider); put("metadataConfidence", metadataConfidence)
+    put("releaseType", releaseType.name)
+}
+
+private fun JSONObject.toAuditAlbumHit(): AlbumHit = AlbumHit(
+    title = getString("title"), artist = getString("artist"), year = getString("year"),
+    thumbnailUrl = getString("thumbnailUrl"), query = getString("query"),
+    browseId = optString("browseId"), artistBrowseId = optString("artistBrowseId"),
+    audioPlaylistId = optString("audioPlaylistId"), explicit = optBoolean("explicit"),
+    releaseDate = optString("releaseDate"), upc = optString("upc"), canonicalUrl = optString("canonicalUrl"),
+    metadataProvider = optString("metadataProvider"), metadataConfidence = optInt("metadataConfidence"),
+    releaseType = runCatching { ReleaseType.valueOf(optString("releaseType", "Unknown")) }.getOrDefault(ReleaseType.Unknown)
+)
+
+private fun Track.toAuditJson(): JSONObject = JSONObject().apply {
+    put("id", id); put("title", title); put("artist", artist); put("album", album)
+    put("durationMs", durationMs); put("streamUrl", streamUrl); put("videoUrl", videoUrl)
+    put("thumbnailUrl", thumbnailUrl); put("largeThumbnailUrl", largeThumbnailUrl); put("source", source)
+    put("moodTags", JSONArray(moodTags.toList())); put("energy", energy); put("vocal", vocal)
+    put("replayScore", replayScore); put("cacheScore", cacheScore); put("accentStart", accentStart); put("accentEnd", accentEnd)
+}
+
+private fun JSONObject.toAuditTrack(): Track = Track(
+    id = getString("id"), title = getString("title"), artist = getString("artist"), album = getString("album"),
+    durationMs = getLong("durationMs"), streamUrl = optString("streamUrl"), videoUrl = optString("videoUrl"),
+    thumbnailUrl = optString("thumbnailUrl"), largeThumbnailUrl = optString("largeThumbnailUrl"), source = optString("source"),
+    moodTags = optJSONArray("moodTags")?.toAuditStringSet() ?: emptySet(),
+    energy = optInt("energy"), vocal = optInt("vocal"), replayScore = optInt("replayScore"), cacheScore = optInt("cacheScore"),
+    accentStart = optInt("accentStart"), accentEnd = optInt("accentEnd")
+)
+
+private fun JSONArray.toAuditTrackList(): List<Track> = (0 until length()).map { getJSONObject(it).toAuditTrack() }
+
+private fun JSONArray.toAuditStringSet(): Set<String> = (0 until length()).map { getString(it) }.toSet()
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @androidx.compose.runtime.Composable
