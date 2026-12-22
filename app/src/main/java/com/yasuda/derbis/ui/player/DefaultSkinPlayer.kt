@@ -185,7 +185,7 @@ internal fun DefaultSkinPlayerScene(
                 onFavorite = { viewModel.toggleFavorite(track) },
                 onMore = onMore
             )
-            DefaultPlayerSeek(track.id, state.positionMs, state.durationMs, track.accentStart, viewModel::seekTo)
+            DefaultPlayerSeek(track.id, state.positionMs, state.durationMs, Color(track.accentStart), viewModel::seekTo)
             slots.error()
             DefaultPlayerTransport(state, labels, viewModel)
             DefaultPlayerBottomBar(viewModel)
