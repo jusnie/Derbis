@@ -12,7 +12,7 @@ adb shell settings put system font_scale 1.0
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 for skin in default default-home default-media app-home app-library app-album app-artist app-lyrics glass apple; do
   adb shell am force-stop "$package"
-  adb logcat -c
+  adb logcat -c || true
   adb shell pm grant "$package" android.permission.POST_NOTIFICATIONS || true
   adb shell am start -W -n "$package/com.yasuda.derbis.ui.PlayerAuditActivity" --ez visualAudit true --es skin "$skin"
   status=loading
@@ -26,6 +26,30 @@ for skin in default default-home default-media app-home app-library app-album ap
     sleep 2
   done
   sleep 15
+  if [[ "$skin" == app-* ]]; then
+    {
+      echo "status=$status"
+      timeout 20s adb shell top -b -n 1 -m 12 || echo "top failed $?"
+      timeout 20s adb shell cat /proc/meminfo | head -5 || true
+      timeout 20s adb shell dumpsys gfxinfo "$package" | head -30 || echo "gfxinfo failed $?"
+      timeout 20s adb logcat -d -t 400 || echo "logcat failed $?"
+    } > "audit-output/player-audit/$skin-diagnostics.txt" 2>&1
+    for page in "" -2 -3; do
+      for attempt in 1 2 3; do
+        timeout 40s adb exec-out screencap -p > "audit-output/player-audit/$skin-player$page.png" || true
+        [[ -s "audit-output/player-audit/$skin-player$page.png" ]] && break
+        adb kill-server || true
+        timeout 40s adb wait-for-device || true
+      done
+      timeout 20s adb shell input swipe 540 1700 540 500 600 || true
+      sleep 3
+    done
+    if timeout 20s adb logcat -d -s AndroidRuntime | grep -q "FATAL EXCEPTION"; then
+      echo "::error::App crashed ($skin)"
+      exit 1
+    fi
+    continue
+  fi
   timeout 15s adb exec-out screencap -p > "audit-output/player-audit/$skin-player.png"
   timeout 15s adb pull "/sdcard/Android/data/$package/files/player-audit-source.txt" "audit-output/player-audit/$skin-source.txt" || true
   timeout 15s adb logcat -d -s AndroidRuntime > "audit-output/player-audit/$skin-runtime.txt"
@@ -33,14 +57,14 @@ for skin in default default-home default-media app-home app-library app-album ap
     echo "::error::Native player did not become ready ($skin): $status"
     exit 1
   fi
-  if [[ "$skin" == app-* || "$skin" == default-home ]]; then
+  if [[ "$skin" == default-home ]]; then
     for page in 2 3; do
       adb shell input swipe 540 1700 540 500 600
       sleep 3
       timeout 15s adb exec-out screencap -p > "audit-output/player-audit/$skin-player-$page.png"
     done
   fi
-  [[ "$skin" == app-* || "$skin" == default-home ]] && continue
+  [[ "$skin" == default-home ]] && continue
   timeout 20s adb shell uiautomator dump /sdcard/player-window.xml >/dev/null
   timeout 5s adb exec-out cat /sdcard/player-window.xml > "audit-output/player-audit/$skin-window.xml"
   python3 - "$skin" <<'PY'
