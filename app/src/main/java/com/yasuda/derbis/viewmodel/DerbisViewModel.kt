@@ -5149,17 +5149,13 @@ class DerbisViewModel(application: Application) : AndroidViewModel(application) 
         _onboardingArtwork.value = emptyMap()
         val tastes = moodEngine.tastesForLanguage(code)
         onboardingArtworkJob = viewModelScope.launch {
-            val gate = Semaphore(ONBOARDING_ARTWORK_PARALLELISM)
+            val gate = Semaphore(4)
             tastes.forEach { taste ->
                 launch {
-                    repeat(ONBOARDING_ARTWORK_ATTEMPTS) { attempt ->
-                        if (attempt > 0) delay(ONBOARDING_ARTWORK_RETRY_MS * attempt)
-                        val portraits = gate.withPermit { onboardingPortraitsFor(taste.id, taste.query, code) }
-                        if (portraits.isNotEmpty()) {
-                            _onboardingArtwork.update { current ->
-                                current + (taste.id to distinctOnboardingPortraits(portraits, current - taste.id))
-                            }
-                            return@launch
+                    val portraits = gate.withPermit { onboardingPortraitsFor(taste.id, taste.query, code) }
+                    if (portraits.isNotEmpty()) {
+                        _onboardingArtwork.update { current ->
+                            current + (taste.id to distinctOnboardingPortraits(portraits, current - taste.id))
                         }
                     }
                 }
@@ -5168,30 +5164,43 @@ class DerbisViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     private suspend fun onboardingPortraitsFor(tasteId: String, query: String, languageCode: String): List<String> {
-        val curated = ONBOARDING_TASTE_ARTISTS[tasteId]
-        val tracks = if (curated == null) {
-            runCatchingPreservingCancellation {
-                repository.search(query, limit = ONBOARDING_ARTWORK_SEARCH_LIMIT, languageCode = languageCode)
-            }.getOrNull().orEmpty()
-        } else {
-            emptyList()
-        }
-        val artists = curated ?: tracks
-            .map { primaryArtistSegment(it.artist) }
-            .filter { it.isNotBlank() }
-            .distinctBy { it.lowercase(Locale.ROOT) }
-            .take(ONBOARDING_ARTWORK_ARTISTS)
-        val portraits = artists.mapNotNull { artist ->
-            runCatchingPreservingCancellation { artistRepository.artistHitFor(artist) }
-                .getOrNull()
-                ?.thumbnailUrl
-                ?.takeIf { it.isNotBlank() }
-        }.distinct()
-        if (portraits.isNotEmpty()) return portraits.take(ONBOARDING_ARTWORK_ARTISTS)
+        val searchTerm = ONBOARDING_TASTE_ARTISTS[tasteId]?.firstOrNull() ?: query
+        val fastCovers = fetchLightweightAlbumCovers(searchTerm)
+        if (fastCovers.isNotEmpty()) return fastCovers
+        val tracks = runCatchingPreservingCancellation {
+            repository.search(searchTerm, limit = 3, languageCode = languageCode)
+        }.getOrNull().orEmpty()
         return tracks
-            .mapNotNull { track -> track.largeThumbnailUrl.ifBlank { track.thumbnailUrl }.takeIf { it.isNotBlank() } }
+            .mapNotNull { track -> track.thumbnailUrl.ifBlank { track.largeThumbnailUrl }.takeIf { it.isNotBlank() } }
             .distinct()
-            .take(ONBOARDING_ARTWORK_ARTISTS)
+            .take(3)
+    }
+
+    private suspend fun fetchLightweightAlbumCovers(term: String): List<String> = withContext(Dispatchers.IO) {
+        val clean = term.trim()
+        if (clean.isBlank()) return@withContext emptyList()
+        runCatching {
+            val encoded = java.net.URLEncoder.encode(clean, "UTF-8")
+            val conn = (java.net.URL("https://itunes.apple.com/search?term=$encoded&entity=album&limit=3").openConnection() as java.net.HttpURLConnection).apply {
+                connectTimeout = 3_500
+                readTimeout = 3_500
+                requestMethod = "GET"
+                setRequestProperty("Accept", "application/json")
+            }
+            try {
+                if (conn.responseCode !in 200..299) return@withContext emptyList()
+                val body = conn.inputStream.bufferedReader().use { it.readText() }
+                val results = org.json.JSONObject(body).optJSONArray("results") ?: return@withContext emptyList()
+                buildList {
+                    for (i in 0 until results.length()) {
+                        val art = results.optJSONObject(i)?.optString("artworkUrl100").orEmpty().trim()
+                        if (art.isNotBlank()) add(art.replace("100x100bb", "300x300bb"))
+                    }
+                }.distinct()
+            } finally {
+                conn.disconnect()
+            }
+        }.getOrDefault(emptyList())
     }
 
     fun dismissYoutubeMusicIntro() {

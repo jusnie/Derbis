@@ -438,7 +438,7 @@ private fun skinPreviewPalette(skin: DerbisSkin): DerbisPalette = when (skin) {
     DerbisSkin.AppleMusicStyle -> appleMusicPalette()
     DerbisSkin.TidalStyle -> tidalPalette()
     DerbisSkin.YouTubeMusicStyle -> youTubeMusicPalette()
-    DerbisSkin.Default -> DerbisThemes.amoled
+    DerbisSkin.Default -> DerbisThemes.cosmic
 }
 
 private fun skinPreviewArtBrush(skin: DerbisSkin, palette: DerbisPalette): Brush = when (skin) {

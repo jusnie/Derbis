@@ -411,12 +411,14 @@ internal fun optimizeIntroArtworkUrl540p(url: String): String {
     val trimmed = url.trim()
     if (trimmed.isEmpty()) return trimmed
     return when {
+        trimmed.contains("mzstatic.com/") && trimmed.contains("100x100bb") ->
+            trimmed.replace("100x100bb", "300x300bb")
         GOOGLE_WH_REGEX.containsMatchIn(trimmed) ->
-            GOOGLE_WH_REGEX.replace(trimmed, "=w540-h540-l80-rj")
+            GOOGLE_WH_REGEX.replace(trimmed, "=w300-h300-l75-rj")
         GOOGLE_S_REGEX.containsMatchIn(trimmed) ->
-            GOOGLE_S_REGEX.replace(trimmed, "=s540-c-k-c0x00ffffff-no-rj")
+            GOOGLE_S_REGEX.replace(trimmed, "=s300-c-k-c0x00ffffff-no-rj")
         trimmed.contains("i.ytimg.com/vi/") && trimmed.contains("maxresdefault") ->
-            trimmed.replace("maxresdefault", "sddefault")
+            trimmed.replace("maxresdefault", "hqdefault")
         else -> trimmed
     }
 }
@@ -787,7 +789,7 @@ private fun IntroBorderlessArtistTile(
     val request = remember(context, tile.imageUrl) {
         ImageRequest.Builder(context)
             .data(tile.imageUrl)
-            .size(540, 540)
+            .size(300, 300)
             .crossfade(220)
             .memoryCachePolicy(CachePolicy.ENABLED)
             .diskCachePolicy(CachePolicy.ENABLED)

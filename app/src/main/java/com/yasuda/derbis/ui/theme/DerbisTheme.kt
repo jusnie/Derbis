@@ -332,13 +332,13 @@ object DerbisThemes {
     )
 
     val presets: List<DerbisPalette> = listOf(
+        cosmic,
         amoled,
         derbisAura,
         coverFlow,
         frost,
         ocean,
         ember,
-        cosmic,
         neonCyan,
         purpleGlass,
         minimalWhite,
@@ -356,7 +356,7 @@ object DerbisThemes {
     @Volatile
     private var customPalettes: Map<String, DerbisPalette> = emptyMap()
 
-    val defaultPresetId: String get() = AMOLED
+    val defaultPresetId: String get() = COSMIC
 
     fun setCustomThemes(themes: List<DerbisCustomTheme>) {
         customThemes = themes
@@ -366,10 +366,11 @@ object DerbisThemes {
     fun customTheme(id: String): DerbisCustomTheme? = customThemes.firstOrNull { it.id == id }
 
     fun byId(id: String): DerbisPalette = when {
+        id == COSMIC || id.isBlank() -> cosmic
         id == AMOLED -> amoled
         id == DERBIS_AURA || id == LEGACY_APPLE_MUSIC -> derbisAura
-        DerbisCustomTheme.isCustomId(id) -> customPalettes[id] ?: amoled
-        else -> presets.firstOrNull { it.id == id } ?: amoled
+        DerbisCustomTheme.isCustomId(id) -> customPalettes[id] ?: cosmic
+        else -> presets.firstOrNull { it.id == id } ?: cosmic
     }
 
     fun normalize(id: String): String = if (DerbisCustomTheme.isCustomId(id)) id else byId(id).id

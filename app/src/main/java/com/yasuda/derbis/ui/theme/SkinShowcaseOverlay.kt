@@ -425,7 +425,7 @@ internal fun DerbisSkinShowcaseOverlay(
 
 /** `.skp` blob pair per skin (the reference hexes). */
 private fun blobColors(skin: DerbisSkin): Pair<Color, Color> = when (skin) {
-    DerbisSkin.Default -> Color(0xFF8B5CF6) to Color(0xFF4C2BD0)
+    DerbisSkin.Default -> Color(0xFFA8CAFF) to Color(0xFF141418)
     DerbisSkin.Pixel -> Color(0xFFAAC7FF) to Color(0xFF6E56CF)
     DerbisSkin.LiquidGlass -> Color(0xFF6AA6FF) to Color(0xFFD36BFF)
 
