@@ -10,7 +10,7 @@ adb shell wm size 1080x2340
 adb shell wm density 420
 adb shell settings put system font_scale 1.0
 adb install -r app/build/outputs/apk/debug/app-debug.apk
-for skin in app-home app-album app-artist app-library app-lyrics default default-home default-media glass apple; do
+for skin in app-home app-album app-artist; do
   adb shell am force-stop "$package"
   adb logcat -c || true
   adb shell pm grant "$package" android.permission.POST_NOTIFICATIONS || true
