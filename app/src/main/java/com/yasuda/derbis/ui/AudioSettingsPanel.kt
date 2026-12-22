@@ -197,7 +197,7 @@ internal fun AudioSettingsPanel(
     onSelect: (String) -> Unit,
     highQualityAudioMode: HighQualityAudioMode,
     onHighQualityAudioMode: (HighQualityAudioMode) -> Unit,
-    dolbyAtmosEnabled: Boolean = true,
+    dolbyAtmosEnabled: Boolean = false,
     dolbyAtmosSupported: Boolean = true,
     onDolbyAtmos: (Boolean) -> Unit = {},
     onEqualizerEnabled: (Boolean) -> Unit,

@@ -515,6 +515,7 @@ class PlaybackResolver private constructor(private val context: Context) {
                 cachedAndroidReelVisitor = null
                 YoutubeStreamClientIdentityRegistry.clear()
             }
+            strategyHealth.resetCircuits()
             sourceMatchStore.clearOnline()
         }
     }

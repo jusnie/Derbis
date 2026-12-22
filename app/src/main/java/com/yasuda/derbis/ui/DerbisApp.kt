@@ -22950,6 +22950,56 @@ private fun SettingsOverlay(
                                         letterSpacing = 0.8.sp,
                                         modifier = Modifier.padding(start = 14.dp)
                                     )
+                                    if (index == 0) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .horizontalScroll(rememberScrollState())
+                                                .padding(horizontal = 4.dp, vertical = 4.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                        ) {
+                                            DerbisSkin.entries.forEach { skinOption ->
+                                                val isSelected = skinOption == interfaceSettings.skin
+                                                Column(
+                                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                                    verticalArrangement = Arrangement.spacedBy(5.dp),
+                                                    modifier = Modifier
+                                                        .width(74.dp)
+                                                        .clip(RoundedCornerShape(14.dp))
+                                                        .clickable {
+                                                            onInterfaceSettings(interfaceSettings.copy(skin = skinOption))
+                                                        }
+                                                        .padding(3.dp)
+                                                ) {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .width(66.dp)
+                                                            .height(106.dp)
+                                                            .clip(RoundedCornerShape(12.dp))
+                                                            .border(
+                                                                width = if (isSelected) 2.dp else 1.dp,
+                                                                color = if (isSelected) DerbisCyan else DerbisOutline.copy(alpha = 0.45f),
+                                                                shape = RoundedCornerShape(12.dp)
+                                                            )
+                                                    ) {
+                                                        com.yasuda.derbis.ui.theme.SkinPhonePreview(
+                                                            skin = skinOption,
+                                                            corner = 12.dp,
+                                                            modifier = Modifier.fillMaxSize()
+                                                        )
+                                                    }
+                                                    Text(
+                                                        text = skinOption.displayName().removeSuffix(" Style"),
+                                                        color = if (isSelected) DerbisCyan else DerbisText.copy(alpha = 0.85f),
+                                                        fontSize = 10.5.sp,
+                                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
                                     SettingsHubGroupCard(rows, onClick = ::openSettingsCategory)
                                 }
                             }

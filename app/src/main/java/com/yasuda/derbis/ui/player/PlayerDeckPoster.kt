@@ -391,15 +391,21 @@ private fun PosterLyricStage(
                             val isSung = lyricPositionMs > word.endMs
                             val wordColor = when {
                                 isActiveWord -> Color.White
-                                isSung -> Color.White.copy(alpha = 0.92f)
-                                else -> Color.White.copy(alpha = 0.42f)
+                                isSung -> Color.White.copy(alpha = 0.94f)
+                                else -> Color.White.copy(alpha = 0.40f)
                             }
-                            val wordSize = if (isActiveWord) 25.sp else 22.sp
+                            val wordSize = if (isActiveWord) 27.sp else 23.sp
                             pushStyle(
                                 androidx.compose.ui.text.SpanStyle(
                                     color = wordColor,
                                     fontSize = wordSize,
-                                    fontWeight = FontWeight.ExtraBold
+                                    fontWeight = FontWeight.Black,
+                                    shadow = if (isActiveWord) {
+                                        androidx.compose.ui.graphics.Shadow(
+                                            color = Color.White.copy(alpha = 0.55f),
+                                            blurRadius = 18f
+                                        )
+                                    } else null
                                 )
                             )
                             append(word.text)
@@ -410,48 +416,73 @@ private fun PosterLyricStage(
                 }
                 Text(
                     text = annotated,
-                    lineHeight = 29.sp,
-                    letterSpacing = (-0.4).sp,
-                    maxLines = 2,
+                    style = TextStyle(
+                        lineHeight = 30.sp,
+                        letterSpacing = (-0.6).sp,
+                        lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
+                            alignment = androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center,
+                            trim = androidx.compose.ui.text.style.LineHeightStyle.Trim.Both
+                        )
+                    ),
+                    maxLines = 3,
                     overflow = TextOverflow.Ellipsis
                 )
             } else {
                 Text(
                     text = current.text,
                     color = Color.White,
-                    fontSize = 23.sp,
-                    lineHeight = 28.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = (-0.4).sp,
+                    style = TextStyle(
+                        fontSize = 25.sp,
+                        lineHeight = 29.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = (-0.6).sp,
+                        shadow = androidx.compose.ui.graphics.Shadow(
+                            color = Color.White.copy(alpha = 0.42f),
+                            blurRadius = 16f
+                        ),
+                        lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
+                            alignment = androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center,
+                            trim = androidx.compose.ui.text.style.LineHeightStyle.Trim.Both
+                        )
+                    ),
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            if (current.romanized.isNotBlank()) {
+                Text(
+                    text = current.romanized,
+                    color = Color.White.copy(alpha = 0.72f),
+                    fontSize = 13.sp,
+                    lineHeight = 16.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (current.translated.isNotBlank() && current.translated != current.romanized) {
+                Text(
+                    text = current.translated,
+                    color = Color.White.copy(alpha = 0.62f),
+                    fontSize = 12.5.sp,
+                    lineHeight = 16.sp,
+                    fontWeight = FontWeight.Medium,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
 
-            nextLines.forEach { upcoming ->
+            nextLines.forEachIndexed { idx, upcoming ->
                 Text(
                     text = upcoming.text,
-                    color = Color.White.copy(alpha = 0.34f),
-                    fontSize = 20.sp,
-                    lineHeight = 24.sp,
+                    color = Color.White.copy(alpha = if (idx == 0) 0.40f else 0.24f),
+                    fontSize = if (idx == 0) 20.sp else 18.sp,
+                    lineHeight = if (idx == 0) 23.sp else 21.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = (-0.3).sp,
-                    maxLines = 1,
+                    letterSpacing = (-0.4).sp,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            val subLine = current.romanized.ifBlank { current.translated }
-            if (subLine.isNotBlank()) {
-                Text(
-                    text = subLine,
-                    color = Color.White.copy(alpha = 0.68f),
-                    fontSize = 13.sp,
-                    lineHeight = 17.sp,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 2.dp)
                 )
             }
         } else {
@@ -525,8 +556,8 @@ private fun PosterArcScrubber(
             fullPath.quadraticTo(w * 0.56f, h * 0.82f, padEnd, h * 0.14f)
             drawPath(
                 path = fullPath,
-                color = Color.White.copy(alpha = 0.24f),
-                style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round)
+                color = Color.White.copy(alpha = 0.26f),
+                style = Stroke(width = 6.dp.toPx(), cap = StrokeCap.Round)
             )
             if (shownFraction > 0.002f) {
                 pathMeasure.setPath(fullPath, false)
@@ -535,11 +566,12 @@ private fun PosterArcScrubber(
                 drawPath(
                     path = activePath,
                     color = accentColor,
-                    style = Stroke(width = 4.5.dp.toPx(), cap = StrokeCap.Round)
+                    style = Stroke(width = 6.5.dp.toPx(), cap = StrokeCap.Round)
                 )
                 val tip = pathMeasure.getPosition(pathMeasure.length * shownFraction)
                 if (tip != Offset.Unspecified) {
-                    drawCircle(color = Color.White, radius = 5.dp.toPx(), center = tip)
+                    drawCircle(color = accentColor.copy(alpha = 0.35f), radius = if (dragging) 12.dp.toPx() else 9.dp.toPx(), center = tip)
+                    drawCircle(color = Color.White, radius = if (dragging) 7.5.dp.toPx() else 6.5.dp.toPx(), center = tip)
                 }
             }
         }

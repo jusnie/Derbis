@@ -1362,6 +1362,9 @@ internal fun AppleMusicNewUiPlayerScene(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                    PlayerLiveQualityBadge(
+                        modifier = Modifier.padding(top = 6.dp)
+                    )
                 }
                 Box(
                     modifier = Modifier

@@ -64,6 +64,7 @@ internal fun SpotifyPlayerScene(
                 }
                 Column(Modifier.fillMaxWidth().padding(horizontal = gutter), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     metadata()
+                    PlayerLiveQualityBadge()
                     slots.progress(PlayerProgressStyle.Classic)
                 }
                 Box(Modifier.padding(horizontal = 12.dp)) {

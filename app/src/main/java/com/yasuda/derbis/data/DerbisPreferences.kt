@@ -1229,7 +1229,7 @@ class DerbisPreferences internal constructor(private val store: DerbisPreference
             enhancedAudioEnabled = preferences[KEY_AUDIO_ENHANCED_AUDIO] ?: true,
             karaokeMode = preferences[KEY_AUDIO_KARAOKE] ?: false,
             monoEnabled = preferences[KEY_AUDIO_MONO] ?: false,
-            dolbyAtmosEnabled = preferences[KEY_AUDIO_DOLBY_ATMOS] ?: true,
+            dolbyAtmosEnabled = preferences[KEY_AUDIO_DOLBY_ATMOS] ?: false,
             audioOffloadPreference = AudioOffloadPreference.fromStorage(preferences[KEY_AUDIO_OFFLOAD_PREFERENCE]),
             playbackBuffer = PlaybackBufferSettings(
                 mode = PlaybackBufferMode.fromStorage(preferences[KEY_AUDIO_BUFFER_MODE]),

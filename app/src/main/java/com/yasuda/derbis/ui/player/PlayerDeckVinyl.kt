@@ -683,6 +683,9 @@ private fun VinylHeadline(
                         .padding(vertical = 2.dp)
                 )
             }
+            PlayerLiveQualityBadge(
+                modifier = Modifier.padding(top = 6.dp)
+            )
         }
     }
 }

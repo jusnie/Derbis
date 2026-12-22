@@ -268,6 +268,11 @@ internal class PlaybackStrategyHealthStore(context: Context) {
         return stats.mapValues { (_, value) -> playbackStrategyStatsToJson(value) }
     }
 
+    fun resetCircuits() {
+        stats.clear()
+        prefs.edit().remove(KEY_HEALTH).apply()
+    }
+
     private fun trimToCapacity() {
         val overflow = stats.size - MAX_ENTRIES
         if (overflow <= 0) return

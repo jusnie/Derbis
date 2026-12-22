@@ -176,7 +176,7 @@ data class DerbisAudioSettings(
      * track with an Atmos master is often also held as a FLAC, so someone on wired headphones
      * may prefer the bit-exact stereo copy to a spatial mix their output cannot render.
      */
-    val dolbyAtmosEnabled: Boolean = true,
+    val dolbyAtmosEnabled: Boolean = false,
     /**
      * Karaoke: cancel the centre of the stereo image so the lead vocal drops out.
      *

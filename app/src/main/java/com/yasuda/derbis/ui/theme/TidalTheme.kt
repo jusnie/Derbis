@@ -14,17 +14,20 @@ val DerbisIsTidal: Boolean get() = DerbisActivePalette.id == TidalPaletteId
 
 internal object TidalDesign {
     val black = Color(0xFF000000)
-    val surface = Color(0xFF121215)
-    val elevated = Color(0xFF1C1C20)
-    val divider = Color(0xFF26262B)
+    val surface = Color(0xFF121212)
+    val elevated = Color(0xFF1C1C1C)
+    val surfaceHigh = Color(0xFF2E2E2E)
+    val divider = Color(0xFF52545C)
     val white = Color(0xFFFFFFFF)
-    val muted = Color(0xFF9898A0)
-    val accent = Color(0xFF00FFFF)
+    val muted = Color(0xFFBABDBD)
+    val accent = Color(0xFFFFFFFF)
+    val highlight = Color(0xFFFA2E3D)
     val gold = Color(0xFFFFD43B)
 
-    val cornerSmall = 4.dp
+    val cornerSmall = 8.dp
     val corner = 8.dp
     val navHeight = 60.dp
+    val miniHeight = 60.dp
     val coverShape: Shape = RoundedCornerShape(cornerSmall)
     val cardShape: Shape = RoundedCornerShape(corner)
 
@@ -48,11 +51,11 @@ internal fun tidalPalette(): DerbisPalette = DerbisThemes.cosmic.copy(
     black = TidalDesign.black,
     ink = TidalDesign.surface,
     panel = TidalDesign.elevated,
-    panelSoft = Color(0xFF28282E),
+    panelSoft = TidalDesign.surfaceHigh,
     cyan = TidalDesign.white,
-    blue = TidalDesign.accent,
-    violet = TidalDesign.white,
-    pink = TidalDesign.accent,
+    blue = TidalDesign.white,
+    violet = TidalDesign.highlight,
+    pink = TidalDesign.highlight,
     orange = TidalDesign.gold,
     text = TidalDesign.white,
     muted = TidalDesign.muted,

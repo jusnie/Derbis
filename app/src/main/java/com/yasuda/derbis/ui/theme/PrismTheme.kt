@@ -152,6 +152,7 @@ internal fun prismMiniSettings(saved: DerbisMiniPlayerStudioSettings): DerbisMin
     if (DerbisIsSpotify) return spotifyMiniSettings(saved)
     if (DerbisIsAppleMusic) return appleMusicMiniSettings(saved)
     if (DerbisIsYouTubeMusic) return youTubeMusicMiniSettings(saved)
+    if (DerbisIsTidal) return tidalMiniSettings(saved)
     val liquidGlass = DerbisActivePalette.id == PrismPaletteId
     val style = if (liquidGlass) MiniPlayerStyle.LiquidGlass else MiniPlayerStyle.Floating
     val tuning = DerbisMiniPlayerStudioSettings.spec(style).defaults.copy(
@@ -171,6 +172,26 @@ internal fun prismMiniSettings(saved: DerbisMiniPlayerStudioSettings): DerbisMin
         showClose = saved.activeTuning().showClose
     )
     return saved.copy(style = style, tunings = saved.tunings + (style to tuning))
+}
+
+private fun tidalMiniSettings(saved: DerbisMiniPlayerStudioSettings): DerbisMiniPlayerStudioSettings {
+    val tuning = DerbisMiniPlayerStudioSettings.spec(MiniPlayerStyle.Floating).defaults.copy(
+        cornerDp = 30,
+        heightDp = 60,
+        insetDp = 25,
+        artworkDp = 42,
+        shadow = 35,
+        glow = 0,
+        artworkShape = MiniArtworkShape.Circle,
+        progress = MiniProgressStyle.Line,
+        buttons = MiniButtonStyle.Plain,
+        colorMode = MiniColorMode.Theme,
+        background = MiniBackground.Solid,
+        motion = MiniMotion.Normal,
+        controls = saved.activeTuning().controls,
+        showClose = saved.activeTuning().showClose
+    )
+    return saved.copy(style = MiniPlayerStyle.Floating, tunings = saved.tunings + (MiniPlayerStyle.Floating to tuning))
 }
 
 private fun spotifyMiniSettings(saved: DerbisMiniPlayerStudioSettings): DerbisMiniPlayerStudioSettings {
@@ -213,16 +234,19 @@ internal fun skinMiniPlayerCorner(tuning: MiniPlayerTuning): Dp =
 
         DerbisIsSpotify -> SpotifyDesign.corner
         DerbisIsAppleMusic -> AppleMusicDesign.miniHeight / 2
+        DerbisIsTidal -> TidalDesign.miniHeight / 2
         DerbisIsPixel -> 0.dp
         else -> tuning.cornerDp.dp
     }
 
 internal fun prismNavSettings(saved: DerbisNavigationStudioSettings): DerbisNavigationStudioSettings {
     val liquidGlass = DerbisActivePalette.id == PrismPaletteId
+    val tidal = DerbisIsTidal
     val style = if (liquidGlass) NavStyle.LiquidGlass else NavStyle.FloatingDock
     val tuning = saved.activeTuning().copy(
-        cornerDp = if (liquidGlass) 32 else 24,
-        heightDp = 64,
+        cornerDp = if (liquidGlass) 32 else if (tidal) 24 else 24,
+        heightDp = if (tidal) 60 else 64,
+        paddingDp = if (tidal) 25 else saved.activeTuning().paddingDp,
         indicator = if (liquidGlass) NavIndicator.Floating else NavIndicator.Pill,
         background = if (liquidGlass) NavBackground.Translucent else NavBackground.Solid,
         colorSource = NavColorSource.Theme,

@@ -358,6 +358,11 @@ private fun ExpressiveHeadline(
                     onArtistClick = onArtistClick,
                     enabled = isCurrent
                 )
+                if (isCurrent) {
+                    PlayerLiveQualityBadge(
+                        modifier = Modifier.padding(top = 6.dp)
+                    )
+                }
             }
             if (isCurrent) {
                 PlayerFavoriteButton(

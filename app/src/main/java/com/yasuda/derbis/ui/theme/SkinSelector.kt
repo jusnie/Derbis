@@ -273,31 +273,71 @@ internal fun SkinPhonePreview(skin: DerbisSkin, corner: Dp, modifier: Modifier) 
 private fun DrawScope.playerPreview(skin: DerbisSkin, palette: DerbisPalette, w: Float, h: Float) {
     val pixel = skin == DerbisSkin.Pixel
     val liquidGlass = skin == DerbisSkin.LiquidGlass
-    val pad = w * 0.12f
-    val line = w - pad * 2
-    val art = minOf(line, h * 0.44f)
-    val artTop = h * 0.08f
-    val artRadius = CornerRadius(if (pixel) 0f else if (liquidGlass) 18.dp.toPx() else 10.dp.toPx())
-    val artBrush = skinPreviewArtBrush(skin, palette)
-    drawRoundRect(artBrush, Offset((w - art) / 2, artTop), Size(art, art), artRadius)
-    if (pixel) drawCircle(palette.cyan, art * 0.18f, Offset(w / 2, artTop + art / 2), style = Stroke(1.5.dp.toPx()))
-    val textTop = artTop + art + h * 0.05f
-    previewLine(palette.text, pad, textTop, line * 0.7f, 3.dp.toPx())
-    previewLine(palette.muted, pad, textTop + h * 0.04f, line * 0.45f, 2.dp.toPx())
-    val seekY = textTop + h * 0.095f
-    previewLine(palette.panelSoft, pad, seekY, line, 2.5.dp.toPx())
-    if (liquidGlass) drawLine(
-        Color.White.copy(alpha = 0.82f),
-        Offset(pad, seekY), Offset(pad + line * 0.55f, seekY), 2.5.dp.toPx(), cap = StrokeCap.Round
-    ) else previewLine(palette.cyan, pad, seekY, line * 0.55f, 2.5.dp.toPx())
-    val playRadius = minOf(w * 0.11f, h * 0.065f)
-    previewPlayButton(skin, palette, Offset(w / 2, seekY + h * 0.035f + playRadius), playRadius)
-    val navTop = h * 0.9f
-    val navWidth = w - pad * 1.2f
-    drawRoundRect(if (liquidGlass) Color.White.copy(alpha = 0.16f) else palette.panel, Offset(pad * 0.6f, navTop), Size(navWidth, h * 0.065f), CornerRadius(if (pixel) 2.dp.toPx() else h * 0.033f))
+    val pad = w * 0.08f
+    val gap = w * 0.04f
+    val cardCorner = CornerRadius(if (pixel) 0f else if (liquidGlass) 10.dp.toPx() else 4.dp.toPx())
+    val cardFill = if (liquidGlass) Color.White.copy(alpha = 0.14f) else palette.panel
+
+    previewLine(palette.text, pad, h * 0.08f, w * 0.36f, 4.dp.toPx())
+    drawCircle(palette.cyan, 3.dp.toPx(), Offset(w - pad - 3.dp.toPx(), h * 0.08f))
+
+    val chipW = (w - pad * 2 - gap * 2) / 3f
+    repeat(3) { i ->
+        val x = pad + i * (chipW + gap)
+        drawRoundRect(
+            color = if (i == 0) palette.cyan else cardFill,
+            topLeft = Offset(x, h * 0.13f),
+            size = Size(chipW, h * 0.042f),
+            cornerRadius = CornerRadius(if (pixel) 0f else h * 0.021f)
+        )
+    }
+
+    val heroW = w - pad * 2
+    val heroH = h * 0.24f
+    drawRoundRect(skinPreviewArtBrush(skin, palette), Offset(pad, h * 0.20f), Size(heroW, heroH), cardCorner)
+    if (pixel) {
+        drawRect(palette.outline, Offset(pad, h * 0.20f), Size(heroW, heroH), style = Stroke(1.2.dp.toPx()))
+    } else if (liquidGlass) {
+        drawRoundRect(Color.White.copy(alpha = 0.28f), Offset(pad, h * 0.20f), Size(heroW, heroH), cardCorner, style = Stroke(0.8.dp.toPx()))
+    }
+    previewLine(Color.White, pad + 6.dp.toPx(), h * 0.20f + heroH - 12.dp.toPx(), heroW * 0.55f, 2.5.dp.toPx())
+
+    previewLine(palette.text, pad, h * 0.48f, w * 0.40f, 2.6.dp.toPx())
+    val tile = (w - pad * 2 - gap) / 2f
+    repeat(2) { i ->
+        val x = pad + i * (tile + gap)
+        drawRoundRect(cardFill, Offset(x, h * 0.52f), Size(tile, tile * 0.88f), cardCorner)
+        if (pixel) {
+            drawRect(palette.outline, Offset(x, h * 0.52f), Size(tile, tile * 0.88f), style = Stroke(1.dp.toPx()))
+        }
+        previewLine(palette.muted, x + 4.dp.toPx(), h * 0.52f + tile * 0.88f + 5.dp.toPx(), tile * 0.7f, 1.8.dp.toPx())
+    }
+
+    val miniTop = h * 0.77f
+    val miniH = h * 0.075f
+    val miniCorner = CornerRadius(if (pixel) 0f else if (liquidGlass) miniH / 2f else 8.dp.toPx())
+    drawRoundRect(
+        color = if (liquidGlass) Color.White.copy(alpha = 0.20f) else palette.panelSoft,
+        topLeft = Offset(pad, miniTop),
+        size = Size(w - pad * 2, miniH),
+        cornerRadius = miniCorner
+    )
+    drawRoundRect(palette.cyan, Offset(pad + 5.dp.toPx(), miniTop + 4.dp.toPx()), Size(miniH - 8.dp.toPx(), miniH - 8.dp.toPx()), CornerRadius(if (pixel) 0f else 3.dp.toPx()))
+    previewLine(palette.text, pad + miniH + 2.dp.toPx(), miniTop + miniH * 0.38f, w * 0.34f, 2.dp.toPx())
+    previewLine(palette.muted, pad + miniH + 2.dp.toPx(), miniTop + miniH * 0.68f, w * 0.22f, 1.5.dp.toPx())
+
+    val navTop = h * 0.88f
+    val navWidth = w - pad * 1.4f
+    val navH = h * 0.07f
+    drawRoundRect(
+        if (liquidGlass) Color.White.copy(alpha = 0.16f) else palette.panel,
+        Offset(pad * 0.7f, navTop),
+        Size(navWidth, navH),
+        CornerRadius(if (pixel) 0f else navH / 2f)
+    )
     repeat(4) { index ->
-        val x = pad * 0.6f + navWidth * (index + 0.5f) / 4f
-        drawCircle(if (index == 0) palette.cyan else palette.muted.copy(alpha = 0.6f), 1.8.dp.toPx(), Offset(x, navTop + h * 0.0325f))
+        val x = pad * 0.7f + navWidth * (index + 0.5f) / 4f
+        drawCircle(if (index == 0) palette.cyan else palette.muted.copy(alpha = 0.6f), 2.dp.toPx(), Offset(x, navTop + navH / 2f))
     }
 }
 
@@ -395,10 +435,44 @@ private fun DrawScope.youTubeMusicPreview(palette: DerbisPalette, w: Float, h: F
     }
 }
 
-private fun DrawScope.tidalPreview(palette: DerbisPalette, width: Float, height: Float) {
-    drawRoundRect(palette.black, cornerRadius = androidx.compose.ui.geometry.CornerRadius(12f, 12f))
-    drawRoundRect(palette.panel, topLeft = androidx.compose.ui.geometry.Offset(width * 0.16f, height * 0.13f), size = androidx.compose.ui.geometry.Size(width * 0.68f, height * 0.50f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(8f, 8f))
-    drawRoundRect(palette.cyan, topLeft = androidx.compose.ui.geometry.Offset(width * 0.16f, height * 0.71f), size = androidx.compose.ui.geometry.Size(width * 0.38f, 4f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(2f, 2f))
+private fun DrawScope.tidalPreview(palette: DerbisPalette, w: Float, h: Float) {
+    val pad = w * 0.08f
+    val gap = w * 0.04f
+    previewLine(palette.text, pad, h * 0.08f, w * 0.30f, 4.dp.toPx())
+    drawCircle(Color(0xFFFA2E3D), 2.5.dp.toPx(), Offset(w - pad - 3.dp.toPx(), h * 0.08f))
+
+    val cardW = (w - pad * 2 - gap) / 2f
+    repeat(2) { i ->
+        val x = pad + i * (cardW + gap)
+        drawRoundRect(palette.panel, Offset(x, h * 0.14f), Size(cardW, cardW), CornerRadius(4.dp.toPx()))
+        previewLine(palette.text, x + 2.dp.toPx(), h * 0.14f + cardW + 5.dp.toPx(), cardW * 0.72f, 2.dp.toPx())
+    }
+
+    val rowsTop = h * 0.46f
+    previewLine(palette.text, pad, rowsTop, w * 0.36f, 2.5.dp.toPx())
+    repeat(3) { i ->
+        val y = rowsTop + h * 0.035f + i * h * 0.07f
+        drawRoundRect(palette.panelSoft, Offset(pad, y), Size(h * 0.05f, h * 0.05f), CornerRadius(3.dp.toPx()))
+        previewLine(palette.text, pad + h * 0.065f, y + h * 0.015f, w * 0.42f, 1.8.dp.toPx())
+        previewLine(palette.muted, pad + h * 0.065f, y + h * 0.035f, w * 0.28f, 1.2.dp.toPx())
+    }
+
+    val miniTop = h * 0.77f
+    val miniH = h * 0.072f
+    drawRoundRect(palette.panel, Offset(pad * 1.1f, miniTop), Size(w - pad * 2.2f, miniH), CornerRadius(miniH / 2f))
+    drawCircle(palette.text, miniH * 0.34f, Offset(pad * 1.1f + miniH * 0.5f, miniTop + miniH / 2f))
+    previewLine(palette.text, pad * 1.1f + miniH + 2.dp.toPx(), miniTop + miniH * 0.42f, w * 0.32f, 1.8.dp.toPx())
+
+    val navTop = h * 0.88f
+    val navH = h * 0.068f
+    drawRoundRect(palette.panel, Offset(pad * 1.1f, navTop), Size(w - pad * 2.2f, navH), CornerRadius(navH / 2f))
+    repeat(4) { i ->
+        val x = pad * 1.1f + (w - pad * 2.2f) * (i + 0.5f) / 4f
+        if (i == 0) {
+            drawRoundRect(Color(0xFF333333), Offset(x - 8.dp.toPx(), navTop + 3.dp.toPx()), Size(16.dp.toPx(), navH - 6.dp.toPx()), CornerRadius(6.dp.toPx()))
+        }
+        drawCircle(if (i == 0) Color.White else palette.muted, 2.dp.toPx(), Offset(x, navTop + navH / 2f))
+    }
 }
 
 private fun DrawScope.appleMusicPreview(palette: DerbisPalette, w: Float, h: Float) {

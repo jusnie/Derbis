@@ -1820,7 +1820,7 @@ internal fun backupAudioSettingsFromJson(json: JSONObject?): DerbisAudioSettings
         enhancedAudioEnabled = json.optBoolean("enhancedAudioEnabled", true),
         audioOffloadPreference = AudioOffloadPreference.fromStorage(json.optString("audioOffloadPreference")),
         playbackBuffer = playbackBuffer,
-        dolbyAtmosEnabled = json.optBoolean("dolbyAtmosEnabled", true)
+        dolbyAtmosEnabled = json.optBoolean("dolbyAtmosEnabled", false)
     ).normalized()
 }
 
