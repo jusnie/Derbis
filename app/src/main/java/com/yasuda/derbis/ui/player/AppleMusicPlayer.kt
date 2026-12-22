@@ -1241,9 +1241,7 @@ internal fun AppleMusicNewUiPlayerScene(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .derbisSafeTopPadding()
                 .navigationBarsPadding()
-                .padding(horizontal = inset)
                 .pointerInput(track.id) {
                     var draggedY = 0f
                     detectVerticalDragGestures(
@@ -1264,28 +1262,8 @@ internal fun AppleMusicNewUiPlayerScene(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable(role = Role.Button, onClickLabel = strings.collapsePlayer, onClick = onCollapse)
-                    .padding(top = 8.dp, bottom = 10.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Box(
-                    Modifier
-                        .width(42.dp)
-                        .height(5.dp)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.48f))
-                )
-            }
-
-            Spacer(Modifier.weight(0.55f))
-
-            Box(
-                modifier = Modifier
-                    .size(artSide)
-                    .graphicsLayer {
-                        scaleX = artScale
-                        scaleY = artScale
-                    }
+                    .weight(1f)
+                    .padding(bottom = 6.dp)
                     .artworkHoldLens(
                         onCenter = { lensCenter = it },
                         onReveal = { holdHaptic.performHapticFeedback(HapticFeedbackType.LongPress) }
@@ -1295,46 +1273,78 @@ internal fun AppleMusicNewUiPlayerScene(
                 if (crossfadeDual) {
                     CrossfadeDualCoverStage(
                         crossfade = crossfade,
-                        cornerRadius = 12.dp,
+                        cornerRadius = 0.dp,
                         modifier = Modifier.fillMaxSize()
                     )
                 } else {
-                    val artShape = RoundedCornerShape(12.dp)
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .shadow(
-                                elevation = artShadow,
-                                shape = artShape,
-                                clip = false,
-                                ambientColor = Color.Black.copy(alpha = 0.38f),
-                                spotColor = Color.Black.copy(alpha = 0.54f)
-                            )
-                            .clip(artShape)
+                    MotionArtworkLayer(
+                        artwork = canvas?.artwork,
+                        enabled = canvas?.enabled == true,
+                        cornerRadius = 0.dp,
+                        presentation = MotionArtworkPresentation.Card,
+                        quality = canvas?.quality ?: DerbisCanvasQuality.Auto,
+                        staticArtworkMotionEnabled = false,
+                        modifier = Modifier.fillMaxSize()
                     ) {
-                        MotionArtworkLayer(
-                            artwork = canvas?.artwork,
-                            enabled = canvas?.enabled == true,
-                            cornerRadius = 12.dp,
-                            presentation = MotionArtworkPresentation.Card,
-                            quality = canvas?.quality ?: DerbisCanvasQuality.Auto,
-                            staticArtworkMotionEnabled = false,
-                            modifier = Modifier.fillMaxSize()
-                        ) {
-                            SeamlessArtworkImage(
-                                url = preferredPlayerArtworkUrl(track),
-                                modifier = Modifier.fillMaxSize(),
-                                contentDescription = track.title,
-                                fallback = { InstantArtworkPlaceholder(modifier = Modifier.fillMaxSize()) }
-                            )
-                        }
+                        SeamlessArtworkImage(
+                            url = preferredPlayerArtworkUrl(track),
+                            modifier = Modifier.fillMaxSize(),
+                            contentDescription = track.title,
+                            fallback = { InstantArtworkPlaceholder(modifier = Modifier.fillMaxSize()) }
+                        )
                     }
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(100.dp)
+                        .align(Alignment.TopCenter)
+                        .background(
+                            Brush.verticalGradient(
+                                0f to Color.Black.copy(alpha = 0.42f),
+                                1f to Color.Transparent
+                            )
+                        )
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(220.dp)
+                        .align(Alignment.BottomCenter)
+                        .background(
+                            Brush.verticalGradient(
+                                0f to Color.Transparent,
+                                0.55f to primaryAccent.copy(alpha = 0.48f),
+                                1f to primaryAccent.copy(alpha = 0.94f)
+                            )
+                        )
+                )
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .derbisSafeTopPadding()
+                        .fillMaxWidth()
+                        .clickable(role = Role.Button, onClickLabel = strings.collapsePlayer, onClick = onCollapse)
+                        .padding(top = 8.dp, bottom = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        Modifier
+                            .width(42.dp)
+                            .height(5.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.55f))
+                    )
                 }
                 slots.gestures(track, Modifier.matchParentSize())
             }
 
-            Spacer(Modifier.weight(0.75f))
-
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = inset),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -1396,47 +1406,7 @@ internal fun AppleMusicNewUiPlayerScene(
                 }
             }
 
-            val previewLine = activeLyric?.text?.takeIf { it.isNotBlank() }
-            Spacer(Modifier.height(10.dp))
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color.White.copy(alpha = 0.11f))
-                    .border(
-                        width = 0.6.dp,
-                        brush = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.28f), Color.White.copy(alpha = 0.06f))),
-                        shape = RoundedCornerShape(12.dp)
-                    )
-                    .clickable(role = Role.Button, onClickLabel = strings.lyrics, onClick = viewModel::openLyrics)
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.FormatQuote,
-                    contentDescription = null,
-                    tint = Color.White.copy(alpha = 0.80f),
-                    modifier = Modifier.size(16.dp)
-                )
-                Text(
-                    text = previewLine ?: strings.lyrics,
-                    color = Color.White.copy(alpha = 0.88f),
-                    fontSize = 13.5.sp,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-                Text(
-                    text = "›",
-                    color = Color.White.copy(alpha = 0.72f),
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(14.dp))
 
             Box(Modifier.fillMaxWidth()) {
                 slots.progress(PlayerProgressStyle.Classic)
@@ -1560,6 +1530,7 @@ internal fun AppleMusicNewUiPlayerScene(
             }
 
             Spacer(Modifier.height(10.dp))
+            }
         }
 
         ArtworkLyricLensOverlay(
