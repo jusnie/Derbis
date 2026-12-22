@@ -10531,9 +10531,9 @@ private fun AppleMusic13FullscreenLyrics(
                     }
                 }
 
-                // After the listener is idle, retain a quiet progress strip and a single timing
-                // control instead of leaving a completely blank lyric page. A tap still restores
-                // the complete transport and action rail above.
+                // Default hides this strip per lyrics.show.progress = False, so the lyric page
+                // stays clean; other skins retain the quiet progress strip + timing control. A tap
+                // still restores the complete transport and action rail above.
                 val stripBottom by animateDpAsState(
                     targetValue = if (fullscreen) 2.dp else 22.dp,
                     label = "lyrics-progress-bottom"
