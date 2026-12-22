@@ -300,8 +300,8 @@ object DerbisPluginBridge {
     private const val KEY_ENABLED = "bridge_enabled"
     private const val KEY_PLUGINS = "bridge_plugins_v2"
     private const val MAX_RESPONSE_BYTES = 262_144L
-    private const val BRIDGE_TOTAL_TIMEOUT_MS = 4_500L
-    private const val PER_PLUGIN_TIMEOUT_MS = 3_200L
+    private const val BRIDGE_TOTAL_TIMEOUT_MS = 9_000L
+    private const val PER_PLUGIN_TIMEOUT_MS = 6_000L
     private const val STREAM_TTL_MS = 30 * 60 * 1_000L
 
     private val httpClient: OkHttpClient by lazy {
@@ -602,7 +602,11 @@ object DerbisPluginBridge {
         if (query.isBlank()) return null
 
         val encodedQ = URLEncoder.encode(query, StandardCharsets.UTF_8.name())
-        val searchBody = fetchBoundedText("$base/search?q=$encodedQ")
+        val searchBody = runCatching { fetchBoundedText("$base/search?q=$encodedQ") }
+            .getOrElse {
+                runCatching { fetchBoundedText("$base/search/?s=$encodedQ") }.getOrDefault("")
+            }
+        if (searchBody.isBlank()) return null
         val candidates = parseAddonSearchTracks(searchBody)
         val matched = selectBestCandidate(candidates, track) ?: return null
 
@@ -615,6 +619,9 @@ object DerbisPluginBridge {
         val streamInfo = runCatching {
             val streamBody = fetchBoundedText("$base/stream/$encodedId?quality=$encodedQuality")
             parseAddonStream(streamBody)
+        }.getOrNull() ?: runCatching {
+            val trackBody = fetchBoundedText("$base/track/?id=$encodedId&quality=$encodedQuality")
+            parseAddonStream(trackBody) ?: parseBase64ManifestStream(trackBody, qualityParam)
         }.getOrNull()
 
         val streamUrl = streamInfo?.url?.takeIf { it.isNotBlank() && isAllowedAddonUrl(it) }
@@ -896,6 +903,42 @@ object DerbisPluginBridge {
             }
         }
         return result
+    }
+
+    private fun parseBase64ManifestStream(body: String, qualityHint: String): AddonStreamPayload? {
+        val root = runCatching { JSONObject(body) }.getOrNull() ?: return null
+        val dataObj = root.optJSONObject("data") ?: root
+        val directUrl = dataObj.optString("OriginalTrackUrl")
+            .ifBlank { dataObj.optString("originalTrackUrl") }
+            .trim()
+        if (directUrl.startsWith("https://")) {
+            return AddonStreamPayload(
+                url = directUrl,
+                mimeType = "audio/flac",
+                codec = "flac",
+                bitrateKbps = 1411,
+                qualityLabel = qualityHint
+            )
+        }
+        val manifestB64 = dataObj.optString("manifest").trim()
+        if (manifestB64.isBlank()) return null
+        val decoded = runCatching {
+            String(android.util.Base64.decode(manifestB64, android.util.Base64.DEFAULT), StandardCharsets.UTF_8)
+        }.getOrNull()?.trim().orEmpty()
+        if (!decoded.startsWith("{")) return null
+        val manifestJson = runCatching { JSONObject(decoded) }.getOrNull() ?: return null
+        val urls = manifestJson.optJSONArray("urls")
+        val firstUrl = urls?.optString(0)?.trim().orEmpty()
+        if (!firstUrl.startsWith("https://")) return null
+        val mime = manifestJson.optString("mimeType").trim()
+        val codecs = manifestJson.optString("codecs").trim()
+        return AddonStreamPayload(
+            url = firstUrl,
+            mimeType = mime,
+            codec = codecs,
+            bitrateKbps = if (mime.contains("flac", true) || codecs.contains("flac", true)) 1411 else 0,
+            qualityLabel = dataObj.optString("audioQuality").ifBlank { qualityHint }
+        )
     }
 
     private fun parseAddonStream(body: String): AddonStreamPayload? {

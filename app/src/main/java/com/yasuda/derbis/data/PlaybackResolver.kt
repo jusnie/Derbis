@@ -462,7 +462,18 @@ class PlaybackResolver private constructor(private val context: Context) {
     }
 
     fun setAudioQuality(value: String) {
-        selectedAudioQuality = normalizeAudioQuality(value)
+        val next = normalizeAudioQuality(value)
+        if (selectedAudioQuality != next) {
+            selectedAudioQuality = next
+            invalidateAudioQualitySelection()
+        }
+    }
+
+    fun invalidateAudioQualitySelection() {
+        synchronized(streamCacheMutationLock) {
+            resolverGeneration.incrementAndGet()
+            streamCache.keys.removeAll { it.contains("_audio_") }
+        }
     }
 
     fun invalidateVideoQualitySelection() {

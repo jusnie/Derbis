@@ -1451,6 +1451,23 @@ private fun DerbisNowPlayingContent(
                 onOpenOutput = { showAudioRouteCenter = true },
                 modifier = deckModifier
             )
+        } else if (DerbisIsTidal && track != null && !state.isVideoMode && !liveRadio) {
+            TidalMusicPlayerScene(
+                track = track,
+                slots = deckSlots,
+                artworkCap = artworkCap,
+                isPlaying = state.isPlaying,
+                isResolving = state.isResolving,
+                shuffleOn = state.shuffleEnabled,
+                repeatMode = state.repeatMode,
+                labels = playerControlLabels,
+                onShuffle = viewModel::toggleShuffle,
+                onPrevious = viewModel::previous,
+                onTogglePlay = viewModel::togglePlay,
+                onNext = viewModel::next,
+                onRepeat = viewModel::toggleRepeat,
+                modifier = deckModifier
+            )
         } else if (sceneArmWanted && track != null && (!state.isVideoMode || appleMusicPlayer) && !liveRadio && (playerPane != DerbisPlayerPane.SideBySide || appleMusicPlayer)) {
             if (DerbisIsYouTubeMusic) {
                 YouTubeMusicPlayerScene(

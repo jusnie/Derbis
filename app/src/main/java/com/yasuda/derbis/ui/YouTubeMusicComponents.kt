@@ -76,31 +76,14 @@ internal fun youTubeMusicViewportWidth(): Dp = LocalConfiguration.current.screen
 @Composable
 internal fun YouTubeMusicBrandMark(title: String, modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            modifier = Modifier
-                .size(28.dp)
-                .clip(CircleShape)
-                .background(YouTubeMusicDesign.red),
-            contentAlignment = Alignment.Center
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(20.dp)
-                    .border(1.4.dp, Color.White, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = androidx.compose.material.icons.Icons.Rounded.PlayArrow,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(13.dp)
-                )
-            }
-        }
-        Spacer(Modifier.width(8.dp))
         Text(
-            title, color = YouTubeMusicDesign.text, fontSize = 23.sp, lineHeight = 26.sp,
-            fontWeight = FontWeight.Bold, letterSpacing = (-0.8).sp, maxLines = 1
+            "DERBIS",
+            color = YouTubeMusicDesign.text,
+            fontSize = 22.sp,
+            lineHeight = 26.sp,
+            fontWeight = FontWeight.ExtraBold,
+            letterSpacing = 1.2.sp,
+            maxLines = 1
         )
     }
 }

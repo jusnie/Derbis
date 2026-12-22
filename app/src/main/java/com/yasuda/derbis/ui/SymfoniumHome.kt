@@ -116,7 +116,7 @@ internal fun SymfoniumSkinHomeContent(
                                     .background(highlightColor)
                             )
                             Text(
-                                text = if (isTidal) "TIDAL" else "DERBIS",
+                                text = "DERBIS",
                                 color = mutedColor,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
