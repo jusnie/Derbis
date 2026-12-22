@@ -10620,11 +10620,20 @@ private fun AppleMusic13FullscreenLyrics(
                             wakeCluster()
                         },
                         enabled = state.durationMs > 0L,
-                        colors = SliderDefaults.colors(
-                            thumbColor = lyricsSeekThumb,
-                            activeTrackColor = lyricsSeekActive,
-                            inactiveTrackColor = lyricsSeekInactive
-                        ),
+                        thumb = {
+                            Box(Modifier.size(15.dp).background(lyricsSeekThumb, CircleShape))
+                        },
+                        track = {
+                            Box(
+                                modifier = Modifier.fillMaxWidth().height(5.dp)
+                                    .background(lyricsSeekInactive, CircleShape)
+                            ) {
+                                Box(
+                                    Modifier.fillMaxWidth(shownProgress).height(5.dp)
+                                        .background(lyricsSeekActive, CircleShape)
+                                )
+                            }
+                        },
                         modifier = Modifier.fillMaxWidth().height(28.dp)
                     )
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

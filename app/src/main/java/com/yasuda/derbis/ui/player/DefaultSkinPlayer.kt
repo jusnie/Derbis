@@ -185,7 +185,7 @@ internal fun DefaultSkinPlayerScene(
                 onFavorite = { viewModel.toggleFavorite(track) },
                 onMore = onMore
             )
-            DefaultPlayerSeek(track.id, state.positionMs, state.durationMs, viewModel::seekTo)
+            DefaultPlayerSeek(track.id, state.positionMs, state.durationMs, track.accentStart, viewModel::seekTo)
             slots.error()
             DefaultPlayerTransport(state, labels, viewModel)
             DefaultPlayerBottomBar(viewModel)
@@ -319,7 +319,7 @@ private fun DefaultPlayerTitle(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DefaultPlayerSeek(trackId: String, positionMs: Long, durationMs: Long, onSeek: (Float) -> Unit) {
+private fun DefaultPlayerSeek(trackId: String, positionMs: Long, durationMs: Long, accent: Color, onSeek: (Float) -> Unit) {
     val strings = LocalDerbisStrings.current
     var dragged by remember(trackId) { mutableStateOf<Float?>(null) }
     val played = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
@@ -345,20 +345,20 @@ private fun DefaultPlayerSeek(trackId: String, positionMs: Long, durationMs: Lon
             enabled = durationMs > 0,
             modifier = Modifier.fillMaxWidth().semantics { contentDescription = strings.nowPlaying },
             thumb = {
-                Box(Modifier.width(6.dp).height(25.dp).background(Color.White, RoundedCornerShape(2.dp)))
+                Box(Modifier.size(14.dp).background(accent, CircleShape))
             },
             track = {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(4.dp)
-                        .background(Color(0xFFA8A8A8).copy(alpha = 0.45f), CircleShape)
+                        .height(5.dp)
+                        .background(Color.White.copy(alpha = 0.22f), CircleShape)
                 ) {
                     Box(
                         Modifier
                             .fillMaxWidth(fraction)
-                            .height(4.dp)
-                            .background(Color.White, CircleShape)
+                            .height(5.dp)
+                            .background(accent, CircleShape)
                     )
                 }
             }
