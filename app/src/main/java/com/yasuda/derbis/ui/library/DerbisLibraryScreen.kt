@@ -489,7 +489,7 @@ internal fun DerbisLibraryScreen(
                 }
                 LibraryCategory.Artists -> {
                     leading = 3 + (if (toolbarVisible) 1 else 0)
-                    val chunks = if (layout == LibraryLayout.Grid) visibleArtists.chunked(2).map { it.first() } else visibleArtists
+                    val chunks = if (layout == LibraryLayout.Grid) visibleArtists.chunked(libraryArtistColumns()).map { it.first() } else visibleArtists
                     entries = chunks.mapIndexed { index, artist -> artist.name to index }
                     displayedItems = chunks.size
                 }
@@ -1114,7 +1114,7 @@ internal fun DerbisLibraryScreen(
                         }
                     } else if (layout == LibraryLayout.Grid) {
                         items(
-                            items = visibleArtists.chunked(2),
+                            items = visibleArtists.chunked(libraryArtistColumns()),
                             key = { row -> "artist-grid-row-${row.joinToString("-") { it.key }}" }
                         ) { rowItems ->
                             LibraryArtistGridRow(
@@ -1757,7 +1757,12 @@ internal fun DerbisPlaylistDetailScreen(
                                     val shuffled = orderedTracks.shuffled()
                                     shuffled.firstOrNull()?.let { first -> viewModel.playFrom(shuffled, first) }
                                 },
-                                onDownload = { viewModel.exportTracks(orderedTracks, strings.offline) }
+                                onDownload = { viewModel.exportTracks(orderedTracks, strings.offline) },
+                                queueActions = com.yasuda.derbis.ui.media.MediaQueueActions(
+                                    onPlayNext = { viewModel.playTracksNext(orderedTracks) },
+                                    onAddToQueue = { viewModel.addTracksToQueue(orderedTracks) },
+                                    onStartMix = { orderedTracks.firstOrNull()?.let(viewModel::startSongRadioFrom) }
+                                )
                             )
                         },
                         artwork = {

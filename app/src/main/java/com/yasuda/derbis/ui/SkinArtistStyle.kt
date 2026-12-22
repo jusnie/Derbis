@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.sp
 import com.yasuda.derbis.ui.theme.*
 
 internal fun artistHeroNameSize(name: String) = when {
+    DerbisIsDefaultSkin -> 24.sp
     name.length <= 12 -> 48.sp
     name.length <= 18 -> 40.sp
     name.length <= 28 -> 34.sp
@@ -25,6 +26,7 @@ internal fun artistHeroNameWeight(): FontWeight? = when {
     DerbisIsTidal -> FontWeight.Bold
     DerbisIsPrism -> FontWeight.Normal
     DerbisIsPixel -> FontWeight.Medium
+    DerbisIsDefaultSkin -> FontWeight.Black
     else -> DerbisType.heroTitle.fontWeight
 }
 
@@ -50,9 +52,9 @@ internal class ArtistHeroScrim(val color: Color, val middle: Float, val deep: Fl
 
 internal fun artistHeroScrim(): ArtistHeroScrim =
     if (DerbisIsAppleMusic) ArtistHeroScrim(Color.Black, 0.18f, 0.42f, 0.55f)
-    else if (DerbisIsYouTubeMusic || DerbisIsTidal) ArtistHeroScrim(Color.Black, 0.2f, 0.78f, 1f) else ArtistHeroScrim(DerbisBlack, 0.55f, 0.94f, 1f)
+    else if (DerbisIsYouTubeMusic || DerbisIsTidal) ArtistHeroScrim(Color.Black, 0.2f, 0.78f, 1f) else if (DerbisIsDefaultSkin) ArtistHeroScrim(DerbisBlack, 0.12f, 0.55f, 1f) else ArtistHeroScrim(DerbisBlack, 0.55f, 0.94f, 1f)
 
-internal fun artistHeroShowsOverline(): Boolean = !DerbisIsSpotify && !DerbisIsAppleMusic && !DerbisIsYouTubeMusic && !DerbisIsTidal
+internal fun artistHeroShowsOverline(): Boolean = !DerbisIsSpotify && !DerbisIsAppleMusic && !DerbisIsYouTubeMusic && !DerbisIsTidal && !DerbisIsDefaultSkin
 
 internal fun artistHeroNameColor(): Color = if (DerbisIsAppleMusic || DerbisIsYouTubeMusic || DerbisIsTidal) Color.White else DerbisText
 

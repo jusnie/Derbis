@@ -74,14 +74,14 @@ private fun filterPillContainer(selected: Boolean, colors: androidx.compose.mate
     DerbisIsSpotify -> if (selected) SpotifyDesign.green else SpotifyDesign.highlight
     DerbisIsTidal -> if (selected) com.yasuda.derbis.ui.theme.TidalDesign.white else com.yasuda.derbis.ui.theme.TidalDesign.elevated
     DerbisIsPrism -> if (selected) PrismAccent.Tint else colors.surfaceContainer
-    else -> if (selected) colors.primaryContainer else colors.surfaceContainerHigh
+    else -> if (selected) colors.secondaryContainer else colors.surfaceContainerHigh
 }
 
 private fun filterPillContent(selected: Boolean, colors: androidx.compose.material3.ColorScheme): Color = when {
     DerbisIsSpotify -> if (selected) Color.Black else SpotifyDesign.text
     DerbisIsTidal -> if (selected) Color.Black else com.yasuda.derbis.ui.theme.TidalDesign.white
     DerbisIsPrism -> if (selected) colors.primary else colors.onSurfaceVariant
-    else -> if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant
+    else -> if (selected) colors.onSecondaryContainer else colors.onSurfaceVariant
 }
 
 @Composable

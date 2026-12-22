@@ -209,6 +209,10 @@ internal fun LibrarySectionGrid(
         }
         return
     }
+    if (DerbisIsDefaultSkin) {
+        DefaultLibrarySections(entries, onOpen, modifier)
+        return
+    }
     val rows = entries.chunked(2)
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(LibrarySectionGap)) {
         rows.forEachIndexed { rowIndex, row ->
@@ -222,6 +226,47 @@ internal fun LibrarySectionGrid(
                         modifier = Modifier.weight(1f)
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DefaultLibrarySections(
+    entries: List<LibrarySectionEntry>,
+    onOpen: (LibraryCategory) -> Unit,
+    modifier: Modifier
+) {
+    val strings = LocalDerbisStrings.current
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        entries.chunked(3).forEach { row ->
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { entry ->
+                    val label = entry.category.libraryLabel(strings)
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 84.dp)
+                            .clip(DefaultSkinDesign.coverShape)
+                            .background(MaterialTheme.colorScheme.surfaceContainer)
+                            .derbisPressable(
+                                onClick = { onOpen(entry.category) },
+                                role = Role.Button,
+                                onClickLabel = label,
+                                pressedScale = DerbisPressScale.Tile
+                            )
+                            .padding(horizontal = 6.dp, vertical = 12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
+                    ) {
+                        Icon(entry.category.sectionIcon(), null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(26.dp))
+                        Text(label, color = DerbisText, fontSize = 13.5.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (entry.summary.isNotBlank()) {
+                            Text(entry.summary, color = DerbisMuted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }

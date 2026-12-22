@@ -61,7 +61,7 @@ internal fun ArtworkBackdropWash(
     val imageAlpha = when {
         isLight -> 0.26f
         pureBlack -> 0.30f
-        else -> 0.46f
+        else -> 0.60f
     }
     val washTop = when {
         isLight -> tint.playerMix(base, 0.78f)
@@ -70,10 +70,10 @@ internal fun ArtworkBackdropWash(
     }
     val scrim = remember(washTop, base) {
         Brush.verticalGradient(
-            0f to washTop.copy(alpha = 0.55f),
-            0.35f to washTop.copy(alpha = 0.78f),
-            0.62f to washTop.playerMix(base, 0.45f),
-            0.82f to washTop.playerMix(base, 0.86f),
+            0f to if (isLight) washTop.copy(alpha = 0.55f) else Color.Black.copy(alpha = 0.40f),
+            0.35f to if (isLight) washTop.copy(alpha = 0.78f) else Color.Black.copy(alpha = 0.50f),
+            0.62f to if (isLight) washTop.playerMix(base, 0.45f) else base.copy(alpha = 0.90f),
+            0.82f to if (isLight) washTop.playerMix(base, 0.86f) else base,
             1f to base
         )
     }

@@ -1,6 +1,8 @@
 package com.yasuda.derbis.ui.media
 
 import com.yasuda.derbis.ui.theme.PixelPalette
+import com.yasuda.derbis.ui.theme.DefaultSkinDesign
+import com.yasuda.derbis.ui.theme.DerbisIsDefaultSkin
 import com.yasuda.derbis.ui.theme.DerbisIsPixel
 import com.yasuda.derbis.ui.theme.DerbisIsPrism
 import com.yasuda.derbis.ui.theme.DerbisIsSpotify
@@ -140,16 +142,18 @@ internal fun immersiveMediaColors(primary: Color, secondary: Color, lightTheme: 
     val accent = accents.primary
         .playerAdjustForegroundToward(content, fields, PlayerMinimumContrast)
         .color
+    val buzz = DerbisIsDefaultSkin
+    val buzzAction = if (lightTheme) content else Color.White
     return ImmersiveMediaColors(
         fieldTop = fieldTop,
         fieldMid = fieldMid,
-        base = base,
+        base = if (buzz && !lightTheme) DefaultSkinDesign.surface else base,
         content = content,
         contentMuted = muted,
         accent = accent,
-        actionStart = action.start,
-        actionEnd = action.end,
-        actionContent = action.content,
+        actionStart = if (buzz) buzzAction else action.start,
+        actionEnd = if (buzz) buzzAction else action.end,
+        actionContent = if (!buzz) action.content else if (lightTheme) Color.White else Color.Black,
         secondaryFill = content.copy(alpha = 0.10f),
         hairline = content.copy(alpha = 0.09f)
     )
@@ -423,8 +427,13 @@ internal fun ImmersiveMediaActionRow(
     onShuffle: () -> Unit,
     onDownload: () -> Unit,
     modifier: Modifier = Modifier,
+    queueActions: MediaQueueActions? = null,
     secondary: @Composable RowScope.() -> Unit = {}
 ) {
+    if (DerbisIsDefaultSkin) {
+        DefaultMediaActionRow(primary, shuffleLabel, downloadLabel, colors, shuffleEnabled, downloadEnabled, onShuffle, onDownload, queueActions, modifier, secondary)
+        return
+    }
     if (com.yasuda.derbis.ui.theme.DerbisIsYouTubeMusic) {
         YouTubeMusicMediaActionRow(primary, shuffleLabel, downloadLabel, shuffleEnabled, downloadEnabled, onShuffle, onDownload, modifier, secondary)
         return
@@ -711,6 +720,7 @@ private fun SkinMediaHero(
         DerbisIsPrism -> PrismMediaHero(title, overline, subtitle, metadata, colors, viewportWidth, topBarHeight, onSubtitleClick, actions, artwork, modifier)
         DerbisIsPixel -> PixelMediaHero(title, overline, subtitle, metadata, colors, topBarHeight, onSubtitleClick, actions, artwork, modifier)
         DerbisIsLiquidGlass -> LiquidGlassMediaHero(title, overline, subtitle, metadata, colors, viewportWidth, topBarHeight, onSubtitleClick, actions, artwork, modifier)
+        com.yasuda.derbis.ui.theme.DerbisIsDefaultSkin -> DefaultMediaHero(title, overline, subtitle, metadata, colors, viewportWidth, topBarHeight, onSubtitleClick, actions, artwork, modifier)
         else -> return false
     }
     return true

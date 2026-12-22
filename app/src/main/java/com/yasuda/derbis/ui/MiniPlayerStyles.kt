@@ -141,7 +141,7 @@ private const val StyledMiniCarryFraction = 0.5f
 private val FullRingProgress: () -> Float = { 1f }
 private val StyledMiniTrayTop = 4.dp
 private val StyledMiniTrayBottom = 10.dp
-private val StyledMiniFloatingBottom = 12.dp
+private val StyledMiniFloatingBottom: Dp get() = if (DerbisIsDefaultSkin) 4.dp else 12.dp
 private val StyledMiniGutter = 12.dp
 private val StyledMiniCompactShrink = 14.dp
 private val StyledMiniMinHeight = 48.dp
@@ -266,7 +266,10 @@ private fun rememberTunedMiniPlayerPalette(
     val accent by animateColorAsState(targets.primary, spec, label = "styled-mini-accent")
     val accentAlt by animateColorAsState(targets.secondary, spec, label = "styled-mini-accent-alt")
     val surface = when (style) {
-        MiniPlayerStyle.Floating -> scheme.surfaceContainerHigh.playerMix(accent, 0.08f)
+        MiniPlayerStyle.Floating -> scheme.surfaceContainerHigh.playerMix(
+            accent,
+            if (DerbisIsDefaultSkin && tuning.colorMode == MiniColorMode.Artwork) 0.30f else 0.08f
+        )
         MiniPlayerStyle.UltraCompact -> scheme.surfaceContainerHighest.playerMix(accent, 0.06f)
         MiniPlayerStyle.LiquidGlass -> scheme.surfaceContainerHighest
         MiniPlayerStyle.YtMusic -> StyledMiniYtMusicSurface
@@ -290,7 +293,7 @@ internal fun miniArtworkShape(shape: MiniArtworkShape): Shape = when (shape) {
 }
 
 private fun miniTitleStyle(typography: MiniTypography, compact: Boolean): TextStyle {
-    val base = if (compact) 14f else 15f
+    val base = if (compact || DerbisIsDefaultSkin) 14f else 15f
     val pixelFamily = if (DerbisIsPixel) PixelifyFont else null
     return when (typography) {
         MiniTypography.Standard -> TextStyle(
@@ -318,7 +321,7 @@ private fun miniTitleStyle(typography: MiniTypography, compact: Boolean): TextSt
 }
 
 private fun miniArtistStyle(typography: MiniTypography, compact: Boolean): TextStyle {
-    val base = if (compact) 12f else 13f
+    val base = if (compact) 12f else if (DerbisIsDefaultSkin) 12.8f else 13f
     val pixelFamily = if (DerbisIsPixel) PixelifyFont else null
     return when (typography) {
         MiniTypography.Editorial -> TextStyle(
@@ -516,7 +519,8 @@ internal fun StyledMiniPlayer(
                         liveRadio = liveRadio,
                         anchors = morphAnchors.takeIf { interactive },
                         compaction = dockCompaction,
-                        artworkHidden = artworkHidden
+                        artworkHidden = artworkHidden,
+                        onToggle = playbackActions.toggle.takeIf { interactive }
                     )
                     MiniStyledControls(
                         style = style,
@@ -687,9 +691,11 @@ private fun RowScope.MiniTrackContent(
     liveRadio: Boolean,
     anchors: PlayerMorphAnchors?,
     compaction: () -> Float,
-    artworkHidden: () -> Boolean
+    artworkHidden: () -> Boolean,
+    onToggle: (() -> Unit)?
 ) {
     val track = model.track
+    val playLabel = if (model.isPlaying) LocalDerbisStrings.current.pause else LocalDerbisStrings.current.play
     val motion = LocalDerbisVisualCapabilities.current.microMotion && animated
     val radioStrings = DerbisLiveRadioCatalog.forCode(LocalDerbisStrings.current.code)
     AnimatedContent(
@@ -724,6 +730,13 @@ private fun RowScope.MiniTrackContent(
                     .dockLerpSize(compaction, layout.artworkSize, layout.artworkCompact)
                     .animateEnterExit(enter = DerbisMotion.miniArtworkEnter(motion), exit = ExitTransition.None)
                     .graphicsLayer { alpha = if (current && artworkHidden()) 0f else 1f }
+                    .then(
+                        if (DerbisIsDefaultSkin && current && onToggle != null) {
+                            Modifier.derbisPressable(onClick = onToggle, onClickLabel = playLabel, pressedScale = DerbisPressScale.Control)
+                        } else {
+                            Modifier
+                        }
+                    )
             )
             MiniStyledMetadata(
                 track = shownTrack,
@@ -1062,6 +1075,13 @@ private fun MiniStyledArtwork(
         SkinSpinningArtwork(track, playing, animated, modifier)
         return
     }
+    if (DerbisIsDefaultSkin && style == MiniPlayerStyle.Floating && tuning.artworkShape == MiniArtworkShape.Circle) {
+        val rotation = rememberMiniArtworkRotation(playing, animated)
+        Box(modifier.clip(CircleShape).graphicsLayer { rotationZ = rotation.value }) {
+            CoverImage(track, Modifier.fillMaxSize())
+        }
+        return
+    }
     val shape = miniArtworkShape(tuning.artworkShape)
     Box(
         modifier = modifier
@@ -1367,7 +1387,7 @@ private fun MiniStyledIconButton(
                 imageVector = if (pixel) PixelIcons.resolve(icon) else icon,
                 contentDescription = contentDescription,
                 tint = tint,
-                modifier = Modifier.size(size * 0.58f).graphicsLayer {
+                modifier = Modifier.size(if (DerbisIsDefaultSkin) size * 0.605f else size * 0.58f).graphicsLayer {
                     if (liquidGlass && tapBounce != 0f) {
                         val p = tap.value
                         val seg = if (p <= 0.3f) p / 0.3f else (1f - p) / 0.7f
@@ -1595,8 +1615,8 @@ internal fun MiniPlayerStylePreview(
 }
 
 @Composable
-private fun SkinSpinningArtwork(track: Track, playing: Boolean, animated: Boolean, modifier: Modifier) {
-    val rotation = remember { androidx.compose.animation.core.Animatable(0f) }
+private fun rememberMiniArtworkRotation(playing: Boolean, animated: Boolean): Animatable<Float, AnimationVector1D> {
+    val rotation = remember { Animatable(0f) }
     LaunchedEffect(playing, animated) {
         if (!playing || !animated) return@LaunchedEffect
         while (true) {
@@ -1604,6 +1624,12 @@ private fun SkinSpinningArtwork(track: Track, playing: Boolean, animated: Boolea
             rotation.animateTo(rotation.value + 360f, tween(14_000, easing = androidx.compose.animation.core.LinearEasing))
         }
     }
+    return rotation
+}
+
+@Composable
+private fun SkinSpinningArtwork(track: Track, playing: Boolean, animated: Boolean, modifier: Modifier) {
+    val rotation = rememberMiniArtworkRotation(playing, animated)
     Box(modifier.clip(CircleShape).background(PrismAccent.gradient()).padding(2.dp).clip(CircleShape).background(DerbisBlack).padding(1.dp)) {
         Box(Modifier.fillMaxSize().graphicsLayer { rotationZ = rotation.value }.clip(CircleShape)) {
             CoverImage(track, Modifier.fillMaxSize())

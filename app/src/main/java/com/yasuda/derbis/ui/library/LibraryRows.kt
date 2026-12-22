@@ -76,6 +76,7 @@ import com.yasuda.derbis.ui.i18n.LocalDerbisStrings
 import com.yasuda.derbis.ui.i18n.formatLibraryDuration
 import com.yasuda.derbis.ui.theme.DerbisCardDesign
 import com.yasuda.derbis.ui.theme.DerbisCyan
+import com.yasuda.derbis.ui.theme.DerbisIsDefaultSkin
 import com.yasuda.derbis.ui.theme.DerbisMuted
 import com.yasuda.derbis.ui.theme.DerbisPanelSoft
 import com.yasuda.derbis.ui.theme.DerbisPink
@@ -665,6 +666,8 @@ private fun LibraryAlbumGridCard(
     }
 }
 
+internal fun libraryArtistColumns(): Int = if (DerbisIsDefaultSkin) 3 else 2
+
 @Composable
 internal fun LibraryArtistGridRow(
     artists: List<LibraryArtist>,
@@ -688,7 +691,7 @@ internal fun LibraryArtistGridRow(
                 modifier = Modifier.weight(1f)
             )
         }
-        if (artists.size == 1) Spacer(Modifier.weight(1f))
+        repeat(libraryArtistColumns() - artists.size) { Spacer(Modifier.weight(1f)) }
     }
 }
 
@@ -710,7 +713,7 @@ private fun LibraryArtistGridCard(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box {
-            LibraryArtistAvatar(artist = artist, size = 152.dp, selected = selected)
+            LibraryArtistAvatar(artist = artist, size = if (DerbisIsDefaultSkin) 100.dp else 152.dp, selected = selected)
             if (selectionActive) {
                 Icon(
                     if (selected) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,

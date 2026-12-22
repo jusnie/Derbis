@@ -76,23 +76,24 @@ internal fun derbisColorScheme(palette: DerbisPalette): ColorScheme {
     if (palette.id == AppleMusicPaletteId) return appleMusicColorScheme(palette)
     if (palette.id == YouTubeMusicPaletteId) return youTubeMusicColorScheme(palette)
     if (palette.id == DerbisThemes.COSMIC) return darkColorScheme(
-        primary = Color(0xFFFA2E47), onPrimary = Color.White,
-        primaryContainer = Color(0xFF2B1218), onPrimaryContainer = Color(0xFFFFD9DE),
-        secondary = Color.White, onSecondary = Color.Black,
-        secondaryContainer = Color(0xFF1A1A1E), onSecondaryContainer = Color.White,
-        tertiary = Color(0xFFFA2E47), onTertiary = Color.White,
-        tertiaryContainer = Color(0xFF24242A), onTertiaryContainer = Color.White,
-        background = Color(0xFF000000), onBackground = Color.White,
-        surface = Color(0xFF000000), onSurface = Color.White,
-        surfaceVariant = Color(0xFF1A1A1E), onSurfaceVariant = Color(0xFFBABDBD),
+        primary = Color(0xFFA8CAFF), onPrimary = Color(0xFF172478),
+        primaryContainer = Color(0xFFFFF16B), onPrimaryContainer = Color(0xFF2D2D15),
+        secondary = Color(0xFFC4E3FF), onSecondary = Color(0xFF213057),
+        secondaryContainer = Color(0xFF172478), onSecondaryContainer = Color(0xFF8ABDFF),
+        tertiary = Color(0xFF94B3FF), onTertiary = Color(0xFF172478),
+        tertiaryContainer = Color(0xFF94B3FF), onTertiaryContainer = Color(0xFF172478),
+        background = DefaultSkinDesign.surface, onBackground = Color(0xFFFAFAFF),
+        surface = DefaultSkinDesign.surface, onSurface = Color(0xFFFAFAFF),
+        surfaceVariant = Color(0xFF49454F), onSurfaceVariant = Color(0xFFB3B68B),
         surfaceTint = Color.Transparent,
-        inverseSurface = Color.White, inverseOnSurface = Color.Black, inversePrimary = Color(0xFFFA2E47),
-        error = Color(0xFFFF3B30), onError = Color.White,
-        outline = Color(0xFF52545C), outlineVariant = Color(0xFF2C2C32),
-        surfaceDim = Color(0xFF000000), surfaceBright = Color(0xFF24242A),
-        surfaceContainerLowest = Color(0xFF000000), surfaceContainerLow = Color(0xFF141218),
-        surfaceContainer = Color(0xFF1A1A1E), surfaceContainerHigh = Color(0xFF24242A),
-        surfaceContainerHighest = Color(0xFF2C2C34)
+        inverseSurface = Color(0xFFE6E0E9), inverseOnSurface = Color(0xFF322F35), inversePrimary = Color(0xFF6750A4),
+        error = Color(0xFFDB5900), onError = Color(0xFF4F0000),
+        errorContainer = Color(0xFFC22F00), onErrorContainer = Color(0xFFF98643),
+        outline = Color(0xFF948F99), outlineVariant = Color(0xFF4A454F),
+        surfaceDim = Color(0xFF141218), surfaceBright = Color(0xFF3B383E),
+        surfaceContainerLowest = Color(0xFF0F0D12), surfaceContainerLow = Color(0xFF0F0F0F),
+        surfaceContainer = Color(0xFF171C26), surfaceContainerHigh = Color(0xFF2B2930),
+        surfaceContainerHighest = Color(0xFF36333B)
     )
     if (palette.id == TidalPaletteId) return darkColorScheme(
         primary = Color.White, onPrimary = Color.Black,

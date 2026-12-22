@@ -5,9 +5,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import com.yasuda.derbis.data.YoutubeMusicRepository
@@ -38,7 +43,9 @@ class PlayerAuditActivity : ComponentActivity() {
         )
         val status = File(getExternalFilesDir(null), "player-audit-status.txt")
         status.writeText("loading")
-        val skin = when (intent.getStringExtra("skin")) {
+        val requested = intent.getStringExtra("skin").orEmpty()
+        val skin = when (requested) {
+            "default", "default-home", "default-media" -> DerbisSkin.Default
             "spotify" -> DerbisSkin.SpotifyStyle
             "apple" -> DerbisSkin.AppleMusicStyle
             else -> DerbisSkin.LiquidGlass
@@ -85,6 +92,15 @@ class PlayerAuditActivity : ComponentActivity() {
                         "Artwork: ${preferredPlayerArtworkUrl(track)}\nPosition: fixed 1000ms; playback paused.\n" +
                         "Lyrics unavailable in this catalog-only capture; no synthetic lyric supplied.\n"
                 )
+                if (requested == "default-home" || requested == "default-media") {
+                    setContent {
+                        DerbisTheme(animationsEnabled = false) {
+                            if (requested == "default-home") DefaultHomeFixture(detail.tracks) else DefaultMediaFixture(track, detail.tracks.size)
+                        }
+                    }
+                    status.writeText("ready")
+                    return@launch
+                }
                 setContent {
                     DerbisTheme(animationsEnabled = false) {
                         val anchors = rememberPlayerMorphAnchors { 1f }
@@ -158,4 +174,48 @@ class PlayerAuditActivity : ComponentActivity() {
         status.writeText("ready")
     }
 
+}
+
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@androidx.compose.runtime.Composable
+private fun DefaultHomeFixture(tracks: List<com.yasuda.derbis.domain.Track>) {
+    DefaultSkinHomeContent(
+        data = AppleMusicHomeData(
+            selectedChartId = "", currentId = tracks.firstOrNull()?.id, soundtrack = null,
+            personalTracks = tracks, showPersonal = true, quickPicks = null, albums = emptyList(), showAlbums = true,
+            collections = emptyList(), artists = emptyList(), showArtists = true, forgottenFavorites = emptyList()
+        ),
+        history = DefaultSkinHomeHistory(
+            recent = tracks, mostPlayed = tracks.sortedByDescending { it.title.contains("Blank Space", ignoreCase = true) },
+            favorites = tracks, followed = emptyList(), newReleases = tracks
+        ),
+        actions = AppleMusicHomeActions({}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}),
+        homeListState = androidx.compose.foundation.lazy.rememberLazyListState(),
+        homeBottomInset = 0.dp,
+        homeRefreshing = false,
+        homePullState = androidx.compose.material3.pulltorefresh.rememberPullToRefreshState(),
+        onPullRefresh = {}
+    )
+}
+
+@androidx.compose.runtime.Composable
+private fun DefaultMediaFixture(track: com.yasuda.derbis.domain.Track, count: Int) {
+    val colors = com.yasuda.derbis.ui.media.immersiveMediaColors(Color(track.accentStart), Color(track.accentEnd), lightTheme = false)
+    val artwork = preferredPlayerArtworkUrl(track)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        com.yasuda.derbis.ui.artwork.ArtworkBackdropWash(artwork, colors.fieldTop, colors.base, Modifier.fillMaxSize())
+        com.yasuda.derbis.ui.media.ImmersiveMediaHero(
+            title = track.title, subtitle = track.artist, metadata = "2023 · $count", overline = "Album", colors = colors,
+            wide = false, viewportWidth = maxWidth, viewportHeight = maxHeight, topBarHeight = 88.dp, onSubtitleClick = {},
+            actions = {
+                com.yasuda.derbis.ui.media.ImmersiveMediaActionRow(
+                    primary = com.yasuda.derbis.ui.media.ImmersiveMediaPrimaryAction(true, "Play", "Play", onClick = {}),
+                    shuffleLabel = "Shuffle", downloadLabel = "Download", colors = colors,
+                    shuffleEnabled = true, downloadEnabled = true, onShuffle = {}, onDownload = {},
+                    queueActions = com.yasuda.derbis.ui.media.MediaQueueActions({}, {}, {})
+                )
+            },
+            artwork = { coil3.compose.AsyncImage(artwork, null, Modifier.fillMaxSize()) }
+        )
+    }
 }

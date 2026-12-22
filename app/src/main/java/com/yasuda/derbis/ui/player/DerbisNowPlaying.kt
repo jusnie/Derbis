@@ -1451,6 +1451,20 @@ private fun DerbisNowPlayingContent(
                 onOpenOutput = { showAudioRouteCenter = true },
                 modifier = deckModifier
             )
+        } else if (DerbisIsDefaultSkin && visualMode == DefaultPlayerVisualMode && track != null && !state.isVideoMode && !liveRadio && maxWidth <= maxHeight) {
+            DefaultSkinPlayerScene(
+                track = track,
+                state = state,
+                viewModel = viewModel,
+                slots = deckSlots,
+                artworkCap = artworkCap,
+                labels = playerControlLabels,
+                onCollapse = collapseActions.collapse,
+                onMore = { showActions = true },
+                onArtist = { playerArtistHits.firstOrNull()?.let(viewModel::openArtist) ?: viewModel.openArtist(track, 0) },
+                onAddToPlaylist = { onOpenPlaylistDialog?.invoke(track) ?: run { showActions = true } },
+                modifier = deckModifier
+            )
         } else if (DerbisIsTidal && track != null && !state.isVideoMode && !liveRadio) {
             TidalMusicPlayerScene(
                 track = track,

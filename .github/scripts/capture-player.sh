@@ -10,7 +10,7 @@ adb shell wm size 1080x2340
 adb shell wm density 420
 adb shell settings put system font_scale 1.0
 adb install -r app/build/outputs/apk/debug/app-debug.apk
-for skin in glass apple; do
+for skin in default default-home default-media glass apple; do
   adb shell am force-stop "$package"
   adb logcat -c
   adb shell am start -W -n "$package/com.yasuda.derbis.ui.PlayerAuditActivity" --ez visualAudit true --es skin "$skin"

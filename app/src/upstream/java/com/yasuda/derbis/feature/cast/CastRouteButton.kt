@@ -29,7 +29,7 @@ import com.yasuda.derbis.ui.theme.PixelPalette
  * size and its touch target and drops the chrome: the icon is the whole control.
  */
 @Composable
-fun CastRouteButton(modifier: Modifier = Modifier) {
+fun CastRouteButton(modifier: Modifier = Modifier, tint: Color = Color.White.copy(alpha = 0.86f)) {
     if (!CastRuntimeInitializer.available) return
     val pixel = DerbisIsPixel
 
@@ -44,7 +44,7 @@ fun CastRouteButton(modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center
     ) {
         CompositionLocalProvider(
-            LocalContentColor provides if (pixel) PixelPalette.text else Color.White.copy(alpha = 0.86f)
+            LocalContentColor provides if (pixel) PixelPalette.text else tint
         ) {
             Media3RouteButton(
                 modifier = Modifier

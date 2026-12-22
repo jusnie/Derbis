@@ -68,18 +68,18 @@ object DerbisThemes {
         isLight = false,
         followsCover = false,
         followsMood = false,
-        black = Color(0xFF000000),
-        ink = Color(0xFF141218),
-        panel = Color(0xFF1A1A1E),
-        panelSoft = Color(0xFF24242A),
-        cyan = Color(0xFFFA2E47),
-        blue = Color(0xFFFFFFFF),
-        violet = Color(0xFFFA2E47),
-        pink = Color(0xFFFA2E47),
-        orange = Color(0xFFFFFFFF),
-        text = Color(0xFFFFFFFF),
-        muted = Color(0xFFBABDBD),
-        outline = Color(0xFF52545C)
+        black = DefaultSkinDesign.surface,
+        ink = Color(0xFF0F0F0F),
+        panel = Color(0xFF171C26),
+        panelSoft = Color(0xFF2B2930),
+        cyan = Color(0xFFA8CAFF),
+        blue = Color(0xFFC4E3FF),
+        violet = Color(0xFF94B3FF),
+        pink = DefaultSkinDesign.favorite,
+        orange = Color(0xFFF98643),
+        text = Color(0xFFFAFAFF),
+        muted = Color(0xFFB3B68B),
+        outline = Color(0xFF4A454F)
     )
 
     val derbisAura = cosmic.copy(

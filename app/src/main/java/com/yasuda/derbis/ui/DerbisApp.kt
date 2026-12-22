@@ -3600,6 +3600,7 @@ fun DerbisApp(
                     onCreatePlaylistWithTrack = { name, track -> viewModel.createPlaylist(name, track) },
                     onPlayTracksNext = viewModel::playTracksNext,
                     onAddTracksToQueue = viewModel::addTracksToQueue,
+                    onStartMix = viewModel::startSongRadioFrom,
                     onToggleFavorites = viewModel::toggleFavorites,
                     onExportTracks = { tracks -> viewModel.exportTracks(tracks, currentStrings.offline) },
                     onAddTracksToPlaylist = viewModel::addTracksToPlaylist,
@@ -3612,7 +3613,31 @@ fun DerbisApp(
             }
 
             AnimatedVisibility(visible = state.showArtist, enter = detailEnter, exit = pageExit) {
-                LiquidGlassArtistOverlay(
+                if (DerbisIsDefaultSkin) ArtistOverlay(
+                    state = state,
+                    onPlay = viewModel::play,
+                    onPlayFrom = { tracks, track -> viewModel.playFrom(tracks, track) },
+                    onPlayAll = { tracks -> viewModel.playAll(tracks) },
+                    onToggleFavorite = viewModel::toggleFavorite,
+                    onPlayTracksNext = viewModel::playTracksNext,
+                    onAddTracksToQueue = viewModel::addTracksToQueue,
+                    onToggleFavorites = viewModel::toggleFavorites,
+                    onExportTracks = { tracks -> viewModel.exportTracks(tracks, currentStrings.offline) },
+                    onAddTracksToPlaylist = viewModel::addTracksToPlaylist,
+                    onCreatePlaylistWithTracks = viewModel::createPlaylistWithTracks,
+                    onToggleFollow = viewModel::toggleFollowArtist,
+                    onToggleExclude = viewModel::toggleExcludeArtist,
+                    onTogglePinToHome = { artist ->
+                        viewModel.toggleSpeedDialArtist(artist.name, artist.browseId, artist.thumbnailUrl)
+                    },
+                    onOpenArtist = viewModel::openArtistFromHit,
+                    onOpenRelease = viewModel::openArtistRelease,
+                    onOpenPlaylist = viewModel::openPlaylistHit,
+                    onTogglePlayback = viewModel::togglePlay,
+                    onOpenPlayer = viewModel::openPlayerScreen,
+                    onClose = viewModel::closeArtist,
+                    onStartMix = viewModel::startSongRadioFrom
+                ) else LiquidGlassArtistOverlay(
                     state = state.artistRenderState(),
                     onPlayFrom = { tracks, track -> viewModel.playFrom(tracks, track) },
                     onPlayAll = { tracks -> viewModel.playAll(tracks) },
@@ -3665,7 +3690,12 @@ fun DerbisApp(
                         onDownloadTrack = viewModel::exportTrack,
                         onQueueTrack = viewModel::addToQueue,
                         onTogglePlayback = viewModel::togglePlay,
-                        onOpenPlayer = viewModel::openPlayerScreen
+                        onOpenPlayer = viewModel::openPlayerScreen,
+                        queueActions = com.yasuda.derbis.ui.media.MediaQueueActions(
+                            onPlayNext = { viewModel.playTracksNext(preview.tracks) },
+                            onAddToQueue = { viewModel.addTracksToQueue(preview.tracks) },
+                            onStartMix = { preview.tracks.firstOrNull()?.let(viewModel::startSongRadioFrom) }
+                        )
                     )
                 }
             }
@@ -4733,6 +4763,7 @@ private fun AlbumOverlay(
     onCreatePlaylistWithTrack: (String, Track) -> Unit,
     onPlayTracksNext: (List<Track>) -> Unit,
     onAddTracksToQueue: (List<Track>) -> Unit,
+    onStartMix: (Track) -> Unit,
     onToggleFavorites: (List<Track>) -> Unit,
     onExportTracks: (List<Track>) -> Unit,
     onAddTracksToPlaylist: (String, List<Track>) -> Unit,
@@ -5007,6 +5038,11 @@ private fun AlbumOverlay(
                                     downloadEnabled = tracks.isNotEmpty(),
                                     onShuffle = onShuffleAll,
                                     onDownload = onDownloadAlbum,
+                                    queueActions = com.yasuda.derbis.ui.media.MediaQueueActions(
+                                        onPlayNext = { onPlayTracksNext(tracks) },
+                                        onAddToQueue = { onAddTracksToQueue(tracks) },
+                                        onStartMix = { tracks.firstOrNull()?.let(onStartMix) }
+                                    ),
                                     secondary = {
                                         ImmersiveMediaQuietAction(
                                             icon = if (albumSaved) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
@@ -5386,7 +5422,7 @@ private fun AlbumTrackRow(
             .fillMaxWidth()
             .padding(vertical = 1.dp)
             .heightIn(min = ALBUM_TRACK_ROW_HEIGHT)
-            .clip(derbisGroupedListShape(index, count))
+            .then(if (DerbisIsDefaultSkin) Modifier else Modifier.clip(derbisGroupedListShape(index, count)))
             .background(albumTrackRowBackground(presentation, stage, spotify))
             .semantics { this.selected = presentation.selected }
             .combinedClickable(onClick = actions.onPlay, onLongClick = actions.onLongClick)
@@ -5729,7 +5765,8 @@ private fun ArtistOverlay(
     appleArtist: AppleArtistPage? = null,
     onOpenAlbum: (AlbumHit) -> Unit = {},
     onOpenApplePlaylist: (PlaylistHit) -> Unit = {},
-    onOpenArtistByName: (String) -> Unit = {}
+    onOpenArtistByName: (String) -> Unit = {},
+    onStartMix: ((Track) -> Unit)? = null
 ) {
     val profile = state.artistProfile
     val likedTracks = remember(state.favorites, profile) {
@@ -5958,7 +5995,8 @@ private fun ArtistOverlay(
                                 onToggleExclude = { onToggleExclude(artist.browseId, artist.name) },
                                 isPinnedToHome = pinnedToHome,
                                 homePinsFull = homePinsFull,
-                                onTogglePinToHome = { onTogglePinToHome(artist) }
+                                onTogglePinToHome = { onTogglePinToHome(artist) },
+                                onMix = onStartMix?.let { mix -> artist.topSongs.firstOrNull()?.let { track -> { mix(track) } } }
                             )
                             if (artist.hasBio && !DerbisIsSpotify && !DerbisIsAppleMusic) {
                                 ArtistBio(
@@ -6600,7 +6638,7 @@ private fun ArtistPopularRank(rank: Int, isCurrent: Boolean) {
 
 private fun artistPopularRowBackground(selected: Boolean, isCurrent: Boolean): Color = when {
     selected -> DerbisCyan.copy(alpha = 0.16f)
-    isCurrent && !DerbisIsSpotify -> DerbisText.copy(alpha = 0.06f)
+    isCurrent && !DerbisIsSpotify && !DerbisIsDefaultSkin -> DerbisText.copy(alpha = 0.06f)
     else -> Color.Transparent
 }
 
@@ -6609,7 +6647,7 @@ internal fun ArtistSectionTitle(title: String) {
     Text(
         text = title,
         color = DerbisText,
-        style = DerbisType.sectionTitle,
+        style = if (DerbisIsDefaultSkin) DerbisType.sectionTitle.copy(fontSize = 22.5.sp) else DerbisType.sectionTitle,
         modifier = Modifier.semantics { heading() }
     )
 }
@@ -6902,7 +6940,8 @@ private fun ArtistActionBar(
     onToggleExclude: () -> Unit,
     isPinnedToHome: Boolean,
     homePinsFull: Boolean,
-    onTogglePinToHome: () -> Unit
+    onTogglePinToHome: () -> Unit,
+    onMix: (() -> Unit)? = null
 ) {
     val strings = LocalDerbisStrings.current
     var artistMenuExpanded by remember(profile.browseId, profile.name) { mutableStateOf(false) }
@@ -6924,8 +6963,16 @@ private fun ArtistActionBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ArtistFollowButton(isFollowed = isFollowed, onClick = onToggleFollow)
-        Spacer(modifier = Modifier.weight(1f))
+        if (DerbisIsDefaultSkin) {
+            if (onPlay != null) DefaultArtistAction(Icons.Rounded.PlayArrow, strings.play, Color.White, Color.Black, onPlay)
+            if (onShuffle != null) DefaultArtistAction(Icons.Rounded.Shuffle, strings.shuffle, DerbisText.copy(alpha = 0.15f), DerbisText, onShuffle)
+            if (onMix != null) DefaultArtistAction(Icons.Rounded.Radio, strings.mix, DerbisText.copy(alpha = 0.15f), DerbisText, onMix)
+            Spacer(modifier = Modifier.weight(1f))
+            ArtistFollowButton(isFollowed = isFollowed, onClick = onToggleFollow)
+        } else {
+            ArtistFollowButton(isFollowed = isFollowed, onClick = onToggleFollow)
+            Spacer(modifier = Modifier.weight(1f))
+        }
         Box {
             Box(
                 modifier = Modifier
@@ -6951,7 +6998,7 @@ private fun ArtistActionBar(
                 onTogglePinToHome = onTogglePinToHome
             )
         }
-        if (onShuffle != null) {
+        if (onShuffle != null && !DerbisIsDefaultSkin) {
             Box(
                 modifier = Modifier
                     .size(48.dp)
@@ -6974,7 +7021,7 @@ private fun ArtistActionBar(
                 )
             }
         }
-        if (onPlay != null) {
+        if (onPlay != null && !DerbisIsDefaultSkin) {
             Box(
                 modifier = Modifier
                     .size(artistPlaySize())
@@ -6998,6 +7045,25 @@ private fun ArtistActionBar(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun DefaultArtistAction(icon: ImageVector, label: String, container: Color, content: Color, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .background(container)
+            .derbisPressable(
+                onClick = onClick,
+                pressedScale = DerbisPressScale.Control,
+                role = Role.Button,
+                haptic = DerbisHapticAction.Transport
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(imageVector = icon, contentDescription = label, tint = content, modifier = Modifier.size(26.dp))
     }
 }
 
@@ -10231,7 +10297,7 @@ private fun AppleMusic13FullscreenLyrics(
                         top = if (imageShareSelectionMode) 22.dp else 38.dp,
                         bottom = lyricClearance.coerceAtLeast(0.dp)
                     ),
-                    verticalArrangement = Arrangement.spacedBy(if (imageShareSelectionMode) 16.dp else 26.dp)
+                    verticalArrangement = Arrangement.spacedBy(if (imageShareSelectionMode) 16.dp else if (DerbisIsDefaultSkin) 5.dp else 26.dp)
                 ) {
                     if (lyrics.isEmpty()) {
                         item {
@@ -10246,18 +10312,24 @@ private fun AppleMusic13FullscreenLyrics(
                             // Image lyric selection is deliberately static: it is a separate share-card
                             // flow, never a second live-lyrics renderer competing with the timed view.
                             val liveLyricActive = !imageShareSelectionMode && index == activeIndex
+                            val lyricSize = if (DerbisIsDefaultSkin) 20.sp else 31.sp
+                            val lyricLineHeight = if (DerbisIsDefaultSkin) 22.sp else 38.sp
+                            val lyricWeight = if (DerbisIsDefaultSkin) FontWeight.Black else FontWeight.ExtraBold
+                            val lyricPendingAlpha = if (DerbisIsDefaultSkin) 0.45f else 0.52f
+                            val buzzLyricColor = if (DerbisIsDefaultSkin) com.yasuda.derbis.ui.player.defaultSkinArtworkForeground(accentStart) else Color.White
                             val distance = if (activeIndex >= 0) kotlin.math.abs(index - activeIndex) else 0
                             val imageShareSelected = imageShareRange?.contains(index) == true && isLyricsShareSelectable(line)
                             val imageSelectionActive = imageShareSelectionMode && imageShareSelected
                             val lyricLineBlur = when {
-                                imageShareSelectionMode || liveLyricActive || activeIndex < 0 -> 0.dp
+                                imageShareSelectionMode || liveLyricActive || activeIndex < 0 || DerbisIsDefaultSkin -> 0.dp
                                 distance == 1 -> 1.2.dp
                                 else -> 2.4.dp
                             }
                             val lineColor by animateColorAsState(
                                 targetValue = when {
                                     imageSelectionActive -> Color(0xFF102026)
-                                    liveLyricActive -> Color.White
+                                    liveLyricActive -> buzzLyricColor
+                                    DerbisIsDefaultSkin -> Color.White.copy(alpha = 0.45f)
                                     distance == 1 -> Color.White.copy(alpha = 0.44f)
                                     else -> Color.White.copy(alpha = 0.28f)
                                 },
@@ -10267,6 +10339,7 @@ private fun AppleMusic13FullscreenLyrics(
                             val lineScale by animateFloatAsState(
                                 targetValue = when {
                                     liveLyricActive -> 1f
+                                    DerbisIsDefaultSkin -> 0.85f
                                     distance == 1 -> 0.95f
                                     else -> 0.92f
                                 },
@@ -10308,9 +10381,9 @@ private fun AppleMusic13FullscreenLyrics(
                                         lineText = line.text,
                                         baseColor = lineColor,
                                         rubyColor = lineColor.copy(alpha = 0.85f),
-                                        fontSize = 31.sp,
-                                        lineHeight = 38.sp,
-                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = lyricSize,
+                                        lineHeight = lyricLineHeight,
+                                        fontWeight = lyricWeight,
                                         fontFamily = AppleMusic13SfProFallbackFont
                                     )
                                 } else if (state.lyricsSynced) {
@@ -10323,14 +10396,14 @@ private fun AppleMusic13FullscreenLyrics(
                                         words = wordHighlightTimings(line),
                                         positionProvider = lyricPositionProvider,
                                         isActive = liveLyricActive,
-                                        fontSize = 31.sp,
-                                        lineHeight = 38.sp,
+                                        fontSize = lyricSize,
+                                        lineHeight = lyricLineHeight,
                                         textAlign = TextAlign.Start,
-                                        inactiveColor = Color.White.copy(alpha = 0.52f),
-                                        completedColor = Color.White,
-                                        activeColor = Color.White,
-                                        pendingColor = Color.White.copy(alpha = 0.52f),
-                                        fontWeight = FontWeight.ExtraBold,
+                                        inactiveColor = Color.White.copy(alpha = lyricPendingAlpha),
+                                        completedColor = buzzLyricColor,
+                                        activeColor = buzzLyricColor,
+                                        pendingColor = Color.White.copy(alpha = lyricPendingAlpha),
+                                        fontWeight = lyricWeight,
                                         fontFamily = AppleMusic13SfProFallbackFont
                                     )
                                 } else {
@@ -10339,9 +10412,9 @@ private fun AppleMusic13FullscreenLyrics(
                                         color = lineColor,
                                         style = AppleMusic13Typography.headlineLarge.copy(
                                             fontFamily = AppleMusic13SfProFallbackFont,
-                                            fontSize = 31.sp,
-                                            lineHeight = 38.sp,
-                                            fontWeight = FontWeight.ExtraBold
+                                            fontSize = lyricSize,
+                                            lineHeight = lyricLineHeight,
+                                            fontWeight = lyricWeight
                                         )
                                     )
                                 }
@@ -12600,6 +12673,23 @@ private fun StudioHomeScreen(
         } else if (DerbisIsAppleMusic) {
             AppleMusicHomeContent(
                 data = skinHomeData,
+                actions = skinHomeActions,
+                homeListState = homeListState,
+                homeBottomInset = homeBottomInset,
+                homeRefreshing = homeRefreshing,
+                homePullState = homePullState,
+                onPullRefresh = onPullRefresh
+            )
+        } else if (DerbisIsDefaultSkin) {
+            DefaultSkinHomeContent(
+                data = skinHomeData,
+                history = DefaultSkinHomeHistory(
+                    recent = state.recentListens,
+                    mostPlayed = state.mostPlayedTracks,
+                    favorites = state.favorites,
+                    followed = state.followedArtists,
+                    newReleases = newReleases?.tracks.orEmpty()
+                ),
                 actions = skinHomeActions,
                 homeListState = homeListState,
                 homeBottomInset = homeBottomInset,
@@ -31594,6 +31684,7 @@ private fun searchFieldCorner(fallback: Dp): Dp = when {
     DerbisIsYouTubeMusic -> 20.dp
     DerbisIsAppleMusic -> AppleMusicDesign.cornerL
     DerbisIsPrism -> PrismDesign.controlCorner
+    DerbisIsDefaultSkin -> DefaultSkinDesign.corner
     else -> fallback
 }
 
@@ -31841,7 +31932,7 @@ private fun albumTrackDuration(track: Track, spotify: Boolean): String =
 
 private fun albumTrackRowBackground(presentation: AlbumTrackRowPresentation, stage: AlbumStageColors, spotify: Boolean): Color = when {
     presentation.selected -> stage.accent.copy(alpha = 0.26f)
-    spotify -> Color.Transparent
+    spotify || DerbisIsDefaultSkin -> Color.Transparent
     presentation.isCurrent -> stage.accent.copy(alpha = 0.16f)
     else -> stage.content.copy(alpha = 0.055f)
 }

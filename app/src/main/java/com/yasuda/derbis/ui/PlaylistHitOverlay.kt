@@ -117,7 +117,8 @@ internal fun PlaylistHitOverlay(
     onDownloadTrack: (Track) -> Unit,
     onQueueTrack: (Track) -> Unit,
     onTogglePlayback: () -> Unit,
-    onOpenPlayer: () -> Unit
+    onOpenPlayer: () -> Unit,
+    queueActions: com.yasuda.derbis.ui.media.MediaQueueActions? = null
 ) {
     val strings = LocalDerbisStrings.current
     val density = LocalDensity.current
@@ -183,7 +184,8 @@ internal fun PlaylistHitOverlay(
             onPlayTrack = onPlayTrack,
             onFavorite = onFavorite,
             onDownloadTrack = onDownloadTrack,
-            onQueueTrack = onQueueTrack
+            onQueueTrack = onQueueTrack,
+            queueActions = queueActions
         )
         PlaylistHitTopBar(preview, colors, collapsedState, topBarHeight, animationsEnabled, onClose)
         currentTrack?.let { track ->
@@ -232,7 +234,8 @@ private fun PlaylistHitList(
     onPlayTrack: (Track) -> Unit,
     onFavorite: (Track) -> Unit,
     onDownloadTrack: (Track) -> Unit,
-    onQueueTrack: (Track) -> Unit
+    onQueueTrack: (Track) -> Unit,
+    queueActions: com.yasuda.derbis.ui.media.MediaQueueActions?
 ) {
     val strings = LocalDerbisStrings.current
     val tracks = preview.tracks
@@ -269,7 +272,8 @@ private fun PlaylistHitList(
                         shuffleEnabled = tracks.size > 1,
                         downloadEnabled = tracks.isNotEmpty(),
                         onShuffle = onShuffle,
-                        onDownload = onDownload
+                        onDownload = onDownload,
+                        queueActions = queueActions
                     )
                 },
                 artwork = {

@@ -81,21 +81,16 @@ internal fun DerbisSectionHeader(
                 ),
             verticalArrangement = Arrangement.spacedBy(DerbisCardDesign.CaptionLineGap, Alignment.CenterVertically)
         ) {
-            val isDefaultBuzz = !com.yasuda.derbis.ui.theme.DerbisIsPixel &&
-                !com.yasuda.derbis.ui.theme.DerbisIsLiquidGlass &&
-                !com.yasuda.derbis.ui.theme.DerbisIsSpotify &&
-                !com.yasuda.derbis.ui.theme.DerbisIsAppleMusic &&
-                !com.yasuda.derbis.ui.theme.DerbisIsYouTubeMusic &&
-                !com.yasuda.derbis.ui.theme.DerbisIsTidal
+            val isDefaultBuzz = com.yasuda.derbis.ui.theme.DerbisIsDefaultSkin
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = if (isDefaultBuzz) title.uppercase() else title,
                     color = titleColor,
                     style = if (isDefaultBuzz) {
                         DerbisType.sectionTitle.copy(
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Black,
-                            letterSpacing = 0.9.sp
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.sp
                         )
                     } else {
                         DerbisType.sectionTitle
@@ -110,7 +105,7 @@ internal fun DerbisSectionHeader(
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                         contentDescription = null,
-                        tint = if (isDefaultBuzz) Color(0xFFFFF16B) else subtitleColor,
+                        tint = if (isDefaultBuzz) MaterialTheme.colorScheme.primary else subtitleColor,
                         modifier = Modifier.size(if (isDefaultBuzz) 22.dp else 26.dp)
                     )
                 }

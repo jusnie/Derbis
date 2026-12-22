@@ -267,16 +267,16 @@ internal fun prismNavSettings(saved: DerbisNavigationStudioSettings): DerbisNavi
 private fun defaultMiniSettings(saved: DerbisMiniPlayerStudioSettings): DerbisMiniPlayerStudioSettings {
     if (saved != DerbisMiniPlayerStudioSettings()) return saved
     val tuning = DerbisMiniPlayerStudioSettings.spec(MiniPlayerStyle.Floating).defaults.copy(
-        cornerDp = 20,
-        heightDp = 60,
-        insetDp = 20,
+        cornerDp = 28,
+        heightDp = 56,
+        insetDp = 22,
         artworkDp = 42,
         shadow = 0,
         glow = 0,
-        artworkShape = MiniArtworkShape.Rounded,
-        progress = MiniProgressStyle.Line,
+        artworkShape = MiniArtworkShape.Circle,
+        progress = MiniProgressStyle.Ring,
         buttons = MiniButtonStyle.Plain,
-        colorMode = MiniColorMode.Theme,
+        colorMode = MiniColorMode.Artwork,
         background = MiniBackground.Solid,
         motion = MiniMotion.Normal,
         controls = saved.activeTuning().controls,
@@ -288,15 +288,15 @@ private fun defaultMiniSettings(saved: DerbisMiniPlayerStudioSettings): DerbisMi
 private fun defaultNavSettings(saved: DerbisNavigationStudioSettings): DerbisNavigationStudioSettings {
     if (saved != DerbisNavigationStudioSettings()) return saved
     val tuning = saved.tuningFor(NavStyle.FloatingDock).copy(
-        cornerDp = 20,
-        heightDp = 60,
-        paddingDp = 14,
-        indicator = NavIndicator.None,
-        background = NavBackground.Solid,
+        cornerDp = 32,
+        heightDp = 64,
+        paddingDp = 6,
+        indicator = NavIndicator.Pill,
+        background = NavBackground.Translucent,
         colorSource = NavColorSource.Theme,
         surfaceTone = NavSurfaceTone.Auto,
         motion = NavMotion.Minimal,
-        opacity = 96,
+        opacity = 73,
         inactiveAlpha = 72,
         labels = NavLabelMode.Always
     )

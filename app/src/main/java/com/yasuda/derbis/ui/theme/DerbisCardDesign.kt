@@ -7,9 +7,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 object DerbisCardDesign {
-    val ThumbCorner: Dp get() = if (DerbisIsSpotify || DerbisIsTidal) 4.dp else if (DerbisIsPixel) 0.dp else 10.dp
-    val ArtworkCorner: Dp get() = if (DerbisIsLiquidGlass) 12.dp else if (DerbisIsSpotify) 4.dp else if (DerbisIsTidal) 6.dp else if (DerbisIsPrism) 16.dp else if (DerbisIsPixel) 0.dp else 12.dp
-    val EditorialCorner: Dp get() = if (DerbisIsLiquidGlass) 20.dp else if (DerbisIsSpotify || DerbisIsTidal) 8.dp else if (DerbisIsPrism) 24.dp else if (DerbisIsPixel) 0.dp else 20.dp
+    val ThumbCorner: Dp get() = if (DerbisIsSpotify || DerbisIsTidal || DerbisIsDefaultSkin) 4.dp else if (DerbisIsPixel) 0.dp else 10.dp
+    val ArtworkCorner: Dp get() = if (DerbisIsLiquidGlass) 12.dp else if (DerbisIsSpotify || DerbisIsDefaultSkin) 4.dp else if (DerbisIsTidal) 6.dp else if (DerbisIsPrism) 16.dp else if (DerbisIsPixel) 0.dp else 12.dp
+    val EditorialCorner: Dp get() = if (DerbisIsLiquidGlass) 20.dp else if (DerbisIsSpotify || DerbisIsTidal || DerbisIsDefaultSkin) 8.dp else if (DerbisIsPrism) 24.dp else if (DerbisIsPixel) 0.dp else 20.dp
     val SurfaceCorner: Dp get() = if (DerbisIsLiquidGlass) 20.dp else if (DerbisIsSpotify || DerbisIsTidal) 8.dp else if (DerbisIsPixel) 0.dp else 24.dp
 
     val ThumbShape: Shape get() = RoundedCornerShape(ThumbCorner)
