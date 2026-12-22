@@ -60,6 +60,9 @@ jobs:
           exit "$status"
       - name: Enable emulator acceleration
         run: |
+          pkill -f KotlinCompileDaemon || true
+          pkill -f GradleDaemon || true
+          free -m
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
@@ -71,7 +74,7 @@ jobs:
           target: google_apis
           profile: pixel_2
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -memory 2048
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -memory 4096
           script: bash .github/scripts/capture-player.sh
       - name: Run shared player unit contracts after capture
         run: |
@@ -85,6 +88,10 @@ jobs:
           tail -n 100 audit-unit.log
           grep -E -A 5 '(^e: |FAILED|What went wrong|^> |Exception|error:)' audit-unit.log | head -c 20000 > audit-output/unit-errors.txt
           exit "$status"
+      - name: Record host memory pressure
+        if: failure()
+        run: |
+          { free -m; sudo dmesg | grep -iE 'oom|killed process|segfault|qemu' | tail -20; } > audit-output/device-state.txt || true
       # Artifact storage redirects are unavailable to the audit sandbox. Export the small
       # captures as Git blobs too, without creating commits or changing any branch tree.
       # SHA notices let the agent retrieve the exact bytes via api.github.com.
