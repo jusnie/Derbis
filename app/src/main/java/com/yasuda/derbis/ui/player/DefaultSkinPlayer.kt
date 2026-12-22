@@ -43,7 +43,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -322,6 +324,8 @@ private fun DefaultPlayerSeek(trackId: String, positionMs: Long, durationMs: Lon
     var dragged by remember(trackId) { mutableStateOf<Float?>(null) }
     val played = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
     val fraction = dragged ?: played
+    val sliderState = rememberSliderState(value = fraction, trackRange = 0f..1f)
+    SideEffect { sliderState.value = fraction }
     val shownMs = if (dragged != null) (fraction * durationMs).toLong() else positionMs
     val spec by rememberPlayerAudioSpec()
     val quality = remember(spec) {
@@ -332,7 +336,7 @@ private fun DefaultPlayerSeek(trackId: String, positionMs: Long, durationMs: Lon
     val openPipeline = LocalOpenAudioPipeline.current
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 19.dp)) {
         Slider(
-            value = fraction,
+            state = sliderState,
             onValueChange = { dragged = it },
             onValueChangeFinished = {
                 dragged?.let(onSeek)
@@ -343,7 +347,7 @@ private fun DefaultPlayerSeek(trackId: String, positionMs: Long, durationMs: Lon
             thumb = {
                 Box(Modifier.width(6.dp).height(25.dp).background(Color.White, RoundedCornerShape(2.dp)))
             },
-            track = { sliderState ->
+            track = {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -352,7 +356,7 @@ private fun DefaultPlayerSeek(trackId: String, positionMs: Long, durationMs: Lon
                 ) {
                     Box(
                         Modifier
-                            .fillMaxWidth(sliderState.value.coerceIn(0f, 1f))
+                            .fillMaxWidth(fraction)
                             .height(4.dp)
                             .background(Color.White, CircleShape)
                     )
