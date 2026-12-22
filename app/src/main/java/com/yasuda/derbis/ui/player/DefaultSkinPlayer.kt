@@ -407,11 +407,11 @@ private fun DefaultPlayerTransport(state: DerbisUiState, labels: PlayerControlLa
     val repeatOn = state.repeatMode != RepeatMode.Off
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically
     ) {
         DefaultPlayerMode(Icons.Rounded.Shuffle, labels.shuffle, state.shuffleEnabled, viewModel::toggleShuffle)
-        DefaultPlayerButton(Icons.Rounded.SkipPrevious, labels.previous, 34.dp, Color.White, onClick = viewModel::previous, modifier = Modifier.size(52.dp))
+        DefaultPlayerButton(Icons.Rounded.SkipPrevious, labels.previous, 28.dp, Color.White, onClick = viewModel::previous, modifier = Modifier.size(52.dp))
         Box(modifier = Modifier.size(72.dp), contentAlignment = Alignment.Center) {
             if (state.isResolving) {
                 DerbisLoadingIndicator(color = Color.White, modifier = Modifier.size(44.dp))
@@ -419,14 +419,14 @@ private fun DefaultPlayerTransport(state: DerbisUiState, labels: PlayerControlLa
                 DefaultPlayerButton(
                     icon = if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                     label = if (state.isPlaying) labels.pause else labels.play,
-                    iconSize = 58.dp,
+                    iconSize = 50.dp,
                     tint = Color.White,
                     onClick = viewModel::togglePlay,
                     modifier = Modifier.fillMaxSize()
                 )
             }
         }
-        DefaultPlayerButton(Icons.Rounded.SkipNext, labels.next, 34.dp, Color.White, onClick = viewModel::next, modifier = Modifier.size(52.dp))
+        DefaultPlayerButton(Icons.Rounded.SkipNext, labels.next, 28.dp, Color.White, onClick = viewModel::next, modifier = Modifier.size(52.dp))
         DefaultPlayerMode(
             if (state.repeatMode == RepeatMode.One) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
             labels.repeat,
@@ -456,7 +456,7 @@ private fun DefaultPlayerBottomBar(viewModel: PlayerViewModel) {
     val strings = LocalDerbisStrings.current
     val openPipeline = LocalOpenAudioPipeline.current
     Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 19.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, bottom = 10.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically
     ) {
