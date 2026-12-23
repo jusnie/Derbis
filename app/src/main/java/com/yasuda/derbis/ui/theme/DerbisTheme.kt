@@ -676,7 +676,7 @@ fun DerbisTheme(
         colorScheme = colorScheme,
         motionScheme = motionScheme,
         shapes = shapes,
-        typography = if (pixel) PixelTypography else if (DerbisIsSpotify) SpotifyTypography else if (DerbisIsAppleMusic) AppleMusicTypography else if (DerbisIsYouTubeMusic) YouTubeMusicTypography else if (prism) PrismTypography else derbisTypographyFor(fontPreset ?: activeFontPresetState.value),
+        typography = if (pixel) PixelTypography else if (DerbisIsSpotify) SpotifyTypography else if (DerbisIsAppleMusic) AppleMusicTypography else if (DerbisIsYouTubeMusic) YouTubeMusicTypography else if (prism) PrismTypography else if (DerbisIsDefaultSkin && fontPreset == null) DefaultSkinTypography else derbisTypographyFor(fontPreset ?: activeFontPresetState.value),
         content = {
             if (pixel) {
                 CompositionLocalProvider(
