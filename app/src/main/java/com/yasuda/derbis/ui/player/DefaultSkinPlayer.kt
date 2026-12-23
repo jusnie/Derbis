@@ -328,11 +328,7 @@ private fun DefaultPlayerSeek(trackId: String, positionMs: Long, durationMs: Lon
     SideEffect { sliderState.value = fraction }
     val shownMs = if (dragged != null) (fraction * durationMs).toLong() else positionMs
     val spec by rememberPlayerAudioSpec()
-    val quality = remember(spec) {
-        listOf(playerAudioBadgeLabel(spec), spec.bitrateKbps?.let { "$it kbps" }.orEmpty())
-            .filter { it.isNotBlank() }
-            .joinToString(" · ")
-    }
+    val bitrate = remember(spec) { spec.bitrateKbps?.let { "$it kbps" }.orEmpty() }
     val openPipeline = LocalOpenAudioPipeline.current
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 19.dp)) {
         Slider(
@@ -365,20 +361,31 @@ private fun DefaultPlayerSeek(trackId: String, positionMs: Long, durationMs: Lon
         )
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             DefaultPlayerTime(formatSeekbarMillis(shownMs), TextAlign.Start, Modifier.width(56.dp))
-            Box(
+            // The quality badge — OPUS, FLAC, HI-FI, LOSSLESS, DOLBY ATMOS — centred under the
+            // seekbar. It renders nothing until the stream resolves a quality worth naming.
+            Column(
                 modifier = Modifier
                     .weight(1f)
-                    .then(
-                        if (openPipeline != null && quality.isNotEmpty()) {
-                            Modifier.derbisPressable(onClick = openPipeline, role = Role.Button, pressedScale = DerbisPressScale.Row)
-                        } else {
-                            Modifier
-                        }
-                    )
                     .padding(vertical = 6.dp),
-                contentAlignment = Alignment.Center
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                DefaultPlayerTime(quality, TextAlign.Center, Modifier)
+                PlayerLiveQualityBadge(
+                    tint = Color.White.copy(alpha = 0.88f),
+                    containerColor = Color.White.copy(alpha = 0.12f),
+                    borderColor = Color.White.copy(alpha = 0.18f),
+                    onClick = openPipeline,
+                    modifier = Modifier
+                )
+                if (bitrate.isNotEmpty()) {
+                    Text(
+                        text = bitrate,
+                        color = Color.White.copy(alpha = 0.55f),
+                        fontSize = 9.sp,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
             DefaultPlayerTime(
                 "-" + formatSeekbarMillis((durationMs - shownMs).coerceAtLeast(0L)),
