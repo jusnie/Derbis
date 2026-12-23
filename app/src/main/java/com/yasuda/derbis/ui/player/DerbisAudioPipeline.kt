@@ -15,6 +15,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -76,7 +77,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yasuda.derbis.domain.DerbisAudioSettings
 import com.yasuda.derbis.domain.ReplayGainMode
 import com.yasuda.derbis.domain.Track
+import com.yasuda.derbis.feature.audio.DerbisAudioOptimization
 import com.yasuda.derbis.feature.audio.DerbisAudioOutputState
+import com.yasuda.derbis.feature.audio.derbisOutputClassOf
+import com.yasuda.derbis.feature.audio.label
+import com.yasuda.derbis.feature.audio.optimizedAudioSettings
 import com.yasuda.derbis.player.PlaybackService
 import com.yasuda.derbis.player.audio.DerbisDolbyAtmos
 import com.yasuda.derbis.player.audio.isDolbyAtmosStream
@@ -98,12 +103,16 @@ internal fun DerbisAudioPipelineCard(
     output: DerbisAudioOutputState,
     audioNormalization: Boolean = false,
     initiallyExpanded: Boolean = false,
+    /** Applies the device-optimised settings. Null hides the optimize control entirely. */
+    onApplyAudioSettings: ((DerbisAudioSettings) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     var expanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
+    var optimization by remember { mutableStateOf<DerbisAudioOptimization?>(null) }
     val spec by rememberPlayerAudioSpec()
     val badgeLabel = remember(spec) { playerAudioBadgeLabel(spec) }
     val outputName = output.active?.displayName?.takeIf { it.isNotBlank() } ?: "System output"
+    val outputClass = remember(output.active) { derbisOutputClassOf(output.active) }
     val pixel = DerbisIsPixel
     val cardShape = if (pixel) RectangleShape else RoundedCornerShape(18.dp)
     val accent = if (pixel) PixelPalette.cyan else DerbisCyan
@@ -173,13 +182,27 @@ internal fun DerbisAudioPipelineCard(
                 enter = fadeIn(tween(180)) + expandVertically(tween(240)),
                 exit = fadeOut(tween(140)) + shrinkVertically(tween(200))
             ) {
-                DerbisAudioPipelineStages(
-                    track = track,
-                    audioSettings = audioSettings,
-                    output = output,
-                    audioNormalization = audioNormalization,
-                    accent = accent
-                )
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    if (onApplyAudioSettings != null) {
+                        DerbisPipelineOptimizeRow(
+                            outputClassLabel = outputClass.label(),
+                            accent = accent,
+                            optimization = optimization,
+                            onOptimize = {
+                                val result = optimizedAudioSettings(output.active, audioSettings)
+                                optimization = result
+                                onApplyAudioSettings(result.settings)
+                            }
+                        )
+                    }
+                    DerbisAudioPipelineStages(
+                        track = track,
+                        audioSettings = audioSettings,
+                        output = output,
+                        audioNormalization = audioNormalization,
+                        accent = accent
+                    )
+                }
             }
         }
     }
@@ -378,6 +401,89 @@ internal fun DerbisAudioPipelineStages(
                 DerbisPipelineRow("Volume", "${output.volumePercent}%")
                 player?.audioSessionId?.takeIf { it > 0 }?.let {
                     DerbisPipelineRow("Audio Session", it.toString())
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The pipeline's device-aware optimize control: one tap re-tunes the audio chain for whatever the
+ * music is actually coming out of — DAC, wired headphones, Bluetooth headset or speaker — and
+ * spells out every knob it moved instead of silently changing the sound.
+ */
+@Composable
+private fun DerbisPipelineOptimizeRow(
+    outputClassLabel: String,
+    accent: Color,
+    optimization: DerbisAudioOptimization?,
+    onOptimize: () -> Unit
+) {
+    val pixel = DerbisIsPixel
+    Column(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 4.dp)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(if (pixel) RectangleShape else RoundedCornerShape(14.dp))
+                .background(accent.copy(alpha = 0.14f))
+                .border(
+                    BorderStroke(1.dp, accent.copy(alpha = 0.34f)),
+                    if (pixel) RectangleShape else RoundedCornerShape(14.dp)
+                )
+                .clickable(role = Role.Button, onClick = onOptimize)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Tune,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(18.dp)
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Optimize for $outputClassLabel",
+                    color = DerbisText,
+                    fontSize = 13.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "Tunes the pipeline to the device you are listening on",
+                    color = DerbisMuted,
+                    fontSize = 11.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
+        optimization?.let { result ->
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 10.dp, bottom = 2.dp)
+            ) {
+                Text(
+                    text = result.headline.uppercase(Locale.ROOT),
+                    color = accent,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.7.sp,
+                    modifier = Modifier.padding(bottom = 4.dp)
+                )
+                result.changes.forEach { change ->
+                    Text(
+                        text = buildAnnotatedString {
+                            withStyle(SpanStyle(color = accent)) { append("• ") }
+                            withStyle(SpanStyle(color = DerbisMuted)) { append(change) }
+                        },
+                        fontSize = 11.5.sp,
+                        lineHeight = 15.5.sp,
+                        modifier = Modifier.padding(vertical = 1.dp)
+                    )
                 }
             }
         }

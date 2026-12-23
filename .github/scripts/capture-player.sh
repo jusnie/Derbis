@@ -10,7 +10,7 @@ adb shell wm size 1080x2340
 adb shell wm density 420
 adb shell settings put system font_scale 1.0
 adb install -r app/build/outputs/apk/debug/app-debug.apk
-for skin in default default-home default-media app-home app-library app-album app-artist app-lyrics app-queue app-queue-menu glass apple; do
+for skin in default default-home default-media default-pipeline app-home app-library app-album app-artist app-lyrics app-queue app-queue-menu glass apple; do
   adb shell am force-stop "$package"
   adb logcat -c || true
   adb shell pm grant "$package" android.permission.POST_NOTIFICATIONS || true
@@ -53,6 +53,24 @@ for skin in default default-home default-media app-home app-library app-album ap
     done
     if timeout 20s adb logcat -d -s AndroidRuntime | grep -q "FATAL EXCEPTION"; then
       echo "::error::App crashed ($skin)"
+      exit 1
+    fi
+    continue
+  fi
+  # default-pipeline: tap the quality badge under the seekbar so the audio pipeline sheet is
+  # captured as it really opens, then tap the device optimize row inside it.
+  if [[ "$skin" == "default-pipeline" ]]; then
+    sleep 3
+    timeout 20s adb shell input tap 540 1700 || true
+    sleep 5
+    timeout 15s adb exec-out screencap -p > "audit-output/player-audit/$skin-player.png"
+    timeout 20s adb shell input tap 540 1160 || true
+    sleep 4
+    timeout 15s adb exec-out screencap -p > "audit-output/player-audit/$skin-player-2.png"
+    timeout 20s adb pull "/sdcard/Android/data/$package/files/player-audit-source.txt" "audit-output/player-audit/$skin-source.txt" || true
+    timeout 15s adb logcat -d -s AndroidRuntime > "audit-output/player-audit/$skin-runtime.txt"
+    if [[ "$status" != ready ]]; then
+      echo "::error::Native player did not become ready ($skin): $status"
       exit 1
     fi
     continue

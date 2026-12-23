@@ -68,6 +68,8 @@ internal fun TechnicalAudioInfoSheet(
     track: Track,
     audioSettings: DerbisAudioSettings,
     audioNormalization: Boolean,
+    /** Applies device-optimised audio settings from the pipeline card. Null hides the control. */
+    onApplyAudioSettings: ((DerbisAudioSettings) -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     val strings = LocalDerbisStrings.current
@@ -187,6 +189,7 @@ internal fun TechnicalAudioInfoSheet(
                 output = output,
                 audioNormalization = audioNormalization,
                 initiallyExpanded = true,
+                onApplyAudioSettings = onApplyAudioSettings,
                 modifier = Modifier.padding(top = 14.dp)
             )
 

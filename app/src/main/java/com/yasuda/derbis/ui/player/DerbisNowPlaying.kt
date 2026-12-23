@@ -2156,6 +2156,7 @@ private fun DerbisNowPlayingContent(
                 track = track,
                 audioSettings = state.audioSettings,
                 audioNormalization = state.audioNormalization,
+                onApplyAudioSettings = viewModel::applyAudioSettings,
                 onDismiss = { showTechnicalAudioInfo = false }
             )
         }

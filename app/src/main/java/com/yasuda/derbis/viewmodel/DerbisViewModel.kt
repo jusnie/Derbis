@@ -5055,6 +5055,15 @@ class DerbisViewModel(application: Application) : AndroidViewModel(application) 
         updateAudioSettings(_state.value.audioSettings.copy(aaudioOutputEnabled = value))
     }
 
+    /**
+     * Applies a whole audio settings object at once — used by the audio pipeline's device
+     * optimizer, which moves several knobs together and would otherwise race the individual
+     * setters against each other.
+     */
+    fun applyAudioSettings(next: DerbisAudioSettings) {
+        updateAudioSettings(next)
+    }
+
     private fun updateAudioSettings(next: DerbisAudioSettings, audioNormalization: Boolean = _state.value.audioNormalization) {
         val normalized = next.normalized()
         audioSettingsPersistJob?.cancel()
