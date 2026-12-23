@@ -18,6 +18,7 @@ import com.yasuda.derbis.data.youtubemusic.YoutubeMusicHomeSource
 import com.yasuda.derbis.domain.AlbumHit
 import com.yasuda.derbis.domain.ArtistExclusions
 import com.yasuda.derbis.domain.BatchDownload
+import com.yasuda.derbis.domain.DerbisAudioSettings
 import com.yasuda.derbis.domain.PlaylistHit
 import com.yasuda.derbis.domain.ArtistHit
 import com.yasuda.derbis.domain.ChartRegion
@@ -514,6 +515,9 @@ class PlayerViewModel(root: DerbisViewModel) : DerbisScreenViewModel(root, ::pla
     }
     fun openArtist(hit: ArtistHit) = root.openArtistFromPlayer(hit)
     fun openAudioQualityPanel() = root.openAudioQualityPanel()
+
+    /** Applies a whole audio settings object — used by the audio pipeline's device optimizer. */
+    fun applyAudioSettings(next: DerbisAudioSettings) = root.applyAudioSettings(next)
     fun openJam() = root.openJam()
     fun openLyrics() = root.openLyrics()
     fun openQueue() = root.openQueue()
