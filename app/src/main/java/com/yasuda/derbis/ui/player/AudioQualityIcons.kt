@@ -168,7 +168,9 @@ internal fun PlayerLiveQualityBadge(
     containerColor: Color = Color.White.copy(alpha = 0.12f),
     borderColor: Color = Color.White.copy(alpha = 0.18f),
     onClick: (() -> Unit)? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Larger type and chrome for hero placements like the Default player's seekbar. */
+    large: Boolean = false
 ) {
     val spec by rememberPlayerAudioSpec()
     val label = remember(spec) { playerAudioBadgeLabel(spec) }
@@ -190,22 +192,22 @@ internal fun PlayerLiveQualityBadge(
                     Modifier.clickable(role = Role.Button, onClick = effectiveOnClick)
                 } else Modifier
             )
-            .padding(horizontal = 8.dp, vertical = 3.dp),
+            .padding(horizontal = if (large) 10.dp else 8.dp, vertical = if (large) 4.dp else 3.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp)
+        horizontalArrangement = Arrangement.spacedBy(if (large) 6.dp else 5.dp)
     ) {
         audioQualityBadgeDrawableRes(label)?.let { iconRes ->
             AudioQualityVectorBadgeIcon(
                 drawableRes = iconRes,
                 tint = resolvedTint,
-                height = 10.dp,
+                height = if (large) 13.dp else 10.dp,
                 isPlaying = isPlaying
             )
         }
         Text(
             text = label.uppercase(Locale.ROOT),
             color = resolvedTint,
-            fontSize = 10.sp,
+            fontSize = if (large) 11.5.sp else 10.sp,
             fontWeight = FontWeight.SemiBold,
             letterSpacing = 0.7.sp,
             maxLines = 1,

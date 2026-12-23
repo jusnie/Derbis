@@ -370,11 +370,12 @@ private fun DefaultPlayerSeek(trackId: String, positionMs: Long, durationMs: Lon
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 PlayerLiveQualityBadge(
-                    tint = Color.White.copy(alpha = 0.88f),
-                    containerColor = Color.White.copy(alpha = 0.12f),
-                    borderColor = Color.White.copy(alpha = 0.18f),
+                    tint = Color.White.copy(alpha = 0.95f),
+                    containerColor = Color.White.copy(alpha = 0.16f),
+                    borderColor = Color.White.copy(alpha = 0.30f),
                     onClick = openPipeline,
-                    modifier = Modifier
+                    modifier = Modifier,
+                    large = true
                 )
                 if (bitrate.isNotEmpty()) {
                     Text(

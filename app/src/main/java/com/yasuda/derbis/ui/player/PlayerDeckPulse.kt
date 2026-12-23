@@ -1176,24 +1176,39 @@ private fun nightChipLabelsFit(
     needed <= available.toPx()
 }
 
+/**
+ * Audit/preview seam: when provided, every quality badge reads this fixture spec instead of
+ * the live player. Null (every real composition) keeps the live spec pipeline untouched.
+ */
+internal val LocalPlayerAudioSpecOverride =
+    androidx.compose.runtime.staticCompositionLocalOf<PlayerAudioSpec?> { null }
+
 @Composable
 internal fun rememberPlayerAudioSpec(): State<PlayerAudioSpec> {
+    val override = LocalPlayerAudioSpecOverride.current
     val player by PlaybackService.activePlayerFlow.collectAsStateWithLifecycle()
-    val spec = remember { mutableStateOf(PlayerAudioSpec()) }
-    DisposableEffect(player) {
+    val spec = remember { mutableStateOf(override ?: PlayerAudioSpec()) }
+    DisposableEffect(player, override) {
         val current = player
-        if (current == null) {
-            spec.value = PlayerAudioSpec()
-            onDispose { }
-        } else {
-            val listener = object : Player.Listener {
-                override fun onTracksChanged(tracks: Tracks) {
-                    spec.value = playerAudioSpecOf(tracks)
-                }
+        when {
+            override != null -> {
+                spec.value = override
+                onDispose { }
             }
-            spec.value = playerAudioSpecOf(current.currentTracks)
-            current.addListener(listener)
-            onDispose { current.removeListener(listener) }
+            current == null -> {
+                spec.value = PlayerAudioSpec()
+                onDispose { }
+            }
+            else -> {
+                val listener = object : Player.Listener {
+                    override fun onTracksChanged(tracks: Tracks) {
+                        spec.value = playerAudioSpecOf(tracks)
+                    }
+                }
+                spec.value = playerAudioSpecOf(current.currentTracks)
+                current.addListener(listener)
+                onDispose { current.removeListener(listener) }
+            }
         }
     }
     return spec

@@ -22,6 +22,8 @@ import com.yasuda.derbis.domain.PlayerVisualMode
 import com.yasuda.derbis.domain.ReleaseType
 import com.yasuda.derbis.domain.Track
 import com.yasuda.derbis.ui.player.DerbisNowPlaying
+import com.yasuda.derbis.ui.player.LocalPlayerAudioSpecOverride
+import com.yasuda.derbis.ui.player.PlayerAudioSpec
 import com.yasuda.derbis.ui.player.PlayerCollapseActions
 import com.yasuda.derbis.ui.player.rememberPlayerMorphAnchors
 import com.yasuda.derbis.ui.theme.DerbisTheme
@@ -96,7 +98,8 @@ class PlayerAuditActivity : ComponentActivity() {
                         "Skin: $skin\nTrack: ${track.title}\nArtist: ${track.artist}\nAlbum: ${track.album}\n" +
                         "Artwork: ${preferredPlayerArtworkUrl(track)}\nPosition: fixed 1000ms; playback paused.\n" +
                         "Lyrics unavailable in this catalog-only capture; no synthetic lyric supplied.\n" +
-                        "Fixture: ${if (cachedFixture != null) "device cache" else "live fetch"}\n"
+                        "Fixture: ${if (cachedFixture != null) "device cache" else "live fetch"}\n" +
+                        "Quality badge spec: audit fixture (FLAC 96kHz 1411kbps) — CI cannot resolve a live stream.\n"
                 )
                 if (requested.startsWith("app-")) {
                     root.completeOnboarding("Audit", emptySet(), "en")
@@ -127,20 +130,24 @@ class PlayerAuditActivity : ComponentActivity() {
                     status.writeText("ready")
                     return@launch
                 }
-                // Start real playback so the live quality badge under the seekbar has an actual
-                // stream spec to name — the badge reads PlaybackService, not the injected state.
+                // Start real playback so the transport behaves like production, and hand the
+                // quality badge a deterministic fixture spec: CI cannot resolve a real stream,
+                // so without the override the badge (which reads PlaybackService) would never
+                // render in this capture.
                 root.playFrom(albumTracks, track)
                 setContent {
-                    DerbisTheme(animationsEnabled = false) {
-                        val anchors = rememberPlayerMorphAnchors { 1f }
-                        state?.let { rendered ->
-                            DerbisNowPlaying(
-                                viewModel = player,
-                                state = rendered,
-                                morphAnchors = anchors,
-                                morphActive = { false },
-                                collapseActions = PlayerCollapseActions({}, {}, {}, {})
-                            )
+                    androidx.compose.runtime.CompositionLocalProvider(LocalPlayerAudioSpecOverride provides auditQualityFixture) {
+                        DerbisTheme(animationsEnabled = false) {
+                            val anchors = rememberPlayerMorphAnchors { 1f }
+                            state?.let { rendered ->
+                                DerbisNowPlaying(
+                                    viewModel = player,
+                                    state = rendered,
+                                    morphAnchors = anchors,
+                                    morphActive = { false },
+                                    collapseActions = PlayerCollapseActions({}, {}, {}, {})
+                                )
+                            }
                         }
                     }
                 }
@@ -248,6 +255,16 @@ class PlayerAuditActivity : ComponentActivity() {
     }
 
 }
+
+/** Deterministic audit fixture for the live quality badge: a FLAC stream at 96 kHz. */
+private val auditQualityFixture = PlayerAudioSpec(
+    codec = "FLAC",
+    bitrateKbps = 1411,
+    sampleRateHz = 96_000,
+    channels = 2,
+    mimeType = "audio/flac",
+    codecString = "flac"
+)
 
 private fun AlbumHit.toAuditJson(): JSONObject = JSONObject().apply {
     put("title", title); put("artist", artist); put("year", year); put("thumbnailUrl", thumbnailUrl); put("query", query)
