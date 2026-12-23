@@ -8519,7 +8519,6 @@ private fun QueueReferenceModeButton(icon: ImageVector, label: String, active: B
     }
 }
 
-@Composable
 /**
  * Default skin queue seekbar — the same circular accent thumb and thicker rounded track the
  * Default player got after "don't make like this", applied to the queue's playback rail. The
@@ -8616,6 +8615,7 @@ private fun DefaultQueueSeekbar(
     }
 }
 
+@Composable
 private fun QueueReferencePlaybackRail(
     state: DerbisUiState,
     accent: Color,
