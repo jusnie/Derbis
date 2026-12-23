@@ -53,7 +53,7 @@ class PlayerAuditActivity : ComponentActivity() {
         status.writeText("loading")
         val requested = intent.getStringExtra("skin").orEmpty()
         val skin = when (requested) {
-            "default", "default-home", "default-media", "app-home", "app-library", "app-album", "app-artist", "app-lyrics", "app-queue" -> DerbisSkin.Default
+            "default", "default-home", "default-media", "app-home", "app-library", "app-album", "app-artist", "app-lyrics", "app-queue", "app-queue-menu" -> DerbisSkin.Default
             "spotify" -> DerbisSkin.SpotifyStyle
             "apple" -> DerbisSkin.AppleMusicStyle
             else -> DerbisSkin.LiquidGlass
@@ -116,8 +116,10 @@ class PlayerAuditActivity : ComponentActivity() {
                             root.openPlayerScreen()
                             root.openLyrics()
                         }
-                        "app-queue" -> {
-                            // Exactly what tapping the Default player's queue button does.
+                        "app-queue", "app-queue-menu" -> {
+                            // Exactly what tapping the Default player's queue button does. The
+                            // -menu variant is captured after the audit script taps the row's
+                            // overflow button, so the track action sheet is on screen.
                             root.openPlayerScreen()
                             root.openQueue()
                         }

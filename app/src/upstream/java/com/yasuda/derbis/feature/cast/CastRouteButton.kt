@@ -7,11 +7,15 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Cast
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.unit.dp
@@ -46,10 +50,23 @@ fun CastRouteButton(modifier: Modifier = Modifier, tint: Color = Color.White.cop
         CompositionLocalProvider(
             LocalContentColor provides if (pixel) PixelPalette.text else tint
         ) {
-            Media3RouteButton(
+            // Media3's route button draws its glyph through a platform view, which rasterizes it
+            // and leaves visibly rough edges at player sizes. The icon is now drawn as a Compose
+            // vector, which stays smooth, and the real Media3 button sits invisible on top purely
+            // to keep the route-chooser behaviour and accessibility wiring.
+            Icon(
+                imageVector = Icons.Rounded.Cast,
+                contentDescription = null,
+                tint = LocalContentColor.current,
                 modifier = Modifier
                     .fillMaxSize()
+                    .padding(if (pixel) 6.dp else 4.dp)
+            )
+            Media3RouteButton(
+                modifier = Modifier
+                    .matchParentSize()
                     .padding(4.dp)
+                    .alpha(0f)
             )
         }
     }

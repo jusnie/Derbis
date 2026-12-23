@@ -103,8 +103,8 @@ internal fun AudioQualityVectorBadgeIcon(
                     label = "dolby-atmos-pulse"
                 )
                 Modifier.graphicsLayer {
-                    scaleX = 0.93f + 0.14f * pulse
-                    scaleY = 0.95f + 0.10f * pulse
+                    // Opacity only: scaling the layer resamples the vector and softens its edges.
+                    translationY = (-0.5f + 1.0f * pulse) * density
                     alpha = 0.74f + 0.26f * pulse
                 }
             }
@@ -120,7 +120,7 @@ internal fun AudioQualityVectorBadgeIcon(
                     label = "lossless-wave-pulse"
                 )
                 Modifier.graphicsLayer {
-                    scaleY = 0.82f + 0.32f * wave
+                    // Opacity + sub-pixel drift keep the strokes crisp; no layer scaling.
                     translationX = (-0.9f + 1.8f * wave) * density
                     alpha = 0.78f + 0.22f * wave
                 }
@@ -137,9 +137,8 @@ internal fun AudioQualityVectorBadgeIcon(
                     label = "hires-resonance-pulse"
                 )
                 Modifier.graphicsLayer {
-                    val scale = 0.90f + 0.20f * resonance
-                    scaleX = scale
-                    scaleY = scale
+                    // Opacity + sub-pixel drift keep the strokes crisp; no layer scaling.
+                    translationY = (-0.6f + 1.2f * resonance) * density
                     alpha = 0.72f + 0.28f * resonance
                 }
             }

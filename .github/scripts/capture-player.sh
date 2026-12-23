@@ -10,7 +10,7 @@ adb shell wm size 1080x2340
 adb shell wm density 420
 adb shell settings put system font_scale 1.0
 adb install -r app/build/outputs/apk/debug/app-debug.apk
-for skin in default default-home default-media app-home app-library app-album app-artist app-lyrics app-queue glass apple; do
+for skin in default default-home default-media app-home app-library app-album app-artist app-lyrics app-queue app-queue-menu glass apple; do
   adb shell am force-stop "$package"
   adb logcat -c || true
   adb shell pm grant "$package" android.permission.POST_NOTIFICATIONS || true
@@ -27,6 +27,13 @@ for skin in default default-home default-media app-home app-library app-album ap
   done
   sleep 15
   if [[ "$skin" == app-* ]]; then
+    # The -menu variants actually tap the overflow (3-dot) button so the sheet it opens is
+    # captured as its own UI rather than being inferred from the queue screen.
+    if [[ "$skin" == *-menu ]]; then
+      sleep 3
+      timeout 20s adb shell input tap 930 355 || true
+      sleep 5
+    fi
     {
       echo "status=$status"
       timeout 20s adb shell top -b -n 1 -m 12 || echo "top failed $?"
