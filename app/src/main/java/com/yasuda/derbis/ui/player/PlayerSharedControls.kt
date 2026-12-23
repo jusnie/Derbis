@@ -19,11 +19,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.VolumeDown
@@ -64,6 +67,11 @@ internal fun PlayerOutputVolume(
     activeColor: Color = PlayerInk,
     trackColor: Color = PlayerBadge,
     condensed: Boolean = false,
+    /**
+     * Renders the condensed volume rail as one solid line — no knob and no thumb/track gap —
+     * instead of the default knob-plus-gapped-track treatment.
+     */
+    solidLine: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val label = LocalDerbisStrings.current.volume
@@ -107,16 +115,38 @@ internal fun PlayerOutputVolume(
                     apply(value)
                 },
                 colors = sliderColors,
-                thumb = { Box(Modifier.size(8.dp).background(activeColor, CircleShape)) },
+                thumb = {
+                    if (solidLine) Spacer(Modifier.size(0.dp))
+                    else Box(Modifier.size(8.dp).background(activeColor, CircleShape))
+                },
                 track = { state ->
-                    SliderDefaults.Track(
-                        sliderState = state,
-                        colors = sliderColors,
-                        modifier = Modifier.height(6.dp),
-                        drawStopIndicator = null,
-                        thumbTrackGapSize = 4.dp,
-                        trackInsideCornerSize = 3.dp
-                    )
+                    if (solidLine) {
+                        // One solid rounded line: no knob, no thumb-to-track gap.
+                        val filled = state.value.coerceIn(0f, 1f)
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(4.dp)
+                                .clip(CircleShape)
+                                .background(trackColor)
+                        ) {
+                            Box(
+                                Modifier
+                                    .fillMaxWidth(filled)
+                                    .fillMaxHeight()
+                                    .background(activeColor)
+                            )
+                        }
+                    } else {
+                        SliderDefaults.Track(
+                            sliderState = state,
+                            colors = sliderColors,
+                            modifier = Modifier.height(6.dp),
+                            drawStopIndicator = null,
+                            thumbTrackGapSize = 4.dp,
+                            trackInsideCornerSize = 3.dp
+                        )
+                    }
                 },
                 modifier = Modifier.weight(1f).height(DerbisPlayerDesign.MinimumTouchTarget)
                     .semantics { contentDescription = label }

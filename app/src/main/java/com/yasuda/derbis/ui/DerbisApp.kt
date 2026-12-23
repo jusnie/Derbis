@@ -7980,6 +7980,43 @@ private fun QueueOverlay(
 
     val currentTrack = state.currentTrack ?: currentQueueEntry?.track
     val queueFocusTrack = upcomingEntries.firstOrNull()?.track ?: currentTrack
+    // Endless listening card — shared by the skins that keep it above the playing row and by
+    // Default, which places it at the top of Up Next. Default runs it with no outline.
+    val endlessListeningCard: @Composable () -> Unit = {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(22.dp))
+                .background(Color.White.copy(alpha = 0.10f))
+                .then(
+                    if (DerbisIsDefaultSkin) Modifier
+                    else Modifier.border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(22.dp))
+                )
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(
+                    strings.continuousRadio,
+                    color = Color.White,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    strings.continuousRadioSubtitle,
+                    color = Color.White.copy(alpha = 0.68f),
+                    fontSize = 12.5.sp,
+                    lineHeight = 17.sp
+                )
+            }
+            QueueEndlessToggle(
+                checked = state.radioEnabled,
+                accent = queueAccent,
+                onToggle = onToggleRadio
+            )
+        }
+    }
     if (DerbisIsLiquidGlass) {
         LiquidGlassQueueOverlay(
             state = state,
@@ -8092,6 +8129,7 @@ private fun QueueOverlay(
                     }
                     QueueGlassCloseButton(
                         contentDescription = strings.close,
+                        borderless = DerbisIsDefaultSkin,
                         onClick = onClose
                     )
                 }
@@ -8144,38 +8182,13 @@ private fun QueueOverlay(
                         }
                     }
                 }
-                // Endless listening card (mock) — wired to the real endless-radio engine.
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(Color.White.copy(alpha = 0.10f))
-                        .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(22.dp))
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(
-                            strings.continuousRadio,
-                            color = Color.White,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            strings.continuousRadioSubtitle,
-                            color = Color.White.copy(alpha = 0.68f),
-                            fontSize = 12.5.sp,
-                            lineHeight = 17.sp
-                        )
-                    }
-                    QueueEndlessToggle(
-                        checked = state.radioEnabled,
-                        accent = queueAccent,
-                        onToggle = onToggleRadio
-                    )
+                // Endless listening card (mock) — wired to the real endless-radio engine. Default
+                // moves it to the top of the Up Next list below, so only the other skins keep it
+                // here above the playing row.
+                if (!DerbisIsDefaultSkin) {
+                    endlessListeningCard()
+                    Spacer(modifier = Modifier.height(12.dp))
                 }
-                Spacer(modifier = Modifier.height(12.dp))
                 currentTrack?.let { playingTrack ->
                     // Style spec: "show.current.row.background = false" — Default keeps the
                     // playing track as a flat row, with no card fill or outline behind it.
@@ -8227,6 +8240,13 @@ private fun QueueOverlay(
                     contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(0.dp)
                 ) {
+                    // Default keeps Endless listening at the top of Up Next instead of above the
+                    // playing row.
+                    if (DerbisIsDefaultSkin) {
+                        item(contentType = "queue-endless") {
+                            Box(modifier = Modifier.padding(bottom = 6.dp)) { endlessListeningCard() }
+                        }
+                    }
                     if (upcomingEntries.isNotEmpty()) {
                         item(contentType = "queue-section-header") {
                             QueueSectionHeader(
@@ -8520,10 +8540,9 @@ private fun QueueReferenceModeButton(icon: ImageVector, label: String, active: B
 }
 
 /**
- * Default skin queue seekbar — the same circular accent thumb and thicker rounded track the
- * Default player got after "don't make like this", applied to the queue's playback rail. The
- * Apple-style rail used a 1dp spacer as its thumb (effectively no thumb) and a flat line. The
- * style spec keeps remaining time visible, so the times read elapsed / -remaining.
+ * Default skin queue seekbar: one solid rounded line — no knob, no thumb-to-track gap. The rail is
+ * the track's own white 22% line and the artwork accent fills it, thickening slightly while
+ * dragged. The style spec keeps remaining time visible, so the times read elapsed / -remaining.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -8538,13 +8557,11 @@ private fun DefaultQueueSeekbar(
     val strings = LocalDerbisStrings.current
     var dragged by remember(durationMs) { mutableStateOf<Float?>(null) }
     val played = if (durationMs > 0L) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
-    val buffered = if (durationMs > 0L) (bufferedMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
     val fraction = dragged ?: played
     val sliderState = rememberSliderState(value = fraction, trackRange = 0f..1f)
     SideEffect { sliderState.value = fraction }
     val shownMs = if (dragged != null) (fraction * durationMs).toLong() else positionMs
-    val thumbSize by animateDpAsState(if (dragged != null) 18.dp else 14.dp, label = "default-queue-thumb")
-    val trackHeight by animateDpAsState(if (dragged != null) 8.dp else 6.dp, label = "default-queue-track")
+    val trackHeight by animateDpAsState(if (dragged != null) 7.dp else 5.dp, label = "default-queue-track")
     Column(modifier = modifier.fillMaxWidth()) {
         Slider(
             state = sliderState,
@@ -8558,14 +8575,7 @@ private fun DefaultQueueSeekbar(
                 .fillMaxWidth()
                 .heightIn(min = 36.dp)
                 .semantics { contentDescription = strings.gestureActionSeek },
-            thumb = {
-                Box(
-                    Modifier
-                        .size(thumbSize)
-                        .background(accent, CircleShape)
-                        .border(2.dp, Color.White.copy(alpha = 0.90f), CircleShape)
-                )
-            },
+            thumb = { Spacer(Modifier.size(0.dp)) },
             track = {
                 Box(
                     modifier = Modifier
@@ -8574,18 +8584,10 @@ private fun DefaultQueueSeekbar(
                         .clip(CircleShape)
                         .background(Color.White.copy(alpha = 0.22f))
                 ) {
-                    if (buffered > 0f) {
-                        Box(
-                            Modifier
-                                .fillMaxWidth(buffered)
-                                .height(trackHeight)
-                                .background(Color.White.copy(alpha = 0.30f))
-                        )
-                    }
                     Box(
                         Modifier
                             .fillMaxWidth(fraction)
-                            .height(trackHeight)
+                            .fillMaxHeight()
                             .background(accent)
                     )
                 }
@@ -8689,7 +8691,9 @@ private fun QueueReferencePlaybackRail(
             mutedColor = Color.White.copy(alpha = 0.72f),
             activeColor = Color.White,
             trackColor = Color.White.copy(alpha = 0.28f),
-            condensed = true
+            condensed = true,
+            // Default: one solid line, matching the runtime seekbar above it.
+            solidLine = DerbisIsDefaultSkin
         )
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -32177,13 +32181,13 @@ internal fun formatQueueDuration(durationMs: Long): String {
 }
 
 @Composable
-private fun QueueGlassCloseButton(contentDescription: String, onClick: () -> Unit) {
+private fun QueueGlassCloseButton(contentDescription: String, borderless: Boolean = false, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .size(38.dp)
             .clip(CircleShape)
             .background(Color.White.copy(alpha = 0.14f))
-            .border(1.dp, Color.White.copy(alpha = 0.22f), CircleShape)
+            .then(if (borderless) Modifier else Modifier.border(1.dp, Color.White.copy(alpha = 0.22f), CircleShape))
             .clickable(role = Role.Button, onClickLabel = contentDescription) { onClick() }
             .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center
