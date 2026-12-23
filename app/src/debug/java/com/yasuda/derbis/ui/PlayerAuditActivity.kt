@@ -127,6 +127,9 @@ class PlayerAuditActivity : ComponentActivity() {
                     status.writeText("ready")
                     return@launch
                 }
+                // Start real playback so the live quality badge under the seekbar has an actual
+                // stream spec to name — the badge reads PlaybackService, not the injected state.
+                root.playFrom(albumTracks, track)
                 setContent {
                     DerbisTheme(animationsEnabled = false) {
                         val anchors = rememberPlayerMorphAnchors { 1f }
