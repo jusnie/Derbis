@@ -18,7 +18,6 @@ import com.yasuda.derbis.data.youtubemusic.YoutubeMusicHomeSource
 import com.yasuda.derbis.domain.AlbumHit
 import com.yasuda.derbis.domain.ArtistExclusions
 import com.yasuda.derbis.domain.BatchDownload
-import com.yasuda.derbis.domain.DerbisAudioSettings
 import com.yasuda.derbis.domain.PlaylistHit
 import com.yasuda.derbis.domain.ArtistHit
 import com.yasuda.derbis.domain.ChartRegion
