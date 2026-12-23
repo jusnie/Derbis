@@ -206,7 +206,8 @@ internal fun Modifier.dockLinkedClip(elevation: Dp, rim: Color, shape: () -> Sha
         spotShadowColor = DockLinkSpotShadow
     }.drawWithContent {
         drawContent()
-        if (rim.alpha > 0f) {
+        // The Default skin's bar is pure glass: no rim stroke around the dock shape.
+        if (rim.alpha > 0f && !DerbisIsDefaultSkin) {
             drawOutline(
                 outline = shape().createOutline(size, layoutDirection, this),
                 color = rim,
@@ -385,6 +386,19 @@ private fun buildNavColors(scheme: ColorScheme, capsule: Boolean, tuning: NavTun
     val mark = accent.navReadableOn(surface, NavIconContrast)
     val inactiveBase = if (tuning.indicator == NavIndicator.None) palette.content else palette.variant
     val inactive = inactiveBase.navAlphaReadableOn(surface, tuning.inactiveAlpha / 100f, NavIconContrast)
+    // The Default skin's dock marks are green-black per the ported style: the selection
+    // pill is a green-black slab and the icon borders and labels are a clean green,
+    // not the scheme's blue accent pair.
+    val defaultMark = Color(0xFF3DDC84)
+    val defaultIndicator = Color(0xFF0E2A18)
+    val resolvedIndicator = if (DerbisIsDefaultSkin) defaultIndicator else indicator
+    val resolvedOnIndicator = if (DerbisIsDefaultSkin) {
+        defaultMark
+    } else {
+        onIndicatorSeed.navReadableOn(indicator, NavTextContrast)
+    }
+    val resolvedMark = if (DerbisIsDefaultSkin) defaultMark else mark
+    val resolvedMarkText = if (DerbisIsDefaultSkin) defaultMark else mark.navReadableOn(surface, NavTextContrast)
     return NavColors(
         surface = surface,
         raised = palette.raised,
@@ -393,10 +407,10 @@ private fun buildNavColors(scheme: ColorScheme, capsule: Boolean, tuning: NavTun
             isLight -> Color.Black.copy(alpha = 0.08f)
             else -> Color.White.copy(alpha = 0.10f)
         },
-        indicator = indicator,
-        onIndicator = onIndicatorSeed.navReadableOn(indicator, NavTextContrast),
-        mark = mark,
-        markText = mark.navReadableOn(surface, NavTextContrast),
+        indicator = resolvedIndicator,
+        onIndicator = resolvedOnIndicator,
+        mark = resolvedMark,
+        markText = resolvedMarkText,
         inactive = inactive,
         inactiveText = inactive.navAlphaReadableOn(surface, inactive.alpha, NavTextContrast),
         accentWash = accent.copy(alpha = if (isLight) 0.10f else 0.14f),
@@ -489,7 +503,13 @@ internal fun StyledDockSurface(
             .drawBehind {
                 if (wash.alpha > 0f) drawRect(Brush.verticalGradient(0f to wash, 0.5f to Color.Transparent))
             }
-            .then(if (style == NavStyle.YtMusic) Modifier else Modifier.border(DerbisPlayerDesign.Hairline, colors.rim, shape)),
+            .then(
+                if (style == NavStyle.YtMusic || DerbisIsDefaultSkin) {
+                    Modifier
+                } else {
+                    Modifier.border(DerbisPlayerDesign.Hairline, colors.rim, shape)
+                }
+            ),
         content = content
     )
 }
@@ -514,7 +534,9 @@ private fun Modifier.navBackground(
             shape = shape,
             tint = defaultGlassSurfaceTint(colors.isLight),
             fallback = Modifier.derbisLightweightGlass(shape, fallback, rim = true),
-            blurRadiusScale = if (DerbisIsDefaultSkin) 1.5f else 1f
+            blurRadiusScale = if (DerbisIsDefaultSkin) 2.2f else 1f,
+            smokeScale = if (DerbisIsDefaultSkin) 0.45f else 1f,
+            rimBorder = !DerbisIsDefaultSkin
         )
     }
 }
@@ -546,7 +568,10 @@ private fun Modifier.navCapsule(
 )
     .clip(shape)
     .navBackground(background, colors, opacity, shape)
-    .border(DerbisPlayerDesign.Hairline, colors.rim, shape)
+    .then(
+        // The Default skin's bar is pure glass: no hairline rim around the bar itself.
+        if (DerbisIsDefaultSkin) Modifier else Modifier.border(DerbisPlayerDesign.Hairline, colors.rim, shape)
+    )
 
 private fun navLabelRoom(mode: NavLabelMode): Dp = when (mode) {
     NavLabelMode.Always, NavLabelMode.ActiveOnly -> 16.dp

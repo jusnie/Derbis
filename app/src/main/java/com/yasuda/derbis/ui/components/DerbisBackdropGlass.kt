@@ -138,7 +138,11 @@ fun Modifier.derbisBackdropGlass(
     /** Optional accent used for the artwork bloom under the content (defaults off for callers without artwork). */
     bloom: Color? = null,
     /** Multiplier on the optical blur radius — bars and docks ask for a softer, smoother frost. */
-    blurRadiusScale: Float = 1f
+    blurRadiusScale: Float = 1f,
+    /** Multiplier on the smoked tint — lower values give clearer, more see-through glass. */
+    smokeScale: Float = 1f,
+    /** Whether to draw the specular rim stroke along the shape edge. */
+    rimBorder: Boolean = true
 ): Modifier {
     val backdrop = LocalDerbisAppBackdrop.current
         ?.takeUnless { DerbisGlassSafety.disabled }
@@ -195,19 +199,21 @@ fun Modifier.derbisBackdropGlass(
             Shadow(radius = radius, offset = offset, color = Color.Black.copy(alpha = strength))
         },
         onDrawSurface = {
-            if (!isLight) {
+            if (!isLight && smokeScale > 0f) {
                 drawRect(
                     brush = Brush.linearGradient(
                         colorStops = arrayOf(
-                            0.0f to Color(0xFF0A0C14).copy(alpha = if (prominentRim) 0.46f else 0.52f),
-                            0.55f to Color(0xFF07080E).copy(alpha = if (prominentRim) 0.54f else 0.60f),
-                            1.0f to Color(0xFF05060B).copy(alpha = if (prominentRim) 0.64f else 0.68f)
+                            0.0f to Color(0xFF0A0C14).copy(alpha = (if (prominentRim) 0.46f else 0.52f) * smokeScale),
+                            0.55f to Color(0xFF07080E).copy(alpha = (if (prominentRim) 0.54f else 0.60f) * smokeScale),
+                            1.0f to Color(0xFF05060B).copy(alpha = (if (prominentRim) 0.64f else 0.68f) * smokeScale)
                         )
                     ),
                     size = size
                 )
             }
-            if (surfaceTint != null) drawRect(color = surfaceTint, size = size)
+            if (surfaceTint != null && smokeScale > 0f) {
+                drawRect(color = surfaceTint.copy(alpha = surfaceTint.alpha * smokeScale), size = size)
+            }
             if (glow != null && size.maxDimension > 1f) {
                 drawRect(
                     brush = Brush.radialGradient(
@@ -235,7 +241,7 @@ fun Modifier.derbisBackdropGlass(
         },
         backdropScale = scale
     ).then(
-        Modifier.border(1.dp, sheen, shape)
+        if (rimBorder) Modifier.border(1.dp, sheen, shape) else Modifier
     )
 }
 
@@ -334,7 +340,11 @@ fun Modifier.derbisChromeGlass(
      *  dominant artwork colour; panels pass null and draw their own bloom. */
     bloom: Color? = null,
     /** Multiplier on the optical blur radius — bars and docks ask for a softer, smoother frost. */
-    blurRadiusScale: Float = 1f
+    blurRadiusScale: Float = 1f,
+    /** Multiplier on the smoked tint — lower values give clearer, more see-through glass. */
+    smokeScale: Float = 1f,
+    /** Whether to draw the specular rim stroke along the shape edge. */
+    rimBorder: Boolean = true
 ): Modifier = composed {
     val backdropShape = shape as? CornerBasedShape
     if (backdropShape != null && LocalDerbisAppBackdrop.current != null) {
@@ -342,7 +352,9 @@ fun Modifier.derbisChromeGlass(
             shape = backdropShape,
             tint = tint,
             bloom = bloom,
-            blurRadiusScale = blurRadiusScale
+            blurRadiusScale = blurRadiusScale,
+            smokeScale = smokeScale,
+            rimBorder = rimBorder
         )
     } else {
         this.then(fallback)
