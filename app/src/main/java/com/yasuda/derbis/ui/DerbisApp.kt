@@ -7554,6 +7554,23 @@ private val queueSelectionSaver = listSaver<Set<String>, String>(
     restore = { it.toSet() }
 )
 
+/** Default skin queue accent when the track carries no artwork accent (matches the nav marks). */
+private val DefaultQueueAccentFallback = Color(0xFF3DDC84)
+
+/** Style spec: "PLAYING FROM" header — 12sp / 900 / 20% tracking, colored from the artwork. */
+@Composable
+private fun DefaultQueueHeaderLabel(accent: Color, text: String) {
+    Text(
+        text = text.uppercase(),
+        color = accent,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.Black,
+        letterSpacing = 2.4.sp,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis
+    )
+}
+
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 private fun QueueOverlay(
@@ -7583,7 +7600,16 @@ private fun QueueOverlay(
 ) {
     val strings = LocalDerbisStrings.current
     val haptics = LocalDerbisHaptics.current
-    val queueAccent = rememberNowPlayingAccent(state.currentTrack, DerbisCyan)
+    // Style spec ("Tidal Buzz (Pre 2026)"): the queue's accent comes from the artwork, not the
+    // theme preset. Default reads the raw artwork accent; every other skin keeps the harmonized
+    // now-playing accent it has always used.
+    val queueAccent = if (DerbisIsDefaultSkin) {
+        remember(state.currentTrack?.id, state.currentTrack?.accentStart) {
+            state.currentTrack?.let { Color(it.accentStart) } ?: DefaultQueueAccentFallback
+        }
+    } else {
+        rememberNowPlayingAccent(state.currentTrack, DerbisCyan)
+    }
     val pluginBridgeState by com.yasuda.derbis.data.pluginbridge.DerbisPluginBridge.state.collectAsStateWithLifecycle()
     val hiResPluginsEnabled = remember(pluginBridgeState) {
         com.yasuda.derbis.data.pluginbridge.DerbisPluginBridge.hasHiResPlugins(pluginBridgeState)
@@ -7845,7 +7871,8 @@ private fun QueueOverlay(
                         color = if (wasPlayed) Color.White.copy(alpha = 0.48f) else Color.White,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
-                        maxLines = 1,
+                        // Style spec: "list.text.only.single.line = false" — Default wraps to two lines.
+                        maxLines = if (DerbisIsDefaultSkin) 2 else 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -8030,22 +8057,36 @@ private fun QueueOverlay(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            strings.queue,
-                            color = Color.White,
-                            fontSize = 30.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = (-0.4).sp
-                        )
-                        currentTrack?.album?.takeIf { it.isNotBlank() }?.let { album ->
+                        if (DerbisIsDefaultSkin) {
+                            // Style spec header: accent "PLAYING FROM" (12sp / 900 / 20% tracking)
+                            // over the queue name (15sp / 500 at 65% opacity).
+                            DefaultQueueHeaderLabel(accent = queueAccent, text = strings.playingFrom)
                             Text(
-                                "${strings.playingFrom} $album",
-                                color = Color.White.copy(alpha = 0.62f),
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
+                                currentTrack?.album?.takeIf { it.isNotBlank() } ?: strings.queue,
+                                color = Color.White.copy(alpha = 0.65f),
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
+                        } else {
+                            Text(
+                                strings.queue,
+                                color = Color.White,
+                                fontSize = 30.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = (-0.4).sp
+                            )
+                            currentTrack?.album?.takeIf { it.isNotBlank() }?.let { album ->
+                                Text(
+                                    "${strings.playingFrom} $album",
+                                    color = Color.White.copy(alpha = 0.62f),
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
                     }
                     QueueGlassCloseButton(
@@ -8129,23 +8170,30 @@ private fun QueueOverlay(
                     }
                     QueueEndlessToggle(
                         checked = state.radioEnabled,
+                        accent = queueAccent,
                         onToggle = onToggleRadio
                     )
                 }
                 Spacer(modifier = Modifier.height(12.dp))
                 currentTrack?.let { playingTrack ->
-                    Box(
-                        modifier = Modifier
+                    // Style spec: "show.current.row.background = false" — Default keeps the
+                    // playing track as a flat row, with no card fill or outline behind it.
+                    val currentRowModifier = if (DerbisIsDefaultSkin) {
+                        Modifier.fillMaxWidth().padding(horizontal = 2.dp)
+                    } else {
+                        Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(22.dp))
                             .background(Color.White.copy(alpha = 0.10f))
                             .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(22.dp))
                             .padding(horizontal = 12.dp, vertical = 6.dp)
-                    ) {
+                    }
+                    Box(modifier = currentRowModifier) {
                         QueueReferenceCurrentTrack(
                             track = playingTrack,
                             isFavorite = playingTrack.id in state.favoriteIds,
                             playing = state.isPlaying,
+                            accent = queueAccent,
                             onToggleFavorite = { onToggleFavorite(playingTrack) },
                             onMore = {
                                 onTrackActions(
@@ -8185,7 +8233,8 @@ private fun QueueOverlay(
                                 clearLabel = strings.clear,
                                 onClear = { onRemoveSelected(upcomingEntries.map { entry -> entry.queueIndex }) },
                                 onUndo = if (state.queueUndoAvailable) onUndo else null,
-                                onOpenJam = onOpenJam
+                                onOpenJam = onOpenJam,
+                                accent = queueAccent
                             )
                         }
                     }
@@ -8298,16 +8347,19 @@ private fun QueueReferenceArtworkBackdrop(
     }.orEmpty()
     val fallbackTop = remember(accent) { lerp(accent, Color(0xFF123E47), 0.36f) }
     val fallbackBottom = remember(accent) { lerp(accent, Color(0xFF091218), 0.86f) }
+    // Style spec background: "glow", blur level 160, vertical-edge protection in black at 10%
+    // over a 50% coverage band. Default runs that glow; other skins keep the reference scrim.
+    val defaultGlow = DerbisIsDefaultSkin
     Box(Modifier.fillMaxSize().background(fallbackBottom)) {
         SeamlessArtworkImage(
             url = artworkUrl,
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    scaleX = 1.09f
-                    scaleY = 1.09f
+                    scaleX = if (defaultGlow) 1.18f else 1.09f
+                    scaleY = if (defaultGlow) 1.18f else 1.09f
                 }
-                .blur(22.dp, BlurredEdgeTreatment.Rectangle),
+                .blur(if (defaultGlow) 44.dp else 22.dp, BlurredEdgeTreatment.Rectangle),
             contentDescription = null,
             fallback = {
                 Box(
@@ -8317,17 +8369,33 @@ private fun QueueReferenceArtworkBackdrop(
                 )
             }
         )
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        0f to Color(0x66102B34),
-                        0.46f to Color(0x73101C23),
-                        1f to Color(0xDC090F14)
+        if (defaultGlow) {
+            // Black 10% weighted to the vertical edges only — the middle of the glow stays clear.
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color.Black.copy(alpha = 0.10f),
+                            0.25f to Color.Transparent,
+                            0.62f to Color.Transparent,
+                            1f to Color.Black.copy(alpha = 0.42f)
+                        )
                     )
-                )
-        )
+            )
+        } else {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color(0x66102B34),
+                            0.46f to Color(0x73101C23),
+                            1f to Color(0xDC090F14)
+                        )
+                    )
+            )
+        }
     }
 }
 
@@ -8336,6 +8404,7 @@ private fun QueueReferenceCurrentTrack(
     track: Track,
     isFavorite: Boolean,
     playing: Boolean,
+    accent: Color = Color(0xFFA284FA),
     onToggleFavorite: () -> Unit,
     onMore: () -> Unit
 ) {
@@ -8363,12 +8432,13 @@ private fun QueueReferenceCurrentTrack(
             CoverImage(track, Modifier.fillMaxSize())
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(track.title, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // Style spec: "list.text.only.single.line = false" — the title may wrap to two lines.
+            Text(track.title, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(track.artist, color = Color.White.copy(alpha = 0.70f), fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         DerbisPlayingIndicator(
             playing = playing,
-            color = Color(0xFFA284FA),
+            color = accent,
             size = 18.dp,
             contentDescription = null
         )
@@ -32021,9 +32091,9 @@ private fun QueueGlassCloseButton(contentDescription: String, onClick: () -> Uni
 @Composable
 private fun QueueEndlessToggle(
     checked: Boolean,
+    accent: Color = Color(0xFFA284FA),
     onToggle: () -> Unit
 ) {
-    val accent = Color(0xFFA284FA)
     val knob by animateDpAsState(
         targetValue = if (checked) 23.dp else 3.dp,
         animationSpec = spring(dampingRatio = 0.65f, stiffness = 500f),
@@ -32055,7 +32125,8 @@ private fun QueueSectionHeader(
     onClear: () -> Unit,
     onUndo: (() -> Unit)?,
     onOpenJam: (() -> Unit)?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    accent: Color = Color(0xFFA284FA)
 ) {
     Row(
         modifier = modifier
@@ -32097,7 +32168,7 @@ private fun QueueSectionHeader(
         ) {
             Text(
                 clearLabel,
-                color = Color(0xFFA284FA),
+                color = accent,
                 fontSize = 12.5.sp,
                 fontWeight = FontWeight.Bold
             )
