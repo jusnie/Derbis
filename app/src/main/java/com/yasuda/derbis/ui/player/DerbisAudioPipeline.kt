@@ -293,6 +293,7 @@ internal fun DerbisAudioPipelineStages(
     val spatialActive = audioSettings.virtualizer > 0
     val enhancedActive = audioSettings.enhancedAudioEnabled && enhancedMetrics.isActive
     val normActive = audioNormalization || audioSettings.replayGainMode != ReplayGainMode.OFF
+    val replayGainActive = audioSettings.replayGainEnabled && audioSettings.replayGainMode != ReplayGainMode.OFF
     val isBluetooth = output.active?.bluetooth == true
     val deviceName = output.active?.displayName?.takeIf { it.isNotBlank() } ?: "System default"
 
@@ -382,6 +383,11 @@ internal fun DerbisAudioPipelineStages(
                 DerbisPipelineRow("Equalizer", if (eqActive) "Active (${audioSettings.presetId})" else "Flat (Off)")
                 DerbisPipelineRow("Spatial 360", if (spatialActive) "Active" else "Off")
                 DerbisPipelineRow("Enhanced Audio", if (enhancedActive) "Active (${enhancedMetrics.spectralCutoffHz.toInt()} Hz)" else "Bypassed")
+                DerbisPipelineRow(
+                    "Replay Gain",
+                    if (replayGainActive) "On (${audioSettings.replayGainMode.storageValue})" else "Off"
+                )
+                DerbisPipelineRow("Limiter", if (audioSettings.limiterEnabled) "On" else "Off")
                 DerbisPipelineRow("Loudness", if (normActive) "Active" else "Off")
                 DerbisPipelineRow("Bit-Exact", bitExactVerdict)
             }
@@ -471,8 +477,14 @@ private fun DerbisPipelineOptimizeRow(
                     color = accent,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.7.sp,
-                    modifier = Modifier.padding(bottom = 4.dp)
+                    letterSpacing = 0.7.sp
+                )
+                Text(
+                    text = result.profile,
+                    color = DerbisText.copy(alpha = 0.9f),
+                    fontSize = 11.5.sp,
+                    lineHeight = 15.5.sp,
+                    modifier = Modifier.padding(top = 2.dp, bottom = 4.dp)
                 )
                 result.changes.forEach { change ->
                     Text(

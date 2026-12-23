@@ -40,6 +40,8 @@ internal data class DerbisAudioOptimization(
     val outputClass: DerbisOutputClass,
     val deviceLabel: String,
     val headline: String,
+    /** What the chain is configured to do for this output, whether or not anything changed. */
+    val profile: String,
     val changes: List<String>,
     val settings: DerbisAudioSettings
 )
@@ -247,10 +249,24 @@ internal fun optimizedAudioSettings(
         changes += "Already optimal — nothing needed changing"
     }
 
+    val profile = when (outputClass) {
+        DerbisOutputClass.USB_DAC ->
+            "Bit-exact priority: every DSP stage bypassed, AAudio preferred"
+        DerbisOutputClass.WIRED_HEADPHONES ->
+            "Bit-exact stereo with binaural spatial available"
+        DerbisOutputClass.BLUETOOTH_HEADPHONES ->
+            "Rebuilt detail, levelled tracks, spatial off for the codec"
+        DerbisOutputClass.BLUETOOTH_SPEAKER, DerbisOutputClass.BUILT_IN_SPEAKER ->
+            "Levelled tracks, clipping guard, no spatial on a single enclosure"
+        DerbisOutputClass.UNKNOWN ->
+            "Safe baseline: limiter and replay gain on"
+    }
+
     return DerbisAudioOptimization(
         outputClass = outputClass,
         deviceLabel = deviceLabel,
         headline = "Optimized for ${outputClass.label()}",
+        profile = profile,
         changes = changes.toList(),
         settings = next
     )
