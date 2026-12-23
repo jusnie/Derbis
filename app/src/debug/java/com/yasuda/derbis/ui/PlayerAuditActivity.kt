@@ -53,7 +53,7 @@ class PlayerAuditActivity : ComponentActivity() {
         status.writeText("loading")
         val requested = intent.getStringExtra("skin").orEmpty()
         val skin = when (requested) {
-            "default", "default-home", "default-media", "app-home", "app-library", "app-album", "app-artist", "app-lyrics" -> DerbisSkin.Default
+            "default", "default-home", "default-media", "app-home", "app-library", "app-album", "app-artist", "app-lyrics", "app-queue" -> DerbisSkin.Default
             "spotify" -> DerbisSkin.SpotifyStyle
             "apple" -> DerbisSkin.AppleMusicStyle
             else -> DerbisSkin.LiquidGlass
@@ -115,6 +115,11 @@ class PlayerAuditActivity : ComponentActivity() {
                         "app-lyrics" -> {
                             root.openPlayerScreen()
                             root.openLyrics()
+                        }
+                        "app-queue" -> {
+                            // Exactly what tapping the Default player's queue button does.
+                            root.openPlayerScreen()
+                            root.openQueue()
                         }
                     }
                     kotlinx.coroutines.delay(8_000)
