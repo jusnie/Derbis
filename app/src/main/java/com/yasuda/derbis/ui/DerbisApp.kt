@@ -513,6 +513,7 @@ import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.draw.scale
 import androidx.compose.material3.Surface
@@ -8266,6 +8267,7 @@ private fun QueueOverlay(
 
             QueueReferencePlaybackRail(
                 state = state,
+                accent = queueAccent,
                 onPrevious = onPrevious,
                 onTogglePlay = onTogglePlay,
                 onNext = onNext,
@@ -8518,8 +8520,105 @@ private fun QueueReferenceModeButton(icon: ImageVector, label: String, active: B
 }
 
 @Composable
+/**
+ * Default skin queue seekbar — the same circular accent thumb and thicker rounded track the
+ * Default player got after "don't make like this", applied to the queue's playback rail. The
+ * Apple-style rail used a 1dp spacer as its thumb (effectively no thumb) and a flat line. The
+ * style spec keeps remaining time visible, so the times read elapsed / -remaining.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DefaultQueueSeekbar(
+    positionMs: Long,
+    bufferedMs: Long,
+    durationMs: Long,
+    accent: Color,
+    onSeek: (Float) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val strings = LocalDerbisStrings.current
+    var dragged by remember(durationMs) { mutableStateOf<Float?>(null) }
+    val played = if (durationMs > 0L) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
+    val buffered = if (durationMs > 0L) (bufferedMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
+    val fraction = dragged ?: played
+    val sliderState = rememberSliderState(value = fraction, trackRange = 0f..1f)
+    SideEffect { sliderState.value = fraction }
+    val shownMs = if (dragged != null) (fraction * durationMs).toLong() else positionMs
+    val thumbSize by animateDpAsState(if (dragged != null) 18.dp else 14.dp, label = "default-queue-thumb")
+    val trackHeight by animateDpAsState(if (dragged != null) 8.dp else 6.dp, label = "default-queue-track")
+    Column(modifier = modifier.fillMaxWidth()) {
+        Slider(
+            state = sliderState,
+            onValueChange = { dragged = it },
+            onValueChangeFinished = {
+                dragged?.let(onSeek)
+                dragged = null
+            },
+            enabled = durationMs > 0L,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 36.dp)
+                .semantics { contentDescription = strings.gestureActionSeek },
+            thumb = {
+                Box(
+                    Modifier
+                        .size(thumbSize)
+                        .background(accent, CircleShape)
+                        .border(2.dp, Color.White.copy(alpha = 0.90f), CircleShape)
+                )
+            },
+            track = {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(trackHeight)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.22f))
+                ) {
+                    if (buffered > 0f) {
+                        Box(
+                            Modifier
+                                .fillMaxWidth(buffered)
+                                .height(trackHeight)
+                                .background(Color.White.copy(alpha = 0.30f))
+                        )
+                    }
+                    Box(
+                        Modifier
+                            .fillMaxWidth(fraction)
+                            .height(trackHeight)
+                            .background(accent)
+                    )
+                }
+            }
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                formatSeekbarMillis(shownMs),
+                color = Color.White.copy(alpha = 0.72f),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1
+            )
+            Spacer(Modifier.weight(1f))
+            // Style spec: "player.show.remaining = true" — remaining time, never a track number.
+            Text(
+                "-" + formatSeekbarMillis((durationMs - shownMs).coerceAtLeast(0L)),
+                color = Color.White.copy(alpha = 0.72f),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1
+            )
+        }
+    }
+}
+
 private fun QueueReferencePlaybackRail(
     state: DerbisUiState,
+    accent: Color,
     onPrevious: () -> Unit,
     onTogglePlay: () -> Unit,
     onNext: () -> Unit,
@@ -8544,7 +8643,17 @@ private fun QueueReferencePlaybackRail(
             .padding(start = 26.dp, end = 26.dp, top = 8.dp, bottom = 8.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        AppleMusicSeekbar(state.positionMs, state.bufferedPositionMs, state.durationMs, onSeek)
+        if (DerbisIsDefaultSkin) {
+            DefaultQueueSeekbar(
+                positionMs = state.positionMs,
+                bufferedMs = state.bufferedPositionMs,
+                durationMs = state.durationMs,
+                accent = accent,
+                onSeek = onSeek
+            )
+        } else {
+            AppleMusicSeekbar(state.positionMs, state.bufferedPositionMs, state.durationMs, onSeek)
+        }
         Row(
             modifier = Modifier.fillMaxWidth().height(76.dp),
             verticalAlignment = Alignment.CenterVertically,
