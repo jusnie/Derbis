@@ -84,10 +84,13 @@ internal object DefaultSkinIcons {
                 verticalLineTo(17.4f)
                 curveTo(20.4f, 18.62f, 19.42f, 19.6f, 18.2f, 19.6f)
                 lineTo(13.4f, 19.6f)
+                // Quarter arcs about (4, 20). The control points run along the tangent at each end,
+                // which is what makes them bulge outward; the first pass put them on the wrong
+                // corner and the glyph came out as a solid-looking wedge.
                 moveTo(4.0f, 9.4f)
-                curveTo(4.0f, 15.26f, 8.75f, 20.0f, 14.6f, 20.0f)
+                curveTo(9.855f, 9.4f, 14.6f, 14.145f, 14.6f, 20.0f)
                 moveTo(4.0f, 14.0f)
-                curveTo(4.0f, 17.31f, 7.31f, 20.0f, 10.0f, 20.0f)
+                curveTo(7.314f, 14.0f, 10.0f, 16.686f, 10.0f, 20.0f)
             }
             path(fill = SolidColor(Color.White)) {
                 circle(5.0f, 19.0f, 1.3f)
