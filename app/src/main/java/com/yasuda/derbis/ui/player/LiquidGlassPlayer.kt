@@ -353,6 +353,55 @@ internal fun LgExplicitBadge(modifier: Modifier = Modifier, size: Dp = 15.dp) {
 }
 
 /**
+ * Stream-quality badge for the artwork-melt stage.
+ *
+ * The portrait Apple Music 13 deck is rendered by LiquidGlassPlayerScene rather than
+ * AppleMusicPlayerScene, so its seekbar is LgSeekbar - which had no quality badge at all and left
+ * the space between the two timestamps empty. This mirrors the Apple Music badge so the deck reads
+ * the same whichever scene draws it.
+ */
+@Composable
+private fun LgQualityBadge(track: Track?) {
+    val liveSpec by rememberPlayerAudioSpec()
+    val fallbackSpec = remember(track) { trackAudioSpecFallback(track) }
+    val spec = if (liveSpec.isEmpty) fallbackSpec else liveSpec
+    val label = remember(spec) { playerAudioBadgeLabel(spec) }
+    if (label.isBlank()) return
+    val openPipeline = LocalOpenAudioPipeline.current
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+        modifier = Modifier
+            .clip(RoundedCornerShape(6.dp))
+            .background(Color.White.copy(alpha = 0.10f))
+            .then(
+                if (openPipeline != null) Modifier.clickable(role = Role.Button, onClick = openPipeline)
+                else Modifier
+            )
+            .padding(horizontal = 8.dp, vertical = 3.dp)
+    ) {
+        val badgeIconRes = audioQualityBadgeDrawableRes(label)
+        if (badgeIconRes != null) {
+            AudioQualityVectorBadgeIcon(
+                drawableRes = badgeIconRes,
+                tint = Color.White.copy(alpha = 0.92f),
+                height = 11.dp
+            )
+        }
+        Text(
+            text = label,
+            color = Color.White.copy(alpha = 0.92f),
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Medium,
+            letterSpacing = 0.2.sp,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+/**
  * The reference progress bar: 7dp white fill, scaleX transform, tap/drag to seek with the
  * fraction resolved on release, tabular elapsed / -remaining underneath.
  */
@@ -364,7 +413,10 @@ internal fun LgSeekbar(
     modifier: Modifier = Modifier,
     trackHeight: Dp = 7.dp,
     timeLabelSize: androidx.compose.ui.unit.TextUnit = 12.sp,
-    timeLabelTopPadding: Dp = 0.dp
+    timeLabelTopPadding: Dp = 0.dp,
+    /** The Apple Music 13 deck reaches this seekbar, not AppleMusicSeekbar, so it opts into the badge here. */
+    track: Track? = null,
+    showQualityBadge: Boolean = false
 ) {
     var dragging by remember { mutableStateOf<Float?>(null) }
     val fraction = if (durationMs > 0L) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
@@ -433,6 +485,17 @@ internal fun LgSeekbar(
                 fontFeatureSettings = "tnum"
             )
             Text(text = formatSeekbarMillis(shownMs), style = style, maxLines = 1, softWrap = false)
+            if (showQualityBadge) {
+                // The two times sit hard against the edges; the badge owns the gap between them.
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    LgQualityBadge(track = track)
+                }
+            }
             Text(
                 text = "-" + formatSeekbarMillis((durationMs - shownMs).coerceAtLeast(0L)),
                 style = style,
@@ -960,7 +1023,8 @@ internal fun LiquidGlassPlayerScene(
     activeLyric: LyricLine?,
     lyricPositionMs: Long,
     lyricPositionProvider: () -> Long,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    showQualityBadge: Boolean = false
 ) {
     val strings = com.yasuda.derbis.ui.i18n.LocalDerbisStrings.current
     var menuOpen by remember { mutableStateOf(false) }
@@ -1387,7 +1451,9 @@ internal fun LiquidGlassPlayerScene(
             LgSeekbar(
                 positionMs = lyricPositionMs,
                 durationMs = state.durationMs,
-                onSeek = { viewModel.seekTo(it) }
+                onSeek = { viewModel.seekTo(it) },
+                track = track,
+                showQualityBadge = showQualityBadge
             )
 
             // transport (.controls)

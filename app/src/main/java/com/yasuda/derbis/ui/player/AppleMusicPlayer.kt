@@ -950,11 +950,10 @@ internal fun AppleMusicSeekbar(
             val shown = dragging?.let { (durationMs * it).toLong() } ?: positionMs
             val timeColor = AppleMusicVibrant.primary
             Text(
-                // TEMPORARY DIAGNOSTIC - reverted in the next commit.
-                text = formatSeekbarMillis(shown) + " DBGSEEK",
+                text = formatSeekbarMillis(shown),
                 style = timeStyle,
-                color = Color.Red,
-                maxLines = 2,
+                color = timeColor,
+                maxLines = 1,
                 softWrap = false,
                 modifier = Modifier.width(clockSlotWidth)
             )
@@ -1080,14 +1079,7 @@ private fun AppleMusicAudioBadge(
                     )
                 }
             } else {
-                // TEMPORARY DIAGNOSTIC - reverted in the next commit.
-                Text(
-                    "DBG ov=[" + (labelOverride ?: "null") + "] rs=[" + resolved +
-                        "] liveEmpty=" + liveSpec.isEmpty + " fbEmpty=" + fallbackSpec.isEmpty,
-                    fontSize = 8.sp,
-                    maxLines = 2,
-                    color = Color.Red
-                )
+                Spacer(modifier = Modifier.height(19.dp))
             }
         }
     }

@@ -1517,7 +1517,10 @@ private fun DerbisNowPlayingContent(
                         activeLyric = currentLyricLine ?: state.activeLyric,
                         lyricPositionMs = appleMusicLyricsClock.positionMs,
                         lyricPositionProvider = { appleMusicLyricsClock.positionMs },
-                        modifier = deckModifier
+                        modifier = deckModifier,
+                        // This scene, not AppleMusicPlayerScene, draws the portrait Apple Music 13
+                        // deck, so the stream-quality badge the deck is meant to carry is enabled here.
+                        showQualityBadge = true
                     )
                 } else {
                     AppleMusicPlayerScene(
