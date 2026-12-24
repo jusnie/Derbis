@@ -398,7 +398,12 @@ internal fun MeltTopBar(
     moreLabel: String,
     onCollapse: () -> Unit,
     onMore: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /**
+     * The round chevron (top left) and ellipsis (top right) flank the album label. The Apple Music
+     * 13 deck shows neither, so it turns them off and the label keeps the full width, still centred.
+     */
+    showButtons: Boolean = true
 ) {
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
     val btn = (screenWidthDp * 0.095f).coerceIn(36f, 40f).dp
@@ -410,20 +415,22 @@ internal fun MeltTopBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        MeltGlassRoundButton(
-            onClick = onCollapse,
-            contentDescription = collapseLabel,
-            size = btn
-        ) {
-            Canvas(modifier = Modifier.size(btn * 0.46f)) {
-                val path = parse("M5 9l7 7 7-7")
-                val scale = size.minDimension / 24f
-                withTransform({ scale(scale, scale, Offset.Zero) }) {
-                    drawPath(
-                        path,
-                        Color.White,
-                        style = Stroke(width = 2.3f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-                    )
+        if (showButtons) {
+            MeltGlassRoundButton(
+                onClick = onCollapse,
+                contentDescription = collapseLabel,
+                size = btn
+            ) {
+                Canvas(modifier = Modifier.size(btn * 0.46f)) {
+                    val path = parse("M5 9l7 7 7-7")
+                    val scale = size.minDimension / 24f
+                    withTransform({ scale(scale, scale, Offset.Zero) }) {
+                        drawPath(
+                            path,
+                            Color.White,
+                            style = Stroke(width = 2.3f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                        )
+                    }
                 }
             }
         }
@@ -452,16 +459,18 @@ internal fun MeltTopBar(
                 overflow = TextOverflow.Ellipsis
             )
         }
-        MeltGlassRoundButton(
-            onClick = onMore,
-            contentDescription = moreLabel,
-            size = btn
-        ) {
-            Canvas(modifier = Modifier.size(btn * 0.46f)) {
-                val r = size.minDimension * 0.085f
-                val cy = size.height / 2f
-                val xs = listOf(size.width * 0.18f, size.width * 0.5f, size.width * 0.82f)
-                xs.forEach { x -> drawCircle(Color.White, radius = r, center = Offset(x, cy)) }
+        if (showButtons) {
+            MeltGlassRoundButton(
+                onClick = onMore,
+                contentDescription = moreLabel,
+                size = btn
+            ) {
+                Canvas(modifier = Modifier.size(btn * 0.46f)) {
+                    val r = size.minDimension * 0.085f
+                    val cy = size.height / 2f
+                    val xs = listOf(size.width * 0.18f, size.width * 0.5f, size.width * 0.82f)
+                    xs.forEach { x -> drawCircle(Color.White, radius = r, center = Offset(x, cy)) }
+                }
             }
         }
     }

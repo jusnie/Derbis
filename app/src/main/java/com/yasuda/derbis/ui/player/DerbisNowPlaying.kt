@@ -757,7 +757,9 @@ private fun DerbisNowPlayingContent(
                     collapseLabel = strings.collapsePlayer,
                     moreLabel = strings.more,
                     onCollapse = collapseActions.collapse,
-                    onMore = { showActions = true }
+                    onMore = { showActions = true },
+                    // Owner request: the Apple Music 13 deck shows no buttons in its top corners.
+                    showButtons = deckLayout != PlayerDeckLayout.AppleMusic13
                 )
             } else {
                 headerRow(headerCentered)
@@ -1524,10 +1526,7 @@ private fun DerbisNowPlayingContent(
                         modifier = deckModifier,
                         // This scene, not AppleMusicPlayerScene, draws the portrait Apple Music 13
                         // deck, so the stream-quality badge the deck is meant to carry is enabled here.
-                        showQualityBadge = true,
-                        // ...but the scene's glass chevron and ellipsis are Liquid Glass chrome; the
-                        // Apple Music 13 deck shows neither button in its top corners.
-                        showTopBarButtons = false
+                        showQualityBadge = true
                     )
                 } else {
                     AppleMusicPlayerScene(
