@@ -39,10 +39,26 @@ for path in files:
     with urlopen(request, timeout=60) as response:
         result = json.load(response)
     manifest[path.name] = result['sha']
-# GitHub only retains ten annotations per step. A single bounded manifest preserves
-# every capture/diagnostic ID instead of silently losing all but the first ten.
+# GitHub retains at most ten annotations per step AND truncates each annotation message at
+# 4096 characters. One manifest was fine while the audit produced ~26 files, but at ~60 files the
+# JSON overran that limit and arrived cut off mid-string, which made every capture unretrievable
+# from the API (artifact downloads go to blob storage, which is not always reachable). So the
+# manifest is now split into as many bounded chunks as it needs, each well under the cap, and
+# the reader joins them by index.
 if manifest:
-    print('::notice::ARTIST_AUDIT_MANIFEST ' + json.dumps(manifest, separators=(',', ':')))
+    entries = [f'{json.dumps(k)}:{json.dumps(v)}' for k, v in manifest.items()]
+    chunks, current, size = [], [], 0
+    for entry in entries:
+        if current and size + len(entry) + 1 > 3200:
+            chunks.append(current)
+            current, size = [], 0
+        current.append(entry)
+        size += len(entry) + 1
+    if current:
+        chunks.append(current)
+    total = len(chunks)
+    for index, chunk in enumerate(chunks, start=1):
+        print(f'::notice::ARTIST_AUDIT_MANIFEST {index}/{total} ' + '{' + ','.join(chunk) + '}')
 # Surface test failures even if the emulator cannot produce a screenshot.
 for path in Path('app/build/outputs/androidTest-results').rglob('*.xml'):
     import xml.etree.ElementTree as ET
