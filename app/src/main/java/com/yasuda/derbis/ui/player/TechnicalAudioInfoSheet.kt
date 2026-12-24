@@ -4,12 +4,16 @@ package com.yasuda.derbis.ui.player
 
 import android.media.AudioFormat
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -23,9 +27,12 @@ import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -68,8 +75,8 @@ internal fun TechnicalAudioInfoSheet(
     track: Track,
     audioSettings: DerbisAudioSettings,
     audioNormalization: Boolean,
-    /** Applies device-optimised audio settings from the pipeline card. Null hides the control. */
-    onApplyAudioSettings: ((DerbisAudioSettings) -> Unit)? = null,
+    /** Applies audio settings (and loudness normalisation) from the pipeline card. Null hides the controls. */
+    onApplyAudioSettings: ((DerbisAudioSettings, Boolean) -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     val strings = LocalDerbisStrings.current
@@ -180,7 +187,10 @@ internal fun TechnicalAudioInfoSheet(
                     ?: copy.unavailable,
                 sampleRate = effectiveRuntime.sampleRateHz?.let(::formatTechnicalSampleRate)
                     ?: source?.sampleRate?.takeIf { it > 0 }?.let(::formatTechnicalSampleRate)
-                    ?: copy.unavailable
+                    ?: copy.unavailable,
+                codecLabel = copy.codec,
+                qualityLabel = copy.bitrate,
+                sampleRateLabel = copy.sampleRate
             )
 
             DerbisAudioPipelineCard(
@@ -201,9 +211,24 @@ internal fun TechnicalAudioInfoSheet(
     }
 }
 
+/**
+ * The format bar under the sheet's title: codec, bitrate and sample rate as three equal columns.
+ *
+ * Each column is centred and labelled. Previously the values were left-aligned inside equal
+ * thirds, which left the codec flush against the pill's left edge and a dead gap after the last
+ * value, so the bar read as broken rather than as a row of statistics.
+ */
 @Composable
-private fun TechnicalAudioHero(codec: String, quality: String, sampleRate: String) {
+private fun TechnicalAudioHero(
+    codec: String,
+    quality: String,
+    sampleRate: String,
+    codecLabel: String,
+    qualityLabel: String,
+    sampleRateLabel: String
+) {
     val pixel = DerbisIsPixel
+    val accent = if (pixel) PixelPalette.cyan else DerbisCyan
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -216,27 +241,77 @@ private fun TechnicalAudioHero(codec: String, quality: String, sampleRate: Strin
         )
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 15.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            TechnicalHeroMetric(codec, Modifier.weight(1f))
-            TechnicalHeroMetric(quality, Modifier.weight(1f))
-            TechnicalHeroMetric(sampleRate, Modifier.weight(1f))
+            TechnicalHeroMetric(
+                label = codecLabel,
+                value = codec,
+                valueColor = accent,
+                modifier = Modifier.weight(1f)
+            )
+            TechnicalHeroDivider(accent)
+            TechnicalHeroMetric(
+                label = qualityLabel,
+                value = quality,
+                modifier = Modifier.weight(1f)
+            )
+            TechnicalHeroDivider(accent)
+            TechnicalHeroMetric(
+                label = sampleRateLabel,
+                value = sampleRate,
+                modifier = Modifier.weight(1f)
+            )
         }
     }
 }
 
 @Composable
-private fun TechnicalHeroMetric(value: String, modifier: Modifier = Modifier) {
-    Text(
-        text = value,
-        color = DerbisText,
-        fontSize = 13.sp,
-        fontWeight = FontWeight.Bold,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = modifier
+private fun TechnicalHeroDivider(accent: Color) {
+    Box(
+        modifier = Modifier
+            .width(1.dp)
+            .height(26.dp)
+            .background(accent.copy(alpha = 0.22f))
     )
+}
+
+@Composable
+private fun TechnicalHeroMetric(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    valueColor: Color = DerbisText
+) {
+    Column(
+        modifier = modifier.padding(horizontal = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = label.uppercase(Locale.ROOT),
+            color = DerbisMuted,
+            fontSize = 9.5.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 0.8.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            text = value,
+            color = valueColor,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 3.dp)
+        )
+    }
 }
 
 @Composable

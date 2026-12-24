@@ -36,6 +36,7 @@ import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material.icons.rounded.HighQuality
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -81,6 +82,11 @@ import com.yasuda.derbis.feature.audio.DerbisAudioOptimization
 import com.yasuda.derbis.feature.audio.DerbisAudioOutputState
 import com.yasuda.derbis.feature.audio.derbisOutputClassOf
 import com.yasuda.derbis.feature.audio.label
+import com.yasuda.derbis.feature.audio.DerbisPipelineQuality
+import com.yasuda.derbis.feature.audio.DerbisPipelineQualityInput
+import com.yasuda.derbis.feature.audio.DerbisQualityFix
+import com.yasuda.derbis.feature.audio.derbisPipelineQuality
+import com.yasuda.derbis.feature.audio.maxQualityAudioSettings
 import com.yasuda.derbis.feature.audio.optimizedAudioSettings
 import com.yasuda.derbis.player.PlaybackService
 import com.yasuda.derbis.player.audio.DerbisDolbyAtmos
@@ -103,16 +109,25 @@ internal fun DerbisAudioPipelineCard(
     output: DerbisAudioOutputState,
     audioNormalization: Boolean = false,
     initiallyExpanded: Boolean = false,
-    /** Applies the device-optimised settings. Null hides the optimize control entirely. */
-    onApplyAudioSettings: ((DerbisAudioSettings) -> Unit)? = null,
+    /** Applies audio settings (and loudness normalisation) from the pipeline card. Null hides the controls. */
+    onApplyAudioSettings: ((DerbisAudioSettings, Boolean) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     var expanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
     var optimization by remember { mutableStateOf<DerbisAudioOptimization?>(null) }
+    var qualityFix by remember { mutableStateOf<DerbisQualityFix?>(null) }
     val spec by rememberPlayerAudioSpec()
+    val enhancedMetrics by PlaybackService.enhancedAudioMetricsFlow.collectAsStateWithLifecycle()
     val badgeLabel = remember(spec) { playerAudioBadgeLabel(spec) }
     val outputName = output.active?.displayName?.takeIf { it.isNotBlank() } ?: "System output"
     val outputClass = remember(output.active) { derbisOutputClassOf(output.active) }
+    val qualityInput = derbisPipelineQualityInput(
+        spec = spec,
+        output = output,
+        audioSettings = audioSettings,
+        audioNormalization = audioNormalization
+    )
+    val quality = derbisPipelineQuality(qualityInput)
     val pixel = DerbisIsPixel
     val cardShape = if (pixel) RectangleShape else RoundedCornerShape(18.dp)
     val accent = if (pixel) PixelPalette.cyan else DerbisCyan
@@ -184,6 +199,20 @@ internal fun DerbisAudioPipelineCard(
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     if (onApplyAudioSettings != null) {
+                        DerbisPipelineQualityRow(
+                            quality = quality,
+                            accent = accent,
+                            fix = qualityFix,
+                            onFix = {
+                                val result = maxQualityAudioSettings(
+                                    current = audioSettings,
+                                    audioNormalization = audioNormalization,
+                                    input = qualityInput
+                                )
+                                qualityFix = result
+                                onApplyAudioSettings(result.settings, result.audioNormalization)
+                            }
+                        )
                         DerbisPipelineOptimizeRow(
                             outputClassLabel = outputClass.label(),
                             accent = accent,
@@ -191,7 +220,7 @@ internal fun DerbisAudioPipelineCard(
                             onOptimize = {
                                 val result = optimizedAudioSettings(output.active, audioSettings)
                                 optimization = result
-                                onApplyAudioSettings(result.settings)
+                                onApplyAudioSettings(result.settings, audioNormalization)
                             }
                         )
                     }
@@ -282,7 +311,7 @@ internal fun DerbisAudioPipelineStages(
     }
     val atmosSupportLabel = if (DerbisDolbyAtmos.decoderAvailable) "Hardware / OS decoder ready" else "No E-AC-3 decoder on device"
 
-    val outputRateHz = 48_000
+    val outputRateHz = DerbisPipelineMixerRateHz
     val resamplerStatus = when {
         rateHz == null -> "—"
         rateHz == outputRateHz -> "${formatPipelineRate(rateHz)} → ${formatPipelineRate(outputRateHz)} (Native)"
@@ -414,6 +443,179 @@ internal fun DerbisAudioPipelineStages(
 }
 
 /**
+ * The rate Android's mixer runs at on the device, used by both the Resampler stage row and the
+ * quality score so the two can never disagree about whether the signal is being resampled.
+ */
+private const val DerbisPipelineMixerRateHz = 48_000
+
+/**
+ * Builds the quality model's inputs from what the pipeline already knows: the decoded stream, the
+ * routed output device and the current audio settings.
+ */
+@Composable
+internal fun derbisPipelineQualityInput(
+    spec: PlayerAudioSpec,
+    output: DerbisAudioOutputState,
+    audioSettings: DerbisAudioSettings,
+    audioNormalization: Boolean
+): DerbisPipelineQualityInput {
+    val route = output.active
+    val source = spec.sampleRateHz
+    return remember(spec, output, audioSettings, audioNormalization) {
+        DerbisPipelineQualityInput(
+            losslessSource = spec.quality.equals("LOSSLESS", ignoreCase = true),
+            atmosSource = spec.mimeType.contains("eac3", ignoreCase = true) ||
+                spec.codec.contains("eac3", ignoreCase = true) ||
+                spec.codec.contains("atmos", ignoreCase = true),
+            sampleRateHz = source,
+            outputSampleRateHz = DerbisPipelineMixerRateHz,
+            bluetoothOutput = route?.bluetooth == true,
+            wiredOrUsbOutput = route != null && (route.wired || route.external),
+            audioSettings = audioSettings,
+            audioNormalization = audioNormalization
+        )
+    }
+}
+
+/**
+ * The signal-purity score plus the one-tap "fix to 100%" control.
+ *
+ * The score is what the chain is currently taking out of the recording, so the number and the
+ * list underneath it always agree. The fix bypasses every stage that alters the samples; anything
+ * the app cannot repair — a lossy source, or Bluetooth re-encoding — is stated plainly instead of
+ * being papered over with a fake 100%.
+ */
+@Composable
+private fun DerbisPipelineQualityRow(
+    quality: DerbisPipelineQuality,
+    accent: Color,
+    fix: DerbisQualityFix?,
+    onFix: () -> Unit
+) {
+    val pixel = DerbisIsPixel
+    val scoreColor = when {
+        quality.percent >= 95 -> accent
+        quality.percent >= 75 -> Color(0xFFFFC24D)
+        else -> Color(0xFFFF6B6B)
+    }
+    Column(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 4.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "SIGNAL QUALITY",
+                color = DerbisMuted,
+                fontSize = 10.5.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.9.sp,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                text = "${quality.percent}%",
+                color = scoreColor,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Black
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(6.dp)
+                .clip(if (pixel) RectangleShape else RoundedCornerShape(3.dp))
+                .background(accent.copy(alpha = 0.16f))
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(quality.percent / 100f)
+                    .height(6.dp)
+                    .clip(if (pixel) RectangleShape else RoundedCornerShape(3.dp))
+                    .background(scoreColor)
+            )
+        }
+
+        if (quality.losses.isNotEmpty() || quality.unfixable.isNotEmpty()) {
+            Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                quality.losses.forEach { loss ->
+                    PipelineBullet(loss, accent)
+                }
+                quality.unfixable.forEach { loss ->
+                    PipelineBullet(loss, DerbisMuted)
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 10.dp)
+                .clip(if (pixel) RectangleShape else RoundedCornerShape(14.dp))
+                .background(accent.copy(alpha = if (quality.alreadyMaximal) 0.07f else 0.14f))
+                .border(
+                    BorderStroke(1.dp, accent.copy(alpha = if (quality.alreadyMaximal) 0.18f else 0.34f)),
+                    if (pixel) RectangleShape else RoundedCornerShape(14.dp)
+                )
+                .clickable(role = Role.Button, onClick = onFix)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.HighQuality,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(18.dp)
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = if (quality.alreadyMaximal) "Already at 100% signal quality" else "Fix pipeline to 100% quality",
+                    color = DerbisText,
+                    fontSize = 13.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "Bypasses every stage that alters the signal",
+                    color = DerbisMuted,
+                    fontSize = 11.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
+        fix?.let { result ->
+            Column(modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 2.dp)) {
+                Text(
+                    text = "SIGNAL QUALITY ${result.percentAfter}%",
+                    color = accent,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.7.sp,
+                    modifier = Modifier.padding(bottom = 4.dp)
+                )
+                result.changes.forEach { change -> PipelineBullet(change, accent) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PipelineBullet(text: String, bulletColor: Color) {
+    Text(
+        text = buildAnnotatedString {
+            withStyle(SpanStyle(color = bulletColor)) { append("• ") }
+            withStyle(SpanStyle(color = DerbisMuted)) { append(text) }
+        },
+        fontSize = 11.5.sp,
+        lineHeight = 15.5.sp,
+        modifier = Modifier.padding(vertical = 1.dp)
+    )
+}
+
+/**
  * The pipeline's device-aware optimize control: one tap re-tunes the audio chain for whatever the
  * music is actually coming out of — DAC, wired headphones, Bluetooth headset or speaker — and
  * spells out every knob it moved instead of silently changing the sound.
@@ -486,17 +688,7 @@ private fun DerbisPipelineOptimizeRow(
                     lineHeight = 15.5.sp,
                     modifier = Modifier.padding(top = 2.dp, bottom = 4.dp)
                 )
-                result.changes.forEach { change ->
-                    Text(
-                        text = buildAnnotatedString {
-                            withStyle(SpanStyle(color = accent)) { append("• ") }
-                            withStyle(SpanStyle(color = DerbisMuted)) { append(change) }
-                        },
-                        fontSize = 11.5.sp,
-                        lineHeight = 15.5.sp,
-                        modifier = Modifier.padding(vertical = 1.dp)
-                    )
-                }
+                result.changes.forEach { change -> PipelineBullet(change, accent) }
             }
         }
     }

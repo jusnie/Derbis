@@ -58,13 +58,13 @@ for skin in default default-home default-media default-pipeline app-home app-lib
     continue
   fi
   # default-pipeline: tap the quality badge under the seekbar so the audio pipeline sheet is
-  # captured as it really opens, then tap the device optimize row inside it.
+  # captured as it really opens, then tap the "fix to 100% quality" row inside it.
   if [[ "$skin" == "default-pipeline" ]]; then
     sleep 3
     timeout 20s adb shell input tap 540 1700 || true
     sleep 5
     timeout 15s adb exec-out screencap -p > "audit-output/player-audit/$skin-player.png"
-    timeout 20s adb shell input tap 540 830 || true
+    timeout 20s adb shell input tap 540 1090 || true
     sleep 4
     timeout 15s adb exec-out screencap -p > "audit-output/player-audit/$skin-player-2.png"
     timeout 20s adb pull "/sdcard/Android/data/$package/files/player-audit-source.txt" "audit-output/player-audit/$skin-source.txt" || true

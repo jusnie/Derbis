@@ -5060,8 +5060,8 @@ class DerbisViewModel(application: Application) : AndroidViewModel(application) 
      * optimizer, which moves several knobs together and would otherwise race the individual
      * setters against each other.
      */
-    fun applyAudioSettings(next: DerbisAudioSettings) {
-        updateAudioSettings(next)
+    fun applyAudioSettings(next: DerbisAudioSettings, audioNormalization: Boolean = _state.value.audioNormalization) {
+        updateAudioSettings(next, audioNormalization)
     }
 
     private fun updateAudioSettings(next: DerbisAudioSettings, audioNormalization: Boolean = _state.value.audioNormalization) {

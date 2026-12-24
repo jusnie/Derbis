@@ -516,7 +516,8 @@ class PlayerViewModel(root: DerbisViewModel) : DerbisScreenViewModel(root, ::pla
     fun openAudioQualityPanel() = root.openAudioQualityPanel()
 
     /** Applies a whole audio settings object — used by the audio pipeline's device optimizer. */
-    fun applyAudioSettings(next: DerbisAudioSettings) = root.applyAudioSettings(next)
+    fun applyAudioSettings(next: DerbisAudioSettings, audioNormalization: Boolean) =
+        root.applyAudioSettings(next, audioNormalization)
     fun openJam() = root.openJam()
     fun openLyrics() = root.openLyrics()
     fun openQueue() = root.openQueue()
