@@ -1022,7 +1022,12 @@ internal fun LiquidGlassPlayerScene(
     lyricPositionMs: Long,
     lyricPositionProvider: () -> Long,
     modifier: Modifier = Modifier,
-    showQualityBadge: Boolean = false
+    showQualityBadge: Boolean = false,
+    /**
+     * The glass chevron (top left) and ellipsis (top right) are the Liquid Glass scene's own chrome.
+     * The Apple Music 13 deck is drawn by this scene but does not want them, so it turns them off.
+     */
+    showTopBarButtons: Boolean = true
 ) {
     val strings = com.yasuda.derbis.ui.i18n.LocalDerbisStrings.current
     var menuOpen by remember { mutableStateOf(false) }
@@ -1180,9 +1185,12 @@ internal fun LiquidGlassPlayerScene(
                 .statusBarsPadding()
                 .zIndex(2f)
                 .padding(horizontal = 18.dp, vertical = 14.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            // With both buttons hidden the album label is the only child, so SpaceBetween would
+            // shove it to the left edge; centre it instead.
+            horizontalArrangement = if (showTopBarButtons) Arrangement.SpaceBetween else Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
+          if (showTopBarButtons) {
             LgGlassCircleButton(
                 onClick = collapse,
                 contentDescription = strings.collapsePlayer,
@@ -1202,6 +1210,7 @@ internal fun LiquidGlassPlayerScene(
                     )
                 }
             }
+          }
             Column(
                 modifier = Modifier.weight(1f, fill = false).widthIn(max = 240.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
@@ -1224,6 +1233,7 @@ internal fun LiquidGlassPlayerScene(
                     textAlign = TextAlign.Center
                 )
             }
+          if (showTopBarButtons) {
             LgGlassCircleButton(
                 onClick = { menuOpen = !menuOpen },
                 contentDescription = strings.more,
@@ -1237,6 +1247,7 @@ internal fun LiquidGlassPlayerScene(
                     }
                 }
             }
+          }
         }
 
         // ---- lyrics header (.lhead) ----
