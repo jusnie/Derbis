@@ -124,8 +124,6 @@ internal fun SeamlessArtworkImage(
     url: String,
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
-    /** Crop by default; FillBounds stretches the image to the box instead of filling it evenly. */
-    contentScale: ContentScale = ContentScale.Crop,
     fallback: @Composable () -> Unit
 ) {
     if (url.isBlank()) {
@@ -172,7 +170,7 @@ internal fun SeamlessArtworkImage(
         AsyncImage(
             model = request,
             contentDescription = contentDescription,
-            contentScale = contentScale,
+            contentScale = ContentScale.Crop,
             filterQuality = FilterQuality.High,
             onSuccess = { success ->
                 memory.lastKey = success.result.memoryCacheKey
