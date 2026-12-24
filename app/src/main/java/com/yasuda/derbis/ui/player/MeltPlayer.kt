@@ -424,9 +424,13 @@ internal fun ArtworkMeltBackdrop(
                             drawContent()
                             drawRect(
                                 brush = Brush.verticalGradient(
-                                    0.00f to Color.Black.copy(alpha = 0.85f),
-                                    0.40f to Color.Black.copy(alpha = 0.45f),
-                                    0.75f to Color.Black.copy(alpha = 0.16f),
+                                    // Fades in as well as out: starting the echo at full strength drew a
+                                    // bright horizontal band across the screen where its top edge met
+                                    // the cover's own dissolve.
+                                    0.00f to Color.Black.copy(alpha = 0f),
+                                    0.16f to Color.Black.copy(alpha = 0.78f),
+                                    0.50f to Color.Black.copy(alpha = 0.44f),
+                                    0.80f to Color.Black.copy(alpha = 0.14f),
                                     1.00f to Color.Black.copy(alpha = 0f)
                                 ),
                                 blendMode = BlendMode.DstIn
