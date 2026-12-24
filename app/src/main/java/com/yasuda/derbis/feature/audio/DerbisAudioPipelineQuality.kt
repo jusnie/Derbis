@@ -41,6 +41,10 @@ internal data class DerbisPipelineQualityInput(
     val outputSampleRateHz: Int?,
     val bluetoothOutput: Boolean,
     val wiredOrUsbOutput: Boolean,
+    /** True when the AAudio / offload path skips the framework mixer entirely. */
+    val aaudioDirectPath: Boolean,
+    /** True when the music is coming out of the phone's own speaker. */
+    val builtInSpeakerOutput: Boolean,
     val audioSettings: DerbisAudioSettings,
     val audioNormalization: Boolean
 )
@@ -106,7 +110,8 @@ internal fun derbisPipelineQuality(input: DerbisPipelineQualityInput): DerbisPip
     // and it is the one the app can actually remove by preferring the AAudio / offload path.
     val sourceRate = input.sampleRateHz
     val outputRate = input.outputSampleRateHz
-    if (sourceRate != null && outputRate != null && sourceRate > 0 && outputRate > 0 && sourceRate != outputRate) {
+    val resampled = sourceRate != null && outputRate != null && sourceRate > 0 && outputRate > 0 && sourceRate != outputRate
+    if (resampled && !input.aaudioDirectPath) {
         percent -= 10
         losses += "The mixer is resampling $sourceRate Hz → $outputRate Hz"
     }
@@ -114,6 +119,9 @@ internal fun derbisPipelineQuality(input: DerbisPipelineQualityInput): DerbisPip
     if (input.bluetoothOutput) {
         percent -= 15
         unfixable += "Bluetooth re-encodes the stream in its own lossy codec — wired or USB avoids this"
+    }
+    if (input.builtInSpeakerOutput) {
+        unfixable += "The built-in speaker is the limit on what you can hear — headphones or USB give a cleaner path"
     }
 
     percent = percent.coerceIn(0, 100)

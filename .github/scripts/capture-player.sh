@@ -64,7 +64,7 @@ for skin in default default-home default-media default-pipeline app-home app-lib
     timeout 20s adb shell input tap 540 1700 || true
     sleep 5
     timeout 15s adb exec-out screencap -p > "audit-output/player-audit/$skin-player.png"
-    timeout 20s adb shell input tap 540 1090 || true
+    timeout 20s adb shell input tap 540 1276 || true
     sleep 4
     timeout 15s adb exec-out screencap -p > "audit-output/player-audit/$skin-player-2.png"
     timeout 20s adb pull "/sdcard/Android/data/$package/files/player-audit-source.txt" "audit-output/player-audit/$skin-source.txt" || true

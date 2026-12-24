@@ -75,6 +75,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.yasuda.derbis.domain.AudioOffloadPreference
 import com.yasuda.derbis.domain.DerbisAudioSettings
 import com.yasuda.derbis.domain.ReplayGainMode
 import com.yasuda.derbis.domain.Track
@@ -312,8 +313,13 @@ internal fun DerbisAudioPipelineStages(
     val atmosSupportLabel = if (DerbisDolbyAtmos.decoderAvailable) "Hardware / OS decoder ready" else "No E-AC-3 decoder on device"
 
     val outputRateHz = DerbisPipelineMixerRateHz
+    // AAudio with automatic offload hands the stream to the device without passing through the
+    // framework mixer, so nothing is resampled even when the rates differ.
+    val aaudioDirect = audioSettings.aaudioOutputEnabled &&
+        audioSettings.audioOffloadPreference == AudioOffloadPreference.AUTOMATIC
     val resamplerStatus = when {
         rateHz == null -> "—"
+        aaudioDirect -> "${formatPipelineRate(rateHz)} (AAudio direct)"
         rateHz == outputRateHz -> "${formatPipelineRate(rateHz)} → ${formatPipelineRate(outputRateHz)} (Native)"
         else -> "${formatPipelineRate(rateHz)} → ${formatPipelineRate(outputRateHz)} (Android Mixer)"
     }
@@ -396,7 +402,14 @@ internal fun DerbisAudioPipelineStages(
                 onStageIconPositioned = onStageIconPositioned
             ) {
                 DerbisPipelineRow("I/O Rate", resamplerStatus)
-                DerbisPipelineRow("Path", if (rateHz == outputRateHz) "Matched rate" else "Framework mixed")
+                DerbisPipelineRow(
+                    "Path",
+                    when {
+                        aaudioDirect -> "AAudio direct — no mixer resampling"
+                        rateHz == outputRateHz -> "Matched rate"
+                        else -> "Framework mixed"
+                    }
+                )
             }
 
             DerbisPipelineDivider()
@@ -461,16 +474,21 @@ internal fun derbisPipelineQualityInput(
 ): DerbisPipelineQualityInput {
     val route = output.active
     val source = spec.sampleRateHz
+    val mime = spec.mimeType.lowercase(Locale.ROOT)
+    val codecs = spec.codecString.lowercase(Locale.ROOT)
     return remember(spec, output, audioSettings, audioNormalization) {
         DerbisPipelineQualityInput(
-            losslessSource = spec.quality.equals("LOSSLESS", ignoreCase = true),
-            atmosSource = spec.mimeType.contains("eac3", ignoreCase = true) ||
-                spec.codec.contains("eac3", ignoreCase = true) ||
-                spec.codec.contains("atmos", ignoreCase = true),
+            // HI-FI is a lossless tier too (hi-res or 24-bit), so ask the same helper the rest of
+            // the pipeline uses rather than comparing the badge's tier string.
+            losslessSource = isLosslessAudioStream(mime, codecs),
+            atmosSource = isDolbyAtmosStream(mime, codecs),
             sampleRateHz = source,
             outputSampleRateHz = DerbisPipelineMixerRateHz,
             bluetoothOutput = route?.bluetooth == true,
             wiredOrUsbOutput = route != null && (route.wired || route.external),
+            aaudioDirectPath = audioSettings.aaudioOutputEnabled &&
+                audioSettings.audioOffloadPreference == AudioOffloadPreference.AUTOMATIC,
+            builtInSpeakerOutput = route?.speaker == true,
             audioSettings = audioSettings,
             audioNormalization = audioNormalization
         )
