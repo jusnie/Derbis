@@ -850,7 +850,15 @@ private fun AppleMusicModeToggle(icon: ImageVector, label: String, active: Boole
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun AppleMusicSeekbar(positionMs: Long, bufferedMs: Long, durationMs: Long, onSeek: (Float) -> Unit, modifier: Modifier = Modifier) {
+internal fun AppleMusicSeekbar(
+    positionMs: Long,
+    bufferedMs: Long,
+    durationMs: Long,
+    onSeek: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+    /** Supplying the track lets the quality badge fall back to its manifest before playback resolves. */
+    track: Track? = null
+) {
     val crossfade by PlaybackService.crossfadeProgressFlow.collectAsStateWithLifecycle()
     var dragging by remember(durationMs) { mutableStateOf<Float?>(null) }
     val fraction = if (durationMs > 0L) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
@@ -950,7 +958,8 @@ internal fun AppleMusicSeekbar(positionMs: Long, bufferedMs: Long, durationMs: L
                 contentAlignment = Alignment.Center
             ) {
                 AppleMusicAudioBadge(
-                    isCrossfading = crossfade.active
+                    isCrossfading = crossfade.active,
+                    track = track
                 )
             }
             Text(
@@ -966,9 +975,23 @@ internal fun AppleMusicSeekbar(positionMs: Long, bufferedMs: Long, durationMs: L
     }
 }
 
+/**
+ * The stream-quality badge, falling back to the track's own resolved manifest.
+ *
+ * The badge used to read only the live player's spec, so the Apple Music 13 deck showed an empty
+ * 19dp gap between the two times whenever playback had not published a stream yet - on a paused
+ * or still-resolving track the slot was simply blank. The manifest the track already carries
+ * knows the codec, bitrate and sample rate, so it is used until the player reports its own.
+ */
 @Composable
-private fun AppleMusicAudioBadge(modifier: Modifier = Modifier, isCrossfading: Boolean = false) {
-    val spec by rememberPlayerAudioSpec()
+private fun AppleMusicAudioBadge(
+    modifier: Modifier = Modifier,
+    isCrossfading: Boolean = false,
+    track: Track? = null
+) {
+    val liveSpec by rememberPlayerAudioSpec()
+    val fallbackSpec = remember(track) { trackAudioSpecFallback(track) }
+    val spec = if (liveSpec.isEmpty) fallbackSpec else liveSpec
     val label = remember(spec) { appleMusicAudioBadgeLabel(spec) }
     val pixel = DerbisIsPixel
     val badgeState = if (isCrossfading) CROSSFADING_BADGE_TOKEN else label
@@ -1003,7 +1026,9 @@ private fun AppleMusicAudioBadge(modifier: Modifier = Modifier, isCrossfading: B
             } else if (currentState.isNotEmpty()) {
                 val badgeShape = if (pixel) RectangleShape else RoundedCornerShape(6.dp)
                 val badgeBg = if (pixel) PixelPalette.panel else Color.White.copy(alpha = 0.08f)
-                val badgeFg = if (pixel) PixelPalette.text else AppleMusicVibrant.secondary
+                // Secondary (45% white) all but vanished over light artwork; the badge is now legible
+                // on any cover while still reading as secondary to the times beside it.
+                val badgeFg = if (pixel) PixelPalette.text else Color.White.copy(alpha = 0.82f)
                 val openPipeline = LocalOpenAudioPipeline.current
                 Row(
                     verticalAlignment = Alignment.CenterVertically,

@@ -2,14 +2,12 @@ package com.yasuda.derbis.ui.player
 
 import com.yasuda.derbis.ui.theme.*
 import androidx.compose.runtime.getValue
+import java.util.Locale
 import androidx.compose.foundation.layout.Row
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialShapes
-import androidx.compose.material3.toShape
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -358,7 +356,7 @@ private fun AppleMusic13Preview(track: Track, artworkUrl: String, accent: Color)
                     )
                 )
         )
-        PreviewControls(accent = accent, modifier = Modifier.align(Alignment.BottomCenter))
+        PreviewControls(track = track, accent = accent, modifier = Modifier.align(Alignment.BottomCenter))
     }
 }
 
@@ -416,7 +414,7 @@ private fun CardPreview(track: Track, artworkUrl: String, accent: Color) {
                     .clip(RoundedCornerShape(8.dp))
             )
         }
-        PreviewControls(accent = accent, modifier = Modifier.align(Alignment.BottomCenter))
+        PreviewControls(track = track, accent = accent, modifier = Modifier.align(Alignment.BottomCenter))
     }
 }
 
@@ -582,49 +580,138 @@ private fun PulsePreview(track: Track, artworkUrl: String, accent: Color) {
 }
 
 @Composable
-private fun PreviewControls(accent: Color, modifier: Modifier = Modifier) {
+private fun PreviewControls(track: Track, accent: Color, modifier: Modifier = Modifier) {
+    val spec by rememberPlayerAudioSpec()
+    val qualityLabel = remember(spec) { playerAudioBadgeLabel(spec) }
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 10.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(5.dp)
+            .padding(horizontal = 9.dp, vertical = 11.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
-        PreviewBar(width = 78.dp, height = 7.dp, color = Color.White)
-        PreviewBar(width = 48.dp, height = 4.dp, color = Color.White.copy(alpha = 0.55f))
-        Spacer(modifier = Modifier.height(2.dp))
-        PreviewWave(accent = accent)
+        // The real title and artist, not the two abstract pills that used to stand in for them.
+        Text(
+            text = track.title,
+            color = Color.White,
+            fontSize = 8.5.sp,
+            lineHeight = 10.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = track.artist,
+            color = Color.White.copy(alpha = 0.6f),
+            fontSize = 7.sp,
+            lineHeight = 8.5.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(modifier = Modifier.height(1.dp))
+        // Mini runtime rail: one solid line, filled part-way with the accent.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(2.dp)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.3f))
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(0.34f)
+                    .fillMaxHeight()
+                    .clip(CircleShape)
+                    .background(accent)
+            )
+        }
+        if (qualityLabel.isNotBlank()) {
+            PreviewQualityBadge(label = qualityLabel, accent = accent)
+        }
+        Spacer(modifier = Modifier.height(1.dp))
         PreviewTransport(accent = accent)
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/**
+ * The stream-quality badge inside the deck preview.
+ *
+ * It uses the same vector glyph and the same label source as the real badge under the player's
+ * seekbar, so the preview advertises what the deck actually shows instead of an abstract shape.
+ */
+@Composable
+private fun PreviewQualityBadge(label: String, accent: Color) {
+    Row(
+        modifier = Modifier
+            .padding(top = 1.dp)
+            .clip(RoundedCornerShape(3.dp))
+            .background(Color.White.copy(alpha = 0.14f))
+            .border(0.5.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(3.dp))
+            .padding(horizontal = 3.dp, vertical = 1.5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        audioQualityBadgeDrawableRes(label)?.let { iconRes ->
+            AudioQualityVectorBadgeIcon(
+                drawableRes = iconRes,
+                tint = accent,
+                height = 6.dp,
+                isPlaying = false
+            )
+        }
+        Text(
+            text = label.uppercase(Locale.ROOT),
+            color = Color.White.copy(alpha = 0.92f),
+            fontSize = 5.6.sp,
+            lineHeight = 7.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 0.2.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+/**
+ * Mini transport: a real play triangle between two skip glyphs.
+ *
+ * The play button used to be clipped to MaterialShapes.Cookie9Sided, a nine-sided scalloped
+ * shape, which at 30x18dp rasterised into a jagged blue blob that read as a rendering fault
+ * rather than a button.
+ */
 @Composable
 private fun PreviewTransport(accent: Color) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(14.dp)
+    Row(
+        modifier = Modifier.fillMaxWidth().height(13.dp),
+        horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
-                .align(Alignment.Center)
-                .size(width = 30.dp, height = 18.dp)
-                .clip(MaterialShapes.Cookie9Sided.toShape())
-                .background(accent)
+                .size(width = 11.dp, height = 9.dp)
+                .background(Color.White.copy(alpha = 0.5f), RoundedCornerShape(2.dp))
         )
         Box(
             modifier = Modifier
-                .align(Alignment.Center)
-                .offset(x = (-30).dp)
-                .size(width = 22.dp, height = 14.dp)
-                .background(Color.White.copy(alpha = 0.16f), RoundedCornerShape(5.dp))
-        )
+                .size(13.dp)
+                .background(accent, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Canvas(modifier = Modifier.size(6.dp)) {
+                val w = size.width
+                val h = size.height
+                val triangle = Path().apply {
+                    moveTo(w * 0.22f, 0f)
+                    lineTo(w, h / 2f)
+                    lineTo(w * 0.22f, h)
+                    close()
+                }
+                drawPath(triangle, Color.White)
+            }
+        }
         Box(
             modifier = Modifier
-                .align(Alignment.Center)
-                .offset(x = 30.dp)
-                .size(width = 22.dp, height = 14.dp)
-                .background(Color.White.copy(alpha = 0.16f), RoundedCornerShape(5.dp))
+                .size(width = 11.dp, height = 9.dp)
+                .background(Color.White.copy(alpha = 0.5f), RoundedCornerShape(2.dp))
         )
     }
 }

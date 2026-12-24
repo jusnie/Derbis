@@ -90,6 +90,9 @@ for skin in default default-home default-media default-pipeline deck-apple13 dec
     done
   fi
   [[ "$skin" == default-home ]] && continue
+  # deck-sheet shows only the chooser, so the now-playing metadata assertions below do not apply;
+  # running them anyway failed the assertion and, under `set -e`, aborted every later skin.
+  [[ "$skin" == deck-sheet ]] && continue
   timeout 20s adb shell uiautomator dump /sdcard/player-window.xml >/dev/null
   timeout 5s adb exec-out cat /sdcard/player-window.xml > "audit-output/player-audit/$skin-window.xml"
   python3 - "$skin" <<'PY'

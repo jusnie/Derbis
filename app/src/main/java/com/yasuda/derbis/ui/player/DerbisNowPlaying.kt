@@ -1068,7 +1068,8 @@ private fun DerbisNowPlayingContent(
                     positionMs = state.positionMs,
                     bufferedMs = state.bufferedPositionMs,
                     durationMs = state.durationMs,
-                    onSeek = viewModel::seekTo
+                    onSeek = viewModel::seekTo,
+                    track = track
                 )
                 errorContent?.invoke()
             } else {

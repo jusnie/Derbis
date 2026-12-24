@@ -112,7 +112,13 @@ class PlayerAuditActivity : ComponentActivity() {
                         "Artwork: ${preferredPlayerArtworkUrl(track)}\nPosition: fixed 1000ms; playback paused.\n" +
                         "Lyrics unavailable in this catalog-only capture; no synthetic lyric supplied.\n" +
                         "Fixture: ${if (cachedFixture != null) "device cache" else "live fetch"}\n" +
-                        "Quality badge spec: audit fixture (FLAC 96kHz 1411kbps) — CI cannot resolve a live stream.\n"
+                        "Quality badge spec: audit fixture (FLAC 96kHz 1411kbps) — CI cannot resolve a live stream.\n" +
+                        "Badge label for fixture: " +
+                        com.yasuda.derbis.ui.player.playerAudioBadgeLabel(auditQualityFixture) + "\n" +
+                        "Badge label from track manifest: " +
+                        com.yasuda.derbis.ui.player.playerAudioBadgeLabel(
+                            com.yasuda.derbis.ui.player.trackAudioSpecFallback(track)
+                        ) + "\n"
                 )
                 if (requested.startsWith("app-")) {
                     root.completeOnboarding("Audit", emptySet(), "en")

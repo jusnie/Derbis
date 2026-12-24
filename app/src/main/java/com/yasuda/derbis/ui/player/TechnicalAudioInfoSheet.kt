@@ -439,6 +439,29 @@ internal fun technicalLosslessOutputLabel(route: DerbisAudioOutputRoute?): Strin
     }
 }
 
+/**
+ * Builds a [PlayerAudioSpec] from what the track's own resolved playback manifest says.
+ *
+ * The live player only publishes a stream once it has actually resolved one, so every quality
+ * badge in the app was blank on a paused or still-loading track even though the track already knew
+ * its codec, bitrate and sample rate. This derives the same fields from the manifest so a badge
+ * has something true to show straight away.
+ */
+internal fun trackAudioSpecFallback(track: Track?): PlayerAudioSpec {
+    val descriptor = track?.let(::selectedAudioDescriptor) ?: return PlayerAudioSpec()
+    val codec = descriptor.codec.trim()
+    val mime = descriptor.mimeType.trim()
+    return PlayerAudioSpec(
+        codec = codec.uppercase(Locale.ROOT)
+            .ifBlank { playerAudioCodecLabel(mime, codec).uppercase(Locale.ROOT) },
+        bitrateKbps = technicalSourceBitrateKbps(descriptor),
+        sampleRateHz = descriptor.sampleRate.takeIf { it > 0 },
+        mimeType = mime,
+        codecString = codec,
+        quality = descriptor.qualityLabel.trim().takeIf { it.isNotBlank() }
+    )
+}
+
 internal fun selectedAudioDescriptor(track: Track): PlaybackStreamDescriptor? {
     val streams = track.playbackManifest?.streams.orEmpty()
     return streams.firstOrNull { it.selected && it.kind == PlaybackStreamKind.AUDIO }
