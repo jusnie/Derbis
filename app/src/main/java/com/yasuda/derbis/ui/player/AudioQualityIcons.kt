@@ -1,16 +1,12 @@
 package com.yasuda.derbis.ui.player
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -160,15 +156,20 @@ internal fun AudioQualityVectorBadgeIcon(
 
 internal val LocalOpenAudioPipeline = androidx.compose.runtime.compositionLocalOf<(() -> Unit)?> { null }
 
+/**
+ * The stream-quality badge shown across every player.
+ *
+ * Deliberately unboxed: no chip fill and no outline behind it - the glyph and the label sit
+ * straight on the player artwork. The label is ExtraBold so it still reads at a glance without a
+ * container to lift it off the background.
+ */
 @Composable
 internal fun PlayerLiveQualityBadge(
     isPlaying: Boolean? = null,
     tint: Color = Color.White.copy(alpha = 0.88f),
-    containerColor: Color = Color.White.copy(alpha = 0.12f),
-    borderColor: Color = Color.White.copy(alpha = 0.18f),
     onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
-    /** Larger type and chrome for hero placements like the Default player's seekbar. */
+    /** Larger type and spacing for hero placements like the Default player's seekbar. */
     large: Boolean = false
 ) {
     val spec by rememberPlayerAudioSpec()
@@ -177,21 +178,15 @@ internal fun PlayerLiveQualityBadge(
     val openPipeline = LocalOpenAudioPipeline.current
     val effectiveOnClick = onClick ?: openPipeline
     val pixel = com.yasuda.derbis.ui.theme.DerbisIsPixel
-    val shape = if (pixel) androidx.compose.ui.graphics.RectangleShape else RoundedCornerShape(6.dp)
     val resolvedTint = if (pixel) com.yasuda.derbis.ui.theme.PixelPalette.text else tint
-    val resolvedBg = if (pixel) com.yasuda.derbis.ui.theme.PixelPalette.panel else containerColor
-    val resolvedBorder = if (pixel) com.yasuda.derbis.ui.theme.PixelPalette.outline else borderColor
     Row(
         modifier = modifier
-            .clip(shape)
-            .background(resolvedBg)
-            .border(if (pixel) 1.5.dp else 0.7.dp, resolvedBorder, shape)
             .then(
                 if (effectiveOnClick != null) {
                     Modifier.clickable(role = Role.Button, onClick = effectiveOnClick)
                 } else Modifier
             )
-            .padding(horizontal = if (large) 10.dp else 8.dp, vertical = if (large) 4.dp else 3.dp),
+            .padding(horizontal = if (large) 4.dp else 2.dp, vertical = if (large) 3.dp else 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(if (large) 6.dp else 5.dp)
     ) {
@@ -207,7 +202,7 @@ internal fun PlayerLiveQualityBadge(
             text = label.uppercase(Locale.ROOT),
             color = resolvedTint,
             fontSize = if (large) 11.5.sp else 10.sp,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.ExtraBold,
             letterSpacing = 0.7.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis

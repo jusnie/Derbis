@@ -252,7 +252,7 @@ private fun SpotifyClassicInfo(
                             text = qualityLabel,
                             color = badgeColor,
                             fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.ExtraBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )

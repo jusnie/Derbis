@@ -310,9 +310,7 @@ internal fun PlayerPosterDeck(
             ) {
                 PlayerLiveQualityBadge(
                     isPlaying = isPlaying,
-                    tint = Color.White.copy(alpha = 0.88f),
-                    containerColor = pillFill.copy(alpha = 0.55f),
-                    borderColor = pastelAccent.copy(alpha = 0.30f)
+                    tint = Color.White.copy(alpha = 0.88f)
                 )
 
                 Row(

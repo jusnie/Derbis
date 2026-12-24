@@ -36,7 +36,7 @@ shot() {
   return 0
 }
 
-for skin in default deck-apple13 deck-sheet default-pipeline default-home default-media app-home app-library app-album app-artist app-lyrics app-queue app-queue-menu glass apple; do
+for skin in default deck-apple13 deck-sheet default-pipeline default-home default-media app-home app-library app-album app-artist app-lyrics app-queue app-queue-menu glass apple spotify tidal ytmusic pixel; do
   echo "::group::capture $skin"
   adb shell am force-stop "$package" || true
   adb logcat -c || true

@@ -641,12 +641,7 @@ private fun PreviewControls(track: Track, accent: Color, modifier: Modifier = Mo
 @Composable
 private fun PreviewQualityBadge(label: String, accent: Color) {
     Row(
-        modifier = Modifier
-            .padding(top = 1.dp)
-            .clip(RoundedCornerShape(3.dp))
-            .background(Color.White.copy(alpha = 0.14f))
-            .border(0.5.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(3.dp))
-            .padding(horizontal = 3.dp, vertical = 1.5.dp),
+        modifier = Modifier.padding(top = 1.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(2.dp)
     ) {
@@ -660,10 +655,10 @@ private fun PreviewQualityBadge(label: String, accent: Color) {
         }
         Text(
             text = label.uppercase(Locale.ROOT),
-            color = Color.White.copy(alpha = 0.92f),
-            fontSize = 5.6.sp,
+            color = Color.White.copy(alpha = 0.95f),
+            fontSize = 5.8.sp,
             lineHeight = 7.sp,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.ExtraBold,
             letterSpacing = 0.2.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis

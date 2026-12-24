@@ -59,6 +59,11 @@ class PlayerAuditActivity : ComponentActivity() {
             "default", "default-home", "default-media", "default-pipeline", "deck-apple13", "deck-sheet", "app-home", "app-library", "app-album", "app-artist", "app-lyrics", "app-queue", "app-queue-menu" -> DerbisSkin.Default
             "spotify" -> DerbisSkin.SpotifyStyle
             "apple" -> DerbisSkin.AppleMusicStyle
+            // Added so the quality badge can be verified on every skin, not just the two the
+            // harness used to render.
+            "tidal" -> DerbisSkin.TidalStyle
+            "ytmusic" -> DerbisSkin.YouTubeMusicStyle
+            "pixel" -> DerbisSkin.Pixel
             else -> DerbisSkin.LiquidGlass
         }
         val root = ViewModelProvider(this)[DerbisViewModel::class.java]

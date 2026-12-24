@@ -365,8 +365,6 @@ private fun DefaultPlayerSeek(trackId: String, positionMs: Long, durationMs: Lon
             ) {
                 PlayerLiveQualityBadge(
                     tint = Color.White.copy(alpha = 0.95f),
-                    containerColor = Color.White.copy(alpha = 0.16f),
-                    borderColor = Color.White.copy(alpha = 0.30f),
                     onClick = openPipeline,
                     modifier = Modifier,
                     large = true
@@ -374,8 +372,9 @@ private fun DefaultPlayerSeek(trackId: String, positionMs: Long, durationMs: Lon
                 if (bitrate.isNotEmpty()) {
                     Text(
                         text = bitrate,
-                        color = Color.White.copy(alpha = 0.55f),
-                        fontSize = 9.sp,
+                        color = Color.White.copy(alpha = 0.72f),
+                        fontSize = 9.5.sp,
+                        fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis

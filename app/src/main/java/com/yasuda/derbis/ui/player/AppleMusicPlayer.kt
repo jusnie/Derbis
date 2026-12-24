@@ -1033,28 +1033,20 @@ private fun AppleMusicAudioBadge(
                     color = if (pixel) PixelPalette.text else AppleMusicVibrant.secondary
                 )
             } else if (currentState.isNotEmpty()) {
-                val badgeShape = if (pixel) RectangleShape else RoundedCornerShape(6.dp)
-                val badgeBg = if (pixel) PixelPalette.panel else Color.White.copy(alpha = 0.08f)
-                // Secondary (45% white) all but vanished over light artwork; the badge is now legible
-                // on any cover while still reading as secondary to the times beside it.
-                val badgeFg = if (pixel) PixelPalette.text else Color.White.copy(alpha = 0.82f)
+                // No chip fill and no outline - the glyph and label sit straight on the artwork, and the
+                // ExtraBold weight is what keeps the badge legible over a bright cover.
+                val badgeFg = if (pixel) PixelPalette.text else Color.White.copy(alpha = 0.92f)
                 val openPipeline = LocalOpenAudioPipeline.current
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
                     modifier = Modifier
                         .wrapContentWidth()
-                        .clip(badgeShape)
-                        .background(badgeBg)
-                        .then(
-                            if (pixel) Modifier.border(1.dp, PixelPalette.outline, RectangleShape)
-                            else Modifier
-                        )
                         .then(
                             if (openPipeline != null) Modifier.clickable(role = Role.Button, onClick = openPipeline)
                             else Modifier
                         )
-                        .padding(horizontal = 7.dp, vertical = 2.dp)
+                        .padding(horizontal = 2.dp, vertical = 2.dp)
                 ) {
                     val badgeIconRes = audioQualityBadgeDrawableRes(currentState)
                     if (badgeIconRes != null) {
@@ -1074,7 +1066,7 @@ private fun AppleMusicAudioBadge(
                         maxLines = 1,
                         softWrap = false,
                         overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium, fontSize = 11.sp),
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold, fontSize = 11.sp),
                         color = badgeFg
                     )
                 }

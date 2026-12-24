@@ -655,25 +655,11 @@ private fun NightSpecChip() {
     val label = remember(spec) { playerAudioBadgeLabel(spec) }
     if (label.isEmpty()) return
     val pixel = com.yasuda.derbis.ui.theme.DerbisIsPixel
-    val chipShape = if (pixel) androidx.compose.ui.graphics.RectangleShape else CircleShape
-    val chipBg = if (pixel) com.yasuda.derbis.ui.theme.PixelPalette.panel else Color.White.copy(alpha = 0.14f)
-    val chipFg = if (pixel) com.yasuda.derbis.ui.theme.PixelPalette.text else Color.White.copy(alpha = 0.92f)
+    // Unboxed like every other player's badge: no pill fill, no outline.
+    val chipFg = if (pixel) com.yasuda.derbis.ui.theme.PixelPalette.text else Color.White.copy(alpha = 0.95f)
     Row(
         modifier = Modifier
-            .clip(chipShape)
-            .background(chipBg)
-            .then(
-                if (pixel) {
-                    Modifier.border(
-                        1.dp,
-                        com.yasuda.derbis.ui.theme.PixelPalette.outline,
-                        androidx.compose.ui.graphics.RectangleShape
-                    )
-                } else {
-                    Modifier
-                }
-            )
-            .padding(horizontal = DerbisPlayerDesign.SpaceMd, vertical = 6.dp)
+            .padding(horizontal = DerbisPlayerDesign.SpaceXs, vertical = 4.dp)
             .heightIn(min = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DerbisPlayerDesign.SpaceSm)
@@ -692,7 +678,7 @@ private fun NightSpecChip() {
             text = label,
             color = chipFg,
             fontSize = 11.sp,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.ExtraBold,
             letterSpacing = 0.8.sp,
             style = NightSpecStyle,
             maxLines = 1,

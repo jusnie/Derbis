@@ -372,13 +372,11 @@ private fun LgQualityBadge(track: Track?) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
         modifier = Modifier
-            .clip(RoundedCornerShape(6.dp))
-            .background(Color.White.copy(alpha = 0.10f))
             .then(
                 if (openPipeline != null) Modifier.clickable(role = Role.Button, onClick = openPipeline)
                 else Modifier
             )
-            .padding(horizontal = 8.dp, vertical = 3.dp)
+            .padding(horizontal = 2.dp, vertical = 2.dp)
     ) {
         val badgeIconRes = audioQualityBadgeDrawableRes(label)
         if (badgeIconRes != null) {
@@ -390,9 +388,9 @@ private fun LgQualityBadge(track: Track?) {
         }
         Text(
             text = label,
-            color = Color.White.copy(alpha = 0.92f),
+            color = Color.White.copy(alpha = 0.95f),
             fontSize = 11.sp,
-            fontWeight = FontWeight.Medium,
+            fontWeight = FontWeight.ExtraBold,
             letterSpacing = 0.2.sp,
             maxLines = 1,
             softWrap = false,
