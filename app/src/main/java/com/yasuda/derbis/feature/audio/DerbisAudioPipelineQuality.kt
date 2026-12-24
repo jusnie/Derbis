@@ -201,7 +201,15 @@ internal fun maxQualityAudioSettings(
     if (changes.isEmpty()) changes += "Nothing to bypass — the chain was already bit-exact"
 
     val after = derbisPipelineQuality(
-        input.copy(audioSettings = next, audioNormalization = false)
+        input.copy(
+            audioSettings = next,
+            audioNormalization = false,
+            // The direct-path flag is derived from the settings, so it has to be recomputed for
+            // the hypothetical result; leaving it stale made the fix report 90% while the chain
+            // it just described was actually clean.
+            aaudioDirectPath = next.aaudioOutputEnabled &&
+                next.audioOffloadPreference == AudioOffloadPreference.AUTOMATIC
+        )
     )
     return DerbisQualityFix(
         settings = next,

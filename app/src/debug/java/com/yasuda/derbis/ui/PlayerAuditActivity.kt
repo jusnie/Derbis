@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -146,7 +147,16 @@ class PlayerAuditActivity : ComponentActivity() {
                     androidx.compose.runtime.CompositionLocalProvider(LocalPlayerAudioSpecOverride provides auditQualityFixture) {
                         DerbisTheme(animationsEnabled = false) {
                             val anchors = rememberPlayerMorphAnchors { 1f }
-                            state?.let { rendered ->
+                            // The rendered state is a one-shot fixture snapshot (fixed track and
+                            // position), but audio settings must stay live: the pipeline's fix and
+                            // optimize controls write to the real view model, and without this
+                            // overlay the captured sheet would never show the score changing.
+                            val liveState by root.state.collectAsState()
+                            state?.let { snapshot ->
+                                val rendered = snapshot.copy(
+                                    audioSettings = liveState.audioSettings,
+                                    audioNormalization = liveState.audioNormalization
+                                )
                                 DerbisNowPlaying(
                                     viewModel = player,
                                     state = rendered,
