@@ -18,14 +18,35 @@ trap collect EXIT
 adb shell wm size 1080x2340 || true
 adb shell wm density 420 || true
 adb shell settings put system font_scale 1.0 || true
+# Without this the emulator occasionally raises "Pixel Launcher isn't responding" over the app,
+# which dims the whole capture and blanks the uiautomator dump for every remaining skin.
+adb shell settings put global hide_error_dialogs 1 || true
+adb shell settings put secure anr_show_background 0 || true
 adb install -r app/build/outputs/apk/debug/app-debug.apk || {
   echo "::error::APK install failed"
   exit 1
 }
 
+dismiss_system_dialogs() {
+  # Backstop for the ANR/crash dialog: if one is focused, try to close it before shooting.
+  for _ in 1 2 3; do
+    if timeout 10s adb shell dumpsys window 2>/dev/null | grep -qi "Application Not Responding"; then
+      echo "::warning::system ANR dialog is up; dismissing"
+      timeout 10s adb shell input keyevent KEYCODE_ESCAPE >/dev/null 2>&1 || true
+      sleep 1
+      timeout 10s adb shell input keyevent KEYCODE_ENTER >/dev/null 2>&1 || true
+      sleep 1
+    else
+      break
+    fi
+  done
+  return 0
+}
+
 shot() {
   # $1 = destination. Retries, and never returns non-zero.
   local dest="$1"
+  dismiss_system_dialogs
   for _ in 1 2 3; do
     timeout 40s adb exec-out screencap -p > "$dest" 2>/dev/null || true
     [[ -s "$dest" ]] && return 0
