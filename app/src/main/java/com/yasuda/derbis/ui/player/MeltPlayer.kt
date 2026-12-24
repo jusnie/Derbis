@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -368,7 +369,10 @@ internal fun ArtworkMeltBackdrop(
                     .aspectRatio(1f)
                     // The cover used to be pinned to the very top edge, which left a wide empty
                     // band between where the art dissolved and the title. It now sits lower.
-                    .padding(top = MeltArtworkTopOffset)
+                    // offset, not padding: padding after aspectRatio shrinks the square instead of
+                    // moving it, and the shrunken image's dissolve no longer lined up — it drew a
+                    // hard horizontal seam across the artwork.
+                    .offset(y = MeltArtworkTopOffset)
                     // DstIn dissolve must live on its own offscreen layer — otherwise the mask
                     // erases the backdrop beneath too and the cover edge reads as a hard cut.
                     .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
