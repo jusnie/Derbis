@@ -25,7 +25,9 @@ import com.yasuda.derbis.domain.Track
 import com.yasuda.derbis.ui.player.DerbisNowPlaying
 import com.yasuda.derbis.ui.player.LocalPlayerAudioSpecOverride
 import com.yasuda.derbis.ui.player.PlayerAudioSpec
+import com.yasuda.derbis.ui.player.playerSurfaceTokens
 import com.yasuda.derbis.ui.player.PlayerCollapseActions
+import com.yasuda.derbis.ui.player.PlayerDeckSheet
 import com.yasuda.derbis.ui.player.rememberPlayerMorphAnchors
 import com.yasuda.derbis.ui.theme.DerbisTheme
 import com.yasuda.derbis.ui.theme.DerbisThemeController
@@ -54,7 +56,7 @@ class PlayerAuditActivity : ComponentActivity() {
         status.writeText("loading")
         val requested = intent.getStringExtra("skin").orEmpty()
         val skin = when (requested) {
-            "default", "default-home", "default-media", "default-pipeline", "app-home", "app-library", "app-album", "app-artist", "app-lyrics", "app-queue", "app-queue-menu" -> DerbisSkin.Default
+            "default", "default-home", "default-media", "default-pipeline", "deck-apple13", "deck-sheet", "app-home", "app-library", "app-album", "app-artist", "app-lyrics", "app-queue", "app-queue-menu" -> DerbisSkin.Default
             "spotify" -> DerbisSkin.SpotifyStyle
             "apple" -> DerbisSkin.AppleMusicStyle
             else -> DerbisSkin.LiquidGlass
@@ -91,7 +93,17 @@ class PlayerAuditActivity : ComponentActivity() {
                     activeLyric = null,
                     lyrics = emptyList(),
                     lyricsLoading = false,
-                    interfaceSettings = initial.interfaceSettings.copy(skin = skin, playerVisualMode = PlayerVisualMode.Flow)
+                    interfaceSettings = initial.interfaceSettings.copy(
+                        skin = skin,
+                        // Every capture used to force the Flow deck, so the Apple Music 13 deck could
+                        // never be seen in an audit shot. deck-apple13 selects it for real, the
+                        // same way choosing it in the Player Deck sheet does.
+                        playerVisualMode = if (requested == "deck-apple13") {
+                            PlayerVisualMode.AppleMusic13
+                        } else {
+                            PlayerVisualMode.Flow
+                        }
+                    )
                 )
                 DerbisThemeController.apply(presetId = "cosmic", skin = skin, systemDark = true)
                 File(getExternalFilesDir(null), "player-audit-source.txt").writeText(
@@ -126,6 +138,25 @@ class PlayerAuditActivity : ComponentActivity() {
                         }
                     }
                     kotlinx.coroutines.delay(8_000)
+                    status.writeText("ready")
+                    return@launch
+                }
+                if (requested == "deck-sheet") {
+                    // The "change player deck" UI itself, shown with Apple Music 13 selected.
+                    setContent {
+                        DerbisTheme(animationsEnabled = false) {
+                            PlayerDeckSheet(
+                                track = track,
+                                artworkUrl = preferredPlayerArtworkUrl(track),
+                                selected = PlayerVisualMode.AppleMusic13,
+                                surfaces = playerSurfaceTokens(Color(0xFF16202B), false, false),
+                                accent = Color(0xFF7C8CFF),
+                                animated = false,
+                                onSelect = {},
+                                onDismiss = {}
+                            )
+                        }
+                    }
                     status.writeText("ready")
                     return@launch
                 }
