@@ -484,7 +484,7 @@ internal fun LgSeekbar(
                 fontWeight = FontWeight.Medium,
                 fontFeatureSettings = "tnum"
             )
-            Text(text = formatSeekbarMillis(shownMs), style = style, maxLines = 1, softWrap = false)
+            Text(text = formatSeekbarMillis(shownMs) + "·LG", style = style.copy(color = Color.Red), maxLines = 1, softWrap = false)
             if (showQualityBadge) {
                 // The two times sit hard against the edges; the badge owns the gap between them.
                 Box(

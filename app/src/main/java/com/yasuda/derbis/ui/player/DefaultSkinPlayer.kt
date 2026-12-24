@@ -354,7 +354,7 @@ private fun DefaultPlayerSeek(trackId: String, positionMs: Long, durationMs: Lon
             }
         )
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            DefaultPlayerTime(formatSeekbarMillis(shownMs), TextAlign.Start, Modifier.width(56.dp))
+            DefaultPlayerTime(formatSeekbarMillis(shownMs) + "·DEF", TextAlign.Start, Modifier.width(120.dp))
             // The quality badge — OPUS, FLAC, HI-FI, LOSSLESS, DOLBY ATMOS — centred under the
             // seekbar. It renders nothing until the stream resolves a quality worth naming.
             Column(
