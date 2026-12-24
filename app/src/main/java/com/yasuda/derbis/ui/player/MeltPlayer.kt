@@ -40,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
@@ -240,14 +241,8 @@ private fun meltBlurPass(pixels: IntArray, width: Int, height: Int, radius: Int,
  */
 private val MeltArtworkTopOffset = 40.dp
 
-/** Height of the mirrored, stretched echo drawn directly beneath the cover. */
-private val MeltReflectionHeight = 240.dp
-
-/**
- * How far the echo is pulled back up under the cover, so it begins inside the cover's own dissolve
- * rather than starting abruptly below an already-faded edge.
- */
-private val MeltReflectionOverlap = 132.dp
+/** Blur applied to the mirrored echo stretched beneath the cover. */
+private val MeltReflectionBlurRadius = 28.dp
 
 @Composable
 internal fun ArtworkMeltBackdrop(
@@ -409,29 +404,28 @@ internal fun ArtworkMeltBackdrop(
                         InstantArtworkPlaceholder(modifier = Modifier.fillMaxSize())
                     }
                 )
-                // A mirrored, stretched echo of the same cover sits directly beneath it. It is
-                // flipped on Y and drawn with FillBounds so it stretches to the band rather than
-                // cropping, then dissolves downward into the artwork-tinted field.
+                // The mirrored echo starts at the cover's bottom edge and is stretched all the way
+                // down the screen. It is flipped on Y and drawn with FillBounds so it stretches to
+                // the full remaining height rather than cropping, then blurred into the field.
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(MeltReflectionHeight)
-                        // Tucked up under the cover's own dissolve so the two read as one surface
-                        // instead of the reflection starting out of nowhere below a faded edge.
-                        .offset(y = -MeltReflectionOverlap)
+                        // weight, not a fixed height: the echo runs from the cover's bottom edge to
+                        // the bottom of the screen.
+                        .weight(1f)
                         .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                         .drawWithContent {
                             drawContent()
                             drawRect(
                                 brush = Brush.verticalGradient(
-                                    // Fades in as well as out: starting the echo at full strength drew a
-                                    // bright horizontal band across the screen where its top edge met
-                                    // the cover's own dissolve.
+                                    // Fades in over the first few percent so the echo does not start on a
+                                    // hard line against the cover's bottom edge, then stays visible
+                                    // all the way down instead of dying out halfway.
                                     0.00f to Color.Black.copy(alpha = 0f),
-                                    0.16f to Color.Black.copy(alpha = 0.78f),
-                                    0.50f to Color.Black.copy(alpha = 0.44f),
-                                    0.80f to Color.Black.copy(alpha = 0.14f),
-                                    1.00f to Color.Black.copy(alpha = 0f)
+                                    0.08f to Color.Black.copy(alpha = 0.82f),
+                                    0.40f to Color.Black.copy(alpha = 0.60f),
+                                    0.72f to Color.Black.copy(alpha = 0.42f),
+                                    1.00f to Color.Black.copy(alpha = 0.30f)
                                 ),
                                 blendMode = BlendMode.DstIn
                             )
@@ -443,7 +437,8 @@ internal fun ArtworkMeltBackdrop(
                         contentScale = ContentScale.FillBounds,
                         modifier = Modifier
                             .fillMaxSize()
-                            .graphicsLayer { scaleY = -1f },
+                            .graphicsLayer { scaleY = -1f }
+                            .blur(MeltReflectionBlurRadius),
                         fallback = {}
                     )
                 }
