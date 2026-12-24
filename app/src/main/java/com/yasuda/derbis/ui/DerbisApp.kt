@@ -8486,7 +8486,11 @@ private fun QueueReferenceCurrentTrack(
             modifier = Modifier.size(42.dp)
         ) {
             Icon(
-                if (isFavorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                if (DerbisIsDefaultSkin) {
+                    if (isFavorite) DefaultSkinIcons.Star else DefaultSkinIcons.StarOutline
+                } else {
+                    if (isFavorite) Icons.Rounded.Star else Icons.Rounded.StarBorder
+                },
                 contentDescription = "Favorite",
                 tint = Color.White,
                 modifier = Modifier.size(29.dp).graphicsLayer {
@@ -8496,7 +8500,7 @@ private fun QueueReferenceCurrentTrack(
                 }
             )
         }
-        QueueReferenceHeaderAction(Icons.Rounded.MoreVert, "More", onMore)
+        QueueReferenceHeaderAction(if (DerbisIsDefaultSkin) DefaultSkinIcons.More else Icons.Rounded.MoreVert, "More", onMore)
     }
 }
 
@@ -8519,9 +8523,23 @@ private fun QueueReferenceModeControls(
         modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        QueueReferenceModeButton(Icons.AutoMirrored.Rounded.PlaylistAdd, "Save queue", active = false, onClick = onSaveQueue, modifier = Modifier.weight(1f))
-        QueueReferenceModeButton(Icons.Rounded.Shuffle, "Shuffle", active = shuffleEnabled, onClick = onShuffle, modifier = Modifier.weight(1f))
-        QueueReferenceModeButton(if (repeatMode == PlaybackRepeatMode.One) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, "Repeat", active = repeatMode != PlaybackRepeatMode.Off, onClick = onRepeat, modifier = Modifier.weight(1f))
+        val defaultSkin = DerbisIsDefaultSkin
+        QueueReferenceModeButton(
+            if (defaultSkin) DefaultSkinIcons.PlaylistAdd else Icons.AutoMirrored.Rounded.PlaylistAdd,
+            "Save queue", active = false, onClick = onSaveQueue, modifier = Modifier.weight(1f)
+        )
+        QueueReferenceModeButton(
+            if (defaultSkin) DefaultSkinIcons.Shuffle else Icons.Rounded.Shuffle,
+            "Shuffle", active = shuffleEnabled, onClick = onShuffle, modifier = Modifier.weight(1f)
+        )
+        QueueReferenceModeButton(
+            if (repeatMode == PlaybackRepeatMode.One) {
+                if (defaultSkin) DefaultSkinIcons.RepeatOne else Icons.Rounded.RepeatOne
+            } else {
+                if (defaultSkin) DefaultSkinIcons.Repeat else Icons.Rounded.Repeat
+            },
+            "Repeat", active = repeatMode != PlaybackRepeatMode.Off, onClick = onRepeat, modifier = Modifier.weight(1f)
+        )
     }
 }
 
@@ -8663,7 +8681,7 @@ private fun QueueReferencePlaybackRail(
         ) {
             IconButton(onClick = onPrevious, modifier = Modifier.size(58.dp)) {
                 Icon(
-                    Icons.Rounded.SkipPrevious,
+                    if (DerbisIsDefaultSkin) DefaultSkinIcons.SkipPrevious else Icons.Rounded.SkipPrevious,
                     contentDescription = "Previous",
                     tint = Color.White,
                     modifier = Modifier.size(40.dp)
@@ -8671,7 +8689,11 @@ private fun QueueReferencePlaybackRail(
             }
             IconButton(onClick = onTogglePlay, modifier = Modifier.size(78.dp)) {
                 Icon(
-                    if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    if (state.isPlaying) {
+                        if (DerbisIsDefaultSkin) DefaultSkinIcons.Pause else Icons.Rounded.Pause
+                    } else {
+                        if (DerbisIsDefaultSkin) DefaultSkinIcons.Play else Icons.Rounded.PlayArrow
+                    },
                     contentDescription = if (state.isPlaying) "Pause" else "Play",
                     tint = Color.White,
                     modifier = Modifier.size(58.dp)
@@ -8679,7 +8701,7 @@ private fun QueueReferencePlaybackRail(
             }
             IconButton(onClick = onNext, modifier = Modifier.size(58.dp)) {
                 Icon(
-                    Icons.Rounded.SkipNext,
+                    if (DerbisIsDefaultSkin) DefaultSkinIcons.SkipNext else Icons.Rounded.SkipNext,
                     contentDescription = "Next",
                     tint = Color.White,
                     modifier = Modifier.size(40.dp)
@@ -8700,9 +8722,23 @@ private fun QueueReferencePlaybackRail(
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            CastRouteButton(modifier = Modifier.size(46.dp))
-            QueueReferenceHeaderAction(Icons.AutoMirrored.Rounded.PlaylistAdd, "Save queue", onSaveQueue)
-            QueueReferenceHeaderAction(Icons.Rounded.Close, "Close queue", onClose)
+            if (DerbisIsDefaultSkin) {
+                CastRouteButton(
+                    modifier = Modifier.size(46.dp),
+                    icon = DefaultSkinIcons.Cast,
+                    iconSize = 24.dp
+                )
+            } else {
+                CastRouteButton(modifier = Modifier.size(46.dp))
+            }
+            QueueReferenceHeaderAction(
+                if (DerbisIsDefaultSkin) DefaultSkinIcons.PlaylistAdd else Icons.AutoMirrored.Rounded.PlaylistAdd,
+                "Save queue", onSaveQueue
+            )
+            QueueReferenceHeaderAction(
+                if (DerbisIsDefaultSkin) DefaultSkinIcons.Close else Icons.Rounded.Close,
+                "Close queue", onClose
+            )
         }
     }
 }

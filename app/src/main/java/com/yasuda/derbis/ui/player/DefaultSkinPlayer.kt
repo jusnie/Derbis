@@ -22,29 +22,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.QueueMusic
-import androidx.compose.material.icons.rounded.Equalizer
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Lyrics
-import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Radio
-import androidx.compose.material.icons.rounded.Repeat
-import androidx.compose.material.icons.rounded.RepeatOne
-import androidx.compose.material.icons.rounded.Shuffle
-import androidx.compose.material.icons.rounded.SkipNext
-import androidx.compose.material.icons.rounded.SkipPrevious
-import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -61,6 +45,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.yasuda.derbis.player.PlaybackService
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -196,6 +181,8 @@ internal fun DefaultSkinPlayerScene(
 @Composable
 private fun DefaultPlayerTopBar(track: Track, foreground: Color, onCollapse: () -> Unit, onEqualizer: () -> Unit) {
     val strings = LocalDerbisStrings.current
+    val remotePlayback by PlaybackService.remotePlaybackStateFlow.collectAsStateWithLifecycle()
+    val castConnected = remotePlayback.connected
     Row(
         modifier = Modifier.fillMaxWidth().padding(start = 23.dp, end = 20.dp, top = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -231,7 +218,7 @@ private fun DefaultPlayerTopBar(track: Track, foreground: Color, onCollapse: () 
             )
         }
         DefaultPlayerButton(
-            icon = Icons.Rounded.Equalizer,
+            icon = DefaultSkinIcons.Equalizer,
             label = strings.equalizer,
             iconSize = 22.dp,
             tint = Color.White,
@@ -240,9 +227,16 @@ private fun DefaultPlayerTopBar(track: Track, foreground: Color, onCollapse: () 
             onClick = onEqualizer,
             modifier = Modifier.size(44.dp)
         )
+        // The cast glyph used to be Material's heavy filled shape, tinted a hard-coded yellow and
+        // sized to fill its chip, so it towered over the equalizer next to it and read as a
+        // different app. It now uses the skin's own glyph at the same 22dp as its neighbour, and
+        // takes the artwork accent only while a device is actually connected - idle it is white
+        // like every other icon in the bar.
         CastRouteButton(
             modifier = Modifier.size(44.dp).clip(CircleShape).background(foreground.copy(alpha = 0.18f)),
-            tint = DefaultSkinDesign.cast
+            tint = if (castConnected) Color(track.accentStart) else Color.White,
+            icon = DefaultSkinIcons.Cast,
+            iconSize = 22.dp
         )
     }
 }
@@ -290,7 +284,7 @@ private fun DefaultPlayerTitle(
             )
         }
         DefaultPlayerButton(
-            icon = Icons.Rounded.Timer,
+            icon = DefaultSkinIcons.Timer,
             label = strings.sleepTimer,
             iconSize = 23.dp,
             tint = if (timerActive) DefaultSkinDesign.favorite else Color.White.copy(alpha = 0.65f),
@@ -298,7 +292,7 @@ private fun DefaultPlayerTitle(
             modifier = Modifier.width(44.dp).height(48.dp)
         )
         DefaultPlayerButton(
-            icon = if (favorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+            icon = if (favorite) DefaultSkinIcons.Heart else DefaultSkinIcons.HeartOutline,
             label = strings.favorite,
             iconSize = 24.dp,
             tint = if (favorite) DefaultSkinDesign.favorite else Color.White.copy(alpha = 0.85f),
@@ -307,7 +301,7 @@ private fun DefaultPlayerTitle(
             checked = favorite
         )
         DefaultPlayerButton(
-            icon = Icons.Rounded.MoreVert,
+            icon = DefaultSkinIcons.More,
             label = strings.more,
             iconSize = 24.dp,
             tint = Color.White.copy(alpha = 0.85f),
@@ -418,14 +412,14 @@ private fun DefaultPlayerTransport(state: DerbisUiState, labels: PlayerControlLa
         horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        DefaultPlayerMode(Icons.Rounded.Shuffle, labels.shuffle, state.shuffleEnabled, viewModel::toggleShuffle)
-        DefaultPlayerButton(Icons.Rounded.SkipPrevious, labels.previous, 28.dp, Color.White, onClick = viewModel::previous, modifier = Modifier.size(52.dp))
+        DefaultPlayerMode(DefaultSkinIcons.Shuffle, labels.shuffle, state.shuffleEnabled, viewModel::toggleShuffle)
+        DefaultPlayerButton(DefaultSkinIcons.SkipPrevious, labels.previous, 28.dp, Color.White, onClick = viewModel::previous, modifier = Modifier.size(52.dp))
         Box(modifier = Modifier.size(72.dp), contentAlignment = Alignment.Center) {
             if (state.isResolving) {
                 DerbisLoadingIndicator(color = Color.White, modifier = Modifier.size(44.dp))
             } else {
                 DefaultPlayerButton(
-                    icon = if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    icon = if (state.isPlaying) DefaultSkinIcons.Pause else DefaultSkinIcons.Play,
                     label = if (state.isPlaying) labels.pause else labels.play,
                     iconSize = 50.dp,
                     tint = Color.White,
@@ -434,9 +428,9 @@ private fun DefaultPlayerTransport(state: DerbisUiState, labels: PlayerControlLa
                 )
             }
         }
-        DefaultPlayerButton(Icons.Rounded.SkipNext, labels.next, 28.dp, Color.White, onClick = viewModel::next, modifier = Modifier.size(52.dp))
+        DefaultPlayerButton(DefaultSkinIcons.SkipNext, labels.next, 28.dp, Color.White, onClick = viewModel::next, modifier = Modifier.size(52.dp))
         DefaultPlayerMode(
-            if (state.repeatMode == RepeatMode.One) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
+            if (state.repeatMode == RepeatMode.One) DefaultSkinIcons.RepeatOne else DefaultSkinIcons.Repeat,
             labels.repeat,
             repeatOn,
             viewModel::toggleRepeat
@@ -470,11 +464,11 @@ private fun DefaultPlayerBottomBar(viewModel: PlayerViewModel) {
     ) {
         val item = Modifier.width(70.dp).height(48.dp)
         val tint = Color.White.copy(alpha = 0.85f)
-        DefaultPlayerButton(Icons.AutoMirrored.Rounded.QueueMusic, strings.queue, 24.dp, tint, onClick = viewModel::openQueue, modifier = item)
-        DefaultPlayerButton(Icons.Rounded.Radio, strings.mix, 24.dp, tint, onClick = viewModel::startSongRadio, modifier = item)
-        DefaultPlayerButton(Icons.Rounded.Lyrics, strings.showLyrics, 24.dp, tint, onClick = viewModel::openLyrics, modifier = item)
+        DefaultPlayerButton(DefaultSkinIcons.Queue, strings.queue, 24.dp, tint, onClick = viewModel::openQueue, modifier = item)
+        DefaultPlayerButton(DefaultSkinIcons.Radio, strings.mix, 24.dp, tint, onClick = viewModel::startSongRadio, modifier = item)
+        DefaultPlayerButton(DefaultSkinIcons.Lyrics, strings.showLyrics, 24.dp, tint, onClick = viewModel::openLyrics, modifier = item)
         if (openPipeline != null) {
-            DefaultPlayerButton(Icons.Rounded.Info, strings.audioQuality, 24.dp, tint, onClick = openPipeline, modifier = item)
+            DefaultPlayerButton(DefaultSkinIcons.Info, strings.audioQuality, 24.dp, tint, onClick = openPipeline, modifier = item)
         }
     }
 }

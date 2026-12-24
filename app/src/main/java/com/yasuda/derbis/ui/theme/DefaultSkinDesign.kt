@@ -17,7 +17,10 @@ internal object DefaultSkinDesign {
     val favorite = Color(0xFF3ACBDA)
     val modeActive = Color(0xFFFFEC57)
     val modeActiveContainer = Color(0xFFFFDE05)
-    val cast = Color(0xFFFFD214)
+    // The cast action used to carry its own hard-coded yellow here. That contradicted the spec's
+    // rule for this skin (theme.color.now.playing.style = disabled, theme.color.np.surface =
+    // false), under which now-playing chrome follows the artwork accent rather than a theme
+    // colour, so the glyph now inherits white while idle and the artwork accent while connected.
 
     val gutter = 15.dp
     val corner = 4.dp
