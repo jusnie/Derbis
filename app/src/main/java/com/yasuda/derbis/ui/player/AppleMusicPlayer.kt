@@ -950,10 +950,11 @@ internal fun AppleMusicSeekbar(
             val shown = dragging?.let { (durationMs * it).toLong() } ?: positionMs
             val timeColor = AppleMusicVibrant.primary
             Text(
-                text = formatSeekbarMillis(shown),
+                // TEMPORARY DIAGNOSTIC - reverted in the next commit.
+                text = formatSeekbarMillis(shown) + " DBGSEEK",
                 style = timeStyle,
-                color = timeColor,
-                maxLines = 1,
+                color = Color.Red,
+                maxLines = 2,
                 softWrap = false,
                 modifier = Modifier.width(clockSlotWidth)
             )
