@@ -150,17 +150,24 @@ class PlayerAuditActivity : ComponentActivity() {
                 if (requested == "deck-sheet") {
                     // The "change player deck" UI itself, shown with Apple Music 13 selected.
                     setContent {
-                        DerbisTheme(animationsEnabled = false) {
-                            PlayerDeckSheet(
-                                track = track,
-                                artworkUrl = preferredPlayerArtworkUrl(track),
-                                selected = PlayerVisualMode.AppleMusic13,
-                                surfaces = playerSurfaceTokens(Color(0xFF16202B), false, false),
-                                accent = Color(0xFF7C8CFF),
-                                animated = false,
-                                onSelect = {},
-                                onDismiss = {}
-                            )
+                        // The deck chooser's mini preview now draws a real quality badge, and CI has no
+                        // live stream to describe, so the fixture is supplied here exactly as the other
+                        // player captures do.
+                        androidx.compose.runtime.CompositionLocalProvider(
+                            LocalPlayerAudioSpecOverride provides auditQualityFixture
+                        ) {
+                            DerbisTheme(animationsEnabled = false) {
+                                PlayerDeckSheet(
+                                    track = track,
+                                    artworkUrl = preferredPlayerArtworkUrl(track),
+                                    selected = PlayerVisualMode.AppleMusic13,
+                                    surfaces = playerSurfaceTokens(Color(0xFF16202B), false, false),
+                                    accent = Color(0xFF7C8CFF),
+                                    animated = false,
+                                    onSelect = {},
+                                    onDismiss = {}
+                                )
+                            }
                         }
                     }
                     status.writeText("ready")

@@ -279,6 +279,18 @@ private fun DerbisNowPlayingContent(
     val pixel = DerbisIsPixel
     val appleMusicPalette = LocalAppleMusicPlayerPalette.current
     val appleMusicPlayer = appleMusicDeck
+    /**
+     * The Apple Music 13 deck's seekbar draws the quality badge, but reading the audio spec all the
+     * way down there can come back empty and leave a blank gap between the times. The spec resolves
+     * correctly at this level — the Derbis default badge has always read it here — so the label is
+     * computed once here and threaded down into the deck's seekbar.
+     */
+    val deckAudioSpec by rememberPlayerAudioSpec()
+    val deckQualityLabel = remember(deckAudioSpec, track) {
+        playerAudioBadgeLabel(
+            if (deckAudioSpec.isEmpty) trackAudioSpecFallback(track) else deckAudioSpec
+        )
+    }
     val visualMode = selectedVisualMode
     val animated = state.animationsEnabled
     val lyricsAudioRoute = rememberLyricsAudioOutputRoute()
@@ -1069,7 +1081,8 @@ private fun DerbisNowPlayingContent(
                     bufferedMs = state.bufferedPositionMs,
                     durationMs = state.durationMs,
                     onSeek = viewModel::seekTo,
-                    track = track
+                    track = track,
+                    qualityLabel = deckQualityLabel
                 )
                 errorContent?.invoke()
             } else {

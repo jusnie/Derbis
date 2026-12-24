@@ -857,7 +857,13 @@ internal fun AppleMusicSeekbar(
     onSeek: (Float) -> Unit,
     modifier: Modifier = Modifier,
     /** Supplying the track lets the quality badge fall back to its manifest before playback resolves. */
-    track: Track? = null
+    track: Track? = null,
+    /**
+     * Pre-resolved quality label. The badge deep inside this seekbar could end up reading an empty
+     * spec and rendering a blank 19dp gap between the times; DerbisNowPlaying already resolves the
+     * spec for the other decks, so it computes the label there and hands it down.
+     */
+    qualityLabel: String? = null
 ) {
     val crossfade by PlaybackService.crossfadeProgressFlow.collectAsStateWithLifecycle()
     var dragging by remember(durationMs) { mutableStateOf<Float?>(null) }
@@ -959,7 +965,8 @@ internal fun AppleMusicSeekbar(
             ) {
                 AppleMusicAudioBadge(
                     isCrossfading = crossfade.active,
-                    track = track
+                    track = track,
+                    labelOverride = qualityLabel
                 )
             }
             Text(
@@ -987,12 +994,14 @@ internal fun AppleMusicSeekbar(
 private fun AppleMusicAudioBadge(
     modifier: Modifier = Modifier,
     isCrossfading: Boolean = false,
-    track: Track? = null
+    track: Track? = null,
+    labelOverride: String? = null
 ) {
     val liveSpec by rememberPlayerAudioSpec()
     val fallbackSpec = remember(track) { trackAudioSpecFallback(track) }
     val spec = if (liveSpec.isEmpty) fallbackSpec else liveSpec
-    val label = remember(spec) { appleMusicAudioBadgeLabel(spec) }
+    val resolved = remember(spec) { appleMusicAudioBadgeLabel(spec) }
+    val label = labelOverride?.takeIf { it.isNotBlank() } ?: resolved
     val pixel = DerbisIsPixel
     val badgeState = if (isCrossfading) CROSSFADING_BADGE_TOKEN else label
     Box(
