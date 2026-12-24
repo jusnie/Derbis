@@ -10,7 +10,7 @@ adb shell wm size 1080x2340
 adb shell wm density 420
 adb shell settings put system font_scale 1.0
 adb install -r app/build/outputs/apk/debug/app-debug.apk
-for skin in default default-home default-media default-pipeline deck-apple13 deck-sheet app-home app-library app-album app-artist app-lyrics app-queue app-queue-menu glass apple; do
+for skin in default deck-apple13 deck-sheet default-pipeline default-home default-media app-home app-library app-album app-artist app-lyrics app-queue app-queue-menu glass apple; do
   adb shell am force-stop "$package"
   adb logcat -c || true
   adb shell pm grant "$package" android.permission.POST_NOTIFICATIONS || true
@@ -84,9 +84,11 @@ for skin in default default-home default-media default-pipeline deck-apple13 dec
   fi
   if [[ "$skin" == default-home ]]; then
     for page in 2 3; do
-      adb shell input swipe 540 1700 540 500 600
+      # These had neither a timeout nor `|| true` under `set -euo pipefail`, so a single emulator
+      # hiccup on the swipe aborted the entire run and every remaining skin went uncaptured.
+      timeout 20s adb shell input swipe 540 1700 540 500 600 || true
       sleep 3
-      timeout 15s adb exec-out screencap -p > "audit-output/player-audit/$skin-player-$page.png"
+      timeout 15s adb exec-out screencap -p > "audit-output/player-audit/$skin-player-$page.png" || true
     done
   fi
   [[ "$skin" == default-home ]] && continue
