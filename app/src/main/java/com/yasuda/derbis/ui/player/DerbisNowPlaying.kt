@@ -1248,7 +1248,11 @@ private fun DerbisNowPlayingContent(
                         onSeek = viewModel::seekTo,
                         trackHeight = 9.dp,
                         timeLabelSize = 15.sp,
-                        timeLabelTopPadding = 8.dp
+                        timeLabelTopPadding = 8.dp,
+                        // The Apple Music 13 deck falls through to this artwork-melt stage, so the
+                        // stream-quality badge the deck is supposed to carry is switched on here.
+                        track = activeTrack,
+                        showQualityBadge = true
                     )
                 }
                 errorContent?.invoke()

@@ -151,7 +151,7 @@ internal fun PlayerProgress(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            PlayerTimeLabel(formatSeekbarMillis(positionMs) + "·PP", Color.Red, compact)
+            PlayerTimeLabel(formatSeekbarMillis(positionMs), surfaces.contentMuted, compact)
             if (crossfade.active) {
                 Text(
                     text = "Crossfading",
