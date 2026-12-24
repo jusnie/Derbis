@@ -233,6 +233,12 @@ private fun meltBlurPass(pixels: IntArray, width: Int, height: Int, radius: Int,
     }
 }
 
+/**
+ * How far below the top edge the sharp cover sits on the artwork-melt stage. The cover is square and
+ * full-bleed, so this is also what closes the gap between the art and the title beneath it.
+ */
+private val MeltArtworkTopOffset = 40.dp
+
 @Composable
 internal fun ArtworkMeltBackdrop(
     artworkUrl: String,
@@ -360,6 +366,9 @@ internal fun ArtworkMeltBackdrop(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(1f)
+                    // The cover used to be pinned to the very top edge, which left a wide empty
+                    // band between where the art dissolved and the title. It now sits lower.
+                    .padding(top = MeltArtworkTopOffset)
                     // DstIn dissolve must live on its own offscreen layer — otherwise the mask
                     // erases the backdrop beneath too and the cover edge reads as a hard cut.
                     .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
@@ -367,7 +376,11 @@ internal fun ArtworkMeltBackdrop(
                         drawContent()
                         drawRect(
                             brush = Brush.verticalGradient(
-                                0.00f to Color.Black,
+                                // The cover is no longer flush with the top of the screen, so the
+                                // mask fades its top edge in as well as dissolving the bottom;
+                                // without this the lifted cover would show a hard horizontal cut.
+                                0.00f to Color.Black.copy(alpha = 0f),
+                                0.10f to Color.Black,
                                 0.58f to Color.Black,
                                 0.82f to Color.Black.copy(alpha = 0.55f),
                                 1.00f to Color.Black.copy(alpha = 0f)
