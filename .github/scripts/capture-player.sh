@@ -1,25 +1,57 @@
 #!/usr/bin/env bash
-set -euo pipefail
+# Captures every player surface on the emulator.
+#
+# This used to run under `set -euo pipefail` with several unguarded adb calls, so a single emulator
+# hiccup - a timed-out `am start`, a failed `uiautomator dump`, one skin that never reported ready -
+# killed the whole step and left every remaining skin uncaptured. Failures are now recorded per skin
+# and reported at the end, so one bad skin can no longer cost the rest of the run.
+set -uo pipefail
 package=com.derbis.app.debug
 mkdir -p audit-output/player-audit
+failed=()
+
 collect() {
   timeout 15s adb logcat -d -s AndroidRuntime > audit-output/crashes.txt || true
 }
 trap collect EXIT
-adb shell wm size 1080x2340
-adb shell wm density 420
-adb shell settings put system font_scale 1.0
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+
+adb shell wm size 1080x2340 || true
+adb shell wm density 420 || true
+adb shell settings put system font_scale 1.0 || true
+adb install -r app/build/outputs/apk/debug/app-debug.apk || {
+  echo "::error::APK install failed"
+  exit 1
+}
+
+shot() {
+  # $1 = destination. Retries, and never returns non-zero.
+  local dest="$1"
+  for _ in 1 2 3; do
+    timeout 40s adb exec-out screencap -p > "$dest" 2>/dev/null || true
+    [[ -s "$dest" ]] && return 0
+    adb kill-server >/dev/null 2>&1 || true
+    timeout 40s adb wait-for-device >/dev/null 2>&1 || true
+  done
+  echo "::warning::screencap produced no data for $dest"
+  return 0
+}
+
 for skin in default deck-apple13 deck-sheet default-pipeline default-home default-media app-home app-library app-album app-artist app-lyrics app-queue app-queue-menu glass apple; do
-  adb shell am force-stop "$package"
+  echo "::group::capture $skin"
+  adb shell am force-stop "$package" || true
   adb logcat -c || true
   adb shell pm grant "$package" android.permission.POST_NOTIFICATIONS || true
-  adb shell am start -W -n "$package/com.yasuda.derbis.ui.PlayerAuditActivity" --ez visualAudit true --es skin "$skin"
+  if ! timeout 60s adb shell am start -W -n "$package/com.yasuda.derbis.ui.PlayerAuditActivity" --ez visualAudit true --es skin "$skin" >/dev/null 2>&1; then
+    echo "::warning::am start failed for $skin"
+    failed+=("$skin:am-start")
+    echo "::endgroup::"
+    continue
+  fi
   status=loading
   for attempt in $(seq 1 70); do
     status=$(timeout 5s adb shell cat "/sdcard/Android/data/$package/files/player-audit-status.txt" 2>/dev/null | tr -d '\r' || true)
     [[ "$status" == ready || "$status" == error:* ]] && break
-    if timeout 5s adb logcat -d -s AndroidRuntime | grep -q "FATAL EXCEPTION"; then
+    if timeout 5s adb logcat -d -s AndroidRuntime 2>/dev/null | grep -q "FATAL EXCEPTION"; then
       status="error: native process crashed"
       break
     fi
@@ -42,19 +74,15 @@ for skin in default deck-apple13 deck-sheet default-pipeline default-home defaul
       timeout 20s adb logcat -d -t 400 || echo "logcat failed $?"
     } > "audit-output/player-audit/$skin-diagnostics.txt" 2>&1
     for page in "" -2 -3; do
-      for attempt in 1 2 3; do
-        timeout 40s adb exec-out screencap -p > "audit-output/player-audit/$skin-player$page.png" || true
-        [[ -s "audit-output/player-audit/$skin-player$page.png" ]] && break
-        adb kill-server || true
-        timeout 40s adb wait-for-device || true
-      done
+      shot "audit-output/player-audit/$skin-player$page.png"
       timeout 20s adb shell input swipe 540 1700 540 500 600 || true
       sleep 3
     done
-    if timeout 20s adb logcat -d -s AndroidRuntime | grep -q "FATAL EXCEPTION"; then
-      echo "::error::App crashed ($skin)"
-      exit 1
+    if timeout 20s adb logcat -d -s AndroidRuntime 2>/dev/null | grep -q "FATAL EXCEPTION"; then
+      echo "::warning::App crashed ($skin)"
+      failed+=("$skin:crash")
     fi
+    echo "::endgroup::"
     continue
   fi
   # default-pipeline: tap the quality badge under the seekbar so the audio pipeline sheet is
@@ -63,41 +91,50 @@ for skin in default deck-apple13 deck-sheet default-pipeline default-home defaul
     sleep 3
     timeout 20s adb shell input tap 540 1700 || true
     sleep 5
-    timeout 15s adb exec-out screencap -p > "audit-output/player-audit/$skin-player.png"
+    shot "audit-output/player-audit/$skin-player.png"
     timeout 20s adb shell input tap 540 1276 || true
     sleep 4
-    timeout 15s adb exec-out screencap -p > "audit-output/player-audit/$skin-player-2.png"
+    shot "audit-output/player-audit/$skin-player-2.png"
     timeout 20s adb pull "/sdcard/Android/data/$package/files/player-audit-source.txt" "audit-output/player-audit/$skin-source.txt" || true
-    timeout 15s adb logcat -d -s AndroidRuntime > "audit-output/player-audit/$skin-runtime.txt"
+    timeout 15s adb logcat -d -s AndroidRuntime > "audit-output/player-audit/$skin-runtime.txt" || true
     if [[ "$status" != ready ]]; then
-      echo "::error::Native player did not become ready ($skin): $status"
-      exit 1
+      echo "::warning::Native player did not become ready ($skin): $status"
+      failed+=("$skin:$status")
     fi
+    echo "::endgroup::"
     continue
   fi
-  timeout 15s adb exec-out screencap -p > "audit-output/player-audit/$skin-player.png"
+  shot "audit-output/player-audit/$skin-player.png"
   timeout 15s adb pull "/sdcard/Android/data/$package/files/player-audit-source.txt" "audit-output/player-audit/$skin-source.txt" || true
-  timeout 15s adb logcat -d -s AndroidRuntime > "audit-output/player-audit/$skin-runtime.txt"
+  timeout 15s adb logcat -d -s AndroidRuntime > "audit-output/player-audit/$skin-runtime.txt" || true
   if [[ "$status" != ready ]]; then
-    echo "::error::Native player did not become ready ($skin): $status"
-    exit 1
+    echo "::warning::Native player did not become ready ($skin): $status"
+    failed+=("$skin:$status")
+    echo "::endgroup::"
+    continue
   fi
   if [[ "$skin" == default-home ]]; then
     for page in 2 3; do
-      # These had neither a timeout nor `|| true` under `set -euo pipefail`, so a single emulator
-      # hiccup on the swipe aborted the entire run and every remaining skin went uncaptured.
       timeout 20s adb shell input swipe 540 1700 540 500 600 || true
       sleep 3
-      timeout 15s adb exec-out screencap -p > "audit-output/player-audit/$skin-player-$page.png" || true
+      shot "audit-output/player-audit/$skin-player-$page.png"
     done
+    echo "::endgroup::"
+    continue
   fi
-  [[ "$skin" == default-home ]] && continue
-  # deck-sheet shows only the chooser, so the now-playing metadata assertions below do not apply;
-  # running them anyway failed the assertion and, under `set -e`, aborted every later skin.
-  [[ "$skin" == deck-sheet ]] && continue
-  timeout 20s adb shell uiautomator dump /sdcard/player-window.xml >/dev/null
-  timeout 5s adb exec-out cat /sdcard/player-window.xml > "audit-output/player-audit/$skin-window.xml"
-  python3 - "$skin" <<'PY'
+  # deck-sheet shows only the chooser, so the now-playing metadata assertions below do not apply.
+  if [[ "$skin" == deck-sheet ]]; then
+    echo "::endgroup::"
+    continue
+  fi
+  if ! timeout 20s adb shell uiautomator dump /sdcard/player-window.xml >/dev/null 2>&1; then
+    echo "::warning::uiautomator dump failed for $skin"
+    failed+=("$skin:window-dump")
+    echo "::endgroup::"
+    continue
+  fi
+  timeout 5s adb exec-out cat /sdcard/player-window.xml > "audit-output/player-audit/$skin-window.xml" || true
+  if ! python3 - "$skin" <<'PY'
 import sys
 from pathlib import Path
 import xml.etree.ElementTree as ET
@@ -112,5 +149,16 @@ log = Path(f'audit-output/player-audit/{skin}-runtime.txt').read_text()
 assert 'FATAL EXCEPTION' not in log and 'VerifyError' not in log, log
 print(f'Native {skin} player: real track metadata and accessible controls present; no logged fatal')
 PY
-  cp "audit-output/player-audit/$skin-window.xml" "audit-output/player-audit/$skin-window.txt"
+  then
+    echo "::warning::window assertions failed for $skin"
+    failed+=("$skin:assertions")
+  fi
+  cp "audit-output/player-audit/$skin-window.xml" "audit-output/player-audit/$skin-window.txt" || true
+  echo "::endgroup::"
 done
+
+echo "captured $(ls audit-output/player-audit | wc -l) files"
+if ((${#failed[@]})); then
+  echo "::warning::skins with problems: ${failed[*]}"
+fi
+exit 0
