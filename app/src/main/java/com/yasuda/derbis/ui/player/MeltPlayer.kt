@@ -240,6 +240,15 @@ private fun meltBlurPass(pixels: IntArray, width: Int, height: Int, radius: Int,
  */
 private val MeltArtworkTopOffset = 40.dp
 
+/** Height of the mirrored, stretched echo drawn directly beneath the cover. */
+private val MeltReflectionHeight = 240.dp
+
+/**
+ * How far the echo is pulled back up under the cover, so it begins inside the cover's own dissolve
+ * rather than starting abruptly below an already-faded edge.
+ */
+private val MeltReflectionOverlap = 132.dp
+
 @Composable
 internal fun ArtworkMeltBackdrop(
     artworkUrl: String,
@@ -361,41 +370,80 @@ internal fun ArtworkMeltBackdrop(
                     )
                 )
             }
-            SeamlessArtworkImage(
-                url = artworkUrl,
-                contentDescription = null,
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .aspectRatio(1f)
                     // The cover used to be pinned to the very top edge, which left a wide empty
                     // band between where the art dissolved and the title. It now sits lower.
                     // offset, not padding: padding after aspectRatio shrinks the square instead of
                     // moving it, and the shrunken image's dissolve no longer lined up — it drew a
                     // hard horizontal seam across the artwork.
                     .offset(y = MeltArtworkTopOffset)
-                    // DstIn dissolve must live on its own offscreen layer — otherwise the mask
-                    // erases the backdrop beneath too and the cover edge reads as a hard cut.
-                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                    .drawWithContent {
-                        drawContent()
-                        drawRect(
-                            brush = Brush.verticalGradient(
-                                // The cover is no longer flush with the top of the screen, so the
-                                // mask fades its top edge in as well as dissolving the bottom;
-                                // without this the lifted cover would show a hard horizontal cut.
-                                0.00f to Color.Black.copy(alpha = 0f),
-                                0.10f to Color.Black,
-                                0.58f to Color.Black,
-                                0.82f to Color.Black.copy(alpha = 0.55f),
-                                1.00f to Color.Black.copy(alpha = 0f)
-                            ),
-                            blendMode = BlendMode.DstIn
-                        )
-                    },
-                fallback = {
-                    InstantArtworkPlaceholder(modifier = Modifier.fillMaxSize())
+            ) {
+                SeamlessArtworkImage(
+                    url = artworkUrl,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(1f)
+                        // DstIn dissolve must live on its own offscreen layer — otherwise the mask
+                        // erases the backdrop beneath too and the cover edge reads as a hard cut.
+                        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                        .drawWithContent {
+                            drawContent()
+                            drawRect(
+                                brush = Brush.verticalGradient(
+                                    // The cover is no longer flush with the top of the screen, so the
+                                    // mask fades its top edge in as well as dissolving the bottom;
+                                    // without this the lifted cover would show a hard horizontal cut.
+                                    0.00f to Color.Black.copy(alpha = 0f),
+                                    0.10f to Color.Black,
+                                    0.58f to Color.Black,
+                                    0.82f to Color.Black.copy(alpha = 0.55f),
+                                    1.00f to Color.Black.copy(alpha = 0f)
+                                ),
+                                blendMode = BlendMode.DstIn
+                            )
+                        },
+                    fallback = {
+                        InstantArtworkPlaceholder(modifier = Modifier.fillMaxSize())
+                    }
+                )
+                // A mirrored, stretched echo of the same cover sits directly beneath it. It is
+                // flipped on Y and drawn with FillBounds so it stretches to the band rather than
+                // cropping, then dissolves downward into the artwork-tinted field.
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(MeltReflectionHeight)
+                        // Tucked up under the cover's own dissolve so the two read as one surface
+                        // instead of the reflection starting out of nowhere below a faded edge.
+                        .offset(y = -MeltReflectionOverlap)
+                        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                        .drawWithContent {
+                            drawContent()
+                            drawRect(
+                                brush = Brush.verticalGradient(
+                                    0.00f to Color.Black.copy(alpha = 0.85f),
+                                    0.40f to Color.Black.copy(alpha = 0.45f),
+                                    0.75f to Color.Black.copy(alpha = 0.16f),
+                                    1.00f to Color.Black.copy(alpha = 0f)
+                                ),
+                                blendMode = BlendMode.DstIn
+                            )
+                        }
+                ) {
+                    SeamlessArtworkImage(
+                        url = artworkUrl,
+                        contentDescription = null,
+                        contentScale = ContentScale.FillBounds,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer { scaleY = -1f },
+                        fallback = {}
+                    )
                 }
-            )
+            }
         }
         Box(
             Modifier.fillMaxWidth().height(120.dp).background(
