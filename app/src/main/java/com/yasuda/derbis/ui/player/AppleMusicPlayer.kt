@@ -1079,7 +1079,14 @@ private fun AppleMusicAudioBadge(
                     )
                 }
             } else {
-                Spacer(modifier = Modifier.height(19.dp))
+                // TEMPORARY DIAGNOSTIC - reverted in the next commit.
+                Text(
+                    "DBG ov=[" + (labelOverride ?: "null") + "] rs=[" + resolved +
+                        "] liveEmpty=" + liveSpec.isEmpty + " fbEmpty=" + fallbackSpec.isEmpty,
+                    fontSize = 8.sp,
+                    maxLines = 2,
+                    color = Color.Red
+                )
             }
         }
     }
