@@ -267,10 +267,14 @@ class PlayerAuditActivity : ComponentActivity() {
         DerbisThemeController.apply(presetId = "cosmic", skin = DerbisSkin.SpotifyStyle, systemDark = true)
         File(getExternalFilesDir(null), "player-audit-source.txt").writeText("Production SpotifyClassicPlayerScene. Original generated artwork/lyrics fixture. Fixed paused 22s. State=$mode. Native visual capture, NOT playback E2E or live-provider validation.")
         setContent {
-            DerbisTheme(animationsEnabled = false) {
-                val anchors = rememberPlayerMorphAnchors { 1f }
-                DerbisNowPlaying(viewModel = player, state = rendered, morphAnchors = anchors, morphActive = { false },
-                    collapseActions = PlayerCollapseActions({}, {}, {}, {}))
+            // Same quality fixture as the other captures: without it the Spotify badge resolves an
+            // empty spec and renders nothing, so it could never be checked in a screenshot.
+            androidx.compose.runtime.CompositionLocalProvider(LocalPlayerAudioSpecOverride provides auditQualityFixture) {
+                DerbisTheme(animationsEnabled = false) {
+                    val anchors = rememberPlayerMorphAnchors { 1f }
+                    DerbisNowPlaying(viewModel = player, state = rendered, morphAnchors = anchors, morphActive = { false },
+                        collapseActions = PlayerCollapseActions({}, {}, {}, {}))
+                }
             }
         }
         status.writeText("ready")
