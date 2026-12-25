@@ -166,10 +166,10 @@ class PlayerAuditActivity : ComponentActivity() {
                         "app-artist" -> root.openArtistByName(track.artist)
                         "app-lyrics", "app-apple13-lyrics" -> {
                             root.openPlayerScreen()
-                            if (requested == "app-apple13-lyrics") {
-                                root.seekTo(0.12f)
-                            }
                             root.openLyrics()
+                            if (requested == "app-apple13-lyrics") {
+                                root.seekBy(22_000L)
+                            }
                         }
                         "app-queue", "app-queue-menu" -> {
                             // Exactly what tapping the Default player's queue button does. The
