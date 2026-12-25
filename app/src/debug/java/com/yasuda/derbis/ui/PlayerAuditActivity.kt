@@ -56,7 +56,7 @@ class PlayerAuditActivity : ComponentActivity() {
         status.writeText("loading")
         val requested = intent.getStringExtra("skin").orEmpty()
         val skin = when (requested) {
-            "default", "default-home", "default-media", "default-pipeline", "deck-apple13", "deck-apple13-lyrics", "deck-sheet", "app-home", "app-library", "app-album", "app-artist", "app-lyrics", "app-queue", "app-queue-menu" -> DerbisSkin.Default
+            "default", "default-home", "default-media", "default-pipeline", "deck-apple13", "deck-apple13-lyrics", "deck-sheet", "app-home", "app-library", "app-album", "app-artist", "app-lyrics", "app-apple13-lyrics", "app-queue", "app-queue-menu" -> DerbisSkin.Default
             "spotify" -> DerbisSkin.SpotifyStyle
             "apple" -> DerbisSkin.AppleMusicStyle
             // Added so the quality badge can be verified on every skin, not just the two the
@@ -144,7 +144,18 @@ class PlayerAuditActivity : ComponentActivity() {
                 )
                 if (requested.startsWith("app-")) {
                     root.completeOnboarding("Audit", emptySet(), "en")
-                    root.setInterfaceSettings(root.state.value.interfaceSettings.copy(skin = skin))
+                    root.setInterfaceSettings(
+                        root.state.value.interfaceSettings.copy(
+                            skin = skin,
+                            // The lyrics player reached from the Apple Music 13 deck: same Default
+                            // skin, but with the Apple Music 13 visual mode selected.
+                            playerVisualMode = if (requested == "app-apple13-lyrics") {
+                                PlayerVisualMode.AppleMusic13
+                            } else {
+                                root.state.value.interfaceSettings.playerVisualMode
+                            }
+                        )
+                    )
                     albumTracks.take(8).filterNot { it.id in root.state.value.favoriteIds }.forEach(root::toggleFavorite)
                     root.playFrom(albumTracks, track)
                     setContent { DerbisTheme(animationsEnabled = true) { DerbisApp(viewModel = root) } }
@@ -153,7 +164,7 @@ class PlayerAuditActivity : ComponentActivity() {
                         "app-library" -> root.selectTab(com.yasuda.derbis.domain.DerbisTab.Library)
                         "app-album" -> root.openAlbum(album)
                         "app-artist" -> root.openArtistByName(track.artist)
-                        "app-lyrics" -> {
+                        "app-lyrics", "app-apple13-lyrics" -> {
                             root.openPlayerScreen()
                             root.openLyrics()
                         }
