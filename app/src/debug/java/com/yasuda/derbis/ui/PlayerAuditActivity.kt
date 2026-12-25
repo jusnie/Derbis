@@ -56,7 +56,7 @@ class PlayerAuditActivity : ComponentActivity() {
         status.writeText("loading")
         val requested = intent.getStringExtra("skin").orEmpty()
         val skin = when (requested) {
-            "default", "default-home", "default-media", "default-pipeline", "deck-apple13", "deck-sheet", "app-home", "app-library", "app-album", "app-artist", "app-lyrics", "app-queue", "app-queue-menu" -> DerbisSkin.Default
+            "default", "default-home", "default-media", "default-pipeline", "deck-apple13", "deck-apple13-lyrics", "deck-sheet", "app-home", "app-library", "app-album", "app-artist", "app-lyrics", "app-queue", "app-queue-menu" -> DerbisSkin.Default
             "spotify" -> DerbisSkin.SpotifyStyle
             "apple" -> DerbisSkin.AppleMusicStyle
             // Added so the quality badge can be verified on every skin, not just the two the
@@ -84,6 +84,20 @@ class PlayerAuditActivity : ComponentActivity() {
                 } ?: error("Blank Space absent from audit album")
                 require(preferredPlayerArtworkUrl(track).isNotBlank()) { "No live artwork" }
                 require(track.durationMs > 0) { "No live track duration" }
+                // deck-apple13-lyrics is the same deck with the lyrics face showing, so the
+                // lyrics player can be captured and remodelled like any other surface.
+                val appleLyrics = requested == "deck-apple13-lyrics"
+                val appleMusic13Skin = requested == "deck-apple13" || appleLyrics
+                val auditLyricLines = listOf(
+                    com.yasuda.derbis.domain.LyricLine(0L, 9_999L, "Nice to meet you, where you been?"),
+                    com.yasuda.derbis.domain.LyricLine(10_000L, 19_999L, "I could show you incredible things"),
+                    com.yasuda.derbis.domain.LyricLine(20_000L, 29_999L, "Magic, madness, heaven, sin"),
+                    com.yasuda.derbis.domain.LyricLine(30_000L, 39_999L, "Saw you there and I thought"),
+                    com.yasuda.derbis.domain.LyricLine(40_000L, 49_999L, "Oh my God, look at that face"),
+                    com.yasuda.derbis.domain.LyricLine(50_000L, 59_999L, "You look like my next mistake"),
+                    com.yasuda.derbis.domain.LyricLine(60_000L, 69_999L, "Love's a game, wanna play?"),
+                    com.yasuda.derbis.domain.LyricLine(70_000L, 79_999L, "New money, suit and tie")
+                )
                 val initial = root.state.value
                 state = initial.copy(
                     currentTrack = track,
@@ -95,15 +109,18 @@ class PlayerAuditActivity : ComponentActivity() {
                     isVideoMode = false,
                     animationsEnabled = false,
                     motionArtworkEnabled = false,
-                    activeLyric = null,
-                    lyrics = emptyList(),
+                    activeLyric = if (appleLyrics) auditLyricLines[2] else null,
+                    lyrics = if (appleLyrics) auditLyricLines else emptyList(),
                     lyricsLoading = false,
+                    lyricsSynced = appleLyrics,
+                    lyricsProvider = if (appleLyrics) "Original visual-audit fixture" else "",
+                    showLyrics = appleLyrics,
                     interfaceSettings = initial.interfaceSettings.copy(
                         skin = skin,
                         // Every capture used to force the Flow deck, so the Apple Music 13 deck could
                         // never be seen in an audit shot. deck-apple13 selects it for real, the
                         // same way choosing it in the Player Deck sheet does.
-                        playerVisualMode = if (requested == "deck-apple13") {
+                        playerVisualMode = if (appleMusic13Skin) {
                             PlayerVisualMode.AppleMusic13
                         } else {
                             PlayerVisualMode.Flow
