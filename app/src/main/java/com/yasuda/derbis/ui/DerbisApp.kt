@@ -92,6 +92,7 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import com.yasuda.derbis.ui.support.SupportDerbisSettingsLink
 import com.yasuda.derbis.ui.components.PlaybackDiagnosticsDialog
+import com.yasuda.derbis.ui.player.LiquidGlassDriftBackdrop
 import com.yasuda.derbis.ui.player.PlayerVideoTransform
 import com.yasuda.derbis.ui.player.applyPlayerVideoGesture
 import com.yasuda.derbis.ui.player.playerVideoZoomGestures
@@ -9976,6 +9977,38 @@ private fun LyricsOverlay(
                 calibrateMode = false
             }
         )
+    } else if (DerbisIsDefaultSkin && state.interfaceSettings.playerVisualMode == PlayerVisualMode.AppleMusic13) {
+        AppleMusic13DeckLyrics(
+            state = state,
+            accentStart = accentStart,
+            accentEnd = accentEnd,
+            fullscreen = lyricsFullscreen,
+            onSeekToMs = onSeekToMs,
+            onPrevious = onPrevious,
+            onTogglePlay = onTogglePlay,
+            onNext = onNext,
+            onToggleFavorite = onToggleFavorite,
+            onShareLyrics = { selectedLines ->
+                shareSnapshot = lyricsShareSnapshot(track, selectedLines)
+            },
+            onOpenQueue = onOpenQueue,
+            onOpenOptions = { showLyricsOptions = true },
+            onClose = onClose,
+            lyricsOffsetMs = lyricsOffsetMs,
+            showTranslation = showTranslation,
+            showRomanization = showRomanization,
+            showFurigana = showFurigana,
+            calibrateMode = calibrateMode,
+            onCalibrateLine = { lineStartMs ->
+                track?.id?.let { trackId ->
+                    onSetTrackOffset(
+                        trackId,
+                        calibratedLyricsTrackOffset(state.positionMs, lineStartMs, latencyOffsetMs)
+                    )
+                }
+                calibrateMode = false
+            }
+        )
     } else {
         AppleMusic13FullscreenLyrics(
             state = state,
@@ -10255,9 +10288,6 @@ private fun AppleMusic13FullscreenLyrics(
     val strings = LocalDerbisStrings.current
     val track = state.currentTrack
     val lyrics = state.lyrics
-    // Apple Music 13 lyrics: only the Default skin's Apple Music 13 deck gets the Apple Music style
-    // body (centred, bold active line, depth blur). Every other lyrics surface keeps its look.
-    val am13Lyrics = DerbisIsDefaultSkin && state.interfaceSettings.playerVisualMode == PlayerVisualMode.AppleMusic13
     val listState = rememberLazyListState()
     val clock = rememberLyricsPlaybackClock(
         trackKey = track?.id.orEmpty(),
@@ -10537,20 +10567,16 @@ private fun AppleMusic13FullscreenLyrics(
                             // Image lyric selection is deliberately static: it is a separate share-card
                             // flow, never a second live-lyrics renderer competing with the timed view.
                             val liveLyricActive = !imageShareSelectionMode && index == activeIndex
-                            val lyricSize = if (am13Lyrics) 28.sp else if (DerbisIsDefaultSkin) 20.sp else 31.sp
-                            val lyricLineHeight = if (am13Lyrics) 34.sp else if (DerbisIsDefaultSkin) 22.sp else 38.sp
-                            val lyricWeight = if (am13Lyrics) FontWeight.ExtraBold else if (DerbisIsDefaultSkin) FontWeight.Black else FontWeight.ExtraBold
-                            val lyricPendingAlpha = if (am13Lyrics) 0.30f else if (DerbisIsDefaultSkin) 0.45f else 0.52f
-                            // Apple Music puts the sung line in pure white; the artwork tint stays on the other Default lyrics.
-                            // The sung line stays clearly bright even before its words start filling (paused
-                            // or just cued), so the current line is always the obvious one on this surface.
-                            val wordPendingAlpha = if (am13Lyrics && liveLyricActive) 0.58f else lyricPendingAlpha
-                            val buzzLyricColor = if (am13Lyrics) Color.White else if (DerbisIsDefaultSkin) com.yasuda.derbis.ui.player.defaultSkinArtworkForeground(accentStart) else Color.White
+                            val lyricSize = if (DerbisIsDefaultSkin) 20.sp else 31.sp
+                            val lyricLineHeight = if (DerbisIsDefaultSkin) 22.sp else 38.sp
+                            val lyricWeight = if (DerbisIsDefaultSkin) FontWeight.Black else FontWeight.ExtraBold
+                            val lyricPendingAlpha = if (DerbisIsDefaultSkin) 0.45f else 0.52f
+                            val buzzLyricColor = if (DerbisIsDefaultSkin) com.yasuda.derbis.ui.player.defaultSkinArtworkForeground(accentStart) else Color.White
                             val distance = if (activeIndex >= 0) kotlin.math.abs(index - activeIndex) else 0
                             val imageShareSelected = imageShareRange?.contains(index) == true && isLyricsShareSelectable(line)
                             val imageSelectionActive = imageShareSelectionMode && imageShareSelected
                             val lyricLineBlur = when {
-                                imageShareSelectionMode || liveLyricActive || activeIndex < 0 || (DerbisIsDefaultSkin && !am13Lyrics) -> 0.dp
+                                imageShareSelectionMode || liveLyricActive || activeIndex < 0 || DerbisIsDefaultSkin -> 0.dp
                                 distance == 1 -> 1.2.dp
                                 else -> 2.4.dp
                             }
@@ -10558,7 +10584,6 @@ private fun AppleMusic13FullscreenLyrics(
                                 targetValue = when {
                                     imageSelectionActive -> Color(0xFF102026)
                                     liveLyricActive -> buzzLyricColor
-                                    am13Lyrics -> Color.White.copy(alpha = if (distance == 1) 0.52f else 0.30f)
                                     DerbisIsDefaultSkin -> Color.White.copy(alpha = 0.45f)
                                     distance == 1 -> Color.White.copy(alpha = 0.44f)
                                     else -> Color.White.copy(alpha = 0.28f)
@@ -10569,7 +10594,6 @@ private fun AppleMusic13FullscreenLyrics(
                             val lineScale by animateFloatAsState(
                                 targetValue = when {
                                     liveLyricActive -> 1f
-                                    am13Lyrics -> if (distance == 1) 0.92f else 0.88f
                                     DerbisIsDefaultSkin -> 0.85f
                                     distance == 1 -> 0.95f
                                     else -> 0.92f
@@ -10578,13 +10602,12 @@ private fun AppleMusic13FullscreenLyrics(
                                 label = "simp-lyrics-line-scale"
                             )
                             Column(
-                                horizontalAlignment = if (am13Lyrics) Alignment.CenterHorizontally else Alignment.Start,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .graphicsLayer {
                                         scaleX = lineScale
                                         scaleY = lineScale
-                                        transformOrigin = TransformOrigin(if (am13Lyrics) 0.5f else 0f, 0.5f)
+                                        transformOrigin = TransformOrigin(0f, 0.5f)
                                     }
                                     .then(if (lyricLineBlur > 0.dp) Modifier.blur(lyricLineBlur) else Modifier)
                                     .clip(RoundedCornerShape(if (imageShareSelectionMode) 14.dp else 16.dp))
@@ -10630,11 +10653,11 @@ private fun AppleMusic13FullscreenLyrics(
                                         isActive = liveLyricActive,
                                         fontSize = lyricSize,
                                         lineHeight = lyricLineHeight,
-                                        textAlign = if (am13Lyrics) TextAlign.Center else TextAlign.Start,
-                                        inactiveColor = Color.White.copy(alpha = wordPendingAlpha),
+                                        textAlign = TextAlign.Start,
+                                        inactiveColor = Color.White.copy(alpha = lyricPendingAlpha),
                                         completedColor = buzzLyricColor,
                                         activeColor = buzzLyricColor,
-                                        pendingColor = Color.White.copy(alpha = wordPendingAlpha),
+                                        pendingColor = Color.White.copy(alpha = lyricPendingAlpha),
                                         fontWeight = lyricWeight,
                                         fontFamily = AppleMusic13SfProFallbackFont
                                     )
@@ -10642,7 +10665,6 @@ private fun AppleMusic13FullscreenLyrics(
                                     Text(
                                         text = line.text,
                                         color = lineColor,
-                                        textAlign = if (am13Lyrics) TextAlign.Center else TextAlign.Start,
                                         style = AppleMusic13Typography.headlineLarge.copy(
                                             fontFamily = AppleMusic13SfProFallbackFont,
                                             fontSize = lyricSize,
@@ -10905,6 +10927,705 @@ private fun AppleMusic13FullscreenLyrics(
             }
         }
         }
+    }
+}
+
+/**
+ * Apple Music 13 lyrics for the Default skin's Apple Music 13 deck. Its own surface: the
+ * artwork sits behind a blue glass wash, lines are centred, and only the line being sung is
+ * sharp and bright while the rest are blurred.
+ */
+@Composable
+private fun AppleMusic13DeckLyrics(
+    state: DerbisUiState,
+    accentStart: Color,
+    accentEnd: Color,
+    fullscreen: Boolean = false,
+    onSeekToMs: (Long) -> Unit,
+    onPrevious: () -> Unit,
+    onTogglePlay: () -> Unit,
+    onNext: () -> Unit,
+    onToggleFavorite: (Track) -> Unit,
+    onShareLyrics: (List<LyricLine>) -> Unit,
+    onOpenQueue: () -> Unit,
+    onOpenOptions: () -> Unit,
+    onClose: () -> Unit = {},
+    lyricsOffsetMs: Long,
+    showTranslation: Boolean,
+    showRomanization: Boolean,
+    showFurigana: Boolean = true,
+    calibrateMode: Boolean,
+    onCalibrateLine: (Long) -> Unit
+) {
+    val strings = LocalDerbisStrings.current
+    val track = state.currentTrack
+    val lyrics = state.lyrics
+    val listState = rememberLazyListState()
+    val clock = rememberLyricsPlaybackClock(
+        trackKey = track?.id.orEmpty(),
+        reportedPositionMs = state.positionMs,
+        isPlaying = state.lyricsClockPlaying,
+        speed = state.audioSettings.playbackSpeed,
+        smoothingEnabled = state.lyricsSynced && state.animationsEnabled
+    )
+    // The playback clock advances every frame for word timing.  Deriving this index means the
+    // surrounding header/list only recompose when the active LINE changes, not at display refresh
+    // rate; the active line still receives the smooth clock inside its own word renderer.
+    val latestLyricsOffsetMs by rememberUpdatedState(lyricsOffsetMs)
+    val activeIndex by remember(lyrics, state.lyricsSynced, clock) {
+        derivedStateOf {
+            if (state.lyricsSynced) {
+                activeLyricIndex(lyricsOffsetPosition(clock.positionMs, latestLyricsOffsetMs), lyrics)
+            } else {
+                -1
+            }
+        }
+    }
+    val lyricPositionProvider: () -> Long = remember(clock) {
+        { lyricsOffsetPosition(clock.positionMs, latestLyricsOffsetMs) }
+    }
+    LaunchedEffect(activeIndex, lyrics.size) {
+        if (activeIndex >= 0 && lyrics.isNotEmpty()) {
+            centerLyricsItem(
+                listState = listState,
+                index = activeIndex,
+                animate = state.animationsEnabled,
+                anchorFraction = 0.28f
+            )
+        }
+    }
+
+    // Let the lyrics reclaim the player controls' space after a short idle period. Any tap,
+    // lyric seek, or scroll brings the cluster back and resets the same timer.
+    var showCluster by rememberSaveable(track?.id) { mutableStateOf(true) }
+    var interactionTick by remember(track?.id) { mutableIntStateOf(0) }
+    LaunchedEffect(showCluster, interactionTick) {
+        if (showCluster) {
+            delay(8_000L)
+            showCluster = false
+        }
+    }
+    val wakeCluster: () -> Unit = {
+        showCluster = true
+        interactionTick++
+    }
+    val scrollWakesCluster = remember {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (available.y != 0f) wakeCluster()
+                return Offset.Zero
+            }
+        }
+    }
+
+    var dragProgress by remember(track?.id) { mutableStateOf<Float?>(null) }
+    val progress = if (state.durationMs > 0L) {
+        (state.positionMs.toFloat() / state.durationMs.toFloat()).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+    val shownProgress = dragProgress ?: progress
+    val shownPosition = (state.durationMs * shownProgress).toLong()
+
+    // Image sharing in this variant is intentionally a lyric-line selection action, not a
+    // generic track-share shortcut. The same model limits the card to five selectable verses.
+    var imageShareSelectionMode by rememberSaveable(track?.id) { mutableStateOf(false) }
+    var imageShareRange by remember(track?.id, lyrics) { mutableStateOf<IntRange?>(null) }
+    val selectedImageShareLines = remember(lyrics, imageShareRange) {
+        lyricsShareSelectedLines(imageShareRange, lyrics)
+    }
+    fun beginImageShareSelection() {
+        imageShareSelectionMode = true
+        imageShareRange = activeIndex
+            .takeIf { index -> lyrics.getOrNull(index)?.let(::isLyricsShareSelectable) == true }
+            ?.let { index -> toggleLyricsShareSelection(null, index, lyrics) }
+    }
+
+    MaterialTheme(
+        colorScheme = MaterialTheme.colorScheme,
+        typography = AppleMusic13Typography,
+        shapes = MaterialTheme.shapes
+    ) {
+        Box(Modifier.fillMaxSize().consumeOverlayTouches()) {
+        if (imageShareSelectionMode) {
+            // A dedicated selection surface keeps image-card choices separate from live lyrics.
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(top = 62.dp)
+                    .clip(RoundedCornerShape(topStart = 42.dp, topEnd = 42.dp))
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color(0xFF0087A6),
+                            0.52f to Color(0xFF00596A),
+                            1f to Color(0xFF001317)
+                        )
+                    )
+            )
+        } else {
+            AppleMusic13GlassLyricsBackdrop(
+                track = track,
+                accentStart = accentStart,
+                accentEnd = accentEnd,
+                animationsEnabled = state.animationsEnabled
+            )
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .derbisSafeTopPadding()
+                .navigationBarsPadding()
+                .padding(top = if (imageShareSelectionMode) 52.dp else 0.dp)
+        ) {
+            if (imageShareSelectionMode) {
+                ImageLyricsSelectionHeader(
+                    title = strings.selectVerses,
+                    selectedCount = selectedImageShareLines.size,
+                    linesLabel = strings.linesLabel,
+                    selectedLabel = strings.shareLyricsLineSelected,
+                    onClose = {
+                        imageShareSelectionMode = false
+                        imageShareRange = null
+                    }
+                )
+            } else {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 20.dp, end = 16.dp, top = 12.dp, bottom = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    if (track != null) {
+                        AsyncImage(
+                            model = track.largeThumbnailUrl.ifBlank { track.thumbnailUrl },
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(46.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                        )
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = track?.title ?: strings.lyrics,
+                            color = Color.White,
+                            style = AppleMusic13Typography.titleMedium.copy(
+                                fontFamily = AppleMusic13SfProFallbackFont,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = track?.artist.orEmpty(),
+                            color = Color.White.copy(alpha = 0.68f),
+                            style = AppleMusic13Typography.bodyMedium.copy(
+                                fontFamily = AppleMusic13SfProFallbackFont,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.16f))
+                            .clickable(enabled = track != null, role = Role.Button) {
+                                wakeCluster()
+                                track?.let(onToggleFavorite)
+                            }
+                            .semantics { contentDescription = strings.favorite },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = if (track?.id in state.favoriteIds) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.16f))
+                            .clickable(role = Role.Button) {
+                                wakeCluster()
+                                onOpenOptions()
+                            }
+                            .semantics { contentDescription = strings.options },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.MoreHoriz,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.16f))
+                            .clickable(role = Role.Button) { onClose() }
+                            .semantics { contentDescription = strings.closeLyrics },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.KeyboardArrowDown,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .nestedScroll(scrollWakesCluster)
+                    // Lyric lines consume taps to seek. This page-level gesture remains for the
+                    // gutters and whitespace.
+                    .clickable(
+                        indication = null,
+                        interactionSource = remember { MutableInteractionSource() }
+                    ) {
+                        showCluster = !showCluster
+                        interactionTick++
+                    }
+            ) {
+                // The idle strip parks its Timer button 56 dp into the viewport and the full
+                // cluster stacks three floating buttons in the bottom corner, so the last verses
+                // need real clearance instead of sliding underneath them. Animated so the list
+                // does not jump when the cluster auto-hides after eight idle seconds.
+                val lyricClearance by animateDpAsState(
+                    targetValue = when {
+                        imageShareSelectionMode -> 104.dp
+                        showCluster -> 140.dp
+                        else -> 96.dp
+                    },
+                    label = "lyrics-bottom-clearance"
+                )
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        start = 24.dp,
+                        end = 24.dp,
+                        top = if (imageShareSelectionMode) 22.dp else 38.dp,
+                        bottom = lyricClearance.coerceAtLeast(0.dp)
+                    ),
+                        verticalArrangement = Arrangement.spacedBy(if (imageShareSelectionMode) 16.dp else if (DerbisIsDefaultSkin) 21.dp else 26.dp)
+                ) {
+                    if (lyrics.isEmpty()) {
+                        item {
+                            Text(
+                                text = if (state.lyricsLoading) strings.searchingLyrics else strings.lyricsUnavailable,
+                                color = Color.White.copy(alpha = 0.58f),
+                                style = AppleMusic13Typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold)
+                            )
+                        }
+                    } else {
+                        itemsIndexed(lyrics, key = { index, line -> "apple-lyrics-${line.startMs}-${line.role}-$index" }) { index, line ->
+                            // Image lyric selection is deliberately static: it is a separate share-card
+                            // flow, never a second live-lyrics renderer competing with the timed view.
+                            val liveLyricActive = !imageShareSelectionMode && index == activeIndex
+                            val lyricSize = 28.sp
+                            val lyricLineHeight = 34.sp
+                            val lyricWeight = FontWeight.ExtraBold
+                            val lyricPendingAlpha = if (liveLyricActive) 0.58f else 0.30f
+                            val buzzLyricColor = Color.White
+                            val distance = if (activeIndex >= 0) kotlin.math.abs(index - activeIndex) else 0
+                            val imageShareSelected = imageShareRange?.contains(index) == true && isLyricsShareSelectable(line)
+                            val imageSelectionActive = imageShareSelectionMode && imageShareSelected
+                            val lyricLineBlur = when {
+                                imageShareSelectionMode || liveLyricActive || activeIndex < 0 -> 0.dp
+                                distance == 1 -> 3.dp
+                                else -> 5.dp
+                            }
+                            val lineColor by animateColorAsState(
+                                targetValue = when {
+                                    imageSelectionActive -> Color(0xFF102026)
+                                    liveLyricActive -> buzzLyricColor
+                                    DerbisIsDefaultSkin -> Color.White.copy(alpha = 0.45f)
+                                    distance == 1 -> Color.White.copy(alpha = 0.44f)
+                                    else -> Color.White.copy(alpha = 0.28f)
+                                },
+                                animationSpec = tween(if (state.animationsEnabled) 220 else 0),
+                                label = "simp-lyrics-line-color"
+                            )
+                            val lineScale by animateFloatAsState(
+                                targetValue = when {
+                                    liveLyricActive -> 1f
+                                    DerbisIsDefaultSkin -> 0.9f
+                                    distance == 1 -> 0.95f
+                                    else -> 0.92f
+                                },
+                                animationSpec = tween(if (state.animationsEnabled) 220 else 0),
+                                label = "simp-lyrics-line-scale"
+                            )
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .graphicsLayer {
+                                        scaleX = lineScale
+                                        scaleY = lineScale
+                                        transformOrigin = TransformOrigin(0.5f, 0.5f)
+                                    }
+                                    .then(if (lyricLineBlur > 0.dp) Modifier.blur(lyricLineBlur) else Modifier)
+                                    .clip(RoundedCornerShape(if (imageShareSelectionMode) 14.dp else 16.dp))
+                                    .background(
+                                        if (imageSelectionActive) Color.White else Color.Transparent
+                                    )
+                                    .clickable(enabled = state.lyricsSynced || imageShareSelectionMode) {
+                                        wakeCluster()
+                                        when {
+                                            imageShareSelectionMode -> {
+                                                if (isLyricsShareSelectable(line)) {
+                                                    imageShareRange = toggleLyricsShareSelection(imageShareRange, index, lyrics)
+                                                }
+                                            }
+                                            calibrateMode -> onCalibrateLine(line.startMs)
+                                            else -> onSeekToMs((line.startMs + lyricsOffsetMs).coerceAtLeast(0L))
+                                        }
+                                    }
+                                    .padding(horizontal = 10.dp, vertical = 8.dp)
+                            ) {
+                                // Full lines, not individual words, follow the sync clock: the current
+                                // line is bright white while surrounding lyrics stay monochrome and blurred.
+                                val hasKanji = remember(line.text) { KanjiFurigana.containsKanji(line.text) }
+                                if (showFurigana && hasKanji) {
+                                    FuriganaRubyLine(
+                                        lineText = line.text,
+                                        baseColor = lineColor,
+                                        rubyColor = lineColor.copy(alpha = 0.85f),
+                                        fontSize = lyricSize,
+                                        lineHeight = lyricLineHeight,
+                                        fontWeight = lyricWeight,
+                                        fontFamily = AppleMusic13SfProFallbackFont
+                                    )
+                                } else if (state.lyricsSynced) {
+                                    // Word-synced mode (preview/now-playing-player.html): each word
+                                    // eases pending → active → completed on the same clock that
+                                    // drives the lyric page scroll, using provider timings when
+                                    // available or sung-syllable estimates otherwise.
+                                    KaraokeWordTimedText(
+                                        lineText = line.text,
+                                        words = wordHighlightTimings(line),
+                                        positionProvider = lyricPositionProvider,
+                                        isActive = liveLyricActive,
+                                        fontSize = lyricSize,
+                                        lineHeight = lyricLineHeight,
+                                        textAlign = TextAlign.Center,
+                                        inactiveColor = Color.White.copy(alpha = lyricPendingAlpha),
+                                        completedColor = buzzLyricColor,
+                                        activeColor = buzzLyricColor,
+                                        pendingColor = Color.White.copy(alpha = lyricPendingAlpha),
+                                        fontWeight = lyricWeight,
+                                        fontFamily = AppleMusic13SfProFallbackFont
+                                    )
+                                } else {
+                                    Text(
+                                        text = line.text,
+                                        color = lineColor,
+                                        textAlign = TextAlign.Center,
+                                        style = AppleMusic13Typography.headlineLarge.copy(
+                                            fontFamily = AppleMusic13SfProFallbackFont,
+                                            fontSize = lyricSize,
+                                            lineHeight = lyricLineHeight,
+                                            fontWeight = lyricWeight
+                                        )
+                                    )
+                                }
+                                if (showRomanization && line.romanized.isNotBlank()) {
+                                    Text(
+                                        text = line.romanized,
+                                        color = lineColor.copy(alpha = 0.72f),
+                                        style = AppleMusic13Typography.bodyLarge.copy(
+                                            fontFamily = AppleMusic13SfProFallbackFont,
+                                            fontSize = 17.sp,
+                                            lineHeight = 22.sp,
+                                            fontWeight = FontWeight.Medium
+                                        ),
+                                        modifier = Modifier.padding(top = 3.dp)
+                                    )
+                                }
+                                if (showTranslation && line.translated.isNotBlank()) {
+                                    Text(
+                                        text = line.translated,
+                                        color = lineColor.copy(alpha = 0.82f),
+                                        style = AppleMusic13Typography.bodyLarge.copy(
+                                            fontFamily = AppleMusic13SfProFallbackFont,
+                                            fontSize = 18.sp,
+                                            lineHeight = 23.sp,
+                                            fontWeight = FontWeight.Medium
+                                        ),
+                                        modifier = Modifier.padding(top = 5.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // No black edge or control gradient is layered over the artwork. The lyric list
+                // meets the compact header and transport directly so cover colors stay continuous.
+
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = showCluster && !imageShareSelectionMode,
+                    enter = fadeIn(),
+                    exit = fadeOut(),
+                    modifier = Modifier.align(Alignment.BottomEnd)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(end = 20.dp, bottom = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalAlignment = Alignment.End
+                    ) {
+                        if (track != null && lyrics.any(::isLyricsShareSelectable)) {
+                            AppleMusic13LyricsFloatingButton(
+                                icon = Icons.Rounded.Image,
+                                label = if (imageShareSelectionMode) {
+                                    "${selectedImageShareLines.size}/$LYRICS_SHARE_MAX_LINES ${strings.linesLabel}"
+                                } else {
+                                    strings.shareLyrics
+                                },
+                                onClick = {
+                                    wakeCluster()
+                                    if (imageShareSelectionMode) {
+                                        imageShareSelectionMode = false
+                                        imageShareRange = null
+                                    } else {
+                                        beginImageShareSelection()
+                                    }
+                                }
+                            )
+                        }
+                        if (state.lyricsSynced) {
+                            AppleMusic13LyricsFloatingButton(
+                                icon = Icons.Rounded.Timer,
+                                label = lyricsSyncCopy(strings.code).title,
+                                onClick = { wakeCluster(); onOpenOptions() }
+                            )
+                        }
+                        AppleMusic13LyricsFloatingButton(
+                            icon = Icons.AutoMirrored.Rounded.QueueMusic,
+                            label = strings.queue,
+                            onClick = { wakeCluster(); onOpenQueue() }
+                        )
+                    }
+                }
+
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = imageShareSelectionMode,
+                    enter = fadeIn() + slideInVertically { it / 2 },
+                    exit = fadeOut() + slideOutVertically { it / 2 },
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 20.dp)
+                ) {
+                    Button(
+                        onClick = {
+                            onShareLyrics(selectedImageShareLines)
+                            imageShareSelectionMode = false
+                            imageShareRange = null
+                        },
+                        enabled = selectedImageShareLines.isNotEmpty(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color.White,
+                            contentColor = Color(0xFF102026),
+                            disabledContainerColor = Color.White.copy(alpha = 0.34f),
+                            disabledContentColor = Color(0xFF102026).copy(alpha = 0.55f)
+                        ),
+                        shape = RoundedCornerShape(28.dp),
+                        modifier = Modifier
+                            .height(58.dp)
+                            .widthIn(min = 176.dp)
+                    ) {
+                        Text(
+                            text = strings.shareLyricsContinue,
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+
+                // Default hides this strip per lyrics.show.progress = False, so the lyric page
+                // stays clean; other skins retain the quiet progress strip + timing control. A tap
+                // still restores the complete transport and action rail above.
+                val stripBottom by animateDpAsState(
+                    targetValue = if (fullscreen) 2.dp else 22.dp,
+                    label = "lyrics-progress-bottom"
+                )
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = (!showCluster || fullscreen) && !imageShareSelectionMode && !DerbisIsDefaultSkin,
+                    enter = fadeIn(),
+                    exit = fadeOut(),
+                    modifier = Modifier.align(Alignment.BottomCenter)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 32.dp, end = 32.dp, bottom = stripBottom.coerceAtLeast(0.dp))
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Slider(
+                                value = shownProgress,
+                                onValueChange = { dragProgress = it },
+                                onValueChangeFinished = {
+                                    dragProgress?.let { onSeekToMs((state.durationMs * it).toLong()) }
+                                    dragProgress = null
+                                },
+                                enabled = state.durationMs > 0L,
+                                colors = SliderDefaults.colors(
+                                    thumbColor = if (DerbisIsDefaultSkin) accentStart else Color.White,
+                                    activeTrackColor = if (DerbisIsDefaultSkin) accentStart else Color.White,
+                                    inactiveTrackColor = if (DerbisIsDefaultSkin) accentStart.copy(alpha = 0.30f) else Color.White.copy(alpha = 0.30f)
+                                ),
+                                modifier = Modifier.fillMaxWidth().height(24.dp)
+                            )
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(
+                                    text = formatSeekbarMillis(shownPosition),
+                                    color = Color.White.copy(alpha = 0.76f),
+                                    style = AppleMusic13Typography.labelMedium.copy(fontFamily = AppleMusic13SfProFallbackFont)
+                                )
+                                Text(
+                                    text = if (state.durationMs > 0L) formatSeekbarMillis(state.durationMs) else "--:--",
+                                    color = Color.White.copy(alpha = 0.76f),
+                                    style = AppleMusic13Typography.labelMedium.copy(fontFamily = AppleMusic13SfProFallbackFont)
+                                )
+                            }
+                        }
+                        if (state.lyricsSynced) {
+                            AppleMusic13LyricsFloatingButton(
+                                icon = Icons.Rounded.Timer,
+                                label = lyricsSyncCopy(strings.code).title,
+                                onClick = onOpenOptions,
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .offset(y = (-56).dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            // expand/shrink deliberately changes the lyric viewport, which is what lets the list
+            // grow into the freed room instead of leaving an empty control-shaped band behind.
+            AnimatedVisibility(
+                visible = showCluster && !fullscreen && !imageShareSelectionMode,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut()
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp)
+                        .padding(top = 6.dp, bottom = 14.dp)
+                ) {
+                    if (!DerbisIsDefaultSkin) {
+                        Slider(
+                            value = shownProgress,
+                            onValueChange = {
+                                dragProgress = it
+                                wakeCluster()
+                            },
+                            onValueChangeFinished = {
+                                dragProgress?.let { onSeekToMs((state.durationMs * it).toLong()) }
+                                dragProgress = null
+                                wakeCluster()
+                            },
+                            enabled = state.durationMs > 0L,
+                            colors = SliderDefaults.colors(
+                                thumbColor = Color.White,
+                                activeTrackColor = Color.White,
+                                inactiveTrackColor = Color.White.copy(alpha = 0.30f)
+                            ),
+                            modifier = Modifier.fillMaxWidth().height(28.dp)
+                        )
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(
+                                text = formatSeekbarMillis(shownPosition),
+                                color = Color.White.copy(alpha = 0.78f),
+                                style = AppleMusic13Typography.labelMedium.copy(fontFamily = AppleMusic13SfProFallbackFont)
+                            )
+                            Text(
+                                text = if (state.durationMs > 0L) "-" + formatSeekbarMillis((state.durationMs - shownPosition).coerceAtLeast(0L)) else "--:--",
+                                color = Color.White.copy(alpha = 0.78f),
+                                style = AppleMusic13Typography.labelMedium.copy(fontFamily = AppleMusic13SfProFallbackFont)
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(58.dp, Alignment.CenterHorizontally),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(onClick = { wakeCluster(); onPrevious() }, modifier = Modifier.size(56.dp)) {
+                            Icon(Icons.Rounded.SkipPrevious, contentDescription = strings.previous, tint = Color.White, modifier = Modifier.size(46.dp))
+                        }
+                        IconButton(onClick = { wakeCluster(); onTogglePlay() }, modifier = Modifier.size(76.dp)) {
+                            Icon(
+                                imageVector = if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                contentDescription = if (state.isPlaying) strings.pause else strings.play,
+                                tint = Color.White,
+                                modifier = Modifier.size(62.dp)
+                            )
+                        }
+                        IconButton(onClick = { wakeCluster(); onNext() }, modifier = Modifier.size(56.dp)) {
+                            Icon(Icons.Rounded.SkipNext, contentDescription = strings.next, tint = Color.White, modifier = Modifier.size(46.dp))
+                        }
+                    }
+                    PlayerOutputVolume(
+                        contentColor = Color.White,
+                        mutedColor = Color.White.copy(alpha = 0.68f),
+                        activeColor = Color.White,
+                        trackColor = Color.White.copy(alpha = 0.24f),
+                        condensed = true,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
+            }
+        }
+        }
+    }
+}
+
+@Composable
+private fun AppleMusic13GlassLyricsBackdrop(
+    track: Track?,
+    accentStart: Color,
+    accentEnd: Color,
+    animationsEnabled: Boolean
+) {
+    val artwork = if (track != null) track.largeThumbnailUrl.ifBlank { track.thumbnailUrl } else ""
+    Box(Modifier.fillMaxSize().background(Color(0xFF03101F))) {
+        if (artwork.isNotBlank()) {
+            AsyncImage(
+                model = artwork,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().blur(48.dp).graphicsLayer { alpha = 0.7f }
+            )
+        }
+        LiquidGlassDriftBackdrop(
+            accentA = Color(0xFF3D8BFF),
+            accentB = Color(0xFF0A2C78),
+            modifier = Modifier.fillMaxSize().graphicsLayer { alpha = 0.78f }
+        )
     }
 }
 
