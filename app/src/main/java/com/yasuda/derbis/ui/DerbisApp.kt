@@ -10255,6 +10255,9 @@ private fun AppleMusic13FullscreenLyrics(
     val strings = LocalDerbisStrings.current
     val track = state.currentTrack
     val lyrics = state.lyrics
+    // Apple Music 13 lyrics: only the Default skin's Apple Music 13 deck gets the Apple Music style
+    // body (centred, bold active line, depth blur). Every other lyrics surface keeps its look.
+    val am13Lyrics = DerbisIsDefaultSkin && state.interfaceSettings.playerVisualMode == PlayerVisualMode.AppleMusic13
     val listState = rememberLazyListState()
     val clock = rememberLyricsPlaybackClock(
         trackKey = track?.id.orEmpty(),
@@ -10534,16 +10537,17 @@ private fun AppleMusic13FullscreenLyrics(
                             // Image lyric selection is deliberately static: it is a separate share-card
                             // flow, never a second live-lyrics renderer competing with the timed view.
                             val liveLyricActive = !imageShareSelectionMode && index == activeIndex
-                            val lyricSize = if (DerbisIsDefaultSkin) 20.sp else 31.sp
-                            val lyricLineHeight = if (DerbisIsDefaultSkin) 22.sp else 38.sp
-                            val lyricWeight = if (DerbisIsDefaultSkin) FontWeight.Black else FontWeight.ExtraBold
-                            val lyricPendingAlpha = if (DerbisIsDefaultSkin) 0.45f else 0.52f
-                            val buzzLyricColor = if (DerbisIsDefaultSkin) com.yasuda.derbis.ui.player.defaultSkinArtworkForeground(accentStart) else Color.White
+                            val lyricSize = if (am13Lyrics) 28.sp else if (DerbisIsDefaultSkin) 20.sp else 31.sp
+                            val lyricLineHeight = if (am13Lyrics) 34.sp else if (DerbisIsDefaultSkin) 22.sp else 38.sp
+                            val lyricWeight = if (am13Lyrics) FontWeight.ExtraBold else if (DerbisIsDefaultSkin) FontWeight.Black else FontWeight.ExtraBold
+                            val lyricPendingAlpha = if (am13Lyrics) 0.30f else if (DerbisIsDefaultSkin) 0.45f else 0.52f
+                            // Apple Music puts the sung line in pure white; the artwork tint stays on the other Default lyrics.
+                            val buzzLyricColor = if (am13Lyrics) Color.White else if (DerbisIsDefaultSkin) com.yasuda.derbis.ui.player.defaultSkinArtworkForeground(accentStart) else Color.White
                             val distance = if (activeIndex >= 0) kotlin.math.abs(index - activeIndex) else 0
                             val imageShareSelected = imageShareRange?.contains(index) == true && isLyricsShareSelectable(line)
                             val imageSelectionActive = imageShareSelectionMode && imageShareSelected
                             val lyricLineBlur = when {
-                                imageShareSelectionMode || liveLyricActive || activeIndex < 0 || DerbisIsDefaultSkin -> 0.dp
+                                imageShareSelectionMode || liveLyricActive || activeIndex < 0 || (DerbisIsDefaultSkin && !am13Lyrics) -> 0.dp
                                 distance == 1 -> 1.2.dp
                                 else -> 2.4.dp
                             }
@@ -10551,6 +10555,7 @@ private fun AppleMusic13FullscreenLyrics(
                                 targetValue = when {
                                     imageSelectionActive -> Color(0xFF102026)
                                     liveLyricActive -> buzzLyricColor
+                                    am13Lyrics -> Color.White.copy(alpha = if (distance == 1) 0.52f else 0.30f)
                                     DerbisIsDefaultSkin -> Color.White.copy(alpha = 0.45f)
                                     distance == 1 -> Color.White.copy(alpha = 0.44f)
                                     else -> Color.White.copy(alpha = 0.28f)
@@ -10561,6 +10566,7 @@ private fun AppleMusic13FullscreenLyrics(
                             val lineScale by animateFloatAsState(
                                 targetValue = when {
                                     liveLyricActive -> 1f
+                                    am13Lyrics -> if (distance == 1) 0.92f else 0.88f
                                     DerbisIsDefaultSkin -> 0.85f
                                     distance == 1 -> 0.95f
                                     else -> 0.92f
@@ -10569,12 +10575,13 @@ private fun AppleMusic13FullscreenLyrics(
                                 label = "simp-lyrics-line-scale"
                             )
                             Column(
+                                horizontalAlignment = if (am13Lyrics) Alignment.CenterHorizontally else Alignment.Start,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .graphicsLayer {
                                         scaleX = lineScale
                                         scaleY = lineScale
-                                        transformOrigin = TransformOrigin(0f, 0.5f)
+                                        transformOrigin = TransformOrigin(if (am13Lyrics) 0.5f else 0f, 0.5f)
                                     }
                                     .then(if (lyricLineBlur > 0.dp) Modifier.blur(lyricLineBlur) else Modifier)
                                     .clip(RoundedCornerShape(if (imageShareSelectionMode) 14.dp else 16.dp))
@@ -10620,7 +10627,7 @@ private fun AppleMusic13FullscreenLyrics(
                                         isActive = liveLyricActive,
                                         fontSize = lyricSize,
                                         lineHeight = lyricLineHeight,
-                                        textAlign = TextAlign.Start,
+                                        textAlign = if (am13Lyrics) TextAlign.Center else TextAlign.Start,
                                         inactiveColor = Color.White.copy(alpha = lyricPendingAlpha),
                                         completedColor = buzzLyricColor,
                                         activeColor = buzzLyricColor,
@@ -10632,6 +10639,7 @@ private fun AppleMusic13FullscreenLyrics(
                                     Text(
                                         text = line.text,
                                         color = lineColor,
+                                        textAlign = if (am13Lyrics) TextAlign.Center else TextAlign.Start,
                                         style = AppleMusic13Typography.headlineLarge.copy(
                                             fontFamily = AppleMusic13SfProFallbackFont,
                                             fontSize = lyricSize,
