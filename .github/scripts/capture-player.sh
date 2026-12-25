@@ -87,11 +87,6 @@ for skin in default deck-apple13 deck-apple13-lyrics deck-sheet default-pipeline
       timeout 20s adb shell input tap 930 355 || true
       sleep 5
     fi
-    if [[ "$skin" == app-apple13-lyrics ]]; then
-      sleep 3
-      timeout 20s adb shell input tap 540 850 || true
-      sleep 5
-    fi
     {
       echo "status=$status"
       timeout 20s adb shell top -b -n 1 -m 12 || echo "top failed $?"

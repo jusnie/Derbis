@@ -10960,6 +10960,9 @@ private fun AppleMusic13DeckLyrics(
     val strings = LocalDerbisStrings.current
     val track = state.currentTrack
     val lyrics = state.lyrics
+    val displayLyrics = remember(lyrics) {
+        lyrics.filterNot { it.isMetadata || it.isInstrumental || it.text.trim() == "♪" }
+    }
     val listState = rememberLazyListState()
     val clock = rememberLyricsPlaybackClock(
         trackKey = track?.id.orEmpty(),
@@ -10972,10 +10975,11 @@ private fun AppleMusic13DeckLyrics(
     // surrounding header/list only recompose when the active LINE changes, not at display refresh
     // rate; the active line still receives the smooth clock inside its own word renderer.
     val latestLyricsOffsetMs by rememberUpdatedState(lyricsOffsetMs)
-    val activeIndex by remember(lyrics, state.lyricsSynced, clock) {
+    val activeIndex by remember(displayLyrics, state.lyricsSynced, clock) {
         derivedStateOf {
-            if (state.lyricsSynced) {
-                activeLyricIndex(lyricsOffsetPosition(clock.positionMs, latestLyricsOffsetMs), lyrics)
+            if (state.lyricsSynced && displayLyrics.isNotEmpty()) {
+                val computed = activeLyricIndex(lyricsOffsetPosition(clock.positionMs, latestLyricsOffsetMs), displayLyrics)
+                if (computed >= 0) computed else 0
             } else {
                 -1
             }
@@ -10984,8 +10988,8 @@ private fun AppleMusic13DeckLyrics(
     val lyricPositionProvider: () -> Long = remember(clock) {
         { lyricsOffsetPosition(clock.positionMs, latestLyricsOffsetMs) }
     }
-    LaunchedEffect(activeIndex, lyrics.size) {
-        if (activeIndex >= 0 && lyrics.isNotEmpty()) {
+    LaunchedEffect(activeIndex, displayLyrics.size) {
+        if (activeIndex >= 0 && displayLyrics.isNotEmpty()) {
             centerLyricsItem(
                 listState = listState,
                 index = activeIndex,
@@ -10997,7 +11001,7 @@ private fun AppleMusic13DeckLyrics(
 
     // Let the lyrics reclaim the player controls' space after a short idle period. Any tap,
     // lyric seek, or scroll brings the cluster back and resets the same timer.
-    var showCluster by rememberSaveable(track?.id) { mutableStateOf(true) }
+    var showCluster by rememberSaveable(track?.id) { mutableStateOf(false) }
     var interactionTick by remember(track?.id) { mutableIntStateOf(0) }
     LaunchedEffect(showCluster, interactionTick) {
         if (showCluster) {
@@ -11030,15 +11034,15 @@ private fun AppleMusic13DeckLyrics(
     // Image sharing in this variant is intentionally a lyric-line selection action, not a
     // generic track-share shortcut. The same model limits the card to five selectable verses.
     var imageShareSelectionMode by rememberSaveable(track?.id) { mutableStateOf(false) }
-    var imageShareRange by remember(track?.id, lyrics) { mutableStateOf<IntRange?>(null) }
-    val selectedImageShareLines = remember(lyrics, imageShareRange) {
-        lyricsShareSelectedLines(imageShareRange, lyrics)
+    var imageShareRange by remember(track?.id, displayLyrics) { mutableStateOf<IntRange?>(null) }
+    val selectedImageShareLines = remember(displayLyrics, imageShareRange) {
+        lyricsShareSelectedLines(imageShareRange, displayLyrics)
     }
     fun beginImageShareSelection() {
         imageShareSelectionMode = true
         imageShareRange = activeIndex
-            .takeIf { index -> lyrics.getOrNull(index)?.let(::isLyricsShareSelectable) == true }
-            ?.let { index -> toggleLyricsShareSelection(null, index, lyrics) }
+            .takeIf { index -> displayLyrics.getOrNull(index)?.let(::isLyricsShareSelectable) == true }
+            ?.let { index -> toggleLyricsShareSelection(null, index, displayLyrics) }
     }
 
     MaterialTheme(
@@ -11226,7 +11230,7 @@ private fun AppleMusic13DeckLyrics(
                     ),
                         verticalArrangement = Arrangement.spacedBy(if (imageShareSelectionMode) 16.dp else if (DerbisIsDefaultSkin) 21.dp else 26.dp)
                 ) {
-                    if (lyrics.isEmpty()) {
+                    if (displayLyrics.isEmpty()) {
                         item {
                             Text(
                                 text = if (state.lyricsLoading) strings.searchingLyrics else strings.lyricsUnavailable,
@@ -11235,7 +11239,7 @@ private fun AppleMusic13DeckLyrics(
                             )
                         }
                     } else {
-                        itemsIndexed(lyrics, key = { index, line -> "apple-lyrics-${line.startMs}-${line.role}-$index" }) { index, line ->
+                        itemsIndexed(displayLyrics, key = { index, line -> "apple-lyrics-${line.startMs}-${line.role}-$index" }) { index, line ->
                             // Image lyric selection is deliberately static: it is a separate share-card
                             // flow, never a second live-lyrics renderer competing with the timed view.
                             val liveLyricActive = !imageShareSelectionMode && index == activeIndex
@@ -11291,7 +11295,7 @@ private fun AppleMusic13DeckLyrics(
                                         when {
                                             imageShareSelectionMode -> {
                                                 if (isLyricsShareSelectable(line)) {
-                                                    imageShareRange = toggleLyricsShareSelection(imageShareRange, index, lyrics)
+                                                    imageShareRange = toggleLyricsShareSelection(imageShareRange, index, displayLyrics)
                                                 }
                                             }
                                             calibrateMode -> onCalibrateLine(line.startMs)
