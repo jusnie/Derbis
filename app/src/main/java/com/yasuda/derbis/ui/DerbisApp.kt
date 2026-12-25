@@ -10542,6 +10542,9 @@ private fun AppleMusic13FullscreenLyrics(
                             val lyricWeight = if (am13Lyrics) FontWeight.ExtraBold else if (DerbisIsDefaultSkin) FontWeight.Black else FontWeight.ExtraBold
                             val lyricPendingAlpha = if (am13Lyrics) 0.30f else if (DerbisIsDefaultSkin) 0.45f else 0.52f
                             // Apple Music puts the sung line in pure white; the artwork tint stays on the other Default lyrics.
+                            // The sung line stays clearly bright even before its words start filling (paused
+                            // or just cued), so the current line is always the obvious one on this surface.
+                            val wordPendingAlpha = if (am13Lyrics && liveLyricActive) 0.58f else lyricPendingAlpha
                             val buzzLyricColor = if (am13Lyrics) Color.White else if (DerbisIsDefaultSkin) com.yasuda.derbis.ui.player.defaultSkinArtworkForeground(accentStart) else Color.White
                             val distance = if (activeIndex >= 0) kotlin.math.abs(index - activeIndex) else 0
                             val imageShareSelected = imageShareRange?.contains(index) == true && isLyricsShareSelectable(line)
@@ -10628,10 +10631,10 @@ private fun AppleMusic13FullscreenLyrics(
                                         fontSize = lyricSize,
                                         lineHeight = lyricLineHeight,
                                         textAlign = if (am13Lyrics) TextAlign.Center else TextAlign.Start,
-                                        inactiveColor = Color.White.copy(alpha = lyricPendingAlpha),
+                                        inactiveColor = Color.White.copy(alpha = wordPendingAlpha),
                                         completedColor = buzzLyricColor,
                                         activeColor = buzzLyricColor,
-                                        pendingColor = Color.White.copy(alpha = lyricPendingAlpha),
+                                        pendingColor = Color.White.copy(alpha = wordPendingAlpha),
                                         fontWeight = lyricWeight,
                                         fontFamily = AppleMusic13SfProFallbackFont
                                     )
