@@ -11242,36 +11242,35 @@ private fun AppleMusic13DeckLyrics(
                             val lyricSize = 28.sp
                             val lyricLineHeight = 34.sp
                             val lyricWeight = FontWeight.ExtraBold
-                            val lyricPendingAlpha = if (liveLyricActive) 0.58f else 0.30f
+                            val lyricPendingAlpha = if (liveLyricActive) 0.82f else 0.28f
                             val buzzLyricColor = Color.White
                             val distance = if (activeIndex >= 0) kotlin.math.abs(index - activeIndex) else 0
                             val imageShareSelected = imageShareRange?.contains(index) == true && isLyricsShareSelectable(line)
                             val imageSelectionActive = imageShareSelectionMode && imageShareSelected
                             val lyricLineBlur = when {
-                                imageShareSelectionMode || liveLyricActive || activeIndex < 0 -> 0.dp
-                                distance == 1 -> 3.dp
-                                else -> 5.dp
+                                imageShareSelectionMode || liveLyricActive -> 0.dp
+                                activeIndex < 0 -> 2.dp
+                                distance == 1 -> 3.5.dp
+                                else -> 6.5.dp
                             }
                             val lineColor by animateColorAsState(
                                 targetValue = when {
                                     imageSelectionActive -> Color(0xFF102026)
                                     liveLyricActive -> buzzLyricColor
-                                    DerbisIsDefaultSkin -> Color.White.copy(alpha = 0.45f)
-                                    distance == 1 -> Color.White.copy(alpha = 0.44f)
-                                    else -> Color.White.copy(alpha = 0.28f)
+                                    distance == 1 -> Color.White.copy(alpha = 0.40f)
+                                    else -> Color.White.copy(alpha = 0.22f)
                                 },
                                 animationSpec = tween(if (state.animationsEnabled) 220 else 0),
-                                label = "simp-lyrics-line-color"
+                                label = "am13-lyrics-line-color"
                             )
                             val lineScale by animateFloatAsState(
                                 targetValue = when {
-                                    liveLyricActive -> 1f
-                                    DerbisIsDefaultSkin -> 0.9f
+                                    liveLyricActive -> 1.02f
                                     distance == 1 -> 0.95f
-                                    else -> 0.92f
+                                    else -> 0.90f
                                 },
                                 animationSpec = tween(if (state.animationsEnabled) 220 else 0),
-                                label = "simp-lyrics-line-scale"
+                                label = "am13-lyrics-line-scale"
                             )
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -11327,7 +11326,7 @@ private fun AppleMusic13DeckLyrics(
                                         fontSize = lyricSize,
                                         lineHeight = lyricLineHeight,
                                         textAlign = TextAlign.Center,
-                                        inactiveColor = Color.White.copy(alpha = lyricPendingAlpha),
+                                        inactiveColor = lineColor,
                                         completedColor = buzzLyricColor,
                                         activeColor = buzzLyricColor,
                                         pendingColor = Color.White.copy(alpha = lyricPendingAlpha),

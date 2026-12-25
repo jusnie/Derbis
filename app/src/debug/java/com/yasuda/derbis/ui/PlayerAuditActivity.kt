@@ -166,6 +166,9 @@ class PlayerAuditActivity : ComponentActivity() {
                         "app-artist" -> root.openArtistByName(track.artist)
                         "app-lyrics", "app-apple13-lyrics" -> {
                             root.openPlayerScreen()
+                            if (requested == "app-apple13-lyrics") {
+                                root.seekTo(0.12f)
+                            }
                             root.openLyrics()
                         }
                         "app-queue", "app-queue-menu" -> {
