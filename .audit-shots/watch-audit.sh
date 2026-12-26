@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-RUN_ID="51945014141"
+RUN_ID="51948136430"
 echo "Starting audit watcher for run $RUN_ID..."
 while true; do
   STATUS=$(gh run view "$RUN_ID" --json status,conclusion,jobs --jq '{status: .status, conclusion: .conclusion, jobs: [.jobs[] | {name: .name, status: .status, conclusion: .conclusion}]}')
