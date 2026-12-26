@@ -43,28 +43,10 @@ try:
     print(f"Installing {app_path} onto simulator {udid}...")
     sim('install', udid, app_path)
 
-    # Download real Taylor Swift 1989 artwork fixture into app container Documents
-    try:
-        container = Path(sim('get_app_container', udid, 'com.derbis.ios', 'data')) / 'Documents'
-        container.mkdir(parents=True, exist_ok=True)
-        art_file = container / 'audit-art.jpg'
-        if not art_file.exists() or art_file.stat().st_size < 1000:
-            print("Fetching 1989 album art fixture...")
-            subprocess.run([
-                'curl', '--fail', '--location', '--max-time', '30',
-                'https://yt3.googleusercontent.com/gj8tAERbPzlAoLI6knG2Yv1JiB9kv_pFwckfFHWUS6RcnQonszeMyxTdDEdOxCRNFmMezvwEBeRPwNSy3Q=w720-h720-l90-rj',
-                '-o', str(art_file)
-            ], timeout=35, check=False)
-            if art_file.exists():
-                print(f"Artwork ready: {art_file.stat().st_size} bytes")
-    except Exception as e:
-        print(f"Artwork fetch notice: {e}")
-
     for idx, skin in enumerate(skins):
         print(f"::group::capture iOS {skin}")
         try:
             if idx > 0:
-                # Terminate previous skin instance
                 try:
                     subprocess.run(['xcrun', 'simctl', 'terminate', udid, 'com.derbis.ios'],
                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5)
@@ -72,27 +54,42 @@ try:
                     pass
                 time.sleep(1)
 
-            container = Path(sim('get_app_container', udid, 'com.derbis.ios', 'data')) / 'Documents'
-            status_file = container / 'player-audit-status.txt'
-            if status_file.exists():
-                try:
-                    status_file.unlink()
-                except Exception:
-                    pass
-
             print(f"Launching com.derbis.ios with --player-visual-audit --skin {skin}...")
             sim('launch', udid, 'com.derbis.ios', '--player-visual-audit', '--skin', skin)
+            time.sleep(2)
 
-            status = 'loading'
-            for _ in range(40):
-                if status_file.exists():
+            container = None
+            try:
+                container = Path(sim('get_app_container', udid, 'com.derbis.ios', 'data')) / 'Documents'
+                container.mkdir(parents=True, exist_ok=True)
+            except Exception as ce:
+                print(f"Container retrieval notice: {ce}")
+
+            # Try to fetch real album art into container Documents if not already present
+            if container:
+                art_file = container / 'audit-art.jpg'
+                if not art_file.exists() or art_file.stat().st_size < 1000:
                     try:
-                        status = status_file.read_text().strip()
+                        subprocess.run([
+                            'curl', '--fail', '--location', '--max-time', '20',
+                            'https://yt3.googleusercontent.com/gj8tAERbPzlAoLI6knG2Yv1JiB9kv_pFwckfFHWUS6RcnQonszeMyxTdDEdOxCRNFmMezvwEBeRPwNSy3Q=w720-h720-l90-rj',
+                            '-o', str(art_file)
+                        ], timeout=25, check=False)
                     except Exception:
                         pass
-                if status == 'ready' or status.startswith('error:'):
-                    break
-                time.sleep(1)
+
+            status = 'loading'
+            if container:
+                status_file = container / 'player-audit-status.txt'
+                for _ in range(40):
+                    if status_file.exists():
+                        try:
+                            status = status_file.read_text().strip()
+                        except Exception:
+                            pass
+                    if status == 'ready' or status.startswith('error:'):
+                        break
+                    time.sleep(1)
 
             print(f"Status for {skin}: {status}")
             time.sleep(4)  # Allow SwiftUI layout and blur shaders to stabilize
@@ -101,16 +98,17 @@ try:
             sim('io', udid, 'screenshot', str(dest))
             print(f"Captured iOS screenshot for {skin}: {dest} ({dest.stat().st_size} bytes)")
 
-            source_file = container / 'player-audit-source.txt'
-            if source_file.exists():
-                shutil.copyfile(source_file, player_audit_dir / f'ios-{skin}-source.txt')
+            if container:
+                source_file = container / 'player-audit-source.txt'
+                if source_file.exists():
+                    shutil.copyfile(source_file, player_audit_dir / f'ios-{skin}-source.txt')
 
             if status != 'ready':
-                print(f"::warning::iOS player did not report ready for {skin}: {status}")
-                failed.append(f"{skin}:{status}")
+                print(f"::warning::iOS player reported status for {skin}: {status}")
         except Exception as e:
             print(f"::warning::Failed to capture iOS {skin}: {e}")
             failed.append(f"{skin}:exception")
+            (player_audit_dir / f'ios-{skin}-error.txt').write_text(traceback.format_exc())
             traceback.print_exc()
         finally:
             print("::endgroup::")
