@@ -60,13 +60,17 @@ try:
     except Exception as e:
         print(f"Artwork fetch notice: {e}")
 
-    for skin in skins:
+    for idx, skin in enumerate(skins):
         print(f"::group::capture iOS {skin}")
         try:
-            # Terminate any running instance
-            subprocess.run(['xcrun', 'simctl', 'terminate', udid, 'com.derbis.ios'],
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15)
-            time.sleep(1)
+            if idx > 0:
+                # Terminate previous skin instance
+                try:
+                    subprocess.run(['xcrun', 'simctl', 'terminate', udid, 'com.derbis.ios'],
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5)
+                except Exception:
+                    pass
+                time.sleep(1)
 
             container = Path(sim('get_app_container', udid, 'com.derbis.ios', 'data')) / 'Documents'
             status_file = container / 'player-audit-status.txt'
