@@ -53,47 +53,63 @@ struct PlayerAuditView: View {
 
         let track = Track(
             id: "audit-blank-space",
-            title: "Blank Space",
+            title: "Blank Space (Taylor's Version)",
             artist: "Taylor Swift",
-            album: "1989",
+            album: "1989 (Taylor's Version)",
             durationSec: 231,
-            thumbnailURL: "",
-            largeThumbnailURL: "",
-            source: .localFile,
-            codecBadge: "FLAC 24-bit/96kHz"
+            thumbnailURL: "https://yt3.googleusercontent.com/gj8tAERbPzlAoLI6knG2Yv1JiB9kv_pFwckfFHWUS6RcnQonszeMyxTdDEdOxCRNFmMezvwEBeRPwNSy3Q=w720-h720-l90-rj",
+            largeThumbnailURL: "https://yt3.googleusercontent.com/gj8tAERbPzlAoLI6knG2Yv1JiB9kv_pFwckfFHWUS6RcnQonszeMyxTdDEdOxCRNFmMezvwEBeRPwNSy3Q=w720-h720-l90-rj",
+            source: .youtubeMusic,
+            codecBadge: "FLAC · Hi-Fi"
         )
 
         player.currentTrack = track
         player.queue = [track]
         player.currentIndex = 0
         player.isPlaying = false
-        player.activeCodecBadge = "FLAC 24-bit/96kHz"
-        player.ambientPrimary = Color(hex: 0x1A56C4)
-        player.ambientSecondary = Color(hex: 0x0A2B68)
+        player.activeCodecBadge = "FLAC · Hi-Fi"
+        player.ambientPrimary = Color(hex: 0x8A6D56)
+        player.ambientSecondary = Color(hex: 0x3E2D22)
 
-        PlaybackClock.shared.currentTime = 22.0
+        PlaybackClock.shared.currentTime = 1.0
         PlaybackClock.shared.duration = 231.0
 
-        let size = CGSize(width: 720, height: 720)
-        let renderer = UIGraphicsImageRenderer(size: size)
-        let artworkImage = renderer.image { ctx in
-            let cgContext = ctx.cgContext
-            let colors = [
-                UIColor(red: 0.10, green: 0.34, blue: 0.77, alpha: 1.0).cgColor,
-                UIColor(red: 0.04, green: 0.17, blue: 0.41, alpha: 1.0).cgColor
-            ]
-            let colorSpace = CGColorSpaceCreateDeviceRGB()
-            if let gradient = CGGradient(colorsSpace: colorSpace, colors: colors as CFArray, locations: [0.0, 1.0]) {
-                cgContext.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 720, y: 720), options: [])
+        if let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first {
+            let artPath = documents.appendingPathComponent("audit-art.jpg")
+            if let image = UIImage(contentsOfFile: artPath.path) {
+                player.currentArtworkImage = image
             }
-            let attrs: [NSAttributedString.Key: Any] = [
-                .font: UIFont.systemFont(ofSize: 52, weight: .black),
-                .foregroundColor: UIColor.white.withAlphaComponent(0.85)
-            ]
-            let str = NSAttributedString(string: "1989", attributes: attrs)
-            str.draw(at: CGPoint(x: 60, y: 580))
         }
-        player.currentArtworkImage = artworkImage
+
+        if player.currentArtworkImage == nil {
+            let size = CGSize(width: 720, height: 720)
+            let renderer = UIGraphicsImageRenderer(size: size)
+            let artworkImage = renderer.image { ctx in
+                let cgContext = ctx.cgContext
+                let colors = [
+                    UIColor(red: 0.48, green: 0.64, blue: 0.76, alpha: 1.0).cgColor,
+                    UIColor(red: 0.62, green: 0.76, blue: 0.86, alpha: 1.0).cgColor
+                ]
+                let colorSpace = CGColorSpaceCreateDeviceRGB()
+                if let gradient = CGGradient(colorsSpace: colorSpace, colors: colors as CFArray, locations: [0.0, 1.0]) {
+                    cgContext.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: 720), options: [])
+                }
+                let attrs: [NSAttributedString.Key: Any] = [
+                    .font: UIFont.systemFont(ofSize: 58, weight: .black),
+                    .foregroundColor: UIColor.white.withAlphaComponent(0.92)
+                ]
+                let str = NSAttributedString(string: "1989", attributes: attrs)
+                str.draw(at: CGPoint(x: 280, y: 80))
+
+                let subAttrs: [NSAttributedString.Key: Any] = [
+                    .font: UIFont.systemFont(ofSize: 22, weight: .bold),
+                    .foregroundColor: UIColor.white.withAlphaComponent(0.85)
+                ]
+                let sub = NSAttributedString(string: "TAYLOR'S VERSION", attributes: subAttrs)
+                sub.draw(at: CGPoint(x: 250, y: 150))
+            }
+            player.currentArtworkImage = artworkImage
+        }
 
         let auditLyricLines = [
             LyricLine(id: 0, startTimeSec: 0, endTimeSec: 9.999, text: "Nice to meet you, where you been?"),

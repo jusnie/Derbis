@@ -267,8 +267,8 @@ struct DerbisDeckArtworkStage: View {
     }
 
     private var appleMusic13Stage: some View {
-        classicStage
-            .offset(y: 40)
+        Color.clear
+            .frame(height: side)
     }
 }
 
@@ -447,99 +447,68 @@ struct DerbisDeckScrubberView<CenterAccessory: View>: View {
         let progress = min(1.0, max(0.0, displayed / total))
 
         VStack(spacing: 7) {
-            if deck == .appleMusic13 {
-                Slider(
-                    value: Binding(
-                        get: { displayed },
-                        set: { newVal in
-                            scrubTime = newVal
-                            if isScrubbing {
-                                haptics.playScrubberNotchIfNeeded(
-                                    progress: newVal / total,
-                                    lastNotch: &lastScrubNotch
-                                )
+            GeometryReader { geo in
+                let width = max(1, geo.size.width)
+                ZStack(alignment: .leading) {
+                    if deck == .pixel {
+                        let segCount = 24
+                        HStack(spacing: 3) {
+                            ForEach(0..<segCount, id: \.self) { idx in
+                                let lit = Double(idx + 1) / Double(segCount) <= progress + 0.02
+                                Rectangle()
+                                    .fill(lit ? accentColor : railColor)
+                                    .frame(maxWidth: .infinity, maxHeight: isScrubbing ? 14 : 11)
                             }
                         }
-                    ),
-                    in: 0...total,
-                    onEditingChanged: { editing in
-                        isScrubbing = editing
-                        if editing {
-                            scrubTime = displayed
-                            lastScrubNotch = Int(((displayed / total) * 10.0).rounded(.down))
-                            haptics.playControlTap(style: .soft, scale: 0.6)
-                        } else {
+                    } else if deck == .flow || deck == .sleeve {
+                        let barCount = 38
+                        HStack(alignment: .center, spacing: 3) {
+                            ForEach(0..<barCount, id: \.self) { idx in
+                                let ratio = Double(idx) / Double(max(1, barCount - 1))
+                                let lit = ratio <= progress
+                                let h = pseudoBarHeight(index: idx, count: barCount) * (isScrubbing ? 24 : 20)
+                                Capsule()
+                                    .fill(lit ? accentColor : railColor)
+                                    .frame(maxWidth: .infinity)
+                                    .frame(height: max(4, h))
+                            }
+                        }
+                    } else {
+                        Capsule()
+                            .fill(railColor)
+                            .frame(height: isScrubbing ? 8 : 4.5)
+                        Capsule()
+                            .fill(accentColor)
+                            .frame(width: width * progress, height: isScrubbing ? 8 : 4.5)
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(Rectangle())
+                .gesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { value in
+                            let pct = min(1.0, max(0.0, Double(value.location.x / width)))
+                            if !isScrubbing {
+                                isScrubbing = true
+                                lastScrubNotch = Int((pct * 10.0).rounded(.down))
+                                haptics.playControlTap(style: .soft, scale: 0.6)
+                            }
+                            scrubTime = pct * total
+                            haptics.playScrubberNotchIfNeeded(progress: pct, lastNotch: &lastScrubNotch)
+                        }
+                        .onEnded { value in
+                            let pct = min(1.0, max(0.0, Double(value.location.x / width)))
+                            let target = pct * total
+                            scrubTime = target
+                            isScrubbing = false
                             lastScrubNotch = -1
                             haptics.playControlTap(style: .light, scale: 0.75)
-                            onSeekCommit(scrubTime)
+                            onSeekCommit(target)
                         }
-                    }
                 )
-                .tint(accentColor)
-            } else {
-                GeometryReader { geo in
-                    let width = max(1, geo.size.width)
-                    ZStack(alignment: .leading) {
-                        if deck == .pixel {
-                            let segCount = 24
-                            HStack(spacing: 3) {
-                                ForEach(0..<segCount, id: \.self) { idx in
-                                    let lit = Double(idx + 1) / Double(segCount) <= progress + 0.02
-                                    Rectangle()
-                                        .fill(lit ? accentColor : railColor)
-                                        .frame(maxWidth: .infinity, maxHeight: isScrubbing ? 14 : 11)
-                                }
-                            }
-                        } else if deck == .flow || deck == .sleeve {
-                            let barCount = 38
-                            HStack(alignment: .center, spacing: 3) {
-                                ForEach(0..<barCount, id: \.self) { idx in
-                                    let ratio = Double(idx) / Double(max(1, barCount - 1))
-                                    let lit = ratio <= progress
-                                    let h = pseudoBarHeight(index: idx, count: barCount) * (isScrubbing ? 24 : 20)
-                                    Capsule()
-                                        .fill(lit ? accentColor : railColor)
-                                        .frame(maxWidth: .infinity)
-                                        .frame(height: max(4, h))
-                                }
-                            }
-                        } else {
-                            Capsule()
-                                .fill(railColor)
-                                .frame(height: isScrubbing ? 10 : 7)
-                            Capsule()
-                                .fill(accentColor)
-                                .frame(width: width * progress, height: isScrubbing ? 10 : 7)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .contentShape(Rectangle())
-                    .gesture(
-                        DragGesture(minimumDistance: 0)
-                            .onChanged { value in
-                                let pct = min(1.0, max(0.0, Double(value.location.x / width)))
-                                if !isScrubbing {
-                                    isScrubbing = true
-                                    lastScrubNotch = Int((pct * 10.0).rounded(.down))
-                                    haptics.playControlTap(style: .soft, scale: 0.6)
-                                }
-                                scrubTime = pct * total
-                                haptics.playScrubberNotchIfNeeded(progress: pct, lastNotch: &lastScrubNotch)
-                            }
-                            .onEnded { value in
-                                let pct = min(1.0, max(0.0, Double(value.location.x / width)))
-                                let target = pct * total
-                                scrubTime = target
-                                isScrubbing = false
-                                lastScrubNotch = -1
-                                haptics.playControlTap(style: .light, scale: 0.75)
-                                onSeekCommit(target)
-                            }
-                    )
-                }
-                .frame(height: 26)
-                .animation(.easeOut(duration: 0.16), value: isScrubbing)
             }
+            .frame(height: 26)
+            .animation(.easeOut(duration: 0.16), value: isScrubbing)
 
             HStack {
                 Text(TimeFormatting.clockString(seconds: displayed))

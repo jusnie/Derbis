@@ -43,6 +43,23 @@ try:
     print(f"Installing {app_path} onto simulator {udid}...")
     sim('install', udid, app_path)
 
+    # Download real Taylor Swift 1989 artwork fixture into app container Documents
+    try:
+        container = Path(sim('get_app_container', udid, 'com.derbis.ios', 'data')) / 'Documents'
+        container.mkdir(parents=True, exist_ok=True)
+        art_file = container / 'audit-art.jpg'
+        if not art_file.exists() or art_file.stat().st_size < 1000:
+            print("Fetching 1989 album art fixture...")
+            subprocess.run([
+                'curl', '--fail', '--location', '--max-time', '30',
+                'https://yt3.googleusercontent.com/gj8tAERbPzlAoLI6knG2Yv1JiB9kv_pFwckfFHWUS6RcnQonszeMyxTdDEdOxCRNFmMezvwEBeRPwNSy3Q=w720-h720-l90-rj',
+                '-o', str(art_file)
+            ], timeout=35, check=False)
+            if art_file.exists():
+                print(f"Artwork ready: {art_file.stat().st_size} bytes")
+    except Exception as e:
+        print(f"Artwork fetch notice: {e}")
+
     for skin in skins:
         print(f"::group::capture iOS {skin}")
         try:

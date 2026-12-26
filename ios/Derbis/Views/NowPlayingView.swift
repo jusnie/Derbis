@@ -639,37 +639,32 @@ struct NowPlayingView: View {
                         .clipped()
                     } else if theme.effectivePlayerDeck == .appleMusic13 {
                         ZStack(alignment: .top) {
-                            LinearGradient(
-                                colors: [player.ambientPrimary, player.ambientSecondary],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                            .overlay(Color.black.opacity(0.40))
+                            Color(hex: 0x101014)
                             if let uiImage = player.currentArtworkImage {
                                 Image(uiImage: uiImage)
                                     .resizable()
                                     .scaledToFill()
-                                    .frame(width: bleedWidth, height: bleedWidth)
+                                    .frame(width: bleedWidth, height: bleedHeight * 0.74)
                                     .clipped()
-                                    .mask(LinearGradient(
-                                        stops: [
-                                            .init(color: .white, location: 0),
-                                            .init(color: .white, location: 0.58),
-                                            .init(color: .white.opacity(0.55), location: 0.82),
-                                            .init(color: .clear, location: 1)
-                                        ],
-                                        startPoint: .top,
-                                        endPoint: .bottom
-                                    ))
-                                    .opacity(showingLyrics ? 0.26 : 1)
-                                    .blur(radius: showingLyrics ? 30 : 0)
+                                    .overlay(
+                                        LinearGradient(
+                                            stops: [
+                                                .init(color: .clear, location: 0.0),
+                                                .init(color: .clear, location: 0.48),
+                                                .init(color: Color.black.opacity(0.36), location: 0.76),
+                                                .init(color: Color.black, location: 1.0)
+                                            ],
+                                            startPoint: .top,
+                                            endPoint: .bottom
+                                        )
+                                    )
+                            } else {
+                                LinearGradient(
+                                    colors: [player.ambientPrimary, player.ambientSecondary],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
                             }
-                            LinearGradient(
-                                colors: [.black.opacity(0.45), .clear],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                            .frame(height: 120)
                         }
                         .frame(width: bleedWidth, height: bleedHeight)
                         .clipped()
@@ -1378,16 +1373,18 @@ struct NowPlayingView: View {
                             .font(theme.font(size: compact ? 13.5 : 14.5, weight: .semibold))
                             .foregroundColor(fgSecondary)
                             .lineLimit(1)
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundColor(theme.accent.opacity(0.85))
+                        if theme.effectivePlayerDeck != .appleMusic13 {
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 10, weight: .bold))
+                                .foregroundColor(theme.accent.opacity(0.85))
+                        }
                     }
                 }
                 .buttonStyle(.plain)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            if track.source != .localFile {
+            if track.source != .localFile && theme.effectivePlayerDeck != .appleMusic13 {
                 let downloaded = library.isDownloaded(track)
                 let downloading = library.activeDownloads[track.id] != nil
                 Button {
@@ -1418,7 +1415,7 @@ struct NowPlayingView: View {
                 haptics.playControlTap(style: .medium)
                 library.toggleLike(track)
             } label: {
-                if isReferenceBackdrop {
+                if isReferenceBackdrop && theme.effectivePlayerDeck != .appleMusic13 {
                     // Reference treatment: a filled red circle with a dark check when the
                     // record is in your rotation, an open circle otherwise.
                     ZStack {
@@ -1434,8 +1431,8 @@ struct NowPlayingView: View {
                     .frame(width: 38, height: 38)
                 } else {
                     Image(systemName: library.isLiked(track) ? "heart.fill" : "heart")
-                        .font(.system(size: 21, weight: .semibold))
-                        .foregroundColor(library.isLiked(track) ? theme.accent : fgSecondary)
+                        .font(.system(size: 22, weight: .semibold))
+                        .foregroundColor(library.isLiked(track) ? theme.accent : fgPrimary)
                         .frame(width: 38, height: 38)
                 }
             }
