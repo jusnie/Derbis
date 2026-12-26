@@ -3,14 +3,17 @@ name: Player UI visual audit
 on:
   workflow_dispatch:
   push:
-    branches: [arena/b05b2e2f-derbis]
+    branches:
+      - arena/b05b2e2f-derbis
+      - arena/db458541-derbis
+      - 'arena/**'
 
 permissions:
   contents: read
 
 jobs:
   android:
-    if: ${{ github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, '[player-audit]') }}
+    if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[player-audit]') || contains(github.event.head_commit.message, '[android-audit]') }}
     permissions:
       contents: write
     concurrency:
@@ -111,3 +114,49 @@ jobs:
             app/build/reports/androidTests/
             app/build/outputs/androidTest-results/
             app/build/reports/tests/testDebugUnitTest/
+
+  ios:
+    if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[player-audit]') || contains(github.event.head_commit.message, '[ios-player-audit]') }}
+    permissions:
+      contents: write
+    concurrency:
+      group: player-ui-audit-ios-${{ github.ref }}
+      cancel-in-progress: true
+    # Explicit Intel runner avoids the reported macOS arm64 capacity queue.
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate simulator project
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then brew install xcodegen; fi
+          cd ios
+          xcodegen generate
+      - name: Compile production SwiftUI app for simulator
+        run: |
+          mkdir -p audit-output/player-audit
+          set +e
+          xcodebuild build -project ios/Derbis.xcodeproj -scheme Derbis \
+            -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build_derived CODE_SIGNING_ALLOWED=NO \
+            'SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) PLAYER_VISUAL_AUDIT' > ios-audit-build.log 2>&1
+          status=$?
+          grep -E -A 4 '(error:|fatal error:|BUILD FAILED)' ios-audit-build.log | head -c 20000 > audit-output/ios-build-errors.txt || true
+          cat audit-output/ios-build-errors.txt
+          tail -n 20 ios-audit-build.log
+          exit "$status"
+      - name: Boot simulator and capture iOS player screens
+        run: python3 .github/scripts/capture-player-ios.py
+      - name: Expose screenshot bytes through GitHub API
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/export-artist-audit.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-player-audit
+          retention-days: 7
+          path: |
+            audit-output/
+            ios-audit-build.log

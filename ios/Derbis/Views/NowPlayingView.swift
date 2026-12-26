@@ -11,6 +11,10 @@ struct NowPlayingView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var showingLyrics: Bool = false
+
+    init(initialShowingLyrics: Bool = false) {
+        _showingLyrics = State(initialValue: initialShowingLyrics)
+    }
     @State private var showingQueue: Bool = false
     @State private var showingPlaylistSheet: Bool = false
     @State private var showingSpotifyCanvasSheet: Bool = false
