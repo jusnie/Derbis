@@ -10961,7 +10961,10 @@ private fun AppleMusic13DeckLyrics(
     val track = state.currentTrack
     val lyrics = state.lyrics
     val displayLyrics = remember(lyrics) {
-        lyrics.filterNot { it.isMetadata || it.isInstrumental || it.text.trim() == "♪" }
+        splitLongLyricLines(
+            lyrics.filterNot { it.isMetadata || it.isInstrumental || it.text.trim() == "♪" },
+            maxWords = 7
+        )
     }
     val listState = rememberLazyListState()
     val clock = rememberLyricsPlaybackClock(
@@ -10994,7 +10997,7 @@ private fun AppleMusic13DeckLyrics(
                 listState = listState,
                 index = activeIndex,
                 animate = state.animationsEnabled,
-                anchorFraction = 0.28f
+                anchorFraction = 0.42f
             )
         }
     }
@@ -11317,37 +11320,19 @@ private fun AppleMusic13DeckLyrics(
                                         fontWeight = lyricWeight,
                                         fontFamily = AppleMusic13SfProFallbackFont
                                     )
-                                } else if (state.lyricsSynced) {
-                                    // Word-synced mode (preview/now-playing-player.html): each word
-                                    // eases pending → active → completed on the same clock that
-                                    // drives the lyric page scroll, using provider timings when
-                                    // available or sung-syllable estimates otherwise.
-                                    KaraokeWordTimedText(
+                                } else {
+                                    AppleMusic13SweepLyricLine(
                                         lineText = line.text,
-                                        words = wordHighlightTimings(line),
-                                        positionProvider = lyricPositionProvider,
                                         isActive = liveLyricActive,
+                                        lineStartMs = line.startMs,
+                                        lineEndMs = line.endMs,
+                                        positionProvider = lyricPositionProvider,
                                         fontSize = lyricSize,
                                         lineHeight = lyricLineHeight,
-                                        textAlign = TextAlign.Center,
-                                        inactiveColor = lineColor,
-                                        completedColor = buzzLyricColor,
-                                        activeColor = buzzLyricColor,
-                                        pendingColor = Color.White.copy(alpha = lyricPendingAlpha),
                                         fontWeight = lyricWeight,
-                                        fontFamily = AppleMusic13SfProFallbackFont
-                                    )
-                                } else {
-                                    Text(
-                                        text = line.text,
-                                        color = lineColor,
-                                        textAlign = TextAlign.Center,
-                                        style = AppleMusic13Typography.headlineLarge.copy(
-                                            fontFamily = AppleMusic13SfProFallbackFont,
-                                            fontSize = lyricSize,
-                                            lineHeight = lyricLineHeight,
-                                            fontWeight = lyricWeight
-                                        )
+                                        fontFamily = AppleMusic13SfProFallbackFont,
+                                        inactiveColor = lineColor,
+                                        animationsEnabled = state.animationsEnabled
                                     )
                                 }
                                 if (showRomanization && line.romanized.isNotBlank()) {
@@ -11647,6 +11632,158 @@ private fun AppleMusic13GlassLyricsBackdrop(
             modifier = Modifier.fillMaxSize().graphicsLayer { alpha = 0.22f }
         )
     }
+}
+
+/**
+ * Splits lines with too many words (e.g. > 7 words or compound clauses) into clean,
+ * natural Apple Music-style short phrases, distributing timestamps proportionally.
+ */
+private fun splitLongLyricLines(lines: List<LyricLine>, maxWords: Int = 7): List<LyricLine> {
+    if (lines.isEmpty()) return emptyList()
+    val out = ArrayList<LyricLine>(lines.size * 2)
+    val punctRegex = Regex("(?<=[.?!])\\s+|(?<=[,;:])\\s+")
+    for (line in lines) {
+        if (line.isMetadata || line.isInstrumental || line.text.trim() == "♪") continue
+        val words = line.text.trim().split(Regex("\\s+"))
+        if (words.size <= maxWords) {
+            out.add(line)
+            continue
+        }
+        val rawClauses = line.text.split(punctRegex).map { it.trim() }.filter { it.isNotBlank() }
+        if (rawClauses.size <= 1) {
+            val chunks = words.chunked(maxWords)
+            val chunkCount = chunks.size
+            val duration = (line.endMs - line.startMs).coerceAtLeast(1_000L)
+            chunks.forEachIndexed { i, chunkWords ->
+                val chunkText = chunkWords.joinToString(" ")
+                val chunkStart = line.startMs + (duration * i) / chunkCount
+                val chunkEnd = line.startMs + (duration * (i + 1)) / chunkCount
+                out.add(line.copy(startMs = chunkStart, endMs = chunkEnd, text = chunkText))
+            }
+            continue
+        }
+        val groupedClauses = ArrayList<String>()
+        var cur = ""
+        for (clause in rawClauses) {
+            val cand = if (cur.isEmpty()) clause else "$cur $clause"
+            if (cand.split(Regex("\\s+")).size <= maxWords) {
+                cur = cand
+            } else {
+                if (cur.isNotEmpty()) groupedClauses.add(cur)
+                cur = clause
+            }
+        }
+        if (cur.isNotEmpty()) groupedClauses.add(cur)
+
+        val totalChars = groupedClauses.sumOf { it.length }.coerceAtLeast(1)
+        val totalDuration = (line.endMs - line.startMs).coerceAtLeast(1_200L)
+        var accumulatedChars = 0
+        groupedClauses.forEach { clauseText ->
+            val subStart = line.startMs + (totalDuration * accumulatedChars) / totalChars
+            accumulatedChars += clauseText.length
+            val subEnd = line.startMs + (totalDuration * accumulatedChars) / totalChars
+            out.add(line.copy(startMs = subStart, endMs = subEnd, text = clauseText))
+        }
+    }
+    return out
+}
+
+/**
+ * Letter-by-letter sweep animation according to lyrics-sweep.json specification:
+ * - Unit: letter (excluding spaces)
+ * - Fill portion: 80% of line duration (finishes at 80% of line's duration)
+ * - litCount: min(total, ceil(elapsed / (duration * 0.8) * total))
+ * - Lit letter: white with luminous #FFFFFF99 glow shadow (radius 18)
+ * - Unlit letter: opacity 0.35
+ * - Inactive lines: opacity 0.30, dimmed, unlit
+ * - Respects animationsEnabled (instant state when reduced motion is on)
+ */
+@Composable
+private fun AppleMusic13SweepLyricLine(
+    lineText: String,
+    isActive: Boolean,
+    lineStartMs: Long,
+    lineEndMs: Long,
+    positionProvider: () -> Long,
+    fontSize: TextUnit,
+    lineHeight: TextUnit,
+    fontWeight: FontWeight,
+    fontFamily: FontFamily?,
+    inactiveColor: Color,
+    animationsEnabled: Boolean
+) {
+    if (!isActive) {
+        Text(
+            text = lineText,
+            color = inactiveColor,
+            textAlign = TextAlign.Center,
+            fontFamily = fontFamily,
+            fontSize = fontSize,
+            lineHeight = lineHeight,
+            fontWeight = fontWeight
+        )
+        return
+    }
+
+    val currentPosition = positionProvider()
+    val elapsedMs = (currentPosition - lineStartMs).coerceAtLeast(0L)
+    val durationMs = (lineEndMs - lineStartMs).coerceAtLeast(1_000L)
+    val sweepPortion = 0.80f
+    val sweepFraction = (elapsedMs.toFloat() / (durationMs.toFloat() * sweepPortion)).coerceIn(0f, 1f)
+
+    val totalNonSpaceLetters = remember(lineText) { lineText.count { !it.isWhitespace() } }
+    val litLetters = if (!animationsEnabled) {
+        totalNonSpaceLetters
+    } else if (totalNonSpaceLetters > 0) {
+        kotlin.math.min(totalNonSpaceLetters, kotlin.math.ceil(sweepFraction * totalNonSpaceLetters).toInt())
+    } else {
+        0
+    }
+
+    val litShadow = remember {
+        Shadow(
+            color = Color(0x99FFFFFF),
+            blurRadius = 18f
+        )
+    }
+
+    val annotatedText = remember(lineText, litLetters, animationsEnabled) {
+        buildAnnotatedString {
+            var letterCounter = 0
+            for (char in lineText) {
+                if (char.isWhitespace()) {
+                    append(char)
+                } else {
+                    val isLit = !animationsEnabled || letterCounter < litLetters
+                    val span = if (isLit) {
+                        SpanStyle(
+                            color = Color.White,
+                            fontWeight = fontWeight,
+                            shadow = litShadow
+                        )
+                    } else {
+                        SpanStyle(
+                            color = Color.White.copy(alpha = 0.35f),
+                            fontWeight = fontWeight
+                        )
+                    }
+                    withStyle(span) {
+                        append(char)
+                    }
+                    letterCounter++
+                }
+            }
+        }
+    }
+
+    Text(
+        text = annotatedText,
+        textAlign = TextAlign.Center,
+        fontFamily = fontFamily,
+        fontSize = fontSize,
+        lineHeight = lineHeight,
+        fontWeight = fontWeight
+    )
 }
 
 @Composable
