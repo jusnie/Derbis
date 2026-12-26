@@ -1240,7 +1240,9 @@ private fun DerbisNowPlayingContent(
                         viewModel.toggleFavorite(activeTrack)
                         hapticFeedback.perform(DerbisHapticAction.Confirm)
                     },
-                    animationsEnabled = animated
+                    animationsEnabled = animated,
+                    moreLabel = strings.more,
+                    onOpenMore = { showActions = true }
                 )
                 Spacer(modifier = Modifier.height(22.dp))
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {

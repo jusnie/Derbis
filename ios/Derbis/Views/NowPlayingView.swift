@@ -772,31 +772,39 @@ struct NowPlayingView: View {
 
     private func grabberAndTopBar(track: Track) -> some View {
         VStack(spacing: 5) {
-            if !(isReferenceBackdrop) {
+            if theme.effectivePlayerDeck == .appleMusic13 {
                 Capsule()
-                    .fill(fgSecondary.opacity(0.45))
-                    .frame(width: 36, height: 4)
+                    .fill(Color.white.opacity(0.38))
+                    .frame(width: 38, height: 5)
+                    .frame(height: 36)
+                    .contentShape(Rectangle())
                     .onTapGesture { dismiss() }
-            }
-
-            HStack {
-                Button {
-                    haptics.playControlTap(style: .light)
-                    dismiss()
-                } label: {
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 14.5, weight: .bold))
-                        .foregroundColor(fgPrimary)
-                        .derbisGlassCircle(
-                            size: 36,
-                            forceGlassOverBackdrop: isReferenceBackdrop
-                        )
+            } else {
+                if !(isReferenceBackdrop) {
+                    Capsule()
+                        .fill(fgSecondary.opacity(0.45))
+                        .frame(width: 36, height: 4)
+                        .onTapGesture { dismiss() }
                 }
-                .buttonStyle(.plain)
 
-                Spacer()
+                HStack {
+                    Button {
+                        haptics.playControlTap(style: .light)
+                        dismiss()
+                    } label: {
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 14.5, weight: .bold))
+                            .foregroundColor(fgPrimary)
+                            .derbisGlassCircle(
+                                size: 36,
+                                forceGlassOverBackdrop: isReferenceBackdrop
+                            )
+                    }
+                    .buttonStyle(.plain)
 
-                VStack(spacing: 3) {
+                    Spacer()
+
+                    VStack(spacing: 3) {
                     Menu {
                         Section("Player Deck") {
                             ForEach(DerbisPlayerDeck.selectableCases) { deck in
@@ -883,6 +891,7 @@ struct NowPlayingView: View {
                         )
                 }
                 .buttonStyle(.plain)
+            }
             }
         }
     }
@@ -1382,6 +1391,22 @@ struct NowPlayingView: View {
                 }
             }
             .buttonStyle(.plain)
+
+            if theme.effectivePlayerDeck == .appleMusic13 {
+                Button {
+                    haptics.playControlTap(style: .light)
+                    showingStudioConsole = true
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundColor(fgPrimary)
+                        .derbisGlassCircle(
+                            size: 38,
+                            forceGlassOverBackdrop: isReferenceBackdrop
+                        )
+                }
+                .buttonStyle(.plain)
+            }
         }
     }
 

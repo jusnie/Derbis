@@ -420,10 +420,28 @@ internal fun MeltTopBar(
     modifier: Modifier = Modifier,
     /**
      * The round chevron (top left) and ellipsis (top right) flank the album label. The Apple Music
-     * 13 deck shows neither, so it turns them off and the label keeps the full width, still centred.
+     * 13 deck shows neither; instead it displays the centered sheet drag bar grab handle (_).
      */
     showButtons: Boolean = true
 ) {
+    if (!showButtons) {
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .height(48.dp)
+                .clickable(role = Role.Button, onClickLabel = collapseLabel, onClick = onCollapse),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(38.dp)
+                    .height(5.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.38f))
+            )
+        }
+        return
+    }
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
     val btn = (screenWidthDp * 0.095f).coerceIn(36f, 40f).dp
     Row(
@@ -533,7 +551,9 @@ internal fun MeltMetadataRow(
     openLyrics: () -> Unit,
     onToggleFavorite: () -> Unit,
     animationsEnabled: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    moreLabel: String = "",
+    onOpenMore: (() -> Unit)? = null
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -602,12 +622,47 @@ internal fun MeltMetadataRow(
             }
         }
         Spacer(modifier = Modifier.width(12.dp))
-        MeltHeartButton(
-            isFavorite = isFavorite,
-            label = favoritesLabel,
-            onToggleFavorite = onToggleFavorite,
-            animationsEnabled = animationsEnabled
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            MeltHeartButton(
+                isFavorite = isFavorite,
+                label = favoritesLabel,
+                onToggleFavorite = onToggleFavorite,
+                animationsEnabled = animationsEnabled
+            )
+            if (onOpenMore != null) {
+                MeltMoreButton(
+                    label = moreLabel,
+                    onClick = onOpenMore
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MeltMoreButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .size(42.dp)
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.12f))
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { this.contentDescription = label },
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.size(18.dp)) {
+            val r = size.minDimension * 0.10f
+            val cy = size.height / 2f
+            val xs = listOf(size.width * 0.18f, size.width * 0.5f, size.width * 0.82f)
+            xs.forEach { x -> drawCircle(Color.White, radius = r, center = Offset(x, cy)) }
+        }
     }
 }
 
