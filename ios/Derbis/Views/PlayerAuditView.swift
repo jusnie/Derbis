@@ -130,6 +130,11 @@ struct PlayerAuditView: View {
             lines: auditLyricLines
         )
 
+        if isApple13Lyrics {
+            player.activeLyricIndex = 0
+            PlaybackClock.shared.currentTime = 3.0
+        }
+
         isReady = true
 
         publishAuditStatus(requestedSkin: requestedSkin, track: track)
