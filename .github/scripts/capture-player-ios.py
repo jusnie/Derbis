@@ -24,7 +24,8 @@ phones = [device for runtime, entries in devices.items() if 'iOS' in runtime
           for device in entries if device['name'].startswith('iPhone') and device['isAvailable']]
 if not phones:
     raise RuntimeError('No available iPhone simulator')
-device = phones[0]
+preferred = [p for p in phones if '16' in p['name'] or '15' in p['name']]
+device = preferred[0] if preferred else phones[0]
 udid = device['udid']
 print(f"Using iOS simulator: {device['name']} ({udid})")
 

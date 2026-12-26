@@ -59,7 +59,7 @@ struct PlayerAuditView: View {
             durationSec: 231,
             thumbnailURL: "",
             largeThumbnailURL: "",
-            source: .local,
+            source: .localFile,
             codecBadge: "FLAC 24-bit/96kHz"
         )
 
