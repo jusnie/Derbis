@@ -11615,19 +11615,36 @@ private fun AppleMusic13GlassLyricsBackdrop(
     animationsEnabled: Boolean
 ) {
     val artwork = if (track != null) track.largeThumbnailUrl.ifBlank { track.thumbnailUrl } else ""
-    Box(Modifier.fillMaxSize().background(Color(0xFF03101F))) {
+    Box(Modifier.fillMaxSize().background(Color(0xFF030D1A))) {
+        // The song's actual album cover artwork, scaled and glass-blurred
         if (artwork.isNotBlank()) {
             AsyncImage(
                 model = artwork,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize().blur(48.dp).graphicsLayer { alpha = 0.7f }
+                modifier = Modifier
+                    .fillMaxSize()
+                    .blur(36.dp)
+                    .graphicsLayer { alpha = 0.88f }
             )
         }
+        // Blue glass wash over the album cover artwork
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0f to Color(0xFF1A56C4).copy(alpha = 0.28f),
+                        0.55f to Color(0xFF0A2B68).copy(alpha = 0.38f),
+                        1f to Color(0xFF020D20).copy(alpha = 0.65f)
+                    )
+                )
+        )
+        // Subtle ambient drifting glass accent
         LiquidGlassDriftBackdrop(
             accentA = Color(0xFF3D8BFF),
             accentB = Color(0xFF0A2C78),
-            modifier = Modifier.fillMaxSize().graphicsLayer { alpha = 0.78f }
+            modifier = Modifier.fillMaxSize().graphicsLayer { alpha = 0.22f }
         )
     }
 }
