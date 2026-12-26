@@ -25,7 +25,7 @@ struct DerbisDeckArtworkStage: View {
         case .pixel:
             pixelBlockStage
         case .appleMusic13:
-            classicStage
+            appleMusic13Stage
         }
     }
 
@@ -264,6 +264,11 @@ struct DerbisDeckArtworkStage: View {
         .shadow(color: Color.black.opacity(0.45), radius: isPlaying ? 22 : 11, x: 0, y: isPlaying ? 12 : 6)
         .scaleEffect(isPlaying ? 1.0 : 0.91)
         .animation(.spring(response: 0.42, dampingFraction: 0.78), value: isPlaying)
+    }
+
+    private var appleMusic13Stage: some View {
+        classicStage
+            .offset(y: 40)
     }
 }
 

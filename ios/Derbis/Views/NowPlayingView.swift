@@ -609,7 +609,31 @@ struct NowPlayingView: View {
                     .clipped()
 
                 case .fill:
-                    if theme.effectivePlayerDeck == .appleMusic13 {
+                    if showingLyrics && theme.effectivePlayerDeck == .appleMusic13 {
+                        ZStack(alignment: .top) {
+                            Color(hex: 0x030D1A)
+                            if let uiImage = player.currentArtworkImage {
+                                Image(uiImage: uiImage)
+                                    .resizable()
+                                    .scaledToFill()
+                                    .frame(width: bleedWidth, height: bleedHeight)
+                                    .blur(radius: 36)
+                                    .opacity(0.88)
+                                    .clipped()
+                            }
+                            LinearGradient(
+                                colors: [
+                                    Color(hex: 0x1A56C4).opacity(0.28),
+                                    Color(hex: 0x0A2B68).opacity(0.40),
+                                    Color(hex: 0x020D20).opacity(0.65)
+                                ],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        }
+                        .frame(width: bleedWidth, height: bleedHeight)
+                        .clipped()
+                    } else if theme.effectivePlayerDeck == .appleMusic13 {
                         ZStack(alignment: .top) {
                             LinearGradient(
                                 colors: [player.ambientPrimary, player.ambientSecondary],
@@ -1267,49 +1291,70 @@ struct NowPlayingView: View {
 
     @ViewBuilder
     private func lyricLineContent(line: LyricLine, isActive: Bool) -> some View {
-        let align: HorizontalAlignment = line.isSecondaryVoice ? .trailing : .leading
-        let textAlign: TextAlignment = line.isSecondaryVoice ? .trailing : .leading
-
-        VStack(alignment: align, spacing: 5) {
-            if isActive && line.words.count >= 2 {
-                NowPlayingKaraokeActiveText(
-                    line: line,
-                    fgPrimary: fgPrimary,
-                    font: theme.font(size: 23, weight: .bold),
-                    textAlign: textAlign
-                )
-            } else {
-                Text(line.text)
-                    .font(theme.font(size: isActive ? 23 : 18.5, weight: .bold))
-                    .foregroundColor(isActive ? fgPrimary : fgSecondary.opacity(0.42))
-                    .multilineTextAlignment(textAlign)
+        if theme.effectivePlayerDeck == .appleMusic13 {
+            VStack(alignment: .center, spacing: 5) {
+                if isActive {
+                    NowPlayingAppleMusic13SweepText(
+                        line: line,
+                        font: theme.font(size: 26, weight: .heavy)
+                    )
+                    .scaleEffect(1.02)
+                } else {
+                    Text(line.text)
+                        .font(theme.font(size: 26, weight: .heavy))
+                        .foregroundColor(Color.white.opacity(0.30))
+                        .blur(radius: 3.5)
+                        .scaleEffect(0.92)
+                        .multilineTextAlignment(.center)
+                }
             }
+            .frame(maxWidth: .infinity, alignment: .center)
+            .animation(.easeOut(duration: 0.25), value: isActive)
+        } else {
+            let align: HorizontalAlignment = line.isSecondaryVoice ? .trailing : .leading
+            let textAlign: TextAlignment = line.isSecondaryVoice ? .trailing : .leading
 
-            if let bg = line.backingText, !bg.isEmpty {
-                Text("(\(bg))")
-                    .font(theme.font(size: isActive ? 14.5 : 13, weight: .semibold))
-                    .italic()
-                    .foregroundColor(isActive ? fgPrimary.opacity(0.72) : fgSecondary.opacity(0.32))
-                    .multilineTextAlignment(textAlign)
-            }
+            VStack(alignment: align, spacing: 5) {
+                if isActive && line.words.count >= 2 {
+                    NowPlayingKaraokeActiveText(
+                        line: line,
+                        fgPrimary: fgPrimary,
+                        font: theme.font(size: 23, weight: .bold),
+                        textAlign: textAlign
+                    )
+                } else {
+                    Text(line.text)
+                        .font(theme.font(size: isActive ? 23 : 18.5, weight: .bold))
+                        .foregroundColor(isActive ? fgPrimary : fgSecondary.opacity(0.42))
+                        .multilineTextAlignment(textAlign)
+                }
 
-            if theme.showLyricsRomanization, let roman = line.pronunciation, !roman.isEmpty {
-                Text(roman)
-                    .font(theme.font(size: 13.5, weight: .medium))
-                    .foregroundColor(isActive ? theme.accent.opacity(0.95) : fgSecondary.opacity(0.35))
-                    .multilineTextAlignment(textAlign)
-            }
+                if let bg = line.backingText, !bg.isEmpty {
+                    Text("(\(bg))")
+                        .font(theme.font(size: isActive ? 14.5 : 13, weight: .semibold))
+                        .italic()
+                        .foregroundColor(isActive ? fgPrimary.opacity(0.72) : fgSecondary.opacity(0.32))
+                        .multilineTextAlignment(textAlign)
+                }
 
-            if theme.showLyricsTranslation, let trans = line.translation, !trans.isEmpty {
-                Text(trans)
-                    .font(theme.font(size: 13.5, weight: .medium))
-                    .foregroundColor(isActive ? fgPrimary.opacity(0.78) : fgSecondary.opacity(0.35))
-                    .multilineTextAlignment(textAlign)
+                if theme.showLyricsRomanization, let roman = line.pronunciation, !roman.isEmpty {
+                    Text(roman)
+                        .font(theme.font(size: 13.5, weight: .medium))
+                        .foregroundColor(isActive ? theme.accent.opacity(0.95) : fgSecondary.opacity(0.35))
+                        .multilineTextAlignment(textAlign)
+                }
+
+                if theme.showLyricsTranslation, let trans = line.translation, !trans.isEmpty {
+                    Text(trans)
+                        .font(theme.font(size: 13.5, weight: .medium))
+                        .foregroundColor(isActive ? fgPrimary.opacity(0.78) : fgSecondary.opacity(0.35))
+                        .multilineTextAlignment(textAlign)
+                }
             }
+            .frame(maxWidth: .infinity, alignment: line.isSecondaryVoice ? .trailing : .leading)
+            .scaleEffect(isActive ? 1.0 : 0.97, anchor: line.isSecondaryVoice ? .trailing : .leading)
+            .animation(.easeOut(duration: 0.2), value: isActive)
         }
-        .frame(maxWidth: .infinity, alignment: line.isSecondaryVoice ? .trailing : .leading)
-        .scaleEffect(isActive ? 1.0 : 0.97, anchor: line.isSecondaryVoice ? .trailing : .leading)
-        .animation(.easeOut(duration: 0.2), value: isActive)
     }
 
     private func titleAndLikeRow(track: Track, compact: Bool = false) -> some View {
@@ -1440,26 +1485,22 @@ struct NowPlayingView: View {
             haptics.playSelectionTick()
             showingAudioPipeline = true
         } label: {
-            HStack(spacing: 5) {
+            HStack(spacing: 4) {
                 if player.isLoading {
                     ProgressView()
                         .scaleEffect(0.65)
                         .tint(fgPrimary)
                 } else {
                     Image(systemName: fx.hasAnyActiveModification ? "slider.vertical.3" : "waveform")
-                        .font(.system(size: 9, weight: .bold))
+                        .font(.system(size: 9.5, weight: .heavy))
                 }
                 Text(player.activeCodecBadge)
-                    .font(theme.font(size: 10, weight: .bold))
+                    .font(theme.font(size: 10.5, weight: .heavy))
                     .lineLimit(1)
             }
             .foregroundColor(fx.hasAnyActiveModification ? .white : fgPrimary.opacity(0.92))
-            .padding(.horizontal, 10)
-            .padding(.vertical, 3.5)
-            .derbisGlassCapsule(
-                prominent: fx.hasAnyActiveModification,
-                forceGlassOverBackdrop: isReferenceBackdrop
-            )
+            .padding(.horizontal, 4)
+            .padding(.vertical, 2)
         }
         .buttonStyle(.plain)
     }
@@ -2233,6 +2274,44 @@ private struct NowPlayingKaraokeActiveText: View {
                 piece.foregroundColor = fgPrimary.opacity(0.62 + 0.38 * prog)
             } else {
                 piece.foregroundColor = fgPrimary.opacity(0.36)
+            }
+            result.append(piece)
+        }
+        return result
+    }
+}
+
+private struct NowPlayingAppleMusic13SweepText: View {
+    @ObservedObject private var clock = PlaybackClock.shared
+    let line: LyricLine
+    let font: Font
+
+    var body: some View {
+        Text(buildAttributedSweepText())
+            .font(font)
+            .multilineTextAlignment(.center)
+            .shadow(color: Color.white.opacity(0.58), radius: 18, x: 0, y: 0)
+    }
+
+    private func buildAttributedSweepText() -> AttributedString {
+        let text = line.text
+        let elapsed = max(0.0, clock.currentTime - line.startTimeSec)
+        let duration = max(1.0, line.endTimeSec - line.startTimeSec)
+        let sweepPortion = 0.80
+        let sweepFraction = min(1.0, max(0.0, elapsed / (duration * sweepPortion)))
+
+        let nonSpaceLetters = text.filter { !$0.isWhitespace }
+        let totalCount = nonSpaceLetters.count
+        let litCount = totalCount > 0 ? min(totalCount, Int(ceil(sweepFraction * Double(totalCount)))) : 0
+
+        var result = AttributedString()
+        var letterCounter = 0
+        for char in text {
+            var piece = AttributedString(String(char))
+            if !char.isWhitespace {
+                let isLit = letterCounter < litCount
+                piece.foregroundColor = isLit ? Color.white : Color.white.opacity(0.35)
+                letterCounter += 1
             }
             result.append(piece)
         }
