@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   android:
-    if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[player-audit]') || contains(github.event.head_commit.message, '[android-audit]') }}
+    if: ${{ contains(github.event.head_commit.message, '[player-audit]') || contains(github.event.head_commit.message, '[android-audit]') }}
     permissions:
       contents: write
     concurrency:
