@@ -58,14 +58,13 @@ enum DerbisDockCatalog {
     static let local = "local"
     static let jam = "jam"
 
-    /// Builtin destinations, mapped 1:1 onto the app's root tabs.
-    static let builtinTabs: [String] = [home, explore, library, settings]
+    /// Builtin destinations, mapped 1:1 onto the app's root tabs according to apple-music-style.json ("home;playlists;library;search").
+    static let builtinTabs: [String] = [home, playlists, library, explore]
 
-    /// Every action the editor offers, builtins first. iOS has no dedicated Search tab;
-    /// Explore *is* the search surface, so the catalog is honest about what exists.
+    /// Every action the editor offers, builtins first.
     static let all: [String] = [
-        home, explore, library, settings,
-        playlists, favorites, downloads, nowPlaying, stats, local, jam
+        home, playlists, library, explore, settings,
+        favorites, downloads, nowPlaying, stats, local, jam
     ]
 
     /// Actions offered when adding a brand-new tab.
@@ -78,10 +77,10 @@ enum DerbisDockCatalog {
     static func defaultLabel(for action: String) -> String {
         switch action {
         case home: return "Home"
-        case explore: return "Explore"
-        case library: return "Library"
-        case settings: return "Studio"
         case playlists: return "Playlists"
+        case library: return "Library"
+        case explore, "search": return "Search"
+        case settings: return "Settings"
         case favorites: return "Favorites"
         case downloads: return "Downloads"
         case nowPlaying: return "Now Playing"
@@ -96,8 +95,9 @@ enum DerbisDockCatalog {
     static func defaultIcon(for action: String) -> String {
         switch action {
         case home: return "home"
-        case explore: return "compass"
+        case playlists: return "playlist"
         case library: return "list"
+        case explore, "search": return "search"
         case settings: return "slider"
         case playlists: return "playlist"
         case favorites: return "heart"
@@ -133,8 +133,8 @@ enum DerbisDockIcons {
     static let people = "people"
 
     static let symbols: [String: String] = [
-        home: "sparkles.rectangle.stack.fill",
-        list: "square.stack.3d.up.fill",
+        home: "house.fill",
+        list: "square.stack.fill",
         search: "magnifyingglass",
         compass: "safari.fill",
         playlist: "music.note.list",
@@ -147,7 +147,7 @@ enum DerbisDockIcons {
         clock: "clock.fill",
         bolt: "bolt.fill",
         grid: "square.grid.2x2.fill",
-        slider: "slider.horizontal.3",
+        slider: "gearshape.fill",
         chart: "chart.bar.fill",
         folder: "folder.fill",
         people: "person.3.fill"
@@ -159,7 +159,7 @@ enum DerbisDockIcons {
     ]
 
     static func symbol(for iconID: String) -> String {
-        symbols[iconID] ?? symbols[grid]!
+        symbols[iconID] ?? AppleMusicStyleTheme.sfSymbol(for: iconID)
     }
 }
 

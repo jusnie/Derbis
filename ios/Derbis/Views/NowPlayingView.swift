@@ -11,6 +11,10 @@ struct NowPlayingView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var showingLyrics: Bool = false
+
+    init(initialShowingLyrics: Bool = false) {
+        _showingLyrics = State(initialValue: initialShowingLyrics)
+    }
     @State private var showingQueue: Bool = false
     @State private var showingPlaylistSheet: Bool = false
     @State private var showingSpotifyCanvasSheet: Bool = false
@@ -221,107 +225,131 @@ struct NowPlayingView: View {
                                 onOpenMore: { showingStudioConsole = true }
                             )
                         } else {
-                            VStack(spacing: 0) {
-                                grabberAndTopBar(track: track)
-                                    .padding(.top, ultraCompact ? 4 : (compactHeight ? 6 : 10))
-                                    .padding(.horizontal, 20)
-                                    .contentShape(Rectangle())
-                                    .gesture(verticalDismissDragGesture)
+                            if showingLyrics && theme.effectivePlayerDeck == .appleMusic13 {
+                                appleMusic13LyricsScreen(
+                                    track: track,
+                                    viewportWidth: viewportWidth,
+                                    viewportHeight: viewportHeight
+                                )
+                                .transition(.opacity)
+                            } else if theme.effectivePlayerDeck == .appleMusic13 {
+                                appleMusic13PlayerScreen(
+                                    track: track,
+                                    viewportWidth: viewportWidth,
+                                    viewportHeight: viewportHeight,
+                                    safeTop: screenGeo.safeAreaInsets.top,
+                                    safeBottom: screenGeo.safeAreaInsets.bottom
+                                )
+                                .transition(.opacity)
+                            } else {
+                                let topChromePadding: CGFloat = {
+                                    if theme.effectivePlayerDeck == .appleMusic13 {
+                                        return max(screenGeo.safeAreaInsets.top, 54) + 4
+                                    }
+                                    return ultraCompact ? 4 : (compactHeight ? 6 : 10)
+                                }()
+                                VStack(spacing: 0) {
+                                    grabberAndTopBar(track: track)
+                                        .padding(.top, topChromePadding)
+                                        .padding(.horizontal, 20)
+                                        .contentShape(Rectangle())
+                                        .gesture(verticalDismissDragGesture)
 
-                                Spacer(minLength: ultraCompact ? 4 : 8)
+                                    Spacer(minLength: ultraCompact ? 4 : 8)
 
-                                if showingLyrics {
-                                    syncedLyricsPanel(track: track, maxHeight: stageMaxHeight)
+                                    if showingLyrics {
+                                        syncedLyricsPanel(track: track, maxHeight: stageMaxHeight)
+                                            .transition(.opacity)
+                                    } else {
+                                        artworkStage(
+                                            track: track,
+                                            viewportWidth: viewportWidth,
+                                            viewportHeight: viewportHeight,
+                                            maxStageHeight: stageMaxHeight
+                                        )
                                         .transition(.opacity)
-                                } else {
-                                    artworkStage(
-                                        track: track,
-                                        viewportWidth: viewportWidth,
-                                        viewportHeight: viewportHeight,
-                                        maxStageHeight: stageMaxHeight
-                                    )
-                                    .transition(.opacity)
-                                }
-
-                                Spacer(minLength: ultraCompact ? 4 : 8)
-
-                                if inlineLyricVisible, let inlineLine = currentInlineLyricText {
-                                    Button {
-                                        haptics.playControlTap(style: .light)
-                                        withAnimation(.spring(response: 0.34, dampingFraction: 0.86)) {
-                                            showingLyrics = true
-                                        }
-                                        scheduleLyricsControlsAutoHide()
-                                    } label: {
-                                        HStack(spacing: 6) {
-                                            Image(systemName: "quote.bubble.fill")
-                                                .font(.system(size: 11, weight: .semibold))
-                                                .foregroundColor(theme.accent)
-                                            Text(inlineLine)
-                                                .font(theme.font(size: 12.5, weight: .semibold))
-                                                .foregroundColor(fgPrimary.opacity(0.94))
-                                                .lineLimit(1)
-                                        }
-                                        .padding(.horizontal, 12)
-                                        .padding(.vertical, 5.5)
-                                        .derbisGlassCapsule(
-                                            forceGlassOverBackdrop: isReferenceBackdrop
-                                        )
-                                        .padding(.horizontal, 22)
-                                        .padding(.bottom, 6)
                                     }
-                                    .buttonStyle(.plain)
-                                }
 
-                                titleAndLikeRow(track: track, compact: ultraCompact)
-                                    .padding(.horizontal, 22)
+                                    Spacer(minLength: ultraCompact ? 4 : 8)
 
-                                if !expandedLyricsStage {
-                                    scrubberSection
-                                        .padding(.horizontal, 22)
-                                        .padding(.top, ultraCompact ? 6 : (compactHeight ? 9 : 12))
-                                        .transition(.opacity.combined(with: .move(edge: .bottom)))
-
-                                    transportControlsRow(playSize: ultraCompact ? 54 : (compactHeight ? 58 : 64))
-                                        .padding(.horizontal, 22)
-                                        .padding(.top, ultraCompact ? 8 : (compactHeight ? 10 : 14))
-                                        .transition(.opacity.combined(with: .move(edge: .bottom)))
-
-                                    if showFlowChips {
-                                        DerbisFlowStudioChipBar(
-                                            fgPrimary: fgPrimary,
-                                            fgSecondary: fgSecondary,
-                                            forceGlass: isReferenceBackdrop,
-                                            onOpenStudioFX: { showingAudioStudioSheet = true },
-                                            onOpenSimilar: { showingSimilarSheet = true }
-                                        )
-                                        .padding(.horizontal, 18)
-                                        .padding(.top, compactHeight ? 8 : 10)
-                                    }
-                                } else {
-                                    Button {
-                                        haptics.playSelectionTick()
-                                        revealLyricsControlsTemporarily()
-                                    } label: {
-                                        HStack(spacing: 8) {
-                                            Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                                                .font(.system(size: 12, weight: .bold))
-                                            Text("Show Controls")
-                                                .font(theme.font(size: 12, weight: .semibold))
+                                    if inlineLyricVisible, let inlineLine = currentInlineLyricText {
+                                        Button {
+                                            haptics.playControlTap(style: .light)
+                                            withAnimation(.spring(response: 0.34, dampingFraction: 0.86)) {
+                                                showingLyrics = true
+                                            }
+                                            scheduleLyricsControlsAutoHide()
+                                        } label: {
+                                            HStack(spacing: 6) {
+                                                Image(systemName: "quote.bubble.fill")
+                                                    .font(.system(size: 11, weight: .semibold))
+                                                    .foregroundColor(theme.accent)
+                                                Text(inlineLine)
+                                                    .font(theme.font(size: 12.5, weight: .semibold))
+                                                    .foregroundColor(fgPrimary.opacity(0.94))
+                                                    .lineLimit(1)
+                                            }
+                                            .padding(.horizontal, 12)
+                                            .padding(.vertical, 5.5)
+                                            .derbisGlassCapsule(
+                                                forceGlassOverBackdrop: isReferenceBackdrop
+                                            )
+                                            .padding(.horizontal, 22)
+                                            .padding(.bottom, 6)
                                         }
-                                        .foregroundColor(fgPrimary.opacity(0.92))
-                                        .padding(.horizontal, 14)
-                                        .padding(.vertical, 8)
-                                        .derbisGlassCapsule(forceGlassOverBackdrop: true)
-                                        .padding(.top, 8)
+                                        .buttonStyle(.plain)
                                     }
-                                    .buttonStyle(.plain)
-                                }
 
-                                bottomUtilityDock(track: track)
-                                    .padding(.horizontal, 16)
-                                    .padding(.top, ultraCompact ? 8 : (compactHeight ? 11 : 14))
-                                    .padding(.bottom, ultraCompact ? 6 : (compactHeight ? 8 : 12))
+                                    titleAndLikeRow(track: track, compact: ultraCompact)
+                                        .padding(.horizontal, 22)
+
+                                    if !expandedLyricsStage {
+                                        scrubberSection
+                                            .padding(.horizontal, 22)
+                                            .padding(.top, ultraCompact ? 6 : (compactHeight ? 9 : 12))
+                                            .transition(.opacity.combined(with: .move(edge: .bottom)))
+
+                                        transportControlsRow(playSize: ultraCompact ? 54 : (compactHeight ? 58 : 64))
+                                            .padding(.horizontal, 22)
+                                            .padding(.top, ultraCompact ? 8 : (compactHeight ? 10 : 14))
+                                            .transition(.opacity.combined(with: .move(edge: .bottom)))
+
+                                        if showFlowChips {
+                                            DerbisFlowStudioChipBar(
+                                                fgPrimary: fgPrimary,
+                                                fgSecondary: fgSecondary,
+                                                forceGlass: isReferenceBackdrop,
+                                                onOpenStudioFX: { showingAudioStudioSheet = true },
+                                                onOpenSimilar: { showingSimilarSheet = true }
+                                            )
+                                            .padding(.horizontal, 18)
+                                            .padding(.top, compactHeight ? 8 : 10)
+                                        }
+                                    } else {
+                                        Button {
+                                            haptics.playSelectionTick()
+                                            revealLyricsControlsTemporarily()
+                                        } label: {
+                                            HStack(spacing: 8) {
+                                                Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                                                    .font(.system(size: 12, weight: .bold))
+                                                Text("Show Controls")
+                                                    .font(theme.font(size: 12, weight: .semibold))
+                                            }
+                                            .foregroundColor(fgPrimary.opacity(0.92))
+                                            .padding(.horizontal, 14)
+                                            .padding(.vertical, 8)
+                                            .derbisGlassCapsule(forceGlassOverBackdrop: true)
+                                            .padding(.top, 8)
+                                        }
+                                        .buttonStyle(.plain)
+                                    }
+
+                                    bottomUtilityDock(track: track)
+                                        .padding(.horizontal, 16)
+                                        .padding(.top, ultraCompact ? 8 : (compactHeight ? 11 : 14))
+                                        .padding(.bottom, ultraCompact ? 6 : (compactHeight ? 8 : 12))
+                                }
                             }
                         }
                     }
@@ -444,6 +472,7 @@ struct NowPlayingView: View {
                     .ignoresSafeArea()
             }
         }
+        .ignoresSafeArea()
     }
 
     private var verticalDismissDragGesture: some Gesture {
@@ -609,42 +638,33 @@ struct NowPlayingView: View {
                     .clipped()
 
                 case .fill:
-                    if theme.effectivePlayerDeck == .appleMusic13 {
-                        ZStack(alignment: .top) {
-                            LinearGradient(
-                                colors: [player.ambientPrimary, player.ambientSecondary],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                            .overlay(Color.black.opacity(0.40))
+                    if showingLyrics && theme.effectivePlayerDeck == .appleMusic13 {
+                        ZStack {
+                            Color(hex: 0x030D1A)
                             if let uiImage = player.currentArtworkImage {
                                 Image(uiImage: uiImage)
                                     .resizable()
                                     .scaledToFill()
-                                    .frame(width: bleedWidth, height: bleedWidth)
+                                    .frame(width: bleedWidth, height: bleedHeight)
                                     .clipped()
-                                    .mask(LinearGradient(
-                                        stops: [
-                                            .init(color: .white, location: 0),
-                                            .init(color: .white, location: 0.58),
-                                            .init(color: .white.opacity(0.55), location: 0.82),
-                                            .init(color: .clear, location: 1)
-                                        ],
-                                        startPoint: .top,
-                                        endPoint: .bottom
-                                    ))
-                                    .opacity(showingLyrics ? 0.26 : 1)
-                                    .blur(radius: showingLyrics ? 30 : 0)
+                                    .blur(radius: 36, opaque: true)
+                                    .opacity(0.88)
                             }
                             LinearGradient(
-                                colors: [.black.opacity(0.45), .clear],
+                                stops: [
+                                    .init(color: Color(hex: 0x1A56C4).opacity(0.28), location: 0.0),
+                                    .init(color: Color(hex: 0x0A2B68).opacity(0.38), location: 0.55),
+                                    .init(color: Color(hex: 0x020D20).opacity(0.65), location: 1.0)
+                                ],
                                 startPoint: .top,
                                 endPoint: .bottom
                             )
-                            .frame(height: 120)
                         }
                         .frame(width: bleedWidth, height: bleedHeight)
                         .clipped()
+                    } else if theme.effectivePlayerDeck == .appleMusic13 {
+                        Color.clear
+                            .frame(width: bleedWidth, height: bleedHeight)
                     } else {
                     ZStack(alignment: .top) {
                         Color.black
@@ -772,31 +792,39 @@ struct NowPlayingView: View {
 
     private func grabberAndTopBar(track: Track) -> some View {
         VStack(spacing: 5) {
-            if !(isReferenceBackdrop) {
+            if theme.effectivePlayerDeck == .appleMusic13 {
                 Capsule()
-                    .fill(fgSecondary.opacity(0.45))
-                    .frame(width: 36, height: 4)
+                    .fill(Color.white.opacity(0.38))
+                    .frame(width: 38, height: 5)
+                    .frame(height: 36)
+                    .contentShape(Rectangle())
                     .onTapGesture { dismiss() }
-            }
-
-            HStack {
-                Button {
-                    haptics.playControlTap(style: .light)
-                    dismiss()
-                } label: {
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 14.5, weight: .bold))
-                        .foregroundColor(fgPrimary)
-                        .derbisGlassCircle(
-                            size: 36,
-                            forceGlassOverBackdrop: isReferenceBackdrop
-                        )
+            } else {
+                if !(isReferenceBackdrop) {
+                    Capsule()
+                        .fill(fgSecondary.opacity(0.45))
+                        .frame(width: 36, height: 4)
+                        .onTapGesture { dismiss() }
                 }
-                .buttonStyle(.plain)
 
-                Spacer()
+                HStack {
+                    Button {
+                        haptics.playControlTap(style: .light)
+                        dismiss()
+                    } label: {
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 14.5, weight: .bold))
+                            .foregroundColor(fgPrimary)
+                            .derbisGlassCircle(
+                                size: 36,
+                                forceGlassOverBackdrop: isReferenceBackdrop
+                            )
+                    }
+                    .buttonStyle(.plain)
 
-                VStack(spacing: 3) {
+                    Spacer()
+
+                    VStack(spacing: 3) {
                     Menu {
                         Section("Player Deck") {
                             ForEach(DerbisPlayerDeck.selectableCases) { deck in
@@ -883,6 +911,7 @@ struct NowPlayingView: View {
                         )
                 }
                 .buttonStyle(.plain)
+            }
             }
         }
     }
@@ -1237,6 +1266,278 @@ struct NowPlayingView: View {
         .frame(maxHeight: maxHeight)
     }
 
+    private func appleMusic13PlayerScreen(
+        track: Track,
+        viewportWidth: CGFloat,
+        viewportHeight: CGFloat,
+        safeTop: CGFloat,
+        safeBottom: CGFloat
+    ) -> some View {
+        let contentWidth = min(viewportWidth - 40, 420)
+        let topPadding = max(safeTop, 44) + 6
+        let bottomPadding = max(safeBottom, 16) + 8
+        let reservedControls: CGFloat = 280
+        let availableStageHeight = max(180, viewportHeight - topPadding - reservedControls - bottomPadding)
+        let artSize = min(contentWidth, availableStageHeight)
+
+        return ZStack {
+            // Full-bleed responsive ambient gradient
+            LinearGradient(
+                stops: [
+                    .init(color: player.ambientPrimary.opacity(0.88), location: 0.0),
+                    .init(color: player.ambientPrimary, location: 0.40),
+                    .init(color: player.ambientSecondary, location: 0.78),
+                    .init(color: player.ambientSecondary.opacity(0.98), location: 1.0)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea()
+
+            if let uiImage = player.currentArtworkImage {
+                Image(uiImage: uiImage)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: viewportWidth, height: viewportHeight)
+                    .clipped()
+                    .blur(radius: 44, opaque: true)
+                    .opacity(0.60)
+                    .ignoresSafeArea()
+            }
+
+            LinearGradient(
+                stops: [
+                    .init(color: Color.black.opacity(0.06), location: 0.0),
+                    .init(color: .clear, location: 0.38),
+                    .init(color: player.ambientPrimary.opacity(0.68), location: 0.65),
+                    .init(color: player.ambientSecondary.opacity(0.95), location: 1.0)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea()
+
+            VStack(spacing: 0) {
+                // Centered grab bar
+                Capsule()
+                    .fill(Color.white.opacity(0.38))
+                    .frame(width: 38, height: 5)
+                    .frame(height: 28)
+                    .contentShape(Rectangle())
+                    .onTapGesture { dismiss() }
+                    .padding(.top, topPadding)
+
+                Spacer(minLength: 4)
+                    .frame(maxHeight: 18)
+
+                // Artwork stage with responsive size and bottom dissolve mask
+                ZStack {
+                    if let uiImage = player.currentArtworkImage {
+                        Image(uiImage: uiImage)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: artSize, height: artSize)
+                            .mask(
+                                LinearGradient(
+                                    stops: [
+                                        .init(color: .black, location: 0.0),
+                                        .init(color: .black, location: 0.65),
+                                        .init(color: .black.opacity(0.45), location: 0.84),
+                                        .init(color: .clear, location: 1.0)
+                                    ],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                            )
+                    } else {
+                        Color.white.opacity(0.08)
+                            .frame(width: artSize, height: artSize)
+                    }
+                }
+                .frame(width: artSize, height: artSize)
+                .contentShape(Rectangle())
+
+                Spacer(minLength: 8)
+                    .frame(maxHeight: 28)
+
+                VStack(spacing: 0) {
+                    titleAndLikeRow(track: track, compact: viewportHeight < 700)
+
+                    Spacer(minLength: 6)
+                        .frame(maxHeight: 14)
+
+                    scrubberSection
+
+                    Spacer(minLength: 8)
+                        .frame(maxHeight: 18)
+
+                    transportControlsRow(playSize: viewportHeight < 700 ? 54 : 62)
+
+                    Spacer(minLength: 8)
+                        .frame(maxHeight: 20)
+
+                    bottomUtilityDock(track: track)
+                }
+                .frame(width: contentWidth)
+                .padding(.bottom, bottomPadding)
+            }
+            .frame(maxWidth: contentWidth)
+            .contentShape(Rectangle())
+            .gesture(verticalDismissDragGesture)
+        }
+        .frame(width: viewportWidth, height: viewportHeight)
+    }
+
+    private func appleMusic13LyricsScreen(track: Track, viewportWidth: CGFloat, viewportHeight: CGFloat) -> some View {
+        ZStack {
+            // Optical glass blur backdrop matching Android AppleMusic13GlassLyricsBackdrop exactly
+            Color(hex: 0x030D1A)
+                .ignoresSafeArea()
+
+            if let uiImage = player.currentArtworkImage {
+                Image(uiImage: uiImage)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: viewportWidth, height: viewportHeight)
+                    .clipped()
+                    .blur(radius: 36, opaque: true)
+                    .opacity(0.88)
+                    .ignoresSafeArea()
+            }
+
+            // Blue glass wash over the album cover artwork matching Android exactly
+            LinearGradient(
+                stops: [
+                    .init(color: Color(hex: 0x1A56C4).opacity(0.28), location: 0.0),
+                    .init(color: Color(hex: 0x0A2B68).opacity(0.38), location: 0.55),
+                    .init(color: Color(hex: 0x020D20).opacity(0.65), location: 1.0)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea()
+
+            VStack(spacing: 0) {
+                // Top Mini-Bar matching Android
+                HStack(spacing: 12) {
+                    if let uiImage = player.currentArtworkImage {
+                        Image(uiImage: uiImage)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: 44, height: 44)
+                            .cornerRadius(8)
+                            .clipped()
+                    } else {
+                        TrackArtworkView(url: track.displayArtworkURL, size: 44, cornerRadius: 8)
+                    }
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(track.title)
+                            .font(theme.font(size: 16, weight: .bold))
+                            .foregroundColor(.white)
+                            .lineLimit(1)
+                        Text(track.artist)
+                            .font(theme.font(size: 14, weight: .medium))
+                            .foregroundColor(.white.opacity(0.68))
+                            .lineLimit(1)
+                    }
+
+                    Spacer()
+
+                    HStack(spacing: 10) {
+                        Button {
+                            haptics.playControlTap(style: .medium)
+                            library.toggleLike(track)
+                        } label: {
+                            Circle()
+                                .fill(Color.white.opacity(0.16))
+                                .frame(width: 34, height: 34)
+                                .overlay(
+                                    Image(systemName: library.isLiked(track) ? "heart.fill" : "heart")
+                                        .font(.system(size: 16, weight: .semibold))
+                                        .foregroundColor(library.isLiked(track) ? theme.accent : .white)
+                                )
+                        }
+                        .buttonStyle(.plain)
+
+                        Button {
+                            haptics.playControlTap(style: .light)
+                            showingStudioConsole = true
+                        } label: {
+                            Circle()
+                                .fill(Color.white.opacity(0.16))
+                                .frame(width: 34, height: 34)
+                                .overlay(
+                                    Image(systemName: "ellipsis")
+                                        .font(.system(size: 16, weight: .bold))
+                                        .foregroundColor(.white)
+                                )
+                        }
+                        .buttonStyle(.plain)
+
+                        Button {
+                            haptics.playControlTap(style: .light)
+                            withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) {
+                                showingLyrics = false
+                            }
+                        } label: {
+                            Circle()
+                                .fill(Color.white.opacity(0.16))
+                                .frame(width: 34, height: 34)
+                                .overlay(
+                                    Image(systemName: "chevron.down")
+                                        .font(.system(size: 16, weight: .bold))
+                                        .foregroundColor(.white)
+                                )
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 56)
+                .padding(.bottom, 12)
+
+                // Full-Height Centered Lyrics Area matching Android
+                ScrollViewReader { proxy in
+                    ScrollView(.vertical, showsIndicators: false) {
+                        LazyVStack(spacing: 24) {
+                            Color.clear.frame(height: 16)
+
+                            if let payload = player.currentLyrics, !payload.lines.isEmpty {
+                                ForEach(Array(payload.lines.enumerated()), id: \.element.id) { idx, line in
+                                    let isActive = (player.activeLyricIndex == idx) || (player.activeLyricIndex == line.id) || (player.activeLyricIndex == nil && idx == 0)
+                                    lyricLineContent(line: line, isActive: isActive)
+                                        .id(line.id)
+                                        .contentShape(Rectangle())
+                                        .onTapGesture {
+                                            haptics.playSelectionTick()
+                                            player.seek(to: line.startTimeSec)
+                                        }
+                                }
+                            } else {
+                                Text("Instrumental")
+                                    .font(theme.font(size: 24, weight: .heavy))
+                                    .foregroundColor(.white.opacity(0.40))
+                                    .padding(.top, 80)
+                            }
+
+                            Color.clear.frame(height: 120)
+                        }
+                        .padding(.horizontal, 24)
+                    }
+                    .onChange(of: player.activeLyricIndex) { activeId in
+                        guard let activeId = activeId else { return }
+                        withAnimation(.spring(response: 0.38, dampingFraction: 0.86)) {
+                            proxy.scrollTo(activeId, anchor: .center)
+                        }
+                    }
+                }
+            }
+            .frame(width: viewportWidth, height: viewportHeight)
+        }
+        .frame(width: viewportWidth, height: viewportHeight)
+    }
+
     private func lyricQuickTogglePill(label: String, active: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(label)
@@ -1258,49 +1559,68 @@ struct NowPlayingView: View {
 
     @ViewBuilder
     private func lyricLineContent(line: LyricLine, isActive: Bool) -> some View {
-        let align: HorizontalAlignment = line.isSecondaryVoice ? .trailing : .leading
-        let textAlign: TextAlignment = line.isSecondaryVoice ? .trailing : .leading
-
-        VStack(alignment: align, spacing: 5) {
-            if isActive && line.words.count >= 2 {
-                NowPlayingKaraokeActiveText(
-                    line: line,
-                    fgPrimary: fgPrimary,
-                    font: theme.font(size: 23, weight: .bold),
-                    textAlign: textAlign
-                )
-            } else {
-                Text(line.text)
-                    .font(theme.font(size: isActive ? 23 : 18.5, weight: .bold))
-                    .foregroundColor(isActive ? fgPrimary : fgSecondary.opacity(0.42))
-                    .multilineTextAlignment(textAlign)
+        if theme.effectivePlayerDeck == .appleMusic13 {
+            VStack(alignment: .center, spacing: 4) {
+                if isActive {
+                    NowPlayingAppleMusic13SweepText(
+                        line: line,
+                        font: theme.font(size: 22, weight: .heavy)
+                    )
+                } else {
+                    Text(line.text)
+                        .font(theme.font(size: 21, weight: .bold))
+                        .foregroundColor(Color.white.opacity(0.32))
+                        .blur(radius: 2.2)
+                        .multilineTextAlignment(.center)
+                }
             }
+            .frame(maxWidth: .infinity, alignment: .center)
+            .animation(.easeOut(duration: 0.25), value: isActive)
+        } else {
+            let align: HorizontalAlignment = line.isSecondaryVoice ? .trailing : .leading
+            let textAlign: TextAlignment = line.isSecondaryVoice ? .trailing : .leading
 
-            if let bg = line.backingText, !bg.isEmpty {
-                Text("(\(bg))")
-                    .font(theme.font(size: isActive ? 14.5 : 13, weight: .semibold))
-                    .italic()
-                    .foregroundColor(isActive ? fgPrimary.opacity(0.72) : fgSecondary.opacity(0.32))
-                    .multilineTextAlignment(textAlign)
-            }
+            VStack(alignment: align, spacing: 5) {
+                if isActive && line.words.count >= 2 {
+                    NowPlayingKaraokeActiveText(
+                        line: line,
+                        fgPrimary: fgPrimary,
+                        font: theme.font(size: 23, weight: .bold),
+                        textAlign: textAlign
+                    )
+                } else {
+                    Text(line.text)
+                        .font(theme.font(size: isActive ? 23 : 18.5, weight: .bold))
+                        .foregroundColor(isActive ? fgPrimary : fgSecondary.opacity(0.42))
+                        .multilineTextAlignment(textAlign)
+                }
 
-            if theme.showLyricsRomanization, let roman = line.pronunciation, !roman.isEmpty {
-                Text(roman)
-                    .font(theme.font(size: 13.5, weight: .medium))
-                    .foregroundColor(isActive ? theme.accent.opacity(0.95) : fgSecondary.opacity(0.35))
-                    .multilineTextAlignment(textAlign)
-            }
+                if let bg = line.backingText, !bg.isEmpty {
+                    Text("(\(bg))")
+                        .font(theme.font(size: isActive ? 14.5 : 13, weight: .semibold))
+                        .italic()
+                        .foregroundColor(isActive ? fgPrimary.opacity(0.72) : fgSecondary.opacity(0.32))
+                        .multilineTextAlignment(textAlign)
+                }
 
-            if theme.showLyricsTranslation, let trans = line.translation, !trans.isEmpty {
-                Text(trans)
-                    .font(theme.font(size: 13.5, weight: .medium))
-                    .foregroundColor(isActive ? fgPrimary.opacity(0.78) : fgSecondary.opacity(0.35))
-                    .multilineTextAlignment(textAlign)
+                if theme.showLyricsRomanization, let roman = line.pronunciation, !roman.isEmpty {
+                    Text(roman)
+                        .font(theme.font(size: 13.5, weight: .medium))
+                        .foregroundColor(isActive ? theme.accent.opacity(0.95) : fgSecondary.opacity(0.35))
+                        .multilineTextAlignment(textAlign)
+                }
+
+                if theme.showLyricsTranslation, let trans = line.translation, !trans.isEmpty {
+                    Text(trans)
+                        .font(theme.font(size: 13.5, weight: .medium))
+                        .foregroundColor(isActive ? fgPrimary.opacity(0.78) : fgSecondary.opacity(0.35))
+                        .multilineTextAlignment(textAlign)
+                }
             }
+            .frame(maxWidth: .infinity, alignment: line.isSecondaryVoice ? .trailing : .leading)
+            .scaleEffect(isActive ? 1.0 : 0.97, anchor: line.isSecondaryVoice ? .trailing : .leading)
+            .animation(.easeOut(duration: 0.2), value: isActive)
         }
-        .frame(maxWidth: .infinity, alignment: line.isSecondaryVoice ? .trailing : .leading)
-        .scaleEffect(isActive ? 1.0 : 0.97, anchor: line.isSecondaryVoice ? .trailing : .leading)
-        .animation(.easeOut(duration: 0.2), value: isActive)
     }
 
     private func titleAndLikeRow(track: Track, compact: Bool = false) -> some View {
@@ -1320,16 +1640,18 @@ struct NowPlayingView: View {
                             .font(theme.font(size: compact ? 13.5 : 14.5, weight: .semibold))
                             .foregroundColor(fgSecondary)
                             .lineLimit(1)
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundColor(theme.accent.opacity(0.85))
+                        if theme.effectivePlayerDeck != .appleMusic13 {
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 10, weight: .bold))
+                                .foregroundColor(theme.accent.opacity(0.85))
+                        }
                     }
                 }
                 .buttonStyle(.plain)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            if track.source != .localFile {
+            if track.source != .localFile && theme.effectivePlayerDeck != .appleMusic13 {
                 let downloaded = library.isDownloaded(track)
                 let downloading = library.activeDownloads[track.id] != nil
                 Button {
@@ -1360,7 +1682,7 @@ struct NowPlayingView: View {
                 haptics.playControlTap(style: .medium)
                 library.toggleLike(track)
             } label: {
-                if isReferenceBackdrop {
+                if isReferenceBackdrop && theme.effectivePlayerDeck != .appleMusic13 {
                     // Reference treatment: a filled red circle with a dark check when the
                     // record is in your rotation, an open circle otherwise.
                     ZStack {
@@ -1376,12 +1698,29 @@ struct NowPlayingView: View {
                     .frame(width: 38, height: 38)
                 } else {
                     Image(systemName: library.isLiked(track) ? "heart.fill" : "heart")
-                        .font(.system(size: 21, weight: .semibold))
-                        .foregroundColor(library.isLiked(track) ? theme.accent : fgSecondary)
+                        .font(.system(size: 22, weight: .semibold))
+                        .foregroundColor(library.isLiked(track) ? theme.accent : fgPrimary)
                         .frame(width: 38, height: 38)
                 }
             }
             .buttonStyle(.plain)
+
+            if theme.effectivePlayerDeck == .appleMusic13 {
+                Button {
+                    haptics.playControlTap(style: .light)
+                    showingStudioConsole = true
+                } label: {
+                    Circle()
+                        .fill(Color.white.opacity(0.18))
+                        .frame(width: 32, height: 32)
+                        .overlay(
+                            Image(systemName: "ellipsis")
+                                .font(.system(size: 14, weight: .bold))
+                                .foregroundColor(.white)
+                        )
+                }
+                .buttonStyle(.plain)
+            }
         }
     }
 
@@ -1415,26 +1754,22 @@ struct NowPlayingView: View {
             haptics.playSelectionTick()
             showingAudioPipeline = true
         } label: {
-            HStack(spacing: 5) {
+            HStack(spacing: 4) {
                 if player.isLoading {
                     ProgressView()
                         .scaleEffect(0.65)
                         .tint(fgPrimary)
                 } else {
                     Image(systemName: fx.hasAnyActiveModification ? "slider.vertical.3" : "waveform")
-                        .font(.system(size: 9, weight: .bold))
+                        .font(.system(size: 9.5, weight: .heavy))
                 }
                 Text(player.activeCodecBadge)
-                    .font(theme.font(size: 10, weight: .bold))
+                    .font(theme.font(size: 10.5, weight: .heavy))
                     .lineLimit(1)
             }
             .foregroundColor(fx.hasAnyActiveModification ? .white : fgPrimary.opacity(0.92))
-            .padding(.horizontal, 10)
-            .padding(.vertical, 3.5)
-            .derbisGlassCapsule(
-                prominent: fx.hasAnyActiveModification,
-                forceGlassOverBackdrop: isReferenceBackdrop
-            )
+            .padding(.horizontal, 4)
+            .padding(.vertical, 2)
         }
         .buttonStyle(.plain)
     }
@@ -1668,8 +2003,7 @@ struct NowPlayingView: View {
         }
     }
 
-    /// Full-bleed reference dock: three bare glyphs, no capsule — lyrics on the left,
-    /// the red headphones (tap through to AirPlay output) in the centre, list on the right.
+    /// Full-bleed reference dock: three bare glyphs matching Android Melt player dock
     private func referenceUtilityDock(track: Track) -> some View {
         HStack(spacing: 0) {
             Button {
@@ -1682,8 +2016,8 @@ struct NowPlayingView: View {
                 }
             } label: {
                 Image(systemName: showingLyrics ? "quote.bubble.fill" : "quote.bubble")
-                    .font(.system(size: 20, weight: .medium))
-                    .foregroundColor(showingLyrics ? theme.accent : fgPrimary)
+                    .font(.system(size: 21, weight: .medium))
+                    .foregroundColor(showingLyrics ? theme.accent : Color.white.opacity(0.88))
                     .frame(width: 52, height: 44)
             }
             .buttonStyle(.plain)
@@ -1691,9 +2025,9 @@ struct NowPlayingView: View {
             Spacer()
 
             ZStack {
-                Image(systemName: "headphones")
-                    .font(.system(size: 23, weight: .medium))
-                    .foregroundColor(theme.accent)
+                Image(systemName: "iphone.radiowaves.left.and.right")
+                    .font(.system(size: 22, weight: .medium))
+                    .foregroundColor(Color.white.opacity(0.88))
                     .allowsHitTesting(false)
                 AirPlayRoutePicker(tintColor: .clear)
                     .frame(width: 52, height: 44)
@@ -1706,8 +2040,8 @@ struct NowPlayingView: View {
                 showingQueue = true
             } label: {
                 Image(systemName: "line.3.horizontal")
-                    .font(.system(size: 19, weight: .medium))
-                    .foregroundColor(fgPrimary)
+                    .font(.system(size: 20, weight: .medium))
+                    .foregroundColor(Color.white.opacity(0.88))
                     .frame(width: 52, height: 44)
             }
             .buttonStyle(.plain)
@@ -2208,6 +2542,44 @@ private struct NowPlayingKaraokeActiveText: View {
                 piece.foregroundColor = fgPrimary.opacity(0.62 + 0.38 * prog)
             } else {
                 piece.foregroundColor = fgPrimary.opacity(0.36)
+            }
+            result.append(piece)
+        }
+        return result
+    }
+}
+
+private struct NowPlayingAppleMusic13SweepText: View {
+    @ObservedObject private var clock = PlaybackClock.shared
+    let line: LyricLine
+    let font: Font
+
+    var body: some View {
+        Text(buildAttributedSweepText())
+            .font(font)
+            .multilineTextAlignment(.center)
+            .shadow(color: Color.white.opacity(0.58), radius: 18, x: 0, y: 0)
+    }
+
+    private func buildAttributedSweepText() -> AttributedString {
+        let text = line.text
+        let elapsed = max(0.0, clock.currentTime - line.startTimeSec)
+        let duration = max(1.0, line.endTimeSec - line.startTimeSec)
+        let sweepPortion = 0.80
+        let sweepFraction = min(1.0, max(0.0, elapsed / (duration * sweepPortion)))
+
+        let nonSpaceLetters = text.filter { !$0.isWhitespace }
+        let totalCount = nonSpaceLetters.count
+        let litCount = totalCount > 0 ? min(totalCount, Int(ceil(sweepFraction * Double(totalCount)))) : 0
+
+        var result = AttributedString()
+        var letterCounter = 0
+        for char in text {
+            var piece = AttributedString(String(char))
+            if !char.isWhitespace {
+                let isLit = letterCounter < litCount
+                piece.foregroundColor = isLit ? Color.white : Color.white.opacity(0.35)
+                letterCounter += 1
             }
             result.append(piece)
         }

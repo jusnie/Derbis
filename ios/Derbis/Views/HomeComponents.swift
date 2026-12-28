@@ -1,0 +1,798 @@
+import SwiftUI
+
+// MARK: - Explicit Badge
+/// Spec: Explicit songs get a small "E" badge before the title.
+struct HomeExplicitBadge: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        Text("E")
+            .font(.system(size: 8.5, weight: .bold))
+            .foregroundColor(HomeColorTokens.onSurfaceVariant(for: colorScheme))
+            .frame(width: 14, height: 14)
+            .background(
+                RoundedRectangle(cornerRadius: 2.5, style: .continuous)
+                    .fill(HomeColorTokens.onSurfaceVariant(for: colorScheme).opacity(0.18))
+            )
+    }
+}
+
+// MARK: - Liquid Glass Modifiers
+/// Spec:
+/// - iOS 26+: .glassEffect(.clear.interactive(), in: Circle or Capsule).
+/// - Older iOS: .ultraThinMaterial with a thin white 25% border.
+/// - No solid fills. White icons on images, primary color for the gear. Tap area at least 44x44 where tappable.
+struct HomeLiquidGlassCircle: ViewModifier {
+    var isInteractive: Bool = false
+    let size: CGFloat
+
+    func body(content: Content) -> some View {
+        #if canImport(LiquidGlass)
+        if #available(iOS 26.0, *) {
+            content
+                .frame(width: size, height: size)
+                .glassEffect(.clear.interactive(isInteractive), in: Circle())
+                .contentShape(Circle())
+        } else {
+            fallbackGlass(content: content)
+        }
+        #else
+        fallbackGlass(content: content)
+        #endif
+    }
+
+    @ViewBuilder
+    private func fallbackGlass(content: Content) -> some View {
+        content
+            .frame(width: size, height: size)
+            .background(.ultraThinMaterial, in: Circle())
+            .overlay(
+                Circle()
+                    .strokeBorder(Color.white.opacity(0.25), lineWidth: 1)
+            )
+            .contentShape(Circle())
+    }
+}
+
+struct HomeLiquidGlassCapsule: ViewModifier {
+    var isInteractive: Bool = true
+    let width: CGFloat
+    let height: CGFloat
+
+    func body(content: Content) -> some View {
+        #if canImport(LiquidGlass)
+        if #available(iOS 26.0, *) {
+            content
+                .frame(width: width, height: height)
+                .glassEffect(.clear.interactive(isInteractive), in: Capsule())
+                .contentShape(Capsule())
+        } else {
+            fallbackGlass(content: content)
+        }
+        #else
+        fallbackGlass(content: content)
+        #endif
+    }
+
+    @ViewBuilder
+    private func fallbackGlass(content: Content) -> some View {
+        content
+            .frame(width: width, height: height)
+            .background(.ultraThinMaterial, in: Capsule())
+            .overlay(
+                Capsule()
+                    .strokeBorder(Color.white.opacity(0.25), lineWidth: 1)
+            )
+            .contentShape(Capsule())
+    }
+}
+
+// MARK: - App Top Bar
+/// Spec:
+/// - Left: Replace the blue music note at the top left with attached PNG "AppLogo", 43pt high, scaledToFit, .renderingMode(.original).
+/// - Right: outline "gearshape", inside liquid glass pill about 70x45, right margin 16. Tap area at least 44x44. Primary color for gear.
+/// - Large Title: "Home", 32 bold.
+struct HomeTopBar: View {
+    @Environment(\.colorScheme) private var colorScheme
+    var onSettingsTap: (() -> Void)? = nil
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            // Icon + Settings Row
+            HStack {
+                // Left: AppLogo PNG, 43pt high, scaledToFit, .renderingMode(.original)
+                if let uiImg = UIImage(named: "AppLogo") ?? HomeArtFixture.image(named: "AppLogo") {
+                    Image(uiImage: uiImg)
+                        .renderingMode(.original)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(height: 43)
+                } else {
+                    Image("AppLogo")
+                        .renderingMode(.original)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(height: 43)
+                }
+
+                Spacer()
+
+                // Right: outline gearshape, inside liquid glass capsule (70x45), primary color, margin 16
+                Button {
+                    onSettingsTap?()
+                } label: {
+                    Image(systemName: "gearshape")
+                        .font(.system(size: 20, weight: .regular))
+                        .foregroundColor(.primary)
+                        .modifier(HomeLiquidGlassCapsule(isInteractive: true, width: 70, height: 45))
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.top, 4)
+
+            // Large Title: "Home", 32 bold
+            Text("Home")
+                .font(.system(size: 32, weight: .bold))
+                .foregroundColor(HomeColorTokens.onSurface(for: colorScheme))
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.bottom, 10)
+    }
+}
+
+// MARK: - Section Header
+/// Section headers stay as they are (22px, bold for Unfinished Business, semibold for others).
+struct HomeSectionHeader: View {
+    let spec: HomeSectionSpec
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(spec.title)
+                .font(.system(size: 22, weight: spec.isTitleBold ? .bold : .semibold))
+                .tracking(-0.88)
+                .foregroundColor(HomeColorTokens.onSurface(for: colorScheme))
+                .lineLimit(1)
+
+            if let subtitle = spec.subtitle {
+                Text(subtitle)
+                    .font(.system(size: 15, weight: .regular))
+                    .tracking(-0.5)
+                    .foregroundColor(HomeColorTokens.onSurfaceVariant(for: colorScheme))
+                    .lineLimit(1)
+            }
+        }
+        .padding(.vertical, 8)
+        .padding(.bottom, 2)
+    }
+}
+
+// MARK: - Placeholder Artwork View
+struct HomePlaceholderArtView: View {
+    let colors: [Color]
+    let symbol: String
+    var isCircular: Bool = false
+
+    var body: some View {
+        ZStack {
+            LinearGradient(
+                colors: colors.count >= 2 ? colors : [Color.gray, Color.black],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            if !symbol.isEmpty {
+                Image(systemName: symbol)
+                    .font(.system(size: 30, weight: .medium))
+                    .foregroundColor(.white.opacity(0.85))
+            }
+        }
+        .clipShape(isCircular ? AnyShape(Circle()) : AnyShape(RoundedRectangle(cornerRadius: 4, style: .continuous)))
+    }
+}
+
+// Helper AnyShape wrapper
+struct AnyShape: Shape {
+    private let _path: (CGRect) -> Path
+
+    init<S: Shape>(_ shape: S) {
+        _path = { rect in
+            shape.path(in: rect)
+        }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        _path(rect)
+    }
+}
+
+// MARK: - Base Artwork Loader Helper
+struct HomeCardArtBase: View {
+    let item: HomeMediaItem
+    let width: CGFloat
+    let height: CGFloat
+    let isCircular: Bool
+    var showCenterSymbol: Bool = true
+    var useArtistImage: Bool = false
+
+    var body: some View {
+        let nameToLoad = useArtistImage ? (item.artistImageName ?? item.imageName) : (item.imageName ?? item.artistImageName)
+        let uiImage = nameToLoad.flatMap { HomeArtFixture.image(named: $0) }
+
+        Group {
+            if let img = uiImage {
+                Image(uiImage: img)
+                    .resizable()
+                    .aspectRatio(contentMode: .fill)
+                    .frame(width: width, height: height)
+                    .clipped()
+            } else {
+                HomePlaceholderArtView(
+                    colors: item.gradientColors,
+                    symbol: showCenterSymbol ? item.symbol : "",
+                    isCircular: isCircular
+                )
+                .frame(width: width, height: height)
+            }
+        }
+    }
+}
+
+// MARK: - Progressive Glass Card Art
+/// Spec:
+/// - One shared component: a blurred copy of the image (radius 20, opaque), clipped to the card.
+/// - Vertical mask: clear until 65% height, ramping smoothly to solid at the bottom. No hard line or visible sharp edge.
+/// - Tint inside the mask: light mode white 0 to 55% with black text; dark mode black 0 to 55% with white text.
+struct HomeProgressiveGlassArtView: View {
+    let item: HomeMediaItem
+    let width: CGFloat
+    let height: CGFloat
+    let cornerRadius: CGFloat
+    var useArtistImage: Bool = false
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        let nameToLoad = useArtistImage ? (item.artistImageName ?? item.imageName) : (item.imageName ?? item.artistImageName)
+        let uiImage = nameToLoad.flatMap { HomeArtFixture.image(named: $0) }
+
+        ZStack {
+            // Layer 1: Base sharp image
+            if let img = uiImage {
+                Image(uiImage: img)
+                    .resizable()
+                    .aspectRatio(contentMode: .fill)
+                    .frame(width: width, height: height)
+                    .clipped()
+            } else {
+                HomePlaceholderArtView(
+                    colors: item.gradientColors,
+                    symbol: item.symbol,
+                    isCircular: false
+                )
+                .frame(width: width, height: height)
+            }
+
+            // Layer 2: Blurred copy of image (radius 20, opaque), clipped to card
+            Group {
+                if let img = uiImage {
+                    Image(uiImage: img)
+                        .resizable()
+                        .aspectRatio(contentMode: .fill)
+                        .frame(width: width, height: height)
+                        .clipped()
+                        .blur(radius: 20)
+                } else {
+                    HomePlaceholderArtView(
+                        colors: item.gradientColors,
+                        symbol: "",
+                        isCircular: false
+                    )
+                    .frame(width: width, height: height)
+                    .blur(radius: 20)
+                }
+            }
+            .mask(
+                LinearGradient(
+                    stops: [
+                        .init(color: .clear, location: 0.0),
+                        .init(color: .clear, location: 0.65),
+                        .init(color: .black, location: 1.0)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            )
+
+            // Layer 3: Tint inside the mask: light mode white 0 to 55%; dark mode black 0 to 55%
+            LinearGradient(
+                stops: [
+                    .init(color: .clear, location: 0.0),
+                    .init(color: .clear, location: 0.65),
+                    .init(color: (colorScheme == .dark ? Color.black : Color.white).opacity(0.55), location: 1.0)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+        }
+        .frame(width: width, height: height)
+        .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+    }
+}
+
+// MARK: - Individual Card View
+/// Spec:
+/// - Made by You: 255x340, radius 4. Progressive glass blur fade. Bottom-left labels (8pt inset): "Smart playlist" (grey 13) and name (regular 15, black light / white dark). Top-right liquid glass badge (28pt) with white music note.
+/// - Artist Spotlight: 255x340, radius 4. Uses artistImage field (fictional artist portrait). Name centered ~18pt above bottom (regular 15/16). Top-left liquid glass badge (28pt) with white down arrow.
+/// - New Releases: 255x255, radius 4. Progressive glass blur fade. Centered album title (regular 15) and artist (grey 13 regular) at bottom.
+/// - Unfinished Business: only play button bottom left on art (44x44 liquid glass circle, white play icon). Artist name as subtitle.
+/// - Card title 15 regular, subtitle 13 regular grey.
+struct HomeCardView: View {
+    let item: HomeMediaItem
+    let width: CGFloat
+    let height: CGFloat
+    let labelsOnArt: Bool
+    var hasPlayButtonOnArt: Bool = false
+    var isCenteredText: Bool = false
+    var isCircularArt: Bool = false
+    var hasNoSubtitle: Bool = false
+    var isArtistSection: Bool = false
+    var onPlayTap: (() -> Void)? = nil
+
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        VStack(alignment: isCenteredText ? .center : .leading, spacing: 6) {
+            // Artwork Container
+            ZStack(alignment: .bottomLeading) {
+                if labelsOnArt {
+                    // Shared progressive glass blur component
+                    HomeProgressiveGlassArtView(
+                        item: item,
+                        width: width,
+                        height: height,
+                        cornerRadius: 4,
+                        useArtistImage: isArtistSection
+                    )
+
+                    // Labels on Artwork
+                    if isCenteredText {
+                        // Section 8 (Artist Spotlight) or Section 11 (New Releases)
+                        VStack(spacing: 2) {
+                            if !item.subtitle.isEmpty {
+                                Text(item.title)
+                                    .font(.system(size: 15, weight: .regular))
+                                    .foregroundColor(colorScheme == .dark ? Color.white : Color.black)
+                                    .lineLimit(1)
+                                Text(item.subtitle)
+                                    .font(.system(size: 13, weight: .regular))
+                                    .foregroundColor(colorScheme == .dark ? Color.white.opacity(0.7) : Color.black.opacity(0.7))
+                                    .lineLimit(1)
+                            } else {
+                                // Artist Spotlight: Name centered about 18pt above bottom, regular weight
+                                Text(item.title)
+                                    .font(.system(size: 16, weight: .regular))
+                                    .foregroundColor(colorScheme == .dark ? Color.white : Color.black)
+                                    .lineLimit(1)
+                                    .padding(.bottom, 18)
+                            }
+                        }
+                        .frame(maxWidth: width - 24)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .padding(.bottom, item.subtitle.isEmpty ? 0 : 12)
+                    } else {
+                        // Section 1 (Made by You): Bottom-left 8pt side inset
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(item.subtitle)
+                                .font(.system(size: 13, weight: .regular))
+                                .foregroundColor(colorScheme == .dark ? Color.white.opacity(0.7) : Color.black.opacity(0.7))
+                                .lineLimit(1)
+
+                            Text(item.title)
+                                .font(.system(size: 15, weight: .regular))
+                                .foregroundColor(colorScheme == .dark ? Color.white : Color.black)
+                                .lineLimit(1)
+                        }
+                        .padding(.horizontal, 8) // 8pt side inset
+                        .padding(.bottom, 10)
+                    }
+                } else {
+                    // Standard Sharp Card Artwork
+                    HomeCardArtBase(
+                        item: item,
+                        width: width,
+                        height: height,
+                        isCircular: isCircularArt,
+                        showCenterSymbol: !hasPlayButtonOnArt,
+                        useArtistImage: isArtistSection
+                    )
+                    .clipShape(isCircularArt ? AnyShape(Circle()) : AnyShape(RoundedRectangle(cornerRadius: 4, style: .continuous)))
+
+                    // Section 5 (Unfinished Business): ONLY play button bottom-left on art.
+                    // Liquid glass button: 44x44, white play icon, no solid fills
+                    if hasPlayButtonOnArt {
+                        Button {
+                            onPlayTap?()
+                        } label: {
+                            Image(systemName: "play.fill")
+                                .font(.system(size: 16, weight: .bold))
+                                .foregroundColor(.white)
+                                .offset(x: 1.5)
+                                .modifier(HomeLiquidGlassCircle(isInteractive: true, size: 44))
+                        }
+                        .buttonStyle(.plain)
+                        .padding(10)
+                    }
+                }
+
+                // Top Badges
+                // Section 1: Made by You top-right liquid glass badge with white music note
+                if item.showRoundBadgeTopRight {
+                    VStack {
+                        HStack {
+                            Spacer()
+                            Image(systemName: "music.note")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundColor(.white)
+                                .modifier(HomeLiquidGlassCircle(size: 28))
+                                .padding(12)
+                        }
+                        Spacer()
+                    }
+                    .frame(width: width, height: height)
+                }
+
+                // Section 8: Artist Spotlight top-left liquid glass badge with white down arrow
+                if item.showRoundBadgeTopLeft {
+                    VStack {
+                        HStack {
+                            Image(systemName: "arrow.down")
+                                .font(.system(size: 13, weight: .bold))
+                                .foregroundColor(.white)
+                                .modifier(HomeLiquidGlassCircle(size: 28))
+                                .padding(12)
+                            Spacer()
+                        }
+                        Spacer()
+                    }
+                    .frame(width: width, height: height)
+                }
+            }
+            .frame(width: width, height: height)
+
+            // Labels Below Artwork (When labelsOnArt == false)
+            if !labelsOnArt {
+                VStack(alignment: isCenteredText ? .center : .leading, spacing: 3) {
+                    HStack(spacing: 4) {
+                        if item.isExplicit {
+                            HomeExplicitBadge()
+                        }
+                        Text(item.title)
+                            .font(.system(size: isCircularArt ? 13 : 15, weight: .regular))
+                            .foregroundColor(HomeColorTokens.onSurface(for: colorScheme))
+                            .lineLimit(1)
+                    }
+
+                    if !hasNoSubtitle && !item.subtitle.isEmpty {
+                        Text(item.subtitle)
+                            .font(.system(size: 13, weight: .regular))
+                            .foregroundColor(HomeColorTokens.onSurfaceVariant(for: colorScheme))
+                            .lineLimit(1)
+                    }
+                }
+                .frame(width: width, alignment: isCenteredText ? .center : .leading)
+            }
+        }
+    }
+}
+
+// MARK: - Song Row Component
+/// Spec:
+/// - 5 rows per column, row height 60, art 48x48 with 4 corner radius.
+/// - Song title 16 regular.
+/// - Subtitle "Artist • Year" 14 regular grey.
+/// - Explicit badge: small "E" badge before the title.
+/// - Right accessories: black/primary star, then "...".
+/// - Next column peeking horizontally.
+struct HomeSongRowView: View {
+    let song: HomeSongItem
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        HStack(spacing: 12) {
+            // Artwork 48x48, radius 4
+            let uiImage = song.imageName.flatMap { HomeArtFixture.image(named: $0) }
+            Group {
+                if let img = uiImage {
+                    Image(uiImage: img)
+                        .resizable()
+                        .aspectRatio(contentMode: .fill)
+                        .frame(width: 48, height: 48)
+                        .clipped()
+                } else {
+                    HomePlaceholderArtView(
+                        colors: song.gradientColors,
+                        symbol: song.symbol,
+                        isCircular: false
+                    )
+                    .frame(width: 48, height: 48)
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+
+            // Title + "Artist • Year"
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 4) {
+                    if song.isExplicit {
+                        HomeExplicitBadge()
+                    }
+                    Text(song.title)
+                        .font(.system(size: 16, weight: .regular))
+                        .foregroundColor(HomeColorTokens.onSurface(for: colorScheme))
+                        .lineLimit(1)
+                }
+
+                Text(song.subtitleText)
+                    .font(.system(size: 14, weight: .regular))
+                    .foregroundColor(HomeColorTokens.onSurfaceVariant(for: colorScheme))
+                    .lineLimit(1)
+            }
+
+            Spacer()
+
+            // Trailing Accessories: star then "..."
+            HStack(spacing: 18) {
+                Image(systemName: "star")
+                    .font(.system(size: 17, weight: .regular))
+                    .foregroundColor(HomeColorTokens.onSurface(for: colorScheme))
+
+                Image(systemName: "ellipsis")
+                    .font(.system(size: 17, weight: .regular))
+                    .foregroundColor(HomeColorTokens.onSurfaceVariant(for: colorScheme))
+            }
+        }
+        .frame(height: 60)
+        .contentShape(Rectangle())
+    }
+}
+
+// MARK: - Section Row (Horizontal Scroller)
+struct HomeSectionRow: View {
+    let spec: HomeSectionSpec
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HomeSectionHeader(spec: spec)
+
+            if spec.isSongList {
+                // Song list with 5 rows per column, peeking next column
+                let columnWidth: CGFloat = 345
+                let chunkedSongs = spec.songItems.chunked(into: 5)
+
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(alignment: .top, spacing: 16) {
+                        ForEach(0..<chunkedSongs.count, id: \.self) { chunkIndex in
+                            VStack(spacing: 0) {
+                                ForEach(chunkedSongs[chunkIndex]) { song in
+                                    HomeSongRowView(song: song)
+                                }
+                            }
+                            .frame(width: columnWidth)
+                        }
+                    }
+                }
+            } else if spec.rows == 2 {
+                // 2-row horizontal grid (Albums You Love, Rediscover) - 107x107
+                let gridRows = [
+                    GridItem(.fixed(spec.artHeight + 46), spacing: 12),
+                    GridItem(.fixed(spec.artHeight + 46), spacing: 12)
+                ]
+
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHGrid(rows: gridRows, spacing: 14) {
+                        ForEach(spec.mediaItems) { item in
+                            HomeCardView(
+                                item: item,
+                                width: spec.artWidth,
+                                height: spec.artHeight,
+                                labelsOnArt: spec.labelsOnArt,
+                                hasPlayButtonOnArt: spec.hasPlayButtonOnArt,
+                                isCenteredText: spec.isCenteredText,
+                                isCircularArt: spec.isCircularArt,
+                                hasNoSubtitle: spec.hasNoSubtitle,
+                                isArtistSection: spec.isArtistSection
+                            )
+                        }
+                    }
+                }
+            } else {
+                // 1-row horizontal scroller
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(spacing: 14) {
+                        ForEach(spec.mediaItems) { item in
+                            HomeCardView(
+                                item: item,
+                                width: spec.artWidth,
+                                height: spec.artHeight,
+                                labelsOnArt: spec.labelsOnArt,
+                                hasPlayButtonOnArt: spec.hasPlayButtonOnArt,
+                                isCenteredText: spec.isCenteredText,
+                                isCircularArt: spec.isCircularArt,
+                                hasNoSubtitle: spec.hasNoSubtitle,
+                                isArtistSection: spec.isArtistSection
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        .padding(.bottom, 24)
+    }
+}
+
+// Array chunking helper
+extension Array {
+    func chunked(into size: Int) -> [[Element]] {
+        stride(from: 0, to: count, by: size).map {
+            Array(self[$0..<Swift.min($0 + size, count)])
+        }
+    }
+}
+
+// MARK: - Mini Player
+struct HomeMiniPlayer: View {
+    @Environment(\.colorScheme) private var colorScheme
+    @State private var isPlaying: Bool = true
+
+    var body: some View {
+        HStack(spacing: 12) {
+            // Album art with 4 corner radius
+            let uiImage = HomeArtFixture.image(named: HomePlaceholderData.miniPlayerImageName)
+            Group {
+                if let img = uiImage {
+                    Image(uiImage: img)
+                        .resizable()
+                        .aspectRatio(contentMode: .fill)
+                        .frame(width: 44, height: 44)
+                        .clipped()
+                } else {
+                    HomePlaceholderArtView(
+                        colors: HomePlaceholderData.miniPlayerArtColors,
+                        symbol: "music.note",
+                        isCircular: false
+                    )
+                    .frame(width: 44, height: 44)
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+
+            // Song & Artist Info
+            VStack(alignment: .leading, spacing: 2) {
+                Text(HomePlaceholderData.miniPlayerTitle)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(HomeColorTokens.onSurface(for: colorScheme))
+                    .lineLimit(1)
+
+                Text(HomePlaceholderData.miniPlayerArtist)
+                    .font(.system(size: 12, weight: .regular))
+                    .foregroundColor(HomeColorTokens.onSurfaceVariant(for: colorScheme))
+                    .lineLimit(1)
+            }
+
+            Spacer()
+
+            // Playback Controls
+            HStack(spacing: 20) {
+                Button {
+                    isPlaying.toggle()
+                } label: {
+                    Image(systemName: isPlaying ? "pause.fill" : "play.fill")
+                        .font(.system(size: 19, weight: .medium))
+                        .foregroundColor(HomeColorTokens.onSurface(for: colorScheme))
+                }
+                .buttonStyle(.plain)
+
+                Button {
+                    // Next track
+                } label: {
+                    Image(systemName: "forward.fill")
+                        .font(.system(size: 19, weight: .medium))
+                        .foregroundColor(HomeColorTokens.onSurface(for: colorScheme))
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.trailing, 4)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .frame(height: 58)
+        .background(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(HomeColorTokens.miniPlayerBackground(for: colorScheme))
+                .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.4 : 0.08), radius: 12, y: 4)
+        )
+        .padding(.horizontal, 16)
+        .padding(.bottom, 6)
+    }
+}
+
+// MARK: - Bottom Navigation Bar
+struct HomeBottomNavBar: View {
+    @Binding var selectedTab: Int
+    @Environment(\.colorScheme) private var colorScheme
+
+    private let tabs: [(icon: String, title: String)] = [
+        ("house.fill", "Home"),
+        ("music.note.list", "Playlists"),
+        ("folder.fill", "Library"),
+        ("magnifyingglass", "Search")
+    ]
+
+    var body: some View {
+        HStack {
+            ForEach(0..<tabs.count, id: \.self) { idx in
+                Button {
+                    selectedTab = idx
+                } label: {
+                    VStack(spacing: 4) {
+                        Image(systemName: tabs[idx].icon)
+                            .font(.system(size: 19, weight: .medium))
+                        Text(tabs[idx].title)
+                            .font(.system(size: 10.5, weight: .medium))
+                    }
+                    .foregroundColor(
+                        selectedTab == idx
+                            ? Color(hex: 0x377AFF)
+                            : HomeColorTokens.onSurfaceVariant(for: colorScheme)
+                    )
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 52)
+                    .background(
+                        Group {
+                            if selectedTab == idx {
+                                Capsule()
+                                    .fill(HomeColorTokens.tabActivePill(for: colorScheme))
+                            }
+                        }
+                    )
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 4)
+        .background(
+            HomeColorTokens.tabBarBackground(for: colorScheme)
+        )
+        .clipShape(Capsule())
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
+    }
+}
+
+// MARK: - Derbis Brand Mark
+struct DerbisDiamondMark: View {
+    let color: Color
+    let size: CGFloat
+
+    var body: some View {
+        Canvas { context, canvasSize in
+            let s = min(canvasSize.width, canvasSize.height)
+            let d = s * 0.25
+            let centers = [
+                CGPoint(x: s * 0.36, y: s * 0.26),
+                CGPoint(x: s * 0.66, y: s * 0.50),
+                CGPoint(x: s * 0.36, y: s * 0.74)
+            ]
+            for c in centers {
+                var p = Path()
+                p.move(to: CGPoint(x: c.x, y: c.y - d))
+                p.addLine(to: CGPoint(x: c.x + d, y: c.y))
+                p.addLine(to: CGPoint(x: c.x, y: c.y + d))
+                p.addLine(to: CGPoint(x: c.x - d, y: c.y))
+                p.closeSubpath()
+                context.fill(p, with: .color(color))
+            }
+        }
+        .frame(width: size, height: size)
+    }
+}

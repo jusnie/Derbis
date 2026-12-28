@@ -235,8 +235,8 @@ struct SearchView: View {
 
     private var searchHeader: some View {
         HStack {
-            Text("Explore")
-                .font(theme.font(size: 24, weight: .bold))
+            Text("Search")
+                .font(theme.font(size: 34, weight: .bold))
                 .foregroundColor(theme.primaryText)
             Spacer()
         }

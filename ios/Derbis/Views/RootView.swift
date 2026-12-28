@@ -2,18 +2,20 @@ import SwiftUI
 
 enum MainTab: String, CaseIterable, Identifiable {
     case home = "Home"
-    case search = "Explore"
+    case playlists = "Playlists"
     case library = "Library"
-    case settings = "Studio"
+    case search = "Search"
+    case settings = "Settings"
 
     var id: String { rawValue }
 
     var icon: String {
         switch self {
-        case .home: return "sparkles.rectangle.stack.fill"
-        case .search: return "safari.fill"
-        case .library: return "square.stack.3d.up.fill"
-        case .settings: return "slider.horizontal.3"
+        case .home: return "house.fill"
+        case .playlists: return "music.note.list"
+        case .library: return "square.stack.fill"
+        case .search: return "magnifyingglass"
+        case .settings: return "gearshape.fill"
         }
     }
 }
@@ -26,6 +28,10 @@ struct RootView: View {
     @Namespace private var dockTabNamespace
     @AppStorage("derbis.onboardingCompleted") private var onboardingCompleted: Bool = false
     @State private var activeTab: MainTab = .home
+
+    init(initialTab: MainTab = .home) {
+        _activeTab = State(initialValue: initialTab)
+    }
     @State private var showingFullPlayer: Bool = false
     @State private var showingJamSheetFromRoot: Bool = false
     @State private var isTabBarMinimized: Bool = false
@@ -62,11 +68,23 @@ struct RootView: View {
             Group {
                 switch activeTab {
                 case .home:
-                    HomeView()
+                    HomeView(showsOverlayChrome: true, onTabSelected: { idx in
+                        switch idx {
+                        case 0: activeTab = .home
+                        case 1: activeTab = .playlists
+                        case 2: activeTab = .library
+                        case 3: activeTab = .search
+                        default: break
+                        }
+                    }, onSettingsTap: {
+                        activeTab = .settings
+                    })
+                case .playlists:
+                    LibraryView(initialTab: .playlists)
+                case .library:
+                    LibraryView(initialTab: .liked)
                 case .search:
                     SearchView()
-                case .library:
-                    LibraryView()
                 case .settings:
                     SettingsView()
                 }
@@ -74,26 +92,28 @@ struct RootView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .environment(\.derbisBottomOverlayInset, activeBottomOverlayInset)
 
-            if !theme.isPixelSkin {
-                // Skin-matched, deliberately soft fade — content stays readable under the dock.
-                LinearGradient(
-                    stops: [
-                        .init(color: .clear, location: 0.0),
-                        .init(color: theme.background.opacity(0.38), location: 0.58),
-                        .init(color: theme.background.opacity(0.78), location: 1.0)
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                .frame(height: bottomScrimHeight)
-                .ignoresSafeArea(edges: .bottom)
-                .allowsHitTesting(false)
-            }
+            if activeTab != .home {
+                if !theme.isPixelSkin {
+                    // Skin-matched, deliberately soft fade — content stays readable under the dock.
+                    LinearGradient(
+                        stops: [
+                            .init(color: .clear, location: 0.0),
+                            .init(color: theme.background.opacity(0.38), location: 0.58),
+                            .init(color: theme.background.opacity(0.78), location: 1.0)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .frame(height: bottomScrimHeight)
+                    .ignoresSafeArea(edges: .bottom)
+                    .allowsHitTesting(false)
+                }
 
-            if theme.usesLiquidGlass {
-                liquidGlassBottomChrome
-            } else {
-                derbisUnifiedBottomDock
+                if theme.usesLiquidGlass {
+                    liquidGlassBottomChrome
+                } else {
+                    derbisUnifiedBottomDock
+                }
             }
         }
         .preferredColorScheme(theme.colorScheme)
@@ -357,7 +377,7 @@ struct RootView: View {
                 )
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: theme.cardRadius, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: theme.miniPlayerCornerRadius, style: .continuous))
         .derbisCard(elevated: true)
         .shadow(color: theme.isPixelSkin ? .clear : Color.black.opacity(theme.isLightSkin ? 0.08 : 0.42), radius: 14, x: 0, y: 6)
         .offset(x: miniDragOffset)
@@ -465,13 +485,13 @@ struct RootView: View {
                 VStack(spacing: 8) {
                     if let current = player.currentTrack {
                         liquidGlassMiniPlayer(track: current, compactDocked: false)
-                            .padding(.horizontal, 12)
+                            .padding(.horizontal, 16)
                             .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
 
                     liquidGlassTabBar
-                        .padding(.horizontal, 12)
-                        .padding(.bottom, 2)
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 8)
                 }
             }
         }
@@ -590,8 +610,9 @@ struct RootView: View {
     private var activeTabActionKey: String {
         switch activeTab {
         case .home: return DerbisDockCatalog.home
-        case .search: return DerbisDockCatalog.explore
+        case .playlists: return DerbisDockCatalog.playlists
         case .library: return DerbisDockCatalog.library
+        case .search: return DerbisDockCatalog.explore
         case .settings: return DerbisDockCatalog.settings
         }
     }
@@ -621,10 +642,13 @@ struct RootView: View {
         switch spec.action {
         case DerbisDockCatalog.home:
             activeTab = .home
-        case DerbisDockCatalog.explore:
-            activeTab = .search
+        case DerbisDockCatalog.playlists:
+            activeTab = .playlists
+            TabBarCommandCenter.shared.requestLibrarySection(.playlists)
         case DerbisDockCatalog.library:
             activeTab = .library
+        case DerbisDockCatalog.explore, "search":
+            activeTab = .search
         case DerbisDockCatalog.settings:
             activeTab = .settings
         case DerbisDockCatalog.playlists:
@@ -667,31 +691,14 @@ struct RootView: View {
     }
 
     private var liquidGlassTabBar: some View {
-        HStack(spacing: 8) {
-            DerbisLiquidGlassTabBar(
-                items: tabBarSpecs,
-                selectedId: selectedTabIndexBinding,
-                onLongPressFirstItem: {
-                    HapticsAndGesturesService.shared.playControlTap(style: .medium)
-                    activeTab = .settings
-                }
-            )
-
-            if theme.tabBarMinimizesOnScroll, player.currentTrack != nil {
-                Button {
-                    HapticsAndGesturesService.shared.playSelectionTick()
-                    withAnimation(.spring(response: 0.36, dampingFraction: 0.82)) {
-                        isTabBarMinimized = true
-                    }
-                } label: {
-                    Image(systemName: "arrow.down.right.and.arrow.up.left")
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundColor(.white.opacity(0.88))
-                        .derbisGlassCircle(size: 48, interactive: true)
-                }
-                .buttonStyle(.plain)
+        DerbisLiquidGlassTabBar(
+            items: tabBarSpecs,
+            selectedId: selectedTabIndexBinding,
+            onLongPressFirstItem: {
+                HapticsAndGesturesService.shared.playControlTap(style: .medium)
+                activeTab = .settings
             }
-        }
+        )
     }
 }
 
@@ -769,45 +776,22 @@ private struct DerbisPillDockButton: View {
             if selected { tapCount += 1 }
             onActivate()
         } label: {
-            HStack(spacing: 6) {
+            VStack(spacing: 3) {
                 Image(systemName: spec.symbol)
-                    .font(.system(size: theme.hideTabLabels ? 18 : 15.5, weight: selected ? .bold : .semibold))
+                    .font(.system(size: theme.hideTabLabels ? 20 : 18, weight: selected ? .bold : .medium))
                     .derbisGlyphMotion(iconID: spec.iconID, trigger: tapCount)
                     .onChange(of: selected) { newValue in if newValue { tapCount += 1 } }
 
                 if showsTitle {
                     Text(spec.title)
-                        .font(theme.font(size: 11.5, weight: selected ? .bold : .semibold))
+                        .font(theme.font(size: 10.5, weight: selected ? .bold : .medium))
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                 }
             }
             .foregroundColor(selected ? (theme.isPixelSkin ? .white : theme.accent) : theme.secondaryText)
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 11)
-            .background(
-                ZStack {
-                    if selected {
-                        if theme.isPixelSkin {
-                            Rectangle()
-                                .fill(theme.accent)
-                                .overlay(Rectangle().stroke(theme.border, lineWidth: 2))
-                                .matchedGeometryEffect(id: "derbisDockActivePill", in: namespace)
-                        } else {
-                            Capsule()
-                                .fill(
-                                    LinearGradient(
-                                        colors: [theme.accent.opacity(0.20), theme.secondaryAccent.opacity(0.14)],
-                                        startPoint: .topLeading,
-                                        endPoint: .bottomTrailing
-                                    )
-                                )
-                                .overlay(Capsule().stroke(theme.accent.opacity(0.36), lineWidth: 0.9))
-                                .matchedGeometryEffect(id: "derbisDockActivePill", in: namespace)
-                        }
-                    }
-                }
-            )
+            .padding(.vertical, 6)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

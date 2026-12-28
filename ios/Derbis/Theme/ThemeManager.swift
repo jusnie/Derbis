@@ -247,19 +247,19 @@ final class ThemeManager: ObservableObject {
         let migratedV2 = defaults.bool(forKey: "derbis.migratedLinearGlassV2")
 
         if !migratedV2 {
-            self.skin = .derbisDefault
-            self.playerDeck = .flow
+            self.skin = .appleMusic13
+            self.playerDeck = .appleMusic13
             self.liquidGlassEnabled = false
-            defaults.set(DerbisSkin.derbisDefault.rawValue, forKey: "derbis.skin")
-            defaults.set(DerbisPlayerDeck.flow.rawValue, forKey: "derbis.playerDeck")
+            defaults.set(DerbisSkin.appleMusic13.rawValue, forKey: "derbis.skin")
+            defaults.set(DerbisPlayerDeck.appleMusic13.rawValue, forKey: "derbis.playerDeck")
             defaults.set(false, forKey: "derbis.liquidGlassEnabled")
             defaults.set(true, forKey: "derbis.migratedLinearGlassV2")
         } else {
-            let savedSkin = defaults.string(forKey: "derbis.skin") ?? DerbisSkin.derbisDefault.rawValue
-            self.skin = DerbisSkin(rawValue: savedSkin) ?? .derbisDefault
+            let savedSkin = defaults.string(forKey: "derbis.skin") ?? DerbisSkin.appleMusic13.rawValue
+            self.skin = DerbisSkin(rawValue: savedSkin) ?? .appleMusic13
 
-            let savedDeck = defaults.string(forKey: "derbis.playerDeck") ?? DerbisPlayerDeck.flow.rawValue
-            self.playerDeck = DerbisPlayerDeck(rawValue: savedDeck) ?? .flow
+            let savedDeck = defaults.string(forKey: "derbis.playerDeck") ?? DerbisPlayerDeck.appleMusic13.rawValue
+            self.playerDeck = DerbisPlayerDeck(rawValue: savedDeck) ?? .appleMusic13
 
             if defaults.object(forKey: "derbis.liquidGlassEnabled") == nil {
                 self.liquidGlassEnabled = false
@@ -478,16 +478,7 @@ final class ThemeManager: ObservableObject {
     }
 
     var effectivePlayerDeck: DerbisPlayerDeck {
-        if skin == .pixelUI && (playerDeck == .flow || playerDeck == .sleeve || playerDeck == .frost) {
-            return .pixel
-        }
-        if skin == .liquidGlass || skin == .appleMusic13 {
-            return .appleMusic13
-        }
-        if playerDeck == .sleeve || playerDeck == .frost {
-            return .flow
-        }
-        return playerDeck
+        .appleMusic13
     }
 
     /// Bloom colours for the glass field. Published by the root view from the player's
@@ -500,13 +491,12 @@ final class ThemeManager: ObservableObject {
     }
 
     var usesLiquidGlass: Bool {
-        !skin.isLight && !isPixelSkin && (skin == .liquidGlass || liquidGlassEnabled)
+        true
     }
 
-    /// Whether a surface is allowed to draw the optical material at all. Off is the user
-    /// asking for the cheap, flat version explicitly, so it outranks everything else.
+    /// Whether a surface is allowed to draw the optical material at all.
     var opticalGlassAllowed: Bool {
-        usesLiquidGlass && glassEffects != .off
+        glassEffects != .off
     }
 
     /// `true` when even the frost should give way to an opaque, bordered panel.
@@ -526,129 +516,54 @@ final class ThemeManager: ObservableObject {
     }
 
     var usesPixelFont: Bool {
-        switch fontChoice {
-        case .pixelify:
-            return true
-        case .skinDefault:
-            return skin == .pixelUI
-        default:
-            return false
-        }
+        false
     }
 
     var isPixelSkin: Bool {
-        skin == .pixelUI
+        false
     }
 
     var isLightSkin: Bool {
-        skin.isLight
+        false
     }
 
-    var colorScheme: ColorScheme {
-        skin.isLight ? .light : .dark
+    var colorScheme: ColorScheme? {
+        nil
     }
 
     var background: Color {
-        switch skin {
-        case .derbisDefault: return Color(hex: 0x000000)
-        case .pixelUI: return Color(hex: 0xFFEDF1)
-        case .spotify: return Color(hex: 0x121212)
-        case .youtubeMusic: return Color(hex: 0x000000)
-        case .tidal: return Color(hex: 0x000000)
-        case .lateNight: return Color(hex: 0x000000)
-        case .liquidGlass: return Color(hex: 0x020306)
-        case .appleMusic13: return Color(hex: 0x000000)
-        }
+        AppleMusicStyleTheme.background
     }
 
     var inkSurface: Color {
-        switch skin {
-        case .derbisDefault: return Color(hex: 0x141218)
-        case .pixelUI: return Color(hex: 0xFFF8F6)
-        case .spotify: return Color(hex: 0x181818)
-        case .youtubeMusic: return Color(hex: 0x141218)
-        case .tidal: return Color(hex: 0x121212)
-        case .lateNight: return Color(hex: 0x08080B)
-        case .liquidGlass: return Color(hex: 0x080A10)
-        case .appleMusic13: return Color(hex: 0x000000)
-        }
+        AppleMusicStyleTheme.inkBackground
     }
 
     var surface: Color {
-        switch skin {
-        case .derbisDefault: return Color(hex: 0x1A1A1E)
-        case .pixelUI: return Color(hex: 0xFFF8F6)
-        case .spotify: return Color(hex: 0x1E1E1E)
-        case .youtubeMusic: return Color(hex: 0x000000)
-        case .tidal: return Color(hex: 0x1C1C1C)
-        case .lateNight: return Color(hex: 0x0E0E12)
-        case .liquidGlass: return Color.white.opacity(0.065)
-        case .appleMusic13: return Color(hex: 0x000000)
-        }
+        AppleMusicStyleTheme.surface
     }
 
     var elevatedSurface: Color {
-        switch skin {
-        case .derbisDefault: return Color(hex: 0x24242A)
-        case .pixelUI: return Color(hex: 0xFFD9E2)
-        case .spotify: return Color(hex: 0x282828)
-        case .youtubeMusic: return Color(hex: 0x1C1A20)
-        case .tidal: return Color(hex: 0x2E2E2E)
-        case .lateNight: return Color(hex: 0x17171E)
-        case .liquidGlass: return Color.white.opacity(0.115)
-        case .appleMusic13: return Color(hex: 0x141218)
-        }
+        AppleMusicStyleTheme.cardSurface
     }
 
     var primaryText: Color {
-        switch skin {
-        case .pixelUI: return Color(hex: 0x5B2338)
-        case .derbisDefault: return Color(hex: 0xFFFFFF)
-
-        default: return Color.white
-        }
+        AppleMusicStyleTheme.primaryText
     }
 
     var secondaryText: Color {
-        switch skin {
-        case .derbisDefault: return Color(hex: 0xBABDBD)
-        case .pixelUI: return Color(hex: 0x7E3B57)
-        case .spotify: return Color(hex: 0xB3B3B3)
-        case .youtubeMusic: return Color(hex: 0xBABDBD)
-        case .tidal: return Color(hex: 0xBABDBD)
-        case .lateNight: return Color(hex: 0x9E9890)
-        case .liquidGlass: return Color.white.opacity(0.66)
-        case .appleMusic13: return Color.white.opacity(0.70)
-        }
+        AppleMusicStyleTheme.secondaryText
     }
 
     var accent: Color {
         if coverFollowsAccent, !isPixelSkin, !isLightSkin, let dynamic = dynamicCoverAccent {
             return dynamic
         }
-        switch skin {
-        case .derbisDefault: return Color(hex: 0xFA2E47)
-        case .pixelUI: return Color(hex: 0x9E1B44)
-        case .spotify: return Color(hex: 0x1DB954)
-        case .youtubeMusic: return Color(hex: 0xFFFFFF)
-        case .tidal: return Color(hex: 0xFFFFFF)
-        case .lateNight: return Color(hex: 0xF59E0B)
-        case .liquidGlass: return Color(hex: 0x38BDF8)
-        case .appleMusic13: return Color(hex: 0x377AFF)
-        }
+        return AppleMusicStyleTheme.primaryAccent
     }
 
     var secondaryAccent: Color {
-        switch skin {
-        case .derbisDefault: return Color(hex: 0xFFFFFF)
-        case .pixelUI: return Color(hex: 0xC93B6B)
-        case .spotify: return Color(hex: 0x1ED760)
-        case .youtubeMusic: return Color(hex: 0xFFFFFF)
-        case .tidal: return Color(hex: 0xE6E6E6)
-        case .lateNight: return Color(hex: 0xFB923C)
-        case .liquidGlass: return Color(hex: 0x818CF8)
-        case .appleMusic13: return Color(hex: 0x699BFF)
-        }
+        AppleMusicStyleTheme.secondaryAccent
     }
 
     var tertiaryAccent: Color {
@@ -687,40 +602,24 @@ final class ThemeManager: ObservableObject {
     }
 
     var cardRadius: CGFloat {
-        switch skin {
-        case .pixelUI: return 0
-        case .derbisDefault: return 8
-        case .spotify: return 10
-        case .youtubeMusic: return 4
-        case .tidal: return 8
-        case .lateNight: return 14
-        case .liquidGlass: return 20
-        case .appleMusic13: return 8
-        }
+        AppleMusicStyleTheme.cardCornerRadius
     }
 
     var artworkRadius: CGFloat {
-        switch skin {
-        case .pixelUI: return 0
-        case .derbisDefault: return 8
-        case .spotify: return 6
-        case .youtubeMusic: return 4
-        case .tidal: return 8
-        case .lateNight: return 8
-        case .liquidGlass: return 12
-        case .appleMusic13: return 4
-        }
+        AppleMusicStyleTheme.artworkCornerRadius
+    }
+
+    var miniPlayerCornerRadius: CGFloat {
+        AppleMusicStyleTheme.miniPlayerCornerRadius
     }
 
     var playerArtworkRadius: CGFloat {
-        switch skin {
-        case .pixelUI: return 0
-        case .derbisDefault: return 12
-        case .spotify: return 8
-        case .youtubeMusic: return 8
-        case .tidal: return 8
-        case .lateNight: return 16
-        case .liquidGlass: return 24
+        switch playerDeck {
+        case .pixel: return 0
+        case .flow: return 12
+        case .poster: return 16
+        case .vinyl: return 160
+        case .sleeve, .frost: return 12
         case .appleMusic13: return 0
         }
     }
@@ -919,46 +818,9 @@ extension View {
 
 struct PixelGraphPaperBackground: View {
     @EnvironmentObject private var theme: ThemeManager
-    @ObservedObject private var player = AudioPlayerEngine.shared
 
     var body: some View {
-        ZStack {
-            theme.background.ignoresSafeArea()
-
-            switch theme.skin {
-            case .pixelUI:
-                Canvas { context, size in
-                    let step: CGFloat = 20
-                    var path = Path()
-                    var x: CGFloat = 0
-                    while x <= size.width {
-                        path.move(to: CGPoint(x: x, y: 0))
-                        path.addLine(to: CGPoint(x: x, y: size.height))
-                        x += step
-                    }
-                    var y: CGFloat = 0
-                    while y <= size.height {
-                        path.move(to: CGPoint(x: 0, y: y))
-                        path.addLine(to: CGPoint(x: size.width, y: y))
-                        y += step
-                    }
-                    context.stroke(path, with: .color(Color(hex: 0x5B2338, opacity: 0.11)), lineWidth: 1)
-                }
-                .ignoresSafeArea()
-                .allowsHitTesting(false)
-
-            case .derbisDefault:
-                EmptyView()
-
-            case .liquidGlass:
-                if theme.ambientGlassBackdropEnabled {
-                    GlassBackgroundView()
-                }
-
-            case .lateNight, .appleMusic13, .spotify, .youtubeMusic, .tidal:
-                EmptyView()
-            }
-        }
+        AppleMusicStyleTheme.background.ignoresSafeArea()
     }
 }
 

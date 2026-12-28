@@ -28,6 +28,10 @@ struct LibraryView: View {
     @State private var likedSortedAlphabetically = false
     @State private var newPlaylistTitle = ""
 
+    init(initialTab: LibrarySectionTab = .liked) {
+        _selectedTab = State(initialValue: initialTab)
+    }
+
     var body: some View {
         NavigationStack {
             ZStack {
@@ -148,7 +152,7 @@ struct LibraryView: View {
     private var headerRow: some View {
         HStack(spacing: 8) {
             Text("Library")
-                .font(theme.font(size: 26, weight: .bold))
+                .font(theme.font(size: 34, weight: .bold))
                 .foregroundColor(theme.primaryText)
             Spacer()
             Button {

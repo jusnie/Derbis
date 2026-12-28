@@ -30,11 +30,17 @@ struct DerbisApp: App {
 #if ARTIST_VISUAL_AUDIT
         if ProcessInfo.processInfo.arguments.contains("--artist-visual-audit") {
             GlassArtistView(artistName: "Kanye West")
+        } else if ProcessInfo.processInfo.arguments.contains("--player-visual-audit") {
+            PlayerAuditView()
         } else {
             RootView()
         }
 #else
-        RootView()
+        if ProcessInfo.processInfo.arguments.contains("--player-visual-audit") {
+            PlayerAuditView()
+        } else {
+            RootView()
+        }
 #endif
     }
 

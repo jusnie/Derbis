@@ -329,6 +329,9 @@ enum SleepTimerOption: Int, CaseIterable, Identifiable, Sendable {
 }
 
 enum DerbisSkin: String, Codable, CaseIterable, Identifiable, Sendable {
+    case appleMusic13 = "apple_music_13"
+
+    // Legacy skin compatibility fallback cases
     case derbisDefault = "derbis_default"
     case pixelUI = "pixel_ui"
     case spotify = "spotify"
@@ -336,99 +339,78 @@ enum DerbisSkin: String, Codable, CaseIterable, Identifiable, Sendable {
     case tidal = "tidal"
     case lateNight = "late_night"
     case liquidGlass = "liquid_glass"
-    case appleMusic13 = "apple_music_13"
 
-    // Retired or unknown skin names must not invalidate the rest of an import.
+    // Retired or unknown skin names resolve directly to Apple Music 3.0
     init(from decoder: Decoder) throws {
-        let container = try decoder.singleValueContainer()
-        self = Self(rawValue: try container.decode(String.self)) ?? .derbisDefault
+        self = .appleMusic13
+    }
+
+    init?(rawValue: String) {
+        self = .appleMusic13
+    }
+
+    static var allCases: [DerbisSkin] {
+        [.appleMusic13]
+    }
+
+    static var selectableCases: [DerbisSkin] {
+        [.appleMusic13]
     }
 
     var id: String { rawValue }
 
     var title: String {
-        switch self {
-        case .derbisDefault: return "Derbis Default"
-        case .pixelUI: return "Pixel"
-        case .spotify: return "Spotify"
-        case .youtubeMusic: return "YouTube Music"
-        case .tidal: return "TIDAL"
-        case .lateNight: return "Late Night"
-        case .liquidGlass: return "Liquid Glass"
-        case .appleMusic13: return "Apple Music 13"
-        }
+        "Apple Music 3.0"
     }
 
     var caption: String {
-        switch self {
-        case .derbisDefault: return "OLED black, #FA2E47 coral-crimson accents, 8pt cards & Flat Design player"
-        case .pixelUI: return "Blush graph paper, plum ink, 0pt corners & hard pixel shadows"
-        case .spotify: return "Charcoal dark cards, vibrant Spotify green & classic deck"
-        case .youtubeMusic: return "YouTube Music 1.0 OLED black, crisp white monochrome, 4pt corners & docked mini player"
-        case .tidal: return "TIDAL 4.2 OLED black, pure white monochrome, 8pt cards & floating pill mini player"
-        case .lateNight: return "Pure OLED black with warm low-glare amber"
-        case .liquidGlass: return "Optical glass lenses, floating dock & cover-sampled aura"
-        case .appleMusic13: return "Apple Music 3.0 OLED black, #377AFF Ink accent, full-bleed cover reflection & floating pill"
-        }
+        "Symfonium Apple Music Style Specification 3.0.0 (Ink Apple Palette • 394 SF Symbols)"
     }
 
     var isLight: Bool {
-        self == .pixelUI
+        false
     }
 }
 
 enum DerbisPlayerDeck: String, Codable, CaseIterable, Identifiable, Sendable {
+    case appleMusic13 = "apple_music_13"
+
+    // Legacy deck compatibility fallback cases
     case flow = "flow"
     case poster = "poster"
     case vinyl = "vinyl"
     case sleeve = "sleeve"
     case frost = "frost"
     case pixel = "pixel"
-    case appleMusic13 = "apple_music_13"
 
-    static let selectableCases: [DerbisPlayerDeck] = [
-        .flow,
-        .poster,
-        .appleMusic13,
-        .vinyl
-    ]
+    init(from decoder: Decoder) throws {
+        self = .appleMusic13
+    }
+
+    init?(rawValue: String) {
+        self = .appleMusic13
+    }
+
+    static var allCases: [DerbisPlayerDeck] {
+        [.appleMusic13]
+    }
+
+    static var selectableCases: [DerbisPlayerDeck] {
+        [.appleMusic13]
+    }
 
     var id: String { rawValue }
 
     var title: String {
-        switch self {
-        case .flow: return "Derbis"
-        case .poster: return "Poster"
-        case .vinyl: return "Vinyl"
-        case .sleeve: return "Sleeve"
-        case .frost: return "Frost"
-        case .pixel: return "Pixel"
-        case .appleMusic13: return "Apple Music 13"
-        }
+        "Apple Music 13"
     }
 
     var icon: String {
-        switch self {
-        case .flow: return "waveform"
-        case .poster: return "rectangle.portrait.topthird.inset.filled"
-        case .vinyl: return "opticaldisc.fill"
-        case .sleeve: return "rectangle.portrait.on.rectangle.portrait.angled.fill"
-        case .frost: return "sparkles.rectangle.stack.fill"
-        case .pixel: return "square.grid.2x2.fill"
-        case .appleMusic13: return "music.note.tv.fill"
-        }
+        "music.note.tv.fill"
     }
 
     var subtitle: String {
-        switch self {
-        case .flow: return "Tidal Buzz crisp cover, live quality badge & 4-chip studio bar"
-        case .poster: return "ReChord curved-arc cover, expressive live lyrics & floating right rail"
-        case .vinyl: return "Spinning LP platter with concentric grooves, tonearm & center label"
-        case .sleeve: return "Retired legacy deck (falls back to Derbis)"
-        case .frost: return "Retired legacy deck (falls back to Derbis)"
-        case .pixel: return "Hard-bordered 8-bit console with segmented progress & pixel buttons"
-        case .appleMusic13: return "Full-bleed artwork, colour field, active lyric & stream details"
-        }
+        "Full-bleed artwork, colour field, active lyric & stream details"
     }
 }
 

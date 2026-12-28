@@ -108,68 +108,33 @@ struct SettingsView: View {
                         statusBannerView
 
                         reChordSettingsGroup(title: "APPEARANCE") {
-                            ScrollView(.horizontal, showsIndicators: false) {
-                                HStack(spacing: 10) {
-                                    ForEach(DerbisSkin.allCases) { skinOption in
-                                        let isSelected = theme.skin == skinOption
-                                        Button {
-                                            haptics.playSelectionTick()
-                                            withAnimation(.easeInOut(duration: 0.22)) {
-                                                theme.skin = skinOption
-                                            }
-                                        } label: {
-                                            VStack(spacing: 5) {
-                                                ZStack(alignment: .bottom) {
-                                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                                        .fill(skinOption == .pixelUI ? Color(hex: 0xFFEDF1) : Color(hex: 0x000000))
-                                                        .frame(width: 62, height: 96)
-                                                        .overlay(
-                                                            VStack(spacing: 4) {
-                                                                RoundedRectangle(cornerRadius: 3)
-                                                                    .fill(swatchColor(for: skinOption).opacity(0.85))
-                                                                    .frame(width: 48, height: 26)
-                                                                HStack(spacing: 4) {
-                                                                    RoundedRectangle(cornerRadius: 2)
-                                                                        .fill(Color.gray.opacity(0.32))
-                                                                        .frame(width: 22, height: 20)
-                                                                    RoundedRectangle(cornerRadius: 2)
-                                                                        .fill(Color.gray.opacity(0.24))
-                                                                        .frame(width: 22, height: 20)
-                                                                }
-                                                                Spacer(minLength: 2)
-                                                                Capsule()
-                                                                    .fill(Color.gray.opacity(0.35))
-                                                                    .frame(width: 50, height: 9)
-                                                                Capsule()
-                                                                    .fill(swatchColor(for: skinOption).opacity(0.65))
-                                                                    .frame(width: 50, height: 8)
-                                                            }
-                                                            .padding(.vertical, 7)
-                                                        )
-                                                        .overlay(
-                                                            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                                                .stroke(isSelected ? theme.accent : theme.border, lineWidth: isSelected ? 2 : 1)
-                                                        )
-                                                }
-                                                Text(skinOption.title.replacingOccurrences(of: " Style", with: ""))
-                                                    .font(theme.font(size: 10.5, weight: isSelected ? .bold : .medium))
-                                                    .foregroundColor(isSelected ? theme.accent : theme.secondaryText)
-                                                    .lineLimit(1)
-                                                    .frame(width: 66)
-                                            }
-                                        }
-                                        .buttonStyle(.plain)
-                                    }
+                            HStack(spacing: 12) {
+                                Circle()
+                                    .fill(AppleMusicStyleTheme.primaryAccent)
+                                    .frame(width: 22, height: 22)
+                                    .overlay(Circle().stroke(theme.border, lineWidth: 1))
+
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text("Apple Music Style \(AppleMusicStyleTheme.styleVersion)")
+                                        .font(theme.font(size: 15, weight: .bold))
+                                        .foregroundColor(theme.primaryText)
+                                    Text("\(AppleMusicStyleTheme.paletteName) Palette • \(AppleMusicStyleTheme.iconPackLabel)")
+                                        .font(theme.font(size: 12))
+                                        .foregroundColor(theme.secondaryText)
                                 }
-                                .padding(.horizontal, 14)
-                                .padding(.vertical, 10)
+                                Spacer()
+                                Image(systemName: "checkmark.circle.fill")
+                                    .font(.system(size: 18, weight: .semibold))
+                                    .foregroundColor(theme.accent)
                             }
+                            .padding(14)
+
                             Divider().opacity(0.22).padding(.leading, 14)
                             reChordCategoryNavRow(
                                 category: .appearance,
                                 icon: "paintpalette.fill",
-                                title: "Theme & Skin",
-                                value: theme.skin.title
+                                title: "Theme & Customization",
+                                value: "Apple Music"
                             )
                             Divider().opacity(0.22).padding(.leading, 48)
                             reChordCategoryNavRow(
@@ -317,42 +282,6 @@ struct SettingsView: View {
     private var studioQuickHubSection: some View {
         let columns = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
         return LazyVGrid(columns: columns, spacing: 10) {
-            Menu {
-                ForEach(DerbisSkin.allCases) { option in
-                    Button {
-                        withAnimation(.easeInOut(duration: 0.2)) { theme.skin = option }
-                    } label: {
-                        Label(option.title, systemImage: theme.skin == option ? "checkmark" : "paintpalette")
-                    }
-                }
-            } label: {
-                hubTile(
-                    icon: "paintpalette.fill",
-                    title: "Skin",
-                    subtitle: theme.skin.title,
-                    highlighted: false
-                )
-            }
-            .buttonStyle(.plain)
-
-            Menu {
-                ForEach(DerbisPlayerDeck.selectableCases) { deck in
-                    Button {
-                        theme.playerDeck = deck
-                    } label: {
-                        Label(deck.title, systemImage: theme.playerDeck == deck ? "checkmark" : deck.icon)
-                    }
-                }
-            } label: {
-                hubTile(
-                    icon: theme.effectivePlayerDeck.icon,
-                    title: "Player Deck",
-                    subtitle: theme.effectivePlayerDeck.title,
-                    highlighted: false
-                )
-            }
-            .buttonStyle(.plain)
-
             Button {
                 haptics.playSelectionTick()
                 theme.endlessRadioEnabled.toggle()
@@ -367,6 +296,19 @@ struct SettingsView: View {
             .buttonStyle(.plain)
 
             Button {
+                haptics.playSelectionTick()
+                theme.dolbyAtmosEnabled.toggle()
+            } label: {
+                hubTile(
+                    icon: "badge.spatialaudio",
+                    title: "Spatial Audio",
+                    subtitle: theme.dolbyAtmosEnabled ? "Dolby Atmos On" : "Stereo",
+                    highlighted: theme.dolbyAtmosEnabled
+                )
+            }
+            .buttonStyle(.plain)
+
+            Button {
                 haptics.playControlTap(style: .light)
                 showingAudioStudioSheet = true
             } label: {
@@ -375,6 +317,19 @@ struct SettingsView: View {
                     title: "32-bit Mix Lab",
                     subtitle: fx.hasAnyActiveModification ? fx.selectedPreset.rawValue : "AutoEQ & Sing",
                     highlighted: fx.hasAnyActiveModification
+                )
+            }
+            .buttonStyle(.plain)
+
+            Button {
+                haptics.playSelectionTick()
+                theme.highQualityAudio.toggle()
+            } label: {
+                hubTile(
+                    icon: "waveform.path.badge.plus",
+                    title: "Lossless Audio",
+                    subtitle: theme.highQualityAudio ? "24-bit/192kHz" : "AAC 256k",
+                    highlighted: theme.highQualityAudio
                 )
             }
             .buttonStyle(.plain)
@@ -669,42 +624,32 @@ struct SettingsView: View {
 
     private var skinSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            sectionTitle("Appearance & skins")
+            sectionTitle("App Theme")
 
-            VStack(spacing: 10) {
-                ForEach(DerbisSkin.allCases) { option in
-                    let selected = theme.skin == option
-                    Button {
-                        haptics.playSelectionTick()
-                        withAnimation(.easeInOut(duration: 0.2)) {
-                            theme.skin = option
-                        }
-                    } label: {
-                        HStack(spacing: 12) {
-                            Circle()
-                                .fill(swatchColor(for: option))
-                                .frame(width: 22, height: 22)
-                                .overlay(Circle().stroke(theme.border, lineWidth: 1))
+            HStack(spacing: 12) {
+                Circle()
+                    .fill(AppleMusicStyleTheme.primaryAccent)
+                    .frame(width: 22, height: 22)
+                    .overlay(Circle().stroke(theme.border, lineWidth: 1))
 
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(option.title)
-                                    .font(theme.font(size: 15, weight: .bold))
-                                    .foregroundColor(theme.primaryText)
-                                Text(option.caption)
-                                    .font(theme.font(size: 12))
-                                    .foregroundColor(theme.secondaryText)
-                            }
-                            Spacer()
-                            Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                                .font(.system(size: 18, weight: .semibold))
-                                .foregroundColor(selected ? theme.accent : theme.secondaryText)
-                        }
-                        .padding(14)
-                        .derbisCard(elevated: selected)
-                    }
-                    .buttonStyle(.plain)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Apple Music Style \(AppleMusicStyleTheme.styleVersion)")
+                        .font(theme.font(size: 15, weight: .bold))
+                        .foregroundColor(theme.primaryText)
+                    Text("\(AppleMusicStyleTheme.paletteName) Palette • \(AppleMusicStyleTheme.iconPackLabel)")
+                        .font(theme.font(size: 12))
+                        .foregroundColor(theme.secondaryText)
+                    Text("394 SF Symbols mapped from APK • Floating Mini-Player Pill")
+                        .font(theme.font(size: 11))
+                        .foregroundColor(AppleMusicStyleTheme.mutedText)
                 }
+                Spacer()
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundColor(theme.accent)
             }
+            .padding(14)
+            .derbisCard(elevated: true)
         }
     }
 
@@ -1810,7 +1755,6 @@ struct SettingsView: View {
                     switch category {
                     case .appearance:
                         skinSection
-                        playerDeckSection
                         liquidGlassSection
                         playerBackdropAndGesturesSection
                         motionCanvasSection
@@ -2022,6 +1966,17 @@ struct SettingsView: View {
         Text(text)
             .font(theme.font(size: 16, weight: .bold))
             .foregroundColor(theme.primaryText)
+    }
+
+    private func swatchColor(for deck: DerbisPlayerDeck) -> Color {
+        switch deck {
+        case .appleMusic13: return Color(hex: 0x377AFF)
+        case .flow: return Color(hex: 0x00E5FF)
+        case .poster: return Color(hex: 0xFA2E47)
+        case .vinyl: return Color(hex: 0xFFD700)
+        case .pixel: return Color(hex: 0x9E1B44)
+        case .sleeve, .frost: return Color(hex: 0x377AFF)
+        }
     }
 
     private func swatchColor(for skin: DerbisSkin) -> Color {
