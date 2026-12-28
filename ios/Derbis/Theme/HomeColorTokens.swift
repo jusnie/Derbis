@@ -45,4 +45,19 @@ enum HomeColorTokens {
     static func settingsPill(for scheme: ColorScheme) -> Color {
         scheme == .dark ? Color.white.opacity(0.12) : Color.black.opacity(0.06)
     }
+
+    /// Mini player background
+    static func miniPlayerBackground(for scheme: ColorScheme) -> Color {
+        scheme == .dark ? Color(hex: 0x1C1C1E) : Color(hex: 0xF2F2F7)
+    }
+
+    /// Tab bar background
+    static func tabBarBackground(for scheme: ColorScheme) -> Color {
+        scheme == .dark ? Color(hex: 0x1C1C1E).opacity(0.85) : Color(hex: 0xF2F2F7).opacity(0.85)
+    }
+
+    /// Active tab pill background
+    static func tabActivePill(for scheme: ColorScheme) -> Color {
+        scheme == .dark ? Color.white.opacity(0.14) : Color.black.opacity(0.08)
+    }
 }

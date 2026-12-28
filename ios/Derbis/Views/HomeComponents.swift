@@ -720,35 +720,38 @@ struct HomeBottomNavBar: View {
     @Binding var selectedTab: Int
     @Environment(\.colorScheme) private var colorScheme
 
-    private let tabs: [(icon: String, title: String)] = [
-        ("house.fill", "Home"),
-        ("music.note.list", "Playlists"),
-        ("folder.fill", "Library"),
-        ("magnifyingglass", "Search")
+    private struct NavTabItem {
+        let icon: String
+        let title: String
+    }
+
+    private let tabs: [NavTabItem] = [
+        NavTabItem(icon: "house.fill", title: "Home"),
+        NavTabItem(icon: "music.note.list", title: "Playlists"),
+        NavTabItem(icon: "folder.fill", title: "Library"),
+        NavTabItem(icon: "magnifyingglass", title: "Search")
     ]
 
     var body: some View {
-        HStack {
+        HStack(spacing: 0) {
             ForEach(0..<tabs.count, id: \.self) { idx in
+                let isSelected = selectedTab == idx
+                let tab = tabs[idx]
                 Button {
                     selectedTab = idx
                 } label: {
                     VStack(spacing: 4) {
-                        Image(systemName: tabs[idx].icon)
+                        Image(systemName: tab.icon)
                             .font(.system(size: 19, weight: .medium))
-                        Text(tabs[idx].title)
+                        Text(tab.title)
                             .font(.system(size: 10.5, weight: .medium))
                     }
-                    .foregroundColor(
-                        selectedTab == idx
-                            ? Color(hex: 0x377AFF)
-                            : HomeColorTokens.onSurfaceVariant(for: colorScheme)
-                    )
+                    .foregroundColor(isSelected ? Color(hex: 0x377AFF) : HomeColorTokens.onSurfaceVariant(for: colorScheme))
                     .frame(maxWidth: .infinity)
                     .frame(height: 52)
                     .background(
                         Group {
-                            if selectedTab == idx {
+                            if isSelected {
                                 Capsule()
                                     .fill(HomeColorTokens.tabActivePill(for: colorScheme))
                             }
