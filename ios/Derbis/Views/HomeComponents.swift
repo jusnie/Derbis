@@ -739,16 +739,40 @@ struct HomeMiniPlayer: View {
         .padding(.vertical, 8)
         .frame(height: 58)
         .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(HomeColorTokens.miniPlayerBackground(for: colorScheme))
-                .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.4 : 0.08), radius: 12, y: 4)
+            ZStack {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(.ultraThinMaterial)
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(
+                        colorScheme == .dark
+                            ? Color(hex: 0x1C1C1E).opacity(0.48)
+                            : Color.white.opacity(0.55)
+                    )
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(colorScheme == .dark ? 0.32 : 0.65),
+                                Color.white.opacity(colorScheme == .dark ? 0.08 : 0.18)
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        ),
+                        lineWidth: 0.8
+                    )
+            }
+            .shadow(
+                color: Color.black.opacity(colorScheme == .dark ? 0.40 : 0.08),
+                radius: 12,
+                y: 4
+            )
         )
         .padding(.horizontal, 16)
         .padding(.bottom, 6)
     }
 }
 
-// MARK: - Bottom Navigation Bar
+// MARK: - Bottom Navigation Bar with Interactive Glass Lens
 struct HomeBottomNavBar: View {
     @Binding var selectedTab: Int
     @Environment(\.colorScheme) private var colorScheme
@@ -765,43 +789,197 @@ struct HomeBottomNavBar: View {
         NavTabItem(icon: "magnifyingglass", title: "Search")
     ]
 
+    @State private var isLensActive: Bool = false
+    @State private var lensPositionX: CGFloat? = nil
+
     var body: some View {
-        HStack(spacing: 0) {
-            ForEach(0..<tabs.count, id: \.self) { idx in
-                let isSelected = selectedTab == idx
-                let tab = tabs[idx]
-                Button {
-                    selectedTab = idx
-                } label: {
-                    VStack(spacing: 4) {
-                        Image(systemName: tab.icon)
-                            .font(.system(size: 19, weight: .medium))
-                        Text(tab.title)
-                            .font(.system(size: 10.5, weight: .medium))
+        GeometryReader { proxy in
+            let barWidth = proxy.size.width
+            let contentWidth = barWidth - 16 // horizontal padding is 8 on each side
+            let tabWidth = contentWidth / CGFloat(tabs.count)
+            let defaultLensX = (CGFloat(selectedTab) + 0.5) * tabWidth
+            let currentLensX = lensPositionX ?? defaultLensX
+
+            ZStack(alignment: .leading) {
+                // Sliding Optical Glass Lens
+                glassLensView(tabWidth: tabWidth, currentLensX: currentLensX)
+
+                // Tab items
+                HStack(spacing: 0) {
+                    ForEach(0..<tabs.count, id: \.self) { idx in
+                        let tabCenterX = (CGFloat(idx) + 0.5) * tabWidth
+                        let distance = abs(tabCenterX - currentLensX)
+                        let proximity = max(0, 1.0 - (distance / (tabWidth * 1.15)))
+                        let isSelected = selectedTab == idx
+                        let tab = tabs[idx]
+
+                        VStack(spacing: 4) {
+                            Image(systemName: tab.icon)
+                                .font(.system(size: 19, weight: isSelected ? .semibold : .medium))
+                            Text(tab.title)
+                                .font(.system(size: 10.5, weight: isSelected ? .semibold : .medium))
+                        }
+                        .foregroundColor(
+                            isSelected || (isLensActive && proximity > 0.55)
+                                ? Color(hex: 0x377AFF)
+                                : HomeColorTokens.onSurfaceVariant(for: colorScheme)
+                        )
+                        .scaleEffect(1.0 + (isLensActive ? proximity * 0.22 : (isSelected ? 0.04 : 0.0)))
+                        .offset(y: isLensActive ? -proximity * 3 : 0)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 52)
+                        .contentShape(Rectangle())
                     }
-                    .foregroundColor(isSelected ? Color(hex: 0x377AFF) : HomeColorTokens.onSurfaceVariant(for: colorScheme))
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 52)
-                    .background(
-                        Group {
-                            if isSelected {
-                                Capsule()
-                                    .fill(HomeColorTokens.tabActivePill(for: colorScheme))
+                }
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(
+                // Liquid Frosted Glass Navigation Bar
+                ZStack {
+                    Capsule()
+                        .fill(.ultraThinMaterial)
+                    Capsule()
+                        .fill(
+                            colorScheme == .dark
+                                ? Color(hex: 0x1C1C1E).opacity(0.48)
+                                : Color.white.opacity(0.55)
+                        )
+                    Capsule()
+                        .strokeBorder(
+                            LinearGradient(
+                                colors: [
+                                    Color.white.opacity(colorScheme == .dark ? 0.35 : 0.72),
+                                    Color.white.opacity(colorScheme == .dark ? 0.08 : 0.20)
+                                ],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            ),
+                            lineWidth: 0.8
+                        )
+                }
+                .shadow(
+                    color: Color.black.opacity(colorScheme == .dark ? 0.45 : 0.10),
+                    radius: 16,
+                    x: 0,
+                    y: 6
+                )
+            )
+            .clipShape(Capsule())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { value in
+                        let rawX = value.location.x - 8
+                        let clampedX = min(max(rawX, tabWidth * 0.5), contentWidth - tabWidth * 0.5)
+
+                        if !isLensActive {
+                            isLensActive = true
+                            HapticsAndGesturesService.shared.playControlTap(style: .medium)
+                        }
+
+                        withAnimation(.interactiveSpring(response: 0.22, dampingFraction: 0.82)) {
+                            lensPositionX = clampedX
+                        }
+
+                        let candidate = min(max(Int(clampedX / tabWidth), 0), tabs.count - 1)
+                        if candidate != selectedTab {
+                            selectedTab = candidate
+                            HapticsAndGesturesService.shared.playSelectionTick()
+                        }
+                    }
+                    .onEnded { value in
+                        let rawX = value.location.x - 8
+                        let clampedX = min(max(rawX, tabWidth * 0.5), contentWidth - tabWidth * 0.5)
+                        let finalIndex = min(max(Int(clampedX / tabWidth), 0), tabs.count - 1)
+                        selectedTab = finalIndex
+                        HapticsAndGesturesService.shared.playControlTap(style: .light)
+
+                        withAnimation(.spring(response: 0.34, dampingFraction: 0.74)) {
+                            lensPositionX = (CGFloat(finalIndex) + 0.5) * tabWidth
+                            isLensActive = false
+                        }
+
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                            if !isLensActive {
+                                lensPositionX = nil
                             }
                         }
-                    )
-                }
-                .buttonStyle(.plain)
-            }
+                    }
+            )
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 4)
-        .background(
-            HomeColorTokens.tabBarBackground(for: colorScheme)
-        )
-        .clipShape(Capsule())
+        .frame(height: 60)
         .padding(.horizontal, 16)
         .padding(.bottom, 8)
+    }
+
+    @ViewBuilder
+    private func glassLensView(tabWidth: CGFloat, currentLensX: CGFloat) -> some View {
+        let lensWidth = tabWidth - 6
+        let lensHeight: CGFloat = isLensActive ? 52 : 46
+
+        ZStack {
+            // Frosted optical glass base
+            Capsule()
+                .fill(.ultraThinMaterial)
+
+            // Specular lens tint
+            Capsule()
+                .fill(
+                    isLensActive
+                        ? Color(hex: 0x377AFF).opacity(colorScheme == .dark ? 0.22 : 0.14)
+                        : HomeColorTokens.tabActivePill(for: colorScheme)
+                )
+
+            // Dynamic optical refraction caustic reflection (top light catch)
+            VStack {
+                Capsule()
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(isLensActive ? (colorScheme == .dark ? 0.55 : 0.90) : 0.20),
+                                Color.white.opacity(0.0)
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                    .frame(height: isLensActive ? 14 : 8)
+                    .padding(.horizontal, 6)
+                    .padding(.top, 2)
+                Spacer()
+            }
+
+            // Specular rim stroke
+            Capsule()
+                .strokeBorder(
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(isLensActive ? 0.75 : 0.30),
+                            Color.white.opacity(isLensActive ? 0.18 : 0.05)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    ),
+                    lineWidth: isLensActive ? 1.2 : 0.8
+                )
+        }
+        .frame(width: lensWidth, height: lensHeight)
+        .scaleEffect(isLensActive ? 1.08 : 1.0)
+        .shadow(
+            color: Color.black.opacity(isLensActive ? 0.32 : 0.06),
+            radius: isLensActive ? 12 : 3,
+            x: 0,
+            y: isLensActive ? 4 : 1
+        )
+        .shadow(
+            color: Color(hex: 0x377AFF).opacity(isLensActive ? (colorScheme == .dark ? 0.35 : 0.20) : 0.0),
+            radius: isLensActive ? 10 : 0,
+            x: 0,
+            y: 0
+        )
+        .offset(x: currentLensX - (lensWidth / 2))
+        .offset(y: isLensActive ? -2 : 0)
+        .allowsHitTesting(false)
     }
 }
 
