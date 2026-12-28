@@ -115,6 +115,16 @@ enum HomePlaceholderData {
                 isSongList: false,
                 mediaItems: [
                     HomeMediaItem(
+                        id: "mby-0",
+                        title: "Favorites",
+                        subtitle: "Smart playlist",
+                        gradientColors: [Color(hex: 0x4B52FF), Color(hex: 0x8C44FF)],
+                        symbol: "heart.fill",
+                        imageName: nil,
+                        topBadgeText: "Smart playlist",
+                        showRoundBadgeTopRight: true
+                    ),
+                    HomeMediaItem(
                         id: "mby-1",
                         title: "Late Night Driving",
                         subtitle: "Smart playlist",

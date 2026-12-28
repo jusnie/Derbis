@@ -11,6 +11,7 @@ struct NowPlayingView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var showingLyrics: Bool = false
+    @State private var volumeLevel: Double = 0.75
 
     init(initialShowingLyrics: Bool = false) {
         _showingLyrics = State(initialValue: initialShowingLyrics)
@@ -1330,28 +1331,19 @@ struct NowPlayingView: View {
                 Spacer(minLength: 4)
                     .frame(maxHeight: 18)
 
-                // Artwork stage with responsive size and bottom dissolve mask
+                // Artwork stage with responsive size and rounded corners
                 ZStack {
                     if let uiImage = player.currentArtworkImage {
                         Image(uiImage: uiImage)
                             .resizable()
                             .scaledToFit()
                             .frame(width: artSize, height: artSize)
-                            .mask(
-                                LinearGradient(
-                                    stops: [
-                                        .init(color: .black, location: 0.0),
-                                        .init(color: .black, location: 0.65),
-                                        .init(color: .black.opacity(0.45), location: 0.84),
-                                        .init(color: .clear, location: 1.0)
-                                    ],
-                                    startPoint: .top,
-                                    endPoint: .bottom
-                                )
-                            )
+                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .shadow(color: Color.black.opacity(0.32), radius: 22, x: 0, y: 12)
                     } else {
                         Color.white.opacity(0.08)
                             .frame(width: artSize, height: artSize)
+                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                     }
                 }
                 .frame(width: artSize, height: artSize)
@@ -1372,6 +1364,11 @@ struct NowPlayingView: View {
                         .frame(maxHeight: 18)
 
                     transportControlsRow(playSize: viewportHeight < 700 ? 54 : 62)
+
+                    Spacer(minLength: 8)
+                        .frame(maxHeight: 20)
+
+                    appleMusic13VolumeSlider
 
                     Spacer(minLength: 8)
                         .frame(maxHeight: 20)
@@ -1678,46 +1675,61 @@ struct NowPlayingView: View {
                 .buttonStyle(.plain)
             }
 
-            Button {
-                haptics.playControlTap(style: .medium)
-                library.toggleLike(track)
-            } label: {
-                if isReferenceBackdrop && theme.effectivePlayerDeck != .appleMusic13 {
-                    // Reference treatment: a filled red circle with a dark check when the
-                    // record is in your rotation, an open circle otherwise.
-                    ZStack {
-                        Circle()
-                            .fill(library.isLiked(track) ? theme.accent : Color.clear)
-                        Circle()
-                            .strokeBorder(library.isLiked(track) ? Color.clear : Color.white.opacity(0.5), lineWidth: 1.6)
-                        Image(systemName: library.isLiked(track) ? "checkmark" : "plus")
-                            .font(.system(size: 15, weight: .bold))
-                            .foregroundColor(library.isLiked(track) ? Color.black.opacity(0.78) : .white)
-                    }
-                    .frame(width: 30, height: 30)
-                    .frame(width: 38, height: 38)
-                } else {
-                    Image(systemName: library.isLiked(track) ? "heart.fill" : "heart")
-                        .font(.system(size: 22, weight: .semibold))
-                        .foregroundColor(library.isLiked(track) ? theme.accent : fgPrimary)
-                        .frame(width: 38, height: 38)
-                }
-            }
-            .buttonStyle(.plain)
-
             if theme.effectivePlayerDeck == .appleMusic13 {
+                Button {
+                    haptics.playControlTap(style: .medium)
+                    library.toggleLike(track)
+                } label: {
+                    Circle()
+                        .fill(Color.white.opacity(0.18))
+                        .frame(width: 34, height: 34)
+                        .overlay(
+                            Image(systemName: library.isLiked(track) ? "star.fill" : "star")
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundColor(.white)
+                        )
+                }
+                .buttonStyle(.plain)
+
                 Button {
                     haptics.playControlTap(style: .light)
                     showingStudioConsole = true
                 } label: {
                     Circle()
                         .fill(Color.white.opacity(0.18))
-                        .frame(width: 32, height: 32)
+                        .frame(width: 34, height: 34)
                         .overlay(
                             Image(systemName: "ellipsis")
                                 .font(.system(size: 14, weight: .bold))
                                 .foregroundColor(.white)
                         )
+                }
+                .buttonStyle(.plain)
+            } else {
+                Button {
+                    haptics.playControlTap(style: .medium)
+                    library.toggleLike(track)
+                } label: {
+                    if isReferenceBackdrop {
+                        // Reference treatment: a filled red circle with a dark check when the
+                        // record is in your rotation, an open circle otherwise.
+                        ZStack {
+                            Circle()
+                                .fill(library.isLiked(track) ? theme.accent : Color.clear)
+                            Circle()
+                                .strokeBorder(library.isLiked(track) ? Color.clear : Color.white.opacity(0.5), lineWidth: 1.6)
+                            Image(systemName: library.isLiked(track) ? "checkmark" : "plus")
+                                .font(.system(size: 15, weight: .bold))
+                                .foregroundColor(library.isLiked(track) ? Color.black.opacity(0.78) : .white)
+                        }
+                        .frame(width: 30, height: 30)
+                        .frame(width: 38, height: 38)
+                    } else {
+                        Image(systemName: library.isLiked(track) ? "heart.fill" : "heart")
+                            .font(.system(size: 22, weight: .semibold))
+                            .foregroundColor(library.isLiked(track) ? theme.accent : fgPrimary)
+                            .frame(width: 38, height: 38)
+                    }
                 }
                 .buttonStyle(.plain)
             }
@@ -1754,29 +1766,136 @@ struct NowPlayingView: View {
             haptics.playSelectionTick()
             showingAudioPipeline = true
         } label: {
-            HStack(spacing: 4) {
-                if player.isLoading {
-                    ProgressView()
-                        .scaleEffect(0.65)
-                        .tint(fgPrimary)
-                } else {
-                    Image(systemName: fx.hasAnyActiveModification ? "slider.vertical.3" : "waveform")
-                        .font(.system(size: 9.5, weight: .heavy))
+            if theme.effectivePlayerDeck == .appleMusic13 {
+                HStack(spacing: 4.5) {
+                    Image(systemName: "waveform")
+                        .font(.system(size: 10, weight: .bold))
+                    Text("Lossless")
+                        .font(theme.font(size: 11, weight: .bold))
+                        .lineLimit(1)
                 }
-                Text(player.activeCodecBadge)
-                    .font(theme.font(size: 10.5, weight: .heavy))
-                    .lineLimit(1)
+                .foregroundColor(Color.white.opacity(0.88))
+                .padding(.horizontal, 10)
+                .padding(.vertical, 3.5)
+                .background(
+                    Capsule()
+                        .fill(Color.white.opacity(0.18))
+                )
+            } else {
+                HStack(spacing: 4) {
+                    if player.isLoading {
+                        ProgressView()
+                            .scaleEffect(0.65)
+                            .tint(fgPrimary)
+                    } else {
+                        Image(systemName: fx.hasAnyActiveModification ? "slider.vertical.3" : "waveform")
+                            .font(.system(size: 9.5, weight: .heavy))
+                    }
+                    Text(player.activeCodecBadge)
+                        .font(theme.font(size: 10.5, weight: .heavy))
+                        .lineLimit(1)
+                }
+                .foregroundColor(fx.hasAnyActiveModification ? .white : fgPrimary.opacity(0.92))
+                .padding(.horizontal, 4)
+                .padding(.vertical, 2)
             }
-            .foregroundColor(fx.hasAnyActiveModification ? .white : fgPrimary.opacity(0.92))
-            .padding(.horizontal, 4)
-            .padding(.vertical, 2)
         }
         .buttonStyle(.plain)
     }
 
+    private var appleMusic13VolumeSlider: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "speaker.fill")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundColor(Color.white.opacity(0.60))
+
+            GeometryReader { geo in
+                let width = max(1, geo.size.width)
+                ZStack(alignment: .leading) {
+                    Capsule()
+                        .fill(Color.white.opacity(0.22))
+                        .frame(height: 4.5)
+                    Capsule()
+                        .fill(Color.white.opacity(0.88))
+                        .frame(width: width * CGFloat(volumeLevel), height: 4.5)
+                }
+                .frame(maxHeight: .infinity)
+                .contentShape(Rectangle())
+                .gesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { val in
+                            let pct = min(1.0, max(0.0, Double(val.location.x / width)))
+                            volumeLevel = pct
+                        }
+                )
+            }
+            .frame(height: 24)
+
+            Image(systemName: "speaker.wave.3.fill")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundColor(Color.white.opacity(0.60))
+        }
+        .padding(.horizontal, 4)
+    }
+
+    private func appleMusic13TransportRow(playSize: CGFloat = 62) -> some View {
+        HStack {
+            Spacer()
+
+            Button {
+                haptics.playControlTap(style: .medium)
+                player.skipPrevious()
+            } label: {
+                Image(systemName: "backward.fill")
+                    .font(.system(size: 28, weight: .bold))
+                    .foregroundColor(fgPrimary)
+                    .frame(width: 58, height: 48)
+            }
+            .buttonStyle(.plain)
+
+            Spacer()
+
+            Button {
+                haptics.playControlTap(style: .medium, scale: 1.0)
+                player.togglePlayPause()
+            } label: {
+                ZStack {
+                    if player.isLoading {
+                        ProgressView()
+                            .tint(fgPrimary)
+                    } else {
+                        Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                            .font(.system(size: 44, weight: .bold))
+                            .foregroundColor(fgPrimary)
+                            .offset(x: player.isPlaying ? 0 : 4)
+                    }
+                }
+                .frame(width: 74, height: 62)
+            }
+            .buttonStyle(.plain)
+
+            Spacer()
+
+            Button {
+                haptics.playControlTap(style: .medium)
+                player.skipNext()
+            } label: {
+                Image(systemName: "forward.fill")
+                    .font(.system(size: 28, weight: .bold))
+                    .foregroundColor(fgPrimary)
+                    .frame(width: 58, height: 48)
+            }
+            .buttonStyle(.plain)
+
+            Spacer()
+        }
+    }
+
     @ViewBuilder
     private func transportControlsRow(playSize: CGFloat = 62) -> some View {
-        if isReferenceBackdrop {
+        if theme.effectivePlayerDeck == .appleMusic13 {
+            appleMusic13TransportRow(playSize: playSize)
+        } else if isReferenceBackdrop {
             chromeTransportRow
         } else {
             legacyTransportRow(playSize: playSize)
@@ -2003,7 +2122,7 @@ struct NowPlayingView: View {
         }
     }
 
-    /// Full-bleed reference dock: three bare glyphs matching Android Melt player dock
+    /// Full-bleed reference dock: three bare glyphs matching Apple Music / Android Melt player dock
     private func referenceUtilityDock(track: Track) -> some View {
         HStack(spacing: 0) {
             Button {
@@ -2016,22 +2135,23 @@ struct NowPlayingView: View {
                 }
             } label: {
                 Image(systemName: showingLyrics ? "quote.bubble.fill" : "quote.bubble")
-                    .font(.system(size: 21, weight: .medium))
-                    .foregroundColor(showingLyrics ? theme.accent : Color.white.opacity(0.88))
+                    .font(.system(size: 20, weight: .medium))
+                    .foregroundColor(showingLyrics ? Color.white : Color.white.opacity(0.85))
                     .frame(width: 52, height: 44)
             }
             .buttonStyle(.plain)
 
             Spacer()
 
-            ZStack {
-                Image(systemName: "iphone.radiowaves.left.and.right")
-                    .font(.system(size: 22, weight: .medium))
-                    .foregroundColor(Color.white.opacity(0.88))
-                    .allowsHitTesting(false)
-                AirPlayRoutePicker(tintColor: .clear)
+            Button {
+                haptics.playControlTap(style: .light)
+            } label: {
+                Image(systemName: "airplayaudio")
+                    .font(.system(size: 21, weight: .medium))
+                    .foregroundColor(Color.white.opacity(0.85))
                     .frame(width: 52, height: 44)
             }
+            .buttonStyle(.plain)
 
             Spacer()
 
@@ -2039,14 +2159,14 @@ struct NowPlayingView: View {
                 haptics.playControlTap(style: .light)
                 showingQueue = true
             } label: {
-                Image(systemName: "line.3.horizontal")
+                Image(systemName: "list.bullet")
                     .font(.system(size: 20, weight: .medium))
-                    .foregroundColor(Color.white.opacity(0.88))
+                    .foregroundColor(Color.white.opacity(0.85))
                     .frame(width: 52, height: 44)
             }
             .buttonStyle(.plain)
         }
-        .padding(.horizontal, 44)
+        .padding(.horizontal, 40)
         .frame(height: 44)
     }
 

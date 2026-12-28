@@ -180,7 +180,24 @@ struct HomePlaceholderArtView: View {
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
-            if !symbol.isEmpty {
+            if symbol == "heart.fill" {
+                // Concentric circles for Favorites playlist (matching target UI Image 4 & 7)
+                Circle()
+                    .fill(Color.white.opacity(0.12))
+                    .scaleEffect(0.85)
+                Circle()
+                    .fill(Color.white.opacity(0.18))
+                    .scaleEffect(0.65)
+                Circle()
+                    .fill(Color.white.opacity(0.25))
+                    .scaleEffect(0.45)
+                Circle()
+                    .fill(Color.white.opacity(0.35))
+                    .scaleEffect(0.28)
+                Image(systemName: "heart.fill")
+                    .font(.system(size: 32, weight: .bold))
+                    .foregroundColor(.white)
+            } else if !symbol.isEmpty {
                 Image(systemName: symbol)
                     .font(.system(size: 30, weight: .medium))
                     .foregroundColor(.white.opacity(0.85))

@@ -402,8 +402,8 @@ struct AlbumDetailSheet: View {
                             VStack(spacing: 2) {
                                 ForEach(Array(tracks.enumerated()), id: \.element.id) { idx, item in
                                     HStack(spacing: 8) {
-                                        Text(String(format: "%02d", idx + 1))
-                                            .font(.system(size: 12, weight: .bold, design: .monospaced))
+                                        Text("\(idx + 1)")
+                                            .font(.system(size: 13, weight: .semibold))
                                             .foregroundColor(player.currentTrack?.id == item.id ? theme.accent : theme.secondaryText)
                                             .frame(width: 24, alignment: .trailing)
 
