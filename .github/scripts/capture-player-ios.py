@@ -74,10 +74,13 @@ try:
     for idx, skin in enumerate(skins):
         print(f"::group::capture iOS {skin}")
         try:
-            if 'light' in skin:
-                sim('ui', udid, 'appearance', 'light')
-            else:
-                sim('ui', udid, 'appearance', 'dark')
+            try:
+                if 'light' in skin:
+                    sim('ui', udid, 'appearance', 'light', timeout=20)
+                else:
+                    sim('ui', udid, 'appearance', 'dark', timeout=20)
+            except Exception as ae:
+                print(f"Appearance switch notice for {skin}: {ae}")
 
             launched = False
             for attempt in range(1, 4):

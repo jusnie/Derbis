@@ -288,7 +288,23 @@ struct HomeProgressiveGlassArtView: View {
                 .frame(width: width, height: height)
             }
 
-            // Layer 2: Blurred copy of image (radius 20, opaque), clipped to card
+            // Layer 2: Progressive Frosted Glass Material Blur (authentic liquid glass blur)
+            Rectangle()
+                .fill(.ultraThinMaterial)
+                .mask(
+                    LinearGradient(
+                        stops: [
+                            .init(color: .clear, location: 0.0),
+                            .init(color: .clear, location: 0.52),
+                            .init(color: .black.opacity(0.5), location: 0.72),
+                            .init(color: .black, location: 1.0)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+
+            // Layer 3: Blurred copy of image (radius 22) for vibrant color diffusion through the glass
             Group {
                 if let img = uiImage {
                     Image(uiImage: img)
@@ -296,7 +312,7 @@ struct HomeProgressiveGlassArtView: View {
                         .aspectRatio(contentMode: .fill)
                         .frame(width: width, height: height)
                         .clipped()
-                        .blur(radius: 20)
+                        .blur(radius: 22)
                 } else {
                     HomePlaceholderArtView(
                         colors: item.gradientColors,
@@ -304,14 +320,14 @@ struct HomeProgressiveGlassArtView: View {
                         isCircular: false
                     )
                     .frame(width: width, height: height)
-                    .blur(radius: 20)
+                    .blur(radius: 22)
                 }
             }
             .mask(
                 LinearGradient(
                     stops: [
                         .init(color: .clear, location: 0.0),
-                        .init(color: .clear, location: 0.65),
+                        .init(color: .clear, location: 0.58),
                         .init(color: .black, location: 1.0)
                     ],
                     startPoint: .top,
@@ -319,12 +335,12 @@ struct HomeProgressiveGlassArtView: View {
                 )
             )
 
-            // Layer 3: Tint inside the mask: light mode white 0 to 55%; dark mode black 0 to 55%
+            // Layer 4: Subtle translucent liquid glass depth scrim (instead of flat opaque gradient)
             LinearGradient(
                 stops: [
                     .init(color: .clear, location: 0.0),
-                    .init(color: .clear, location: 0.65),
-                    .init(color: (colorScheme == .dark ? Color.black : Color.white).opacity(0.55), location: 1.0)
+                    .init(color: .clear, location: 0.62),
+                    .init(color: (colorScheme == .dark ? Color.black.opacity(0.32) : Color.white.opacity(0.18)), location: 1.0)
                 ],
                 startPoint: .top,
                 endPoint: .bottom

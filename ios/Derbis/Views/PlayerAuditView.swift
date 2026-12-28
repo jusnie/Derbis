@@ -144,11 +144,11 @@ struct PlayerAuditView: View {
         if requestedSkin.hasPrefix("app-home") {
             let scrollTo: Int?
             if requestedSkin.contains("mid1") {
-                scrollTo = 5
+                scrollTo = 4
             } else if requestedSkin.contains("mid2") {
-                scrollTo = 8
+                scrollTo = 7
             } else if requestedSkin.contains("bottom") {
-                scrollTo = 12
+                scrollTo = 11
             } else {
                 scrollTo = nil
             }
