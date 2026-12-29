@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """
-Fully autonomous watcher for GitHub Actions Player UI visual audit runs.
+Fully autonomous watcher with smart build diagnostics for Player UI visual audit runs.
 Continuously monitors the active run on arena/db458541-derbis.
-If a run fails, times out in queue, or is cancelled, it immediately restarts
-it without requiring user approval, until the runner completes successfully.
-When complete, it downloads all captures, compiles composite images, and pushes them.
+- If a runner queue times out, it automatically restarts without needing user approval.
+- If a Swift compilation or build error occurs, it immediately extracts the exact error
+  and writes it to `build_failure_report.txt` and logs `[!] BUILD_FAILED_NEEDS_CODE_FIX`,
+  making it trivial to fix.
+- When the run passes, it downloads all captures, compiles composites, and pushes them.
 """
 
 import json
@@ -19,6 +21,7 @@ BRANCH = "arena/db458541-derbis"
 CAPTURES_DIR = Path("captures")
 CAPTURES_DIR.mkdir(parents=True, exist_ok=True)
 LOG_FILE = Path("auto_watcher.log")
+REPORT_FILE = Path("build_failure_report.txt")
 
 def log(msg):
     timestamp = time.strftime("%Y-%m-%d %H:%M:%S")
@@ -58,6 +61,32 @@ def get_ios_job(run_id):
         except Exception as e:
             log(f"JSON parse error in get_ios_job: {e}")
     return None, None, None
+
+def diagnose_failure(job_id):
+    log(f"Diagnosing failure for iOS Job {job_id}...")
+    log_res = run_cmd(["gh", "run", "view", "--job", str(job_id), "--log"], timeout=30)
+    stdout = log_res.stdout or ""
+    stderr = log_res.stderr or ""
+    combined = stdout + "\n" + stderr
+
+    # Check for runner queue timeout
+    if "not acquired by Runner" in combined or "capacity constraints" in combined:
+        log("Diagnosis: Runner queue timeout (hosted macOS Apple Silicon capacity limit).")
+        return "runner_timeout", None
+
+    # Check for Swift / Xcode compilation errors
+    errors = []
+    for line in combined.splitlines():
+        if re.search(r'(error:|fatal error:|BUILD FAILED)', line, re.IGNORECASE):
+            errors.append(line)
+
+    if errors:
+        error_summary = "\n".join(errors[:20])
+        log(f"[!] Swift build error detected:\n{error_summary}")
+        REPORT_FILE.write_text(combined, encoding="utf-8")
+        return "build_error", error_summary
+
+    return "unknown_failure", combined[-2000:]
 
 def restart_run(run_id):
     log(f"Attempting to rerun failed run {run_id}...")
@@ -123,7 +152,6 @@ def build_composites():
         'convert captures/ios-app-home-dark-player.png -crop 1179x400+0+2100 /tmp/nav_dark.png',
         'convert +append /tmp/nav_light.png /tmp/nav_dark.png -bordercolor "#F4F4F6" -border 20 02_GLASS_NAVIGATION_DETAIL.png',
 
-        # 4-up Receipt, Replay/Wrapped, Cloud Import, Lyric Share Card
         'if [ -f captures/ios-app-receipt-player.png ]; then convert captures/ios-app-receipt-player.png -bordercolor "#2C2C2E" -border 4 /tmp/r0.png; fi',
         'if [ -f captures/ios-app-wrapped-player.png ]; then convert captures/ios-app-wrapped-player.png -bordercolor "#2C2C2E" -border 4 /tmp/r1.png; fi',
         'if [ -f captures/ios-app-import-player.png ]; then convert captures/ios-app-import-player.png -bordercolor "#2C2C2E" -border 4 /tmp/r2.png; fi',
@@ -144,7 +172,7 @@ def commit_and_push():
     log(f"Git push result: {res.stdout.strip()} {res.stderr.strip()}")
 
 def main():
-    log("Starting Autonomous Auto Watcher...")
+    log("Starting Autonomous Auto Watcher with Smart Diagnostics...")
     while True:
         run_id, run_status, run_conclusion = get_latest_run()
         if not run_id:
@@ -156,7 +184,6 @@ def main():
         job_id, job_status, job_conclusion = get_ios_job(run_id)
         log(f"Run {run_id}: status={run_status}, conclusion={run_conclusion} | Job {job_id}: status={job_status}, conclusion={job_conclusion}")
 
-        # Check if completed
         if run_status == "completed" or job_status == "completed":
             if run_conclusion == "success" or job_conclusion == "success":
                 log("Run completed successfully!")
@@ -166,9 +193,15 @@ def main():
                 log("ALL_COMPLETED_SUCCESSFULLY")
                 break
             else:
-                log(f"Run {run_id} failed or cancelled. Automatically restarting...")
-                restart_run(run_id)
-                continue
+                reason, details = diagnose_failure(job_id or run_id)
+                if reason == "build_error":
+                    log(f"[!] BUILD_FAILED_NEEDS_CODE_FIX: {details}")
+                    log("[!] Halting watcher for immediate code fix.")
+                    break
+                else:
+                    log(f"Runner issue ({reason}). Automatically restarting run {run_id}...")
+                    restart_run(run_id)
+                    continue
 
         time.sleep(20)
 
