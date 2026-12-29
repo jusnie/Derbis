@@ -45,7 +45,11 @@ skins = [
     'app-settings',
     'app-album',
     'app-artist',
-    'app-queue'
+    'app-queue',
+    'app-receipt',
+    'app-wrapped',
+    'app-import',
+    'app-lyric-share'
 ]
 failed = []
 

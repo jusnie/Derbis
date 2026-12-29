@@ -14,6 +14,10 @@ struct PlayerAuditView: View {
         case album(Track)
         case artist(String)
         case queue
+        case receipt
+        case replay
+        case importCloud
+        case lyricShare(Track)
     }
 
     @State private var isReady: Bool = false
@@ -35,6 +39,14 @@ struct PlayerAuditView: View {
                     GlassArtistView(artistName: name)
                 case .queue:
                     UpNextQueueSheet()
+                case .receipt:
+                    ListeningReceiptSheet()
+                case .replay:
+                    ListeningStatsSheet()
+                case .importCloud:
+                    GoogleAccountSheet()
+                case .lyricShare(let track):
+                    LyricShareCardSheet(track: track)
                 }
             } else {
                 Color.black.ignoresSafeArea()
@@ -165,6 +177,14 @@ struct PlayerAuditView: View {
             auditMode = .artist(track.artist)
         } else if requestedSkin == "app-queue" {
             auditMode = .queue
+        } else if requestedSkin == "app-receipt" {
+            auditMode = .receipt
+        } else if requestedSkin == "app-replay" || requestedSkin == "app-wrapped" {
+            auditMode = .replay
+        } else if requestedSkin == "app-import" {
+            auditMode = .importCloud
+        } else if requestedSkin == "app-lyric-share" {
+            auditMode = .lyricShare(track)
         } else if isApple13Lyrics {
             player.activeLyricIndex = 0
             PlaybackClock.shared.currentTime = 3.0
