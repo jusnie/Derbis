@@ -1,0 +1,6 @@
+Production iOS visual audit fixture.
+Skin/View: app-home-dark-mid1
+Track: Starlight Drift
+Artist: Aria Vance
+Album: Echoes of Dawn
+Status: ready
