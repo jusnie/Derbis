@@ -1,4 +1,4 @@
 Simulator: iPhone 16e
 UDID: 9BCEBB3C-0C28-41F3-AB47-A863C2F4A483
-Captured skins: ['deck-apple13', 'deck-apple13-lyrics', 'app-home-light', 'app-home-light-mid1', 'app-home-light-mid2', 'app-home-light-bottom', 'app-home-dark', 'app-home-dark-mid1', 'app-home-dark-mid2', 'app-home-dark-bottom', 'app-library', 'app-explore', 'app-settings', 'app-album', 'app-artist', 'app-queue']
+Captured skins: ['deck-apple13', 'deck-apple13-lyrics', 'app-home-light', 'app-home-light-mid1', 'app-home-light-mid2', 'app-home-light-bottom', 'app-home-dark', 'app-home-dark-mid1', 'app-home-dark-mid2', 'app-home-dark-bottom', 'app-library', 'app-explore', 'app-settings', 'app-album', 'app-artist', 'app-queue', 'app-receipt', 'app-wrapped', 'app-import', 'app-lyric-share']
 Failed: []
