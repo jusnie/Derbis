@@ -23,6 +23,7 @@ struct LibraryView: View {
     @State private var showingAudioImporter = false
     @State private var showingNewPlaylistAlert = false
     @State private var showingGoogleAccountSheet = false
+    @State private var showingPlaylistImportSheet = false
     @State private var showingFullStatsSheet = false
     @State private var showingReceiptSheet = false
     @State private var likedSortedAlphabetically = false
@@ -40,8 +41,9 @@ struct LibraryView: View {
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 16) {
                         headerRow
-                        googleAccountCard
+                        playlistImportCard
                         insightsStrip
+                        recapBanner
                         sectionTabs
 
                         switch selectedTab {
@@ -102,11 +104,61 @@ struct LibraryView: View {
                 ListeningReceiptSheet()
                     .environmentObject(theme)
             }
+            .sheet(isPresented: $showingPlaylistImportSheet) {
+                PlaylistImportTransferSheet()
+                    .environmentObject(theme)
+            }
             .onChange(of: TabBarCommandCenter.shared.librarySectionRequest) { request in
                 guard let request else { return }
                 selectedTab = request.section
             }
         }
+    }
+
+    private var playlistImportCard: some View {
+        Button {
+            HapticsAndGesturesService.shared.playControlTap(style: .light)
+            showingPlaylistImportSheet = true
+        } label: {
+            HStack(spacing: 14) {
+                // Multi-platform icon badge (Spotify, Apple Music, YouTube Music)
+                ZStack {
+                    RoundedRectangle(cornerRadius: 13, style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [Color(hex: 0x1DB954), Color(hex: 0x377AFF)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                        .frame(width: 44, height: 44)
+
+                    Image(systemName: "square.and.arrow.down.on.square.fill")
+                        .font(.system(size: 19, weight: .bold))
+                        .foregroundColor(.white)
+                }
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Import Playlist")
+                        .font(theme.font(size: 15, weight: .bold))
+                        .foregroundColor(theme.primaryText)
+
+                    Text("Paste link · auto-detects platform · edit with pencil")
+                        .font(theme.font(size: 12))
+                        .foregroundColor(theme.secondaryText)
+                        .lineLimit(1)
+                }
+
+                Spacer(minLength: 4)
+
+                Image(systemName: "pencil.and.list.clipboard")
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundColor(theme.accent)
+            }
+            .padding(14)
+            .derbisCard(elevated: true)
+        }
+        .buttonStyle(.plain)
     }
 
     private var googleAccountCard: some View {
@@ -221,6 +273,29 @@ struct LibraryView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
         .derbisCard()
+    }
+
+    // MARK: - Matched 2026 Recap Card
+    private var recapBanner: some View {
+        let topArtist = library.topArtistsStats.first?.artist ?? "The Weeknd"
+        let queueTracks = library.topTracksStats.map(\.track)
+        let tracksToPlay = !queueTracks.isEmpty ? queueTracks : (!library.likedTracks.isEmpty ? library.likedTracks : library.history.map(\.track))
+
+        return Recap2026BannerView(
+            headline: "Your Top\nSongs",
+            subtitle: "The tracks you couldn’t stop playing.",
+            topArtistTitle: "Most Listened Artist",
+            topArtistName: topArtist,
+            onPlayTap: {
+                if let first = tracksToPlay.first {
+                    player.play(track: first, in: tracksToPlay)
+                }
+            }
+        )
+        .onTapGesture {
+            HapticsAndGesturesService.shared.playControlTap(style: .light)
+            showingFullStatsSheet = true
+        }
     }
 
     private var sectionTabs: some View {
@@ -384,12 +459,26 @@ struct LibraryView: View {
                     .font(theme.font(size: 18, weight: .bold))
                     .foregroundColor(theme.primaryText)
                 Spacer()
-                Button {
-                    showingNewPlaylistAlert = true
-                } label: {
-                    Label("New playlist", systemImage: "plus")
+                HStack(spacing: 12) {
+                    Button {
+                        HapticsAndGesturesService.shared.playControlTap(style: .light)
+                        showingPlaylistImportSheet = true
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "square.and.arrow.down")
+                            Text("Import Link")
+                        }
                         .font(theme.font(size: 13, weight: .bold))
-                        .foregroundColor(theme.accent)
+                        .foregroundColor(Color(hex: 0x1DB954))
+                    }
+
+                    Button {
+                        showingNewPlaylistAlert = true
+                    } label: {
+                        Label("New", systemImage: "plus")
+                            .font(theme.font(size: 13, weight: .bold))
+                            .foregroundColor(theme.accent)
+                    }
                 }
             }
 
@@ -528,6 +617,8 @@ struct LibraryView: View {
 
     private var serverSection: some View {
         VStack(alignment: .leading, spacing: 14) {
+            googleAccountCard
+
             HStack {
                 Text(subsonic.serverStatus)
                     .font(theme.font(size: 13, weight: .semibold))
